@@ -30,7 +30,7 @@ const CAM: Record<string, Cam> = {
   'room-203': { position: [4.4, 3.1, 4.8], target: [0, 0.55, 0], min: 3.5, max: 9 },
   'room-204': { position: [4.8, 3.2, 5.0], target: [0, 0.55, 0], min: 3.6, max: 10 },
   'room-205': { position: [5.2, 3.4, 5.4], target: [0, 0.55, 0], min: 3.8, max: 11 },
-  banquet: { position: [6.4, 4.0, 6.6], target: [0.2, 0.4, 0], min: 5, max: 13 },
+  banquet: { position: [6.4, 4.2, 9.4], target: [0, 0.95, -0.25], min: 5, max: 13 },
   bath: { position: [7.2, 4.35, 8.2], target: [-0.2, 1.15, -0.45], min: 5.4, max: 14 },
   restroom: { position: [4.0, 2.8, 4.6], target: [0, 0.5, 0], min: 3.2, max: 8 },
 };
@@ -56,7 +56,7 @@ function getCamera(scene: SceneId, view: RoomView): Cam {
 }
 
 function Lights({ scene }: { scene: SceneId }) {
-  const detailedRoom = scene === 'room-204' || scene === 'room-205';
+  const detailedRoom = scene === 'room-204' || scene === 'room-205' || scene === 'banquet';
   return (
     <>
       <ambientLight intensity={detailedRoom ? 0.36 : 0.78} />

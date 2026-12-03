@@ -25,3 +25,17 @@ export const CONCIERGE_LIGHT = {
   warm: '#fff7ef',
   bounce: '#eae6e2',
 } as const;
+
+// Physical materials and light colors remain stable across the guide's UI themes.
+export const HALL = {
+  frame: C.woodDark,
+  linen: C.linen,
+  porcelain: C.pillow,
+  upholstery: C.rug,
+  leaf: C.sageDeep,
+  runner: C.sage,
+  garden: '#b1c7b5',
+  daylight: '#fff4e1',
+  lamp: '#ffe2b4',
+  white: '#ffffff',
+} as const;

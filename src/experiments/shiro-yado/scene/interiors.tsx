@@ -16,6 +16,7 @@ import type { PlaceId } from '../hotel-data';
 import { ImmersiveBathInterior } from './BathInterior';
 import { Room204Interior } from './Room204Interior';
 import { Room205Interior } from './Room205Interior';
+import { BanquetInterior } from './BanquetInterior';
 
 function TwinRoom({ deluxe = false }: { deluxe?: boolean }) {
   return (
@@ -68,32 +69,6 @@ function LobbyInterior({ overview = false }: { overview?: boolean }) {
       <Plant position={[-4.4, 0, -3.3]} />
       <Plant position={[3.3, 0, 3.1]} />
       <Box args={[0.08, 1.4, 0.6]} position={[-0.2, 1.2, -3.8]} color={C.woodDark} />
-    </group>
-  );
-}
-
-function BanquetInterior() {
-  const tables: Array<[number, number]> = [
-    [-2.1, -0.6],
-    [0.3, -0.6],
-    [2.7, -0.6],
-  ];
-  return (
-    <group>
-      <RoomShell width={10} depth={7.2} height={2.8} windows="back" />
-      <Rug position={[0.2, 0, 0.2]} args={[8.2, 4.6]} />
-      {tables.map(([x, z]) => (
-        <group key={`${x}-${z}`}>
-          <Table position={[x, 0, z]} args={[2.1, 0.06, 0.85]} />
-          <Chair position={[x - 0.55, 0, z + 0.7]} />
-          <Chair position={[x + 0.55, 0, z + 0.7]} />
-          <Chair position={[x - 0.55, 0, z - 0.7]} rotation={[0, Math.PI, 0]} />
-          <Chair position={[x + 0.55, 0, z - 0.7]} rotation={[0, Math.PI, 0]} />
-        </group>
-      ))}
-      <Box args={[3.4, 0.18, 1.1]} position={[0, 0.12, -2.7]} color={C.wood} />
-      <Plant position={[-4.4, 0, -3.0]} />
-      <Plant position={[4.4, 0, -3.0]} />
     </group>
   );
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
+import type { CanvasTexture } from 'three';
+import { useInteriorMaterials } from './use-interior-materials';
 import { RoomShell } from './primitives';
 
 type Vec3 = [number, number, number];
@@ -20,50 +20,6 @@ function SoftBox({
       <meshStandardMaterial color={color} roughness={roughness} />
     </RoundedBox>
   );
-}
-
-function useRoomMaterials() {
-  const materials = useMemo(() => {
-    const generate = (kind: 'oak' | 'linen') => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      const context = canvas.getContext('2d');
-      if (!context) return null;
-      const pixels = context.createImageData(256, 256);
-      for (let y = 0; y < 256; y += 1) {
-        for (let x = 0; x < 256; x += 1) {
-          const n = (y * 256 + x) * 4;
-          const noise = ((x * 67 + y * 101 + x * y * 11) % 23) - 11;
-          const fiber = kind === 'oak'
-            ? Math.sin(x * 0.13 + 2.7 * Math.sin(y * 0.021)) * 8 + Math.sin(x * 0.48) * 3
-            : Math.sin(x * 0.95) * Math.sin(y * 0.8) * 4;
-          const base = kind === 'oak' ? [197, 163, 126] : [248, 245, 239];
-          for (let channel = 0; channel < 3; channel += 1) {
-            pixels.data[n + channel] = Math.max(0, Math.min(255, base[channel] + fiber + noise * 0.3));
-          }
-          pixels.data[n + 3] = 255;
-        }
-      }
-      context.putImageData(pixels, 0, 0);
-      const texture = new CanvasTexture(canvas);
-      texture.colorSpace = SRGBColorSpace;
-      texture.wrapS = RepeatWrapping;
-      texture.wrapT = RepeatWrapping;
-      texture.anisotropy = 4;
-      return texture;
-    };
-    const oak = generate('oak');
-    oak?.repeat.set(4, 3);
-    const linen = generate('linen');
-    linen?.repeat.set(2, 3);
-    return { oak, linen };
-  }, []);
-
-  useEffect(() => () => {
-    materials.oak?.dispose();
-    materials.linen?.dispose();
-  }, [materials]);
-  return materials;
 }
 
 function FamilyBed({ x, fabric }: { x: number; fabric: CanvasTexture | null }) {
@@ -88,22 +44,22 @@ function SingleWallWindow() {
   return (
     <group>
       {/* One wide garden-facing window; unlike room 204, no corner glazing. */}
-      <mesh position={[0.85, 1.47, -2.76]} receiveShadow>
+      <mesh position={[0.85, 1.47, -2.73]} receiveShadow>
         <planeGeometry args={[3.5, 1.48]} />
         <meshStandardMaterial color="#b3cec5" roughness={0.86} />
       </mesh>
-      <mesh position={[0.85, 1.47, -2.72]}>
+      <mesh position={[0.85, 1.47, -2.70]}>
         <planeGeometry args={[3.4, 1.39]} />
         <meshStandardMaterial color="#e0e8dc" transparent opacity={0.2} depthWrite={false} />
       </mesh>
       {[-0.9, 0.85, 2.6].map((x) => (
-        <mesh key={x} position={[x, 1.47, -2.69]} castShadow>
+        <mesh key={x} position={[x, 1.47, -2.66]} castShadow>
           <boxGeometry args={[0.045, 1.53, 0.06]} />
           <meshStandardMaterial color="#d0bca4" roughness={0.7} />
         </mesh>
       ))}
       {[0.72, 2.2].map((y) => (
-        <mesh key={y} position={[0.85, y, -2.69]} castShadow>
+        <mesh key={y} position={[0.85, y, -2.66]} castShadow>
           <boxGeometry args={[3.52, 0.055, 0.06]} />
           <meshStandardMaterial color="#d0bca4" roughness={0.7} />
         </mesh>
@@ -213,10 +169,11 @@ function RoomAccents() {
 }
 
 export function Room205Interior() {
-  const { oak, linen } = useRoomMaterials();
+  const { oak, linen } = useInteriorMaterials();
   return (
     <group>
-      <RoomShell width={7.2} depth={5.6} height={2.65} windows="back" />
+      {/* The dedicated window owns all glazing; disable the shell's default pane. */}
+      <RoomShell width={7.2} depth={5.6} height={2.65} windows="none" />
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[7.18, 5.58]} />
         <meshStandardMaterial color="#fff" map={oak} roughness={0.87} />

@@ -46,3 +46,11 @@ Use case: photorealistic-natural. Create a NEW interior editorial photograph for
 - 3Dはリアルタイムに構築した表現で、写真を立体化したものではない。室内の実際の寸法や家具形状を厳密に再現した建築モデルでもない。
 - Babylon / 外部3D API / 新たなGLB等には依存せず、既存のReact Three Fiberで動作。
 - ブラウザでの表示速度と機能については、マージ前に`npm run build`、`npm run test:shiro-yado`、`npm run test:browser:shiro-yado`で確認する。
+
+
+## 205号室の窓の重複修正（2026-12-03）
+
+- `RoomShell windows="back"`が生成する共通窓と`SingleWallWindow`が同時に描画されていたため、サイズと中心が異なる窓枠が重なって見えていた。
+- 205号室のみ`windows="none"`へ変更し、専用窓に一本化。
+- 奥壁の室内側表面（z=-2.76）と同一位置だった専用窓の背景面もz=-2.73へ移動し、ガラス・窓枠も順に手前へ離して深度の競合を防止。
+- ベッド・ソファ・ダイニングと2種類の視点は維持。検証内容とWebGL環境の制限は`../shared-spaces/design.md`の更新記録を参照。
