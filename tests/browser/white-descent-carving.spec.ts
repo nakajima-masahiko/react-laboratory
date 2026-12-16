@@ -152,7 +152,7 @@ for (const [width, height] of [
   });
 }
 test("matched candidate and camera frames at the same mid-carve tick", async ({
-  page,
+  context,
 }) => {
   const frames = [];
   for (const [model, low] of [
@@ -160,6 +160,8 @@ test("matched candidate and camera frames at the same mid-carve tick", async ({
     ["sidecut", false],
     ["sidecut", true],
   ] as const) {
+    // A hash-only navigation can preserve the previous manual-clock session.
+    const page = await context.newPage();
     await page.goto(
       `./?wdSeed=147&wdModel=${model}#/experiments/white-descent`,
     );
@@ -185,10 +187,12 @@ test("matched candidate and camera frames at the same mid-carve tick", async ({
     expect(Math.abs(fov - (low ? 62 : 55 + state.speed * 0.56))).toBeLessThan(
       0.05,
     );
+    expect(state.options.lowMotion).toBe(low);
     frames.push({ state, fov });
     await page.screenshot({
       path: join(root, model + (low ? "-low" : "") + ".png"),
     });
+    await page.close();
   }
   expect(frames[1].state.position).toEqual(frames[2].state.position);
   await writeFile(

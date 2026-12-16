@@ -71,6 +71,17 @@ export function violation(s, before, input, action) {
     )
       return "ballistic-flight";
   }
+  if (before && !action && before.phase === "skiing") {
+    if (Math.hypot(s.x - before.x, s.z - before.z) * 120 > 28 + EPSILON)
+      return "excess-displacement";
+    if (
+      !before.grounded &&
+      s.grounded &&
+      before.y + before.verticalSpeed / 120 - 4.905 / 14400 >
+        s.ground.height + EPSILON
+    )
+      return "premature-landing";
+  }
   if (
     s.fallRemaining < 0 ||
     s.fallRemaining > 1.4 ||

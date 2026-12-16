@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadCore } from "./load-core.mjs";
@@ -144,4 +145,30 @@ test("terrain lift and sustained berm turns finish within the original limit", (
   const turn = run(core, { seed: 147, controller: "turn", maxTicks: 21600 });
   assert.ok(turn.completed);
   assert.equal(turn.failureKind, null);
+});
+
+test("airborne strike stops horizontal travel without premature landing at seed 100041", () => {
+  const fixture = JSON.parse(
+    readFileSync("harness/white-descent/fixtures/air-impact.json", "utf8"),
+  );
+  const hit = run(core, {
+    seed: fixture.seed,
+    fixture: {
+      ...fixture,
+      maxTicks: 8466,
+      events: fixture.events.filter((e) => e.at < 8466),
+    },
+  });
+  assert.equal(hit.failureKind, null);
+  assert.equal(hit.final.tick, 8466);
+  assert.ok(hit.final.collisions.obstacle !== null);
+  assert.equal(hit.final.speed, 0);
+  assert.equal(hit.final.events.at(-1).tick, hit.final.tick);
+  assert.equal(hit.final.grounded, false);
+  const recovered = run(core, { seed: fixture.seed, fixture });
+  assert.equal(recovered.failureKind, null);
+  assert.equal(recovered.completed, true);
+  assert.equal(recovered.final.falls, hit.final.falls + 1);
+  assert.equal(recovered.final.fallRemaining, 0);
+  assert.ok(recovered.final.z > hit.final.z);
 });

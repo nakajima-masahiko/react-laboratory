@@ -1,6 +1,6 @@
 # WHITE DESCENT — 白銀の滑降
 
-Issue #148: 北向きの1.8 kmコースを山頂から麓まで滑る、最初のプレイ可能版。
+Issue #149。北向きの1.8 kmコースを、雪質の変化に合わせてカービングしながら滑り降ります。
 
 ## 遊ぶ
 
@@ -11,18 +11,22 @@ Issue #148: 北向きの1.8 kmコースを山頂から麓まで滑る、最初�
 | 旋回 | ← → / A D | 左の仮想スティックを左右にドラッグ |
 | 前傾 | ↑ / W 長押し | 右「前傾」長押し |
 | 制動・停止 | ↓ / S 長押し | 右「ブレーキ」長押し |
+| ジャンプ | Space | 右「ジャンプ」 |
+| 上級で深くエッジを立てる | Shift | 右「エッジ」長押し |
 | 一時停止・再開 | Esc / 画面ボタン | 画面ボタン |
 | リトライ | R / 画面ボタン | 停止・完走画面の「リトライ」 |
 
-左右の指を同時に使えます。回転・画面サイズ変更・タブ非表示・フォーカス喪失・pointercancelは入力を解放して一時停止。勝手に再開しません。全操作44 CSS px以上。ジャイロ、全画面、外付けキーボードは不要です。左右端ではコース内へ制限され、樹木は走行帯の外です（衝突ゲームは後続）。
+左右の指を同時に使えます。回転・画面サイズ変更・タブ非表示・フォーカス喪失・pointercancelは入力を解放して一時停止。勝手に再開しません。滑走ボタンは44 CSS px以上。ジャイロ、全画面、外付けキーボードは不要です。中央は圧雪、外側は粉雪、薄青い帯は氷です。氷の上では早めに制動してください。岩や立木にぶつかると転倒し、約1.4秒で自動復帰します。
+
+簡易操作は旋回量に応じて板を傾け、進路上の障害物を避ける動きを補助します。上級操作ではエッジを離してずらし、押して弧を深くします。空中は前傾で前に、ブレーキで後ろに重心が移ります。着地前に入力を緩めて板を斜面に合わせましょう。開始前と一時停止中に感度と低モーション（画角固定、追従旋回と雪煙なし）を選べます。
 
 ## 設計
 
-- `engine.ts`: 純粋TS。メートル・秒、120 Hz固定ステップ。1フレーム最大0.1秒・12ステップ。超過分は破棄し復帰直後の暴走を防止。斜面の勾配重力、摩擦と空気抵抗、最大速度23/28 m/s、旋回角の緩和、制動、完走・リセット。
-- 標高はseed 147の頂点関数 + 10m格子内の三角形補間。GPU地形も同じ頂点・対角線。接地はその面上（ジャンプ・転倒は未実装）。
+- `engine.ts`: 純粋TS。メートル・秒、120 Hz固定ステップ。1フレーム最大0.1秒・12ステップ。超過分は破棄し復帰直後の暴走を防止。斜面法線への重力射影、摩擦と空気抵抗、水平速度上限23/28 m/s。板の向きと移動方位を分離。詳しくは[方式の比較](../../../docs/white-descent-carving/ADR.md)。
+- 標高はseed 147の頂点関数 + 10m格子内の三角形補間。GPU地形も同じ頂点・対角線。接地はその面上。ジャンプや凸部を越えた離陸は放物運動。
 - `scene.ts`: Three.js追従カメラ、独自の雪山・樹木・人物・スキー板・コースマーカー・ゴール・リングバッファのシュプール。静的景物は材質別結合。pixel ratio上限1.5（描画が遅い場合は段階的に0.5まで自動低減）。RAF、ResizeObserver、イベント、geometry/material、rendererを解放。
-- `use-descent.ts`: キー集合・pointer ID別入力、ライフサイクル。React表示更新は最大10Hz、物理・描画はReactの外。
-- `Controls.tsx`: Pointer Events / capture / cancel / capture喪失。左スティックの所有者は1本、右の前傾と制動は複数指対応。制動優先の物理。
+- `use-descent.ts`: SkiSessionにキーとpointer IDの管理を委譲。React表示更新は最大10Hz、物理・描画はReactの外。
+- `Controls.tsx`: Pointer Events / capture / cancel / capture喪失。左スティックの所有者は1本、右の操作は複数指対応。制動優先の物理。
 - 実験固有のalpine意味色トークンをUIと3Dで共有。light/darkで同じ雪山表現。
 - HashRouter / Vite baseに従い `/react-laboratory/#/experiments/white-descent`。
 
@@ -32,6 +36,8 @@ Issue #148: 北向きの1.8 kmコースを山頂から麓まで滑る、最初�
 
 ```sh
 npm ci
+npm run ski:verify -- --level core --run-id my-core-001
+npm run ski:verify -- --level full --run-id my-full-001
 npm run build
 npm run lint
 npm run test:white-descent
@@ -47,6 +53,6 @@ npm run build
 
 開発時または明示的な試験ビルドだけ `window.__WHITE_DESCENT__` を提供：`snapshot()`（コピー）、`setInput(input)`、`step(seconds)`（最大180秒）、`auto(boolean)`（簡易センタリング滑走）。通常配信ビルドでは未定義。seedは開発・試験限定URLの `?wdSeed=23#/experiments/white-descent`、またはエンジンのconstructorで指定。UI操作の完走試験はsnapshotだけ読み、step/setInput/autoを使いません。
 
-結果・画像は [試験証跡](../../../artifacts/white-descent/RESULTS.md)。実機Safari・Androidの評価は別途必要です。
+[#149 の比較と回帰結果](../../../artifacts/white-descent-carving/RESULTS.md)と [#148 の試験証跡](../../../artifacts/white-descent/RESULTS.md)。実機Safari・Androidの評価は別途必要です。
 
 既存lintの修正に関連する回帰は `WD_REGRESSION=1 npm run test:browser:white-descent -- --grep "abyss race (1440x900|390x844) / light|DOM fallback|lint boundary regression"`。通常ビルドのAPI非公開確認は `WD_PRODUCTION=1 npm run test:browser:white-descent`。

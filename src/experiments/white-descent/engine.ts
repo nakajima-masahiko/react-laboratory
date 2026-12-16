@@ -260,10 +260,10 @@ export class Descent {
     const jump = this.jumpQueued || (Boolean(input.jump) && !this.heldJump);
     this.jumpQueued = false;
     this.heldJump = Boolean(input.jump);
-    if (this.fallRemaining > 0) this.recover();
-    else this.move(input, steer, jump, previous);
     this.time += STEP;
     this.tick++;
+    if (this.fallRemaining > 0) this.recover();
+    else this.move(input, steer, jump, previous);
     this.velocity = {
       x: (this.x - previous.x) / STEP,
       y: (this.y - previous.y) / STEP,
@@ -370,7 +370,7 @@ export class Descent {
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -65, 65);
     this.z = Math.min(LENGTH, this.z + vz * STEP);
-    const floor = surfaceAt(this.x, this.z, this.seed);
+    let floor = surfaceAt(this.x, this.z, this.seed);
     if (this.grounded) {
       const tangentY = -(vx * n.x + vz * n.z) / n.y;
       const after = floor.normal;
@@ -384,11 +384,30 @@ export class Descent {
         this.emit(jump ? "jump" : "crest");
       }
     }
-    if (this.grounded) this.y = floor.height;
-    else {
+    // Resolve horizontal contact before testing the landing surface. A
+    // strike arrests forward motion, but cannot instantly consume altitude.
+    if (!this.grounded) {
       this.airTime += STEP;
       this.y += this.verticalSpeed * STEP - 4.905 * STEP * STEP;
       this.verticalSpeed -= 9.81 * STEP;
+    } else this.y = floor.height;
+    if (!this.obstacle)
+      for (const o of this.obstacles) {
+        if (o.z < this.z - 3 || o.z > this.z + 3) continue;
+        const fraction = impact(previous, this, o);
+        if (fraction === null) continue;
+        this.x = previous.x + (this.x - previous.x) * fraction;
+        this.z = previous.z + (this.z - previous.z) * fraction;
+        this.speed = 0;
+        floor = surfaceAt(this.x, this.z, this.seed);
+        this.strikes++;
+        this.obstacle = o;
+        this.emit("impact");
+        if (this.grounded) this.fall();
+        break;
+      }
+    if (this.grounded) this.y = floor.height;
+    else {
       if (this.y <= floor.height) {
         const normal = floor.normal;
         this.lastImpactSpeed = Math.max(
@@ -409,28 +428,13 @@ export class Descent {
         this.landings++;
         this.emit("land");
         if (
+          this.obstacle ||
           this.lastImpactSpeed > 9 ||
           this.lastLandingAngle > (expert ? 0.64 : 1.05)
         )
           this.fall();
         else this.speed *= 1 - 0.08 * this.lastLandingAngle;
       }
-    }
-    for (const o of this.obstacles) {
-      if (o.z < this.z - 3 || o.z > this.z + 3) continue;
-      const fraction = impact(previous, this, o);
-      if (fraction === null) continue;
-      this.x = previous.x + (this.x - previous.x) * fraction;
-      this.z = previous.z + (this.z - previous.z) * fraction;
-      this.y = height(this.x, this.z, this.seed);
-      if (!this.grounded) this.landings++;
-      this.airTime = this.verticalSpeed = this.airPitch = 0;
-      this.grounded = true;
-      this.strikes++;
-      this.obstacle = o;
-      this.emit("impact");
-      if (!this.fallRemaining) this.fall();
-      break;
     }
   }
   snapshot() {

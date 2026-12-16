@@ -17,3 +17,9 @@ This is the product-specific entry into the existing [Playwright testing skill](
 8. Before marking complete, request a separate review session/agent to read the original Issue + source principle + diff + evidence; do not give only your conclusions. Record reviewer findings and retests, or explicitly state why a different session was unavailable. Baseline expectation/CI weakening requires independent review and owner approval. This Skill is not an authority boundary. No writes to other repos, publishing or merging are part of verification.
 
 For unchanged production source and a media-only correction, the same entry supports `--level full --only build-release,release-guard,demo`. Dependencies are not automatically added. Use a fresh run ID, preserve the original failure, compare product hashes, and label the result **passed-selected**, not full success. A changed game/UI requires full UI retesting.
+
+## Carving, flight and recovery (#149)
+
+Read the [v2 addendum](../../../docs/white-descent-carving/EXPLORATION.md) alongside v1. Keep the original tests and all locked fixtures. Grounded samples must coincide with the triangle. Airborne samples must clear it, balance takeoffs and landings and follow gravity. Inspect real fall and strike counters. Core includes flat terrain, FPS, pitch/fall, brief taps and high-speed grazing regressions.
+
+For a physics change, inspect full `trials/comparison.json`. Compare identical full input hashes per (seed, policy), tick budget and surface. Check the distributions of speed loss, turn radius, absolute slip, falls and completion. Keep failures and replay fixtures, including model and assistance. Keep random seeds separate from tuning. Inspect `browser/carving` real-input videos, jump frames and telemetry for PC, phone and tablet. Compare manual-clock frames at the same tick for both models and low motion. These frames establish visual differences only. Ask for human play feedback on feel, comfort and timing.
