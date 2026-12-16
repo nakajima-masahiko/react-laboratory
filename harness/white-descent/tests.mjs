@@ -343,6 +343,7 @@ test("fault fixture reduction preserves named failure and replay exits nonzero",
   assert.equal(p.status, 2, p.stderr);
   const result = JSON.parse(readFileSync(out)).results[0];
   assert.equal(result.failureKind, "input-release");
+  assert.ok(result.minimization.attempts > 1);
   assert.equal(result.minimization.originalTicks, fixture.maxTicks);
   assert.equal(result.minimization.originalEvents, 6);
   assert.equal(result.minimization.minimizedEvents, 3);
@@ -367,7 +368,7 @@ test("fault fixture reduction preserves named failure and replay exits nonzero",
         "npm run ski:simulate -- --fixture <saved-minimal.json> --mutation input-leak --out <new-output.json>",
     },
     reproduced: 1,
-    attempts: 1,
+    reproductionAttempts: 1,
   });
 });
 
