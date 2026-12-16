@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "fixedSeeds": [1, 23, 42, 147, 2026, 65537],
+  "fixedControllers": ["none", "straight", "turn", "alternating", "brake", "autopilot"],
+  "explorationStart": 100000,
+  "explorationRuns": 100,
+  "maxTicks": 21600,
+  "expectedTimeoutControllers": ["brake"],
+  "absoluteTolerance": 1e-9
+}
