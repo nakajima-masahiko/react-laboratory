@@ -1,0 +1,5 @@
+
+> react-laboratory@0.0.0 ski:simulate
+> node harness/white-descent/cli.mjs --matrix fixed --run-id issue156-core-final-2 --out /workspace/react-laboratory/validation-artifacts/white-descent/issue156-core-final-2/fixed.json
+
+{"runId":"issue156-core-final-2","out":"/workspace/react-laboratory/validation-artifacts/white-descent/issue156-core-final-2/fixed.json","attempts":36,"finished":30,"expectedTimeouts":6,"unexpectedFailures":0,"semanticDigest":"e18139a81f771d459d2ba9c283fbfd5b77e9358168225f47caf2be5601661bfc","simulationMs":3781.035445,"processMs":4983.61344,"groups":{"fixed":{"attempts":36,"finished":30,"timeouts":6,"invariantFailures":0,"simulationMs":3766.766246000002},"exploration":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"requested":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0}}}

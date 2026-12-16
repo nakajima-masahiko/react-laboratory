@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+    "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+    "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+    "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8"
+  },
+  "baselineContractCommit": "dfa2fb1"
+}

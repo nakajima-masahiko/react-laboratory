@@ -15,6 +15,7 @@ export function mountDescent(
   input: Input,
   update: () => void,
   fail: (message: string) => void,
+  shouldAdvance: () => boolean = () => true,
 ) {
   const renderer = new T.WebGLRenderer({
     antialias: false,
@@ -242,7 +243,7 @@ export function mountDescent(
       slowFrames = 0;
       qualityCheck = now;
     }
-    race.advance(dt, input);
+    if (shouldAdvance()) race.advance(dt, input);
     if (race.time < previousTime) {
       tracks.count = 0;
       trackIndex = 0;

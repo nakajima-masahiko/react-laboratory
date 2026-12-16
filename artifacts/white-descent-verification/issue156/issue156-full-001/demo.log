@@ -1,0 +1,50 @@
+node:internal/child_process:1191
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+<ref *1> Error: spawnSync ffmpeg ETIMEDOUT
+    at Object.spawnSync (node:internal/child_process:1191:20)
+    at spawnSync (node:child_process:929:24)
+    at execFileSync (node:child_process:972:15)
+    at file:///workspace/react-laboratory/harness/white-descent/demo.mjs:125:3
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errno: -110,
+  code: 'ETIMEDOUT',
+  syscall: 'spawnSync ffmpeg',
+  path: 'ffmpeg',
+  spawnargs: [
+    '-v',
+    'error',
+    '-ss',
+    '6',
+    '-i',
+    '/workspace/react-laboratory/validation-artifacts/white-descent/issue156-full-001/demo/raw.webm',
+    '-t',
+    '60',
+    '-an',
+    '-vf',
+    'fps=20',
+    '-c:v',
+    'libvpx-vp9',
+    '-b:v',
+    '0',
+    '-crf',
+    '34',
+    '-cpu-used',
+    '5',
+    '-row-mt',
+    '1',
+    '-threads',
+    '2',
+    '/workspace/react-laboratory/validation-artifacts/white-descent/issue156-full-001/demo/walkthrough.webm'
+  ],
+  error: [Circular *1],
+  status: 255,
+  signal: null,
+  output: [ null, Buffer(0) [Uint8Array] [], Buffer(0) [Uint8Array] [] ],
+  pid: 11225,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(0) [Uint8Array] []
+}
+
+Node.js v24.22.3

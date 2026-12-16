@@ -6,8 +6,13 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
+  {
+    files: ['harness/white-descent/**/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
   // CandleCore is a generated private checkout with its own build/toolchain.
-  globalIgnores(['dist', 'vendor/candle-core/**']),
+  globalIgnores(['dist', 'vendor/candle-core/**', '.ski-build-*/**', '.ski-test-*/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

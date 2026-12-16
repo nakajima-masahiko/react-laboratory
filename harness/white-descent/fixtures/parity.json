@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "seeds": [23, 42, 147],
+  "segments": [
+    {"ticks":1,"input":{"steer":0,"tuck":false,"brake":false}},
+    {"ticks":119,"input":{"steer":0,"tuck":true,"brake":false}},
+    {"ticks":240,"input":{"steer":-0.6,"tuck":true,"brake":false}},
+    {"ticks":240,"input":{"steer":0.7,"tuck":true,"brake":false}},
+    {"ticks":240,"input":{"steer":0,"tuck":false,"brake":true}},
+    {"ticks":120,"input":{"steer":0,"tuck":true,"brake":false}},
+    {"ticks":10000,"input":{"steer":0,"tuck":true,"brake":false}}
+  ]
+}

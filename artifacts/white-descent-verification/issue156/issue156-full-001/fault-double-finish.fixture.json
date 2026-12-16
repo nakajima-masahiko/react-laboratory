@@ -1,0 +1,21 @@
+{
+  "runId": "issue156-full-001",
+  "schemaVersion": 1,
+  "seed": 147,
+  "maxTicks": 9500,
+  "events": [
+    {
+      "at": 0,
+      "action": "start"
+    },
+    {
+      "at": 0,
+      "action": "input",
+      "input": {
+        "steer": 0,
+        "tuck": true,
+        "brake": false
+      }
+    }
+  ]
+}

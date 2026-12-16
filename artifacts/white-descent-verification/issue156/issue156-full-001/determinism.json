@@ -1,0 +1,10 @@
+{
+  "runId": "issue156-full-001",
+  "exact": true,
+  "reproduced": 2,
+  "attempts": 2,
+  "stateDigest": "e316db20245a40fca73491ac1eb6620d964bc595395c2df5ea40428464b8924b",
+  "inputDigest": "ed554903a4b2f3443f7bdbd5ff6714b0dba0753a83ea1cda1fd853236ce11e96",
+  "toleranceNode": 0,
+  "toleranceBrowser": 1e-9
+}

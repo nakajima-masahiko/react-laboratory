@@ -1,0 +1,22 @@
+{
+  "runId": "issue156-full-001",
+  "schemaVersion": 1,
+  "seed": 147,
+  "maxTicks": 3,
+  "events": [
+    {
+      "at": 0,
+      "action": "start"
+    },
+    {
+      "at": 0,
+      "action": "key",
+      "code": "ArrowLeft",
+      "down": true
+    },
+    {
+      "at": 2,
+      "action": "pause"
+    }
+  ]
+}
