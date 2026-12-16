@@ -48,11 +48,12 @@ function readVisibleRange(chart: CandleChart): { start: number; end: number } | 
 export function useCandleCoreLab() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<CandleChart | null>(null);
-  const candlesRef = useRef<Candle[]>(makeCandles(INITIAL_SIZE, INITIAL_SEED));
+  const [initialCandles] = useState(() => makeCandles(INITIAL_SIZE, INITIAL_SEED));
+  const candlesRef = useRef<Candle[]>(initialCandles.slice());
   const seedRef = useRef(INITIAL_SEED);
   const tickRandomRef = useRef(createSeededRandom(INITIAL_SEED + 1));
-  const midRef = useRef(candlesRef.current.at(-1)?.close ?? 150);
-  const tickBucketRef = useRef(candlesRef.current.at(-1)?.time ?? 0);
+  const midRef = useRef(initialCandles.at(-1)?.close ?? 150);
+  const tickBucketRef = useRef(initialCandles.at(-1)?.time ?? 0);
   const ticksSentRef = useRef(0);
   const burstRunRef = useRef(0);
   const mountedRef = useRef(false);

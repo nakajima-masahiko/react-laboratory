@@ -1,0 +1,86 @@
+
+Running 14 tests using 1 worker
+
+(node:3050) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/browser/white-descent.spec.ts:29:5 › layout 390x844 light (25.6s)
+  ✓   2 tests/browser/white-descent.spec.ts:29:5 › layout 390x844 dark (20.9s)
+  ✓   3 tests/browser/white-descent.spec.ts:29:5 › layout 844x390 light (36.1s)
+  ✓   4 tests/browser/white-descent.spec.ts:29:5 › layout 844x390 dark (22.6s)
+  ✓   5 tests/browser/white-descent.spec.ts:29:5 › layout 820x1180 light (24.5s)
+  ✓   6 tests/browser/white-descent.spec.ts:29:5 › layout 820x1180 dark (23.4s)
+  ✓   7 tests/browser/white-descent.spec.ts:29:5 › layout 1180x820 light (26.3s)
+  ✓   8 tests/browser/white-descent.spec.ts:29:5 › layout 1180x820 dark (27.3s)
+  ✓   9 tests/browser/white-descent.spec.ts:29:5 › layout 1280x720 light (28.4s)
+  ✓  10 tests/browser/white-descent.spec.ts:29:5 › layout 1280x720 dark (31.5s)
+  ✘  11 tests/browser/white-descent.spec.ts:89:1 › PC real keyboard: left, right, brake, pause, finish, retry (3.2m)
+(node:4073) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  12 tests/browser/white-descent.spec.ts:129:3 › touch real multi-finger finish and interruption 390 (19.0s)
+
+
+  1) tests/browser/white-descent.spec.ts:89:1 › PC real keyboard: left, right, brake, pause, finish, retry
+
+    Test timeout of 180000ms exceeded.
+
+    Error: locator.click: Test timeout of 180000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'リトライ', exact: true })
+
+
+      117 |   await page.screenshot({ path: "artifacts/white-descent/pc-finished.png" });
+      118 |   const end = await snap(page);
+    > 119 |   expect(end.z).toBe(1800);
+          |                            ^
+      120 |   expect(end.time).toBeGreaterThan(60);
+      121 |   await page.getByRole("button", { name: "リトライ", exact: true }).click();
+      122 |   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+        at /workspace/react-laboratory/tests/browser/white-descent.spec.ts:119:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/playwright/white-descent-PC-real-keyb-844e5-ht-brake-pause-finish-retry/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/playwright/white-descent-PC-real-keyb-844e5-ht-brake-pause-finish-retry/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    validation-artifacts/playwright/white-descent-PC-real-keyb-844e5-ht-brake-pause-finish-retry/trace.zip
+    Usage:
+
+        npx playwright show-trace validation-artifacts/playwright/white-descent-PC-real-keyb-844e5-ht-brake-pause-finish-retry/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests/browser/white-descent.spec.ts:129:3 › touch real multi-finger finish and interruption 390
+
+    Test was interrupted.
+
+    Error: cdpSession.send: Target page, context or browser has been closed
+
+      195 |     });
+      196 |     await page.getByRole("button", { name: "滑走を再開" }).tap();
+    > 197 |     await cdp.send("Input.dispatchTouchEvent", {
+          |               ^
+      198 |       type: "touchStart",
+      199 |       touchPoints: [left],
+      200 |     });
+        at /workspace/react-laboratory/tests/browser/white-descent.spec.ts:197:15
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/playwright/white-descent-touch-real-m-716fa-finish-and-interruption-390/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    validation-artifacts/playwright/white-descent-touch-real-m-716fa-finish-and-interruption-390/trace.zip
+    Usage:
+
+        npx playwright show-trace validation-artifacts/playwright/white-descent-touch-real-m-716fa-finish-and-interruption-390/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/browser/white-descent.spec.ts:89:1 › PC real keyboard: left, right, brake, pause, finish, retry
+  1 interrupted
+    tests/browser/white-descent.spec.ts:129:3 › touch real multi-finger finish and interruption 390
+  2 did not run
+  10 passed (8.3m)

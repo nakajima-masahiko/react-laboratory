@@ -125,7 +125,8 @@ function Stage({ depthRef, pointerRef, reducedMotion, onDiscover }: { depthRef: 
 }
 
 export default function AquariumCanvas({ depth, reducedMotion, onDiscover }: Props) {
-  const host = useRef<HTMLDivElement>(null); const depthRef = useRef(depth); depthRef.current = depth; const pointerRef = useRef<Pointer>({ x: 0, y: 0, active: false, age: 99 });
+  const host = useRef<HTMLDivElement>(null); const depthRef = useRef(depth);
+  useEffect(() => { depthRef.current = depth; }, [depth]); const pointerRef = useRef<Pointer>({ x: 0, y: 0, active: false, age: 99 });
   const resolution = useMemo(() => Math.min(devicePixelRatio || 1, innerWidth < 720 ? 1.3 : 1.75), []);
   return <div ref={host} className="aquarium-canvas" role="img" aria-label="魚群、大型生物、クラゲ、深海生物が漂う水中世界" tabIndex={0} onPointerMove={(event) => { const rect = host.current?.getBoundingClientRect(); if (!rect) return; pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, active: true, age: 0 }; }} onPointerLeave={() => { pointerRef.current.active = false; }}><Application resizeTo={host} backgroundAlpha={0} resolution={resolution} autoDensity antialias={innerWidth >= 720} preference="webgl" powerPreference="high-performance"><Stage depthRef={depthRef} pointerRef={pointerRef} reducedMotion={reducedMotion} onDiscover={onDiscover} /></Application></div>;
 }

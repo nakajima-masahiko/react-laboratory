@@ -1,0 +1,53 @@
+[
+  {
+    "check": "left+tuck",
+    "phase": "skiing",
+    "seed": 147,
+    "x": -4.9438118361907915,
+    "y": 2398.712764293466,
+    "z": 16.65366870664621,
+    "speed": 9.184699966967093,
+    "heading": -0.8252230774153125,
+    "time": 3.7333333333333227,
+    "remaining": 1783.3463312933538,
+    "input": {
+      "steer": -1,
+      "tuck": true,
+      "brake": false
+    }
+  },
+  {
+    "check": "interrupted-and-resumed",
+    "phase": "skiing",
+    "seed": 147,
+    "x": -4.894014597917486,
+    "y": 2390.8451769554554,
+    "z": 40.7546708795468,
+    "speed": 2.840781920937039,
+    "heading": -0.09272523359781232,
+    "time": 8.958333333333465,
+    "remaining": 1759.245329120453,
+    "input": {
+      "steer": 0,
+      "tuck": false,
+      "brake": false
+    }
+  },
+  {
+    "check": "finish",
+    "phase": "finished",
+    "seed": 147,
+    "x": 0,
+    "y": 1871.7803731577865,
+    "z": 1800,
+    "speed": 0,
+    "heading": 0,
+    "time": 73.69166666667138,
+    "remaining": 0,
+    "input": {
+      "steer": 0,
+      "tuck": true,
+      "brake": false
+    }
+  }
+]

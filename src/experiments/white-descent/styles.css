@@ -1,0 +1,521 @@
+.white-descent {
+  --wd-gap: 24px;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--wd-ink);
+  background: var(--wd-sky);
+  font-family: Arial, "Noto Sans JP", sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+.white-descent * {
+  box-sizing: border-box;
+}
+.wd-scene,
+.wd-scene canvas,
+.wd-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wd-shade {
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wd-snow) 68%, transparent),
+    transparent 30%,
+    transparent 70%,
+    color-mix(in srgb, var(--wd-ink) 17%, transparent)
+  );
+}
+.white-descent button,
+.white-descent a {
+  font: inherit;
+  color: inherit;
+}
+.white-descent button {
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 25%, transparent);
+  cursor: pointer;
+  background: color-mix(in srgb, var(--wd-white) 72%, transparent);
+  border-radius: 4px;
+  padding: 10px 18px;
+}
+.white-descent button:focus-visible,
+.white-descent a:focus-visible {
+  outline: 3px solid var(--wd-coral);
+  outline-offset: 3px;
+}
+.wd-header {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(var(--wd-gap), env(safe-area-inset-left));
+  right: max(var(--wd-gap), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 46px;
+}
+.wd-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-size: 27px !important;
+  font-weight: 900 !important;
+  letter-spacing: -2px;
+}
+.wd-brand > span {
+  color: var(--wd-coral);
+}
+.wd-brand small {
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-left: 10px;
+}
+.wd-location {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.wd-location i,
+.wd-footer i {
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  background: var(--wd-coral);
+  border-radius: 50%;
+  margin: 0 8px;
+}
+.wd-header button {
+  font-size: 12px;
+}
+.wd-header button span {
+  font-size: 9px;
+  letter-spacing: 1px;
+  margin-left: 8px;
+}
+.wd-course-label {
+  position: absolute;
+  top: 100px;
+  left: var(--wd-gap);
+  display: grid;
+  gap: 8px;
+}
+.wd-course-label > span {
+  font-size: 13px;
+  letter-spacing: 5px;
+}
+.wd-course-label small {
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+.wd-hud {
+  position: absolute;
+  top: 95px;
+  right: max(var(--wd-gap), env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  max-width: 500px;
+  padding: 16px 20px;
+  background: color-mix(in srgb, var(--wd-snow) 84%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 2px solid var(--wd-coral);
+}
+.wd-hud > div:not(.wd-progress) {
+  display: grid;
+  gap: 7px;
+}
+.wd-hud span {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+.wd-hud b {
+  font-weight: 500;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-hud small {
+  font-size: 11px;
+}
+.wd-speed {
+  grid-template-columns: auto auto;
+  align-items: end;
+}
+.wd-speed strong {
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.wd-speed span {
+  margin-bottom: 6px;
+}
+.wd-progress {
+  flex-basis: 100%;
+  height: 2px;
+  background: color-mix(in srgb, var(--wd-ink) 15%, transparent);
+}
+.wd-progress i {
+  display: block;
+  height: 100%;
+  background: var(--wd-coral);
+}
+.wd-overlay {
+  position: absolute;
+  inset: 75px 0 34px;
+  display: flex;
+  align-items: center;
+  padding: 24px max(7vw, env(safe-area-inset-left));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wd-snow) 94%, transparent),
+    color-mix(in srgb, var(--wd-snow) 65%, transparent) 35%,
+    transparent 72%
+  );
+}
+.wd-card {
+  max-width: 470px;
+  max-height: 100%;
+  overflow: auto;
+}
+.wd-eyebrow {
+  font-size: 9px;
+  letter-spacing: 3px;
+  font-weight: 600;
+}
+.wd-card h1 {
+  font-size: clamp(44px, 6.8vw, 94px);
+  letter-spacing: -4px;
+  line-height: 0.98;
+  margin: 24px 0;
+  font-weight: 500;
+}
+.wd-card h1 em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.wd-card p {
+  font-size: 14px;
+  line-height: 1.9;
+}
+.wd-stats {
+  display: flex;
+  gap: 25px;
+  margin: 24px 0;
+  border-block: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  padding: 14px 0;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.wd-stats b {
+  font-size: 25px;
+  font-weight: 400;
+  margin-right: 3px;
+}
+.wd-card .wd-help {
+  font-size: 11px;
+  line-height: 1.8;
+  opacity: 0.8;
+}
+.white-descent .wd-primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  background: var(--wd-ink);
+  color: var(--wd-white);
+  border: 0;
+  padding: 16px 22px;
+  min-width: 245px;
+  margin-top: 24px;
+}
+.wd-primary span {
+  color: var(--wd-coral);
+  font-size: 24px;
+  line-height: 1;
+}
+.wd-secondary {
+  margin-top: 12px;
+}
+.wd-controls {
+  position: absolute;
+  left: max(var(--wd-gap), env(safe-area-inset-left));
+  right: max(var(--wd-gap), env(safe-area-inset-right));
+  bottom: max(48px, calc(env(safe-area-inset-bottom) + 28px));
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.wd-stick-wrap {
+  text-align: center;
+}
+.wd-stick {
+  pointer-events: auto;
+  width: 142px;
+  height: 112px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 30%, transparent);
+  background: color-mix(in srgb, var(--wd-snow) 55%, transparent);
+  border-radius: 60px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  touch-action: none;
+}
+.wd-stick-axis {
+  width: 115px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 28px;
+  opacity: 0.5;
+}
+.wd-stick-axis i {
+  width: 60px;
+  height: 1px;
+  background: var(--wd-ink);
+}
+.wd-stick-knob {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  background: var(--wd-ink);
+  border: 6px solid color-mix(in srgb, var(--wd-snow) 80%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--wd-ink) 20%, transparent);
+}
+.wd-control-caption {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 1px;
+  margin-top: 9px;
+}
+.wd-pedals {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 17px;
+}
+.white-descent .wd-pedal {
+  pointer-events: auto;
+  width: 88px;
+  height: 92px;
+  padding: 8px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  touch-action: none;
+}
+.wd-pedal b {
+  font-size: 27px;
+  line-height: 1;
+}
+.wd-pedal span {
+  font-size: 11px;
+}
+.white-descent .wd-tuck {
+  background: var(--wd-ink);
+  color: var(--wd-white);
+}
+.wd-pedal:active {
+  outline: 3px solid var(--wd-coral);
+}
+.wd-footer {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: var(--wd-gap);
+  right: var(--wd-gap);
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+.wd-error {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px;
+  background: var(--wd-snow);
+}
+@media (max-width: 600px) {
+  .white-descent {
+    --wd-gap: 16px;
+  }
+  .wd-header {
+    gap: 12px;
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .wd-brand small,
+  .wd-location,
+  .wd-course-label,
+  .wd-header button span {
+    display: none;
+  }
+  .wd-header button {
+    margin-left: auto;
+  }
+  .wd-hud {
+    top: 76px;
+    left: 16px;
+    right: 16px;
+    gap: 16px;
+    padding: 12px 14px;
+    justify-content: space-between;
+  }
+  .wd-hud b {
+    font-size: 19px;
+  }
+  .wd-speed strong {
+    font-size: 36px;
+  }
+  .wd-time {
+    display: none !important;
+  }
+  .wd-hud span {
+    font-size: 7px;
+  }
+  .wd-overlay {
+    padding: 20px 26px;
+    align-items: center;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--wd-snow) 92%, transparent),
+      color-mix(in srgb, var(--wd-snow) 55%, transparent)
+    );
+  }
+  .wd-card h1 {
+    font-size: 58px;
+    margin: 20px 0;
+  }
+  .wd-card .wd-help {
+    font-size: 10px;
+  }
+  .wd-stats {
+    gap: 16px;
+  }
+  .wd-stick {
+    width: 124px;
+    height: 104px;
+  }
+  .white-descent .wd-pedal {
+    width: 76px;
+    height: 85px;
+  }
+  .wd-pedals {
+    gap: 8px;
+  }
+  .wd-footer span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .white-descent {
+    --wd-gap: 18px;
+  }
+  .wd-header {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .wd-course-label {
+    display: none;
+  }
+  .wd-overlay {
+    inset: 61px 0 23px;
+    padding: 8px 5vw;
+  }
+  .wd-card {
+    max-width: 600px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 30px;
+    align-items: center;
+  }
+  .wd-card h1 {
+    font-size: 46px;
+    margin: 8px 0;
+    grid-column: 1;
+  }
+  .wd-eyebrow {
+    font-size: 8px;
+    grid-column: 1;
+  }
+  .wd-card p {
+    font-size: 11px;
+    margin: 4px 0;
+    grid-column: 1;
+  }
+  .wd-card .wd-help {
+    font-size: 9px;
+    grid-column: 2;
+    grid-row: 2 / 4;
+  }
+  .wd-stats {
+    grid-column: 1;
+    margin: 8px 0;
+    padding: 8px 0;
+    gap: 12px;
+  }
+  .wd-stats b {
+    font-size: 18px;
+  }
+  .white-descent .wd-primary {
+    grid-column: 2;
+    grid-row: 4;
+    margin: 4px 0;
+    min-width: 200px;
+    padding: 12px 16px;
+  }
+  .wd-secondary {
+    grid-column: 2;
+    margin: 0;
+  }
+  .wd-hud {
+    top: 63px;
+    gap: 18px;
+    padding: 10px 16px;
+  }
+  .wd-time {
+    display: none !important;
+  }
+  .wd-speed strong {
+    font-size: 30px;
+  }
+  .wd-hud b {
+    font-size: 18px;
+  }
+  .wd-progress {
+    display: none;
+  }
+  .wd-controls {
+    bottom: max(29px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  .wd-stick {
+    height: 88px;
+    width: 124px;
+  }
+  .white-descent .wd-pedal {
+    height: 76px;
+    width: 78px;
+  }
+  .wd-footer {
+    bottom: 7px;
+  }
+}
+
+.white-descent h1 {
+  color: var(--wd-ink);
+}

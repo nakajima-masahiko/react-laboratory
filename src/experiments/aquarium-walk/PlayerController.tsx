@@ -18,7 +18,7 @@ export function PlayerController() {
 
   useEffect(() => {
     camera.position.set(0, 1.65, 20);
-    camera.rotation.order = 'YXZ';
+    camera.rotation.set(camera.rotation.x, camera.rotation.y, camera.rotation.z, 'YXZ');
     const setKeyboard = (event: KeyboardEvent, pressed: boolean) => {
       const control = keyMap[event.code];
       if (!control) return;
@@ -58,9 +58,11 @@ export function PlayerController() {
     const sideways = Number(controls.pressed.right) - Number(controls.pressed.left);
     camera.position.addScaledVector(direction.current, forward * dt * 3.15);
     camera.position.addScaledVector(right.current, sideways * dt * 2.35);
-    camera.position.x = MathUtils.clamp(camera.position.x, -3.25, 3.25);
-    camera.position.y = 1.65;
-    camera.position.z = MathUtils.clamp(camera.position.z, -20, 20);
+    camera.position.set(
+      MathUtils.clamp(camera.position.x, -3.25, 3.25),
+      1.65,
+      MathUtils.clamp(camera.position.z, -20, 20),
+    );
 
     const nearest = tanks.reduce<(typeof tanks)[number] | null>((best, tank) => {
       if (Math.abs(camera.position.z - tank.z) > 5.3) return best;

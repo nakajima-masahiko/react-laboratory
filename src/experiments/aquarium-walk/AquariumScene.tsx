@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { BackSide, RepeatWrapping, SRGBColorSpace } from 'three';
@@ -7,8 +7,13 @@ import { MarineLife } from './MarineLife';
 import { PlayerController } from './PlayerController';
 
 function Tank({ tank }: { tank: TankDefinition }) {
-  const backdrop = useTexture(tank.texture);
-  useEffect(() => { backdrop.colorSpace = SRGBColorSpace; }, [backdrop]);
+  const cachedBackdrop = useTexture(tank.texture);
+  const backdrop = useMemo(() => {
+    const texture = cachedBackdrop.clone();
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, [cachedBackdrop]);
+  useEffect(() => () => backdrop.dispose(), [backdrop]);
   const x = tank.side * 5.75;
   const front = tank.side * 4.02;
   const back = tank.side * 7.46;

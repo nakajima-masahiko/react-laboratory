@@ -18,7 +18,9 @@
     "build:wasm:check": "cargo check --manifest-path wasm/sma-benchmark/Cargo.toml --target wasm32-unknown-unknown",
     "test:kart-rush": "node --test scripts/test-kart-rush.mjs",
     "test:shiro-yado": "node --test scripts/test-shiro-yado-guide.mjs scripts/test-shiro-yado-concierge.mjs scripts/test-shiro-yado-inner.mjs scripts/test-shiro-yado-booking.mjs",
-    "test:browser:shiro-yado": "playwright test tests/browser/shiro-yado*.spec.ts"
+    "test:browser:shiro-yado": "playwright test tests/browser/shiro-yado*.spec.ts",
+    "test:white-descent": "node --test scripts/test-white-descent.mjs",
+    "test:browser:white-descent": "playwright test -c playwright.white-descent.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -55,7 +55,7 @@ export default function AquariumWalkLab() {
           <h3>六つの海が待つ、夜の水族館。</h3>
           <p>左右の水槽を眺めながら、ゆっくりと館内を歩いてください。</p>
           <button type="button" onClick={enter}>水族館に入る</button>
-          <span>W / S 前後移動　A / D 左右移動　マウスで視点変更　ESCで解除</span>
+          <span>W / S 前後移動 A / D 左右移動 マウスで視点変更 ESCで解除</span>
         </section>
       )}
 

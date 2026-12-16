@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-12-16T15:36:06.576Z",
+  "node": "v24.22.3",
+  "stats": {
+    "startTime": "2026-12-16T15:35:26.957Z",
+    "duration": 14840.829999999998,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "name": "layout 390x844 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 12435,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

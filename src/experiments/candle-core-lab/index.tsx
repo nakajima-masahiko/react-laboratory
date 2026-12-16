@@ -5,7 +5,7 @@ import { useCandleCoreLab } from './useCandleCoreLab';
 import './styles.css';
 
 function CandleCoreLab() {
-  const lab = useCandleCoreLab();
+  const { hostRef, ...lab } = useCandleCoreLab();
   const tone = fpsTone(lab.metrics.fps);
 
   return (
@@ -77,7 +77,7 @@ function CandleCoreLab() {
       <MetricsPanel datasetSize={lab.datasetSize} metrics={lab.metrics} visible={lab.visible} detailMode={lab.detailMode} />
 
       <section className="ccl-chart-shell" aria-label="CandleCore chart">
-        <div ref={lab.hostRef} className="ccl-chart" />
+        <div ref={hostRef} className="ccl-chart" />
       </section>
 
       <aside className="ccl-note">

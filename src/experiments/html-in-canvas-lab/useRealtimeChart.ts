@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { init, use as useECharts } from 'echarts/core';
+import { init, use as registerECharts } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 import { GridComponent } from 'echarts/components';
@@ -11,16 +11,17 @@ import type { StageHandle } from './CanvasStage';
 import { formatTime, HISTORY_SIZE, initialPrices, makePoint } from './chart-data';
 
 type Options = { running: boolean; interval: number; windowSize: number; theme: Theme; root: RefObject<HTMLDivElement | null>; stage: RefObject<StageHandle | null> };
-useECharts([LineChart, GridComponent, CanvasRenderer]);
+registerECharts([LineChart, GridComponent, CanvasRenderer]);
 
 export function useRealtimeChart({ running, interval, windowSize, theme, root, stage }: Options) {
   const chart = useRef<ECharts | null>(null);
   const source = useRef<HTMLCanvasElement | null>(null);
   const size = useRef<Size>({ width: 720, height: 480 });
-  const points = useRef(initialPrices());
+  const [initialPoints] = useState(initialPrices);
+  const points = useRef(initialPoints.slice());
   const sequence = useRef(HISTORY_SIZE);
   const [updates, setUpdates] = useState(0);
-  const [latest, setLatest] = useState(points.current.at(-1)!);
+  const [latest, setLatest] = useState(initialPoints.at(-1)!);
 
   const updateChart = useCallback(() => {
     if (!chart.current || !root.current) return;
