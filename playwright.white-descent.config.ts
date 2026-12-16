@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { join } from "node:path";
 import shared from "./playwright.config";
+const runRoot = process.env.WD_ARTIFACT_ROOT;
+const browserStage = process.env.WD_BROWSER_STAGE ?? "ui";
 export default defineConfig({
   ...shared,
   testIgnore: [],
@@ -7,8 +10,35 @@ export default defineConfig({
     ? /white-descent-production.spec.ts/
     : process.env.WD_REGRESSION
       ? /(kart-rush|html-in-canvas|white-descent-regression)\.spec\.ts/
-      : /white-descent.spec.ts/,
+      : /white-descent(?:-parity)?.spec.ts/,
   retries: 0,
+  metadata: { runId: process.env.WD_RUN_ID ?? "standalone" },
+  ...(runRoot
+    ? {
+        outputDir: join(runRoot, "browser", browserStage, "artifacts"),
+        reporter: [
+          ["list"],
+          [
+            "json",
+            {
+              outputFile: join(
+                runRoot,
+                "browser",
+                browserStage,
+                "results.json",
+              ),
+            },
+          ],
+          [
+            "html",
+            {
+              outputFolder: join(runRoot, "browser", browserStage, "report"),
+              open: "never",
+            },
+          ],
+        ],
+      }
+    : {}),
   use: {
     ...shared.use,
     ...(process.env.PW_EXECUTABLE_PATH

@@ -1,0 +1,68 @@
+name: WHITE DESCENT Verify
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'eslint.config.js'
+      - 'playwright.config.ts'
+      - 'AGENTS.md'
+      - 'src/experiments/white-descent/**'
+      - 'harness/white-descent/**'
+      - 'tests/browser/white-descent*'
+      - 'playwright.white-descent.config.ts'
+      - '.agents/skills/white-descent-verify/**'
+      - 'docs/white-descent-verification/**'
+      - '.github/workflows/white-descent-verify.yml'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run browser/mobile UI, release isolation and video (requires CandleCore secret)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ski:verify -- --level core --run-id ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ski-core-${{ github.run_id }}-${{ github.run_attempt }}
+          path: validation-artifacts/white-descent/
+          retention-days: 14
+  full:
+    if: github.event_name == 'workflow_dispatch' && inputs.full
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nakajima-masahiko/candle-core
+          ref: 66f5fe4f3c48590af807bcb895b1fe9300839c39
+          path: vendor/candle-core
+          token: ${{ secrets.CANDLE_CORE_READ_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm run build:candle-core
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run ski:verify -- --level full --run-id full-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ski-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: validation-artifacts/white-descent/
+          retention-days: 14

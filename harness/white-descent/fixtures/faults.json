@@ -1,0 +1,7 @@
+{
+  "paused-clock": {"kind":"pause-freeze","fixture":{"schemaVersion":1,"seed":147,"maxTicks":100,"events":[{"at":0,"action":"start"},{"at":0,"action":"key","code":"KeyW","down":true},{"at":2,"action":"pause"}]}},
+  "input-leak": {"kind":"input-release","fixture":{"schemaVersion":1,"seed":147,"maxTicks":100,"events":[{"at":0,"action":"start"},{"at":0,"action":"key","code":"ArrowLeft","down":true},{"at":2,"action":"pause"}]}},
+  "nan-position": {"kind":"non-finite","fixture":{"schemaVersion":1,"seed":147,"maxTicks":100,"events":[{"at":0,"action":"start"},{"at":0,"action":"input","input":{"steer":0,"tuck":true,"brake":false}}]}},
+  "double-finish": {"kind":"finish-once","fixture":{"schemaVersion":1,"seed":147,"maxTicks":9500,"events":[{"at":0,"action":"start"},{"at":0,"action":"input","input":{"steer":0,"tuck":true,"brake":false}}]}},
+  "auto-retention": {"kind":"input-release","fixture":{"schemaVersion":1,"seed":147,"maxTicks":100,"events":[{"at":0,"action":"start"},{"at":1,"action":"auto","enabled":true},{"at":2,"action":"blur"},{"at":3,"action":"resume"}]}}
+}

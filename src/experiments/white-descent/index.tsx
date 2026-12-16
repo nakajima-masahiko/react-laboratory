@@ -5,7 +5,8 @@ import { alpine } from "./palette";
 import type { CSSProperties } from "react";
 import "./styles.css";
 export default function WhiteDescent() {
-  const { host, view, error, start, pause, resume, touch } = useDescent();
+  const { host, view, error, start, pause, resume, touch, interrupt } =
+    useDescent();
   const playing = view.phase === "skiing";
   return (
     <main
@@ -75,7 +76,9 @@ export default function WhiteDescent() {
           </div>
         </section>
       )}
-      {playing && <Controls touch={touch} interrupt={pause} />}
+      {playing && (
+        <Controls touch={touch} interrupt={() => interrupt("pointercancel")} />
+      )}
       {view.phase !== "skiing" && (
         <div className="wd-overlay">
           <section className="wd-card" aria-labelledby="wd-title">

@@ -1,0 +1,88 @@
+import { Descent, emptyInput, type Input } from "./engine";
+export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
+export type SessionAction =
+  "start" | "retry" | "reset" | "pause" | "resume" | Interruption;
+export type TouchAction = "steer" | "tuck" | "brake";
+/** The actual UI and model tests use this same input ownership/state boundary. */
+export class SkiSession {
+  readonly race: Descent;
+  readonly input = emptyInput();
+  private keys = new Set<string>();
+  private touches = new Map<number, { action: TouchAction; value: number }>();
+  auto = false;
+  manualClock = false;
+  constructor(seed = 147) {
+    this.race = new Descent(seed);
+  }
+  release() {
+    this.keys.clear();
+    this.touches.clear();
+    this.auto = false;
+    Object.assign(this.input, emptyInput());
+  }
+  dispatch(action: SessionAction) {
+    this.release();
+    if (action === "start" || action === "retry") this.race.start();
+    else if (action === "reset") this.race.reset();
+    else if (action === "resume") this.race.resume();
+    else this.race.pause();
+  }
+  private refresh() {
+    const has = (a: string, b: string) => this.keys.has(a) || this.keys.has(b);
+    let steer =
+      Number(has("ArrowRight", "KeyD")) - Number(has("ArrowLeft", "KeyA"));
+    let tuck = has("ArrowUp", "KeyW"),
+      brake = has("ArrowDown", "KeyS");
+    for (const t of this.touches.values()) {
+      if (t.action === "steer") steer = t.value;
+      if (t.action === "tuck") tuck = true;
+      if (t.action === "brake") brake = true;
+    }
+    Object.assign(this.input, { steer, tuck, brake });
+  }
+  key(code: string, down: boolean) {
+    if (!down) this.keys.delete(code);
+    else if (this.race.phase === "skiing") this.keys.add(code);
+    this.refresh();
+  }
+  touch(id: number, action: TouchAction, value: number | null) {
+    if (value === null) this.touches.delete(id);
+    else if (this.race.phase === "skiing") {
+      if (
+        action === "steer" &&
+        [...this.touches.entries()].some(
+          ([owner, t]) => owner !== id && t.action === "steer",
+        )
+      )
+        return;
+      this.touches.set(id, { action, value });
+    }
+    this.refresh();
+  }
+  setInput(input: Input) {
+    Object.assign(this.input, input);
+  }
+  updateAuto() {
+    if (this.auto && this.race.phase === "skiing")
+      this.setInput({
+        steer: Math.max(-1, Math.min(1, -this.race.x * 0.02)),
+        tuck: true,
+        brake: false,
+      });
+  }
+  stepTicks(count: number) {
+    if (!Number.isSafeInteger(count) || count < 0 || count > 21600)
+      throw new RangeError("stepTicks must be an integer in [0,21600]");
+    for (let i = 0; i < count; i++) {
+      this.updateAuto();
+      this.race.step(this.input);
+    }
+  }
+  snapshot() {
+    return {
+      ...this.race.snapshot(),
+      automation: { enabled: this.auto },
+      input: { ...this.input },
+    };
+  }
+}

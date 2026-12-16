@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Descent, emptyInput, type Input } from "./engine";
+import { STEP, type Input } from "./engine";
+import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 export type TestAPI = {
-  snapshot: () => ReturnType<Descent["snapshot"]> & { input: Input };
+  snapshot: SkiSession["snapshot"];
   setInput: (input: Input) => void;
   step: (seconds: number) => void;
+  stepTicks: (count: number) => void;
+  clock: (mode: "manual" | "realtime") => void;
+  restart: () => void;
   auto: (enabled: boolean) => void;
 };
 declare global {
@@ -13,77 +17,41 @@ declare global {
   }
 }
 export function useDescent() {
-  const [race] = useState(() => {
+  const [session] = useState(() => {
     const testing =
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1";
     const requested = testing
       ? new URLSearchParams(location.search).get("wdSeed")
       : null;
     const seed = requested === null ? 147 : Number(requested);
-    return new Descent(Number.isSafeInteger(seed) ? seed : 147);
+    return new SkiSession(Number.isSafeInteger(seed) ? seed : 147);
   });
-  const input = useRef(emptyInput()),
-    keys = useRef(new Set<string>());
-  const touches = useRef(
-    new Map<number, { action: "steer" | "tuck" | "brake"; value: number }>(),
-  );
+  const race = session.race;
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
   const [error, setError] = useState("");
   const sync = useCallback(() => setView(race.snapshot()), [race]);
-  const refresh = useCallback(() => {
-    const has = (a: string, b: string) =>
-      keys.current.has(a) || keys.current.has(b);
-    let steer =
-      Number(has("ArrowRight", "KeyD")) - Number(has("ArrowLeft", "KeyA"));
-    let tuck = has("ArrowUp", "KeyW"),
-      brake = has("ArrowDown", "KeyS");
-    for (const touch of touches.current.values()) {
-      if (touch.action === "steer") steer = touch.value;
-      if (touch.action === "tuck") tuck = true;
-      if (touch.action === "brake") brake = true;
-    }
-    Object.assign(input.current, { steer, tuck, brake });
-  }, []);
-  const release = useCallback(() => {
-    keys.current.clear();
-    touches.current.clear();
-    Object.assign(input.current, emptyInput());
-  }, []);
   const pause = useCallback(() => {
-    release();
-    race.pause();
+    session.dispatch("pause");
     sync();
-  }, [race, release, sync]);
+  }, [session, sync]);
+  const interrupt = useCallback(
+    (why: Interruption) => {
+      session.dispatch(why);
+      sync();
+    },
+    [session, sync],
+  );
   const start = useCallback(() => {
-    release();
-    race.start();
+    session.dispatch("start");
     sync();
-  }, [race, release, sync]);
+  }, [session, sync]);
   const resume = useCallback(() => {
-    release();
-    race.resume();
+    session.dispatch("resume");
     sync();
-  }, [race, release, sync]);
-  const touch = (
-    id: number,
-    action: "steer" | "tuck" | "brake",
-    value: number | null,
-  ) => {
-    if (value === null) touches.current.delete(id);
-    else if (race.phase === "skiing") {
-      // One owner for the stick; other fingers can independently use the right controls.
-      if (
-        action === "steer" &&
-        [...touches.current.entries()].some(
-          ([owner, t]) => owner !== id && t.action === "steer",
-        )
-      )
-        return;
-      touches.current.set(id, { action, value });
-    }
-    refresh();
-  };
+  }, [session, sync]);
+  const touch = (id: number, action: TouchAction, value: number | null) =>
+    session.touch(id, action, value);
   useEffect(() => {
     let cleanup: (() => void) | undefined;
     const scheduled = requestAnimationFrame(() => {
@@ -91,9 +59,10 @@ export function useDescent() {
         cleanup = mountDescent(
           host.current!,
           race,
-          input.current,
+          session.input,
           sync,
           setError,
+          () => !session.manualClock,
         );
       } catch {
         setError(
@@ -128,63 +97,66 @@ export function useDescent() {
       }
       if (movement.includes(e.code) && race.phase === "skiing") {
         e.preventDefault();
-        keys.current.add(e.code);
-        refresh();
+        session.key(e.code, true);
       }
     };
-    const up = (e: KeyboardEvent) => {
-      keys.current.delete(e.code);
-      refresh();
-    };
+    const up = (e: KeyboardEvent) => session.key(e.code, false);
+    const blur = () => interrupt("blur"),
+      resize = () => interrupt("resize");
     const hidden = () => {
-      if (document.hidden) pause();
+      if (document.hidden) interrupt("hidden");
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    window.addEventListener("blur", pause);
-    window.addEventListener("resize", pause);
+    window.addEventListener("blur", blur);
+    window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       cancelAnimationFrame(scheduled);
       cleanup?.();
-      release();
+      session.release();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", pause);
-      window.removeEventListener("resize", pause);
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [race, refresh, release, pause, resume, start, sync]);
+  }, [race, session, pause, resume, start, interrupt, sync]);
   useEffect(() => {
     if (!(
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1"
     ))
       return;
-    let auto = false,
-      frame = 0;
+    let frame = 0;
     const tick = () => {
-      if (auto && race.phase === "skiing")
-        Object.assign(input.current, {
-          steer: Math.max(-1, Math.min(1, -race.x * 0.02)),
-          tuck: true,
-          brake: false,
-        });
+      if (!session.manualClock) session.updateAuto();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     const api: TestAPI = {
-      snapshot: () => ({ ...race.snapshot(), input: { ...input.current } }),
-      setInput: (i) => {
-        Object.assign(input.current, i);
-      },
+      snapshot: () => session.snapshot(),
+      setInput: (i) => session.setInput(i),
       step: (seconds) => {
-        for (let s = 0; s < Math.min(180, seconds); s += 1 / 120)
-          race.step(input.current);
+        if (!Number.isFinite(seconds) || seconds < 0 || seconds > 180)
+          throw new RangeError("step seconds must be finite in [0,180]");
+        session.stepTicks(Math.ceil(seconds / STEP));
         sync();
       },
+      stepTicks: (count) => {
+        if (!session.manualClock)
+          throw new Error("Select manual clock before exact stepping");
+        session.stepTicks(count);
+        sync();
+      },
+      clock: (mode) => {
+        session.manualClock = mode === "manual";
+        race.accumulator = 0;
+        session.release();
+      },
+      restart: start,
       auto: (enabled) => {
-        auto = enabled;
-        if (!auto) release();
+        session.auto = enabled;
+        if (!enabled) session.release();
       },
     };
     window.__WHITE_DESCENT__ = api;
@@ -192,6 +164,6 @@ export function useDescent() {
       cancelAnimationFrame(frame);
       if (window.__WHITE_DESCENT__ === api) delete window.__WHITE_DESCENT__;
     };
-  }, [race, release, sync]);
-  return { host, view, error, start, pause, resume, touch };
+  }, [session, race, start, sync]);
+  return { host, view, error, start, pause, resume, touch, interrupt };
 }

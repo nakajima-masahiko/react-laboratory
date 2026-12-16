@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { writeFile, mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import type { TestAPI } from "../../src/experiments/white-descent/use-descent";
 declare global {
@@ -6,6 +6,12 @@ declare global {
     __WHITE_DESCENT__?: TestAPI;
   }
 }
+const artifactRoot = process.env.WD_ARTIFACT_ROOT
+  ? `${process.env.WD_ARTIFACT_ROOT}/browser/curated`
+  : "artifacts/white-descent";
+test.beforeAll(async () => {
+  await mkdir(artifactRoot, { recursive: true });
+});
 const game = (page: Page) => page.getByTestId("white-descent");
 const snap = (page: Page) =>
   page.evaluate(() => window.__WHITE_DESCENT__!.snapshot());
@@ -50,7 +56,7 @@ for (const [width, height] of sizes)
         page.getByRole("button", { name: "滑走をはじめる" }),
       ).toBeInViewport();
       await page.screenshot({
-        path: `artifacts/white-descent/${width}x${height}-${colorScheme}-ready.png`,
+        path: `${artifactRoot}/${width}x${height}-${colorScheme}-ready.png`,
       });
       await page.getByRole("button", { name: "滑走をはじめる" }).tap();
       for (const loc of [
@@ -79,7 +85,7 @@ for (const [width, height] of sizes)
       expect(hud.y + hud.height).toBeLessThan(controls.y);
       await expect.poll(async () => (await snap(page)).z).toBeGreaterThan(10);
       await page.screenshot({
-        path: `artifacts/white-descent/${width}x${height}-${colorScheme}-skiing.png`,
+        path: `${artifactRoot}/${width}x${height}-${colorScheme}-skiing.png`,
       });
       await page.getByRole("button", { name: "一時停止", exact: true }).tap();
       await expect(game(page)).toHaveAttribute("data-phase", "paused");
@@ -120,12 +126,16 @@ test("PC real keyboard: left, right, brake, pause, finish, retry", async ({
     timeout: 160_000,
   });
   await page.keyboard.up("KeyW");
-  await page.screenshot({ path: "artifacts/white-descent/pc-finished.png" });
+  await page.screenshot({ path: `${artifactRoot}/pc-finished.png` });
   const end = await snap(page);
   telemetry.push({ check: "finish", ...end });
   await writeFile(
-    "artifacts/white-descent/pc-telemetry.json",
-    JSON.stringify(telemetry, null, 2),
+    `${artifactRoot}/pc-telemetry.json`,
+    JSON.stringify(
+      { runId: process.env.WD_RUN_ID ?? "standalone", checks: telemetry },
+      null,
+      2,
+    ),
   );
   expect(end.z).toBe(1800);
   expect(end.time).toBeGreaterThan(60);
@@ -245,11 +255,15 @@ for (const viewport of [
     });
     telemetry.push({ check: "finish", ...(await snap(page)) });
     await writeFile(
-      `artifacts/white-descent/touch-${viewport.width}-telemetry.json`,
-      JSON.stringify(telemetry, null, 2),
+      `${artifactRoot}/touch-${viewport.width}-telemetry.json`,
+      JSON.stringify(
+        { runId: process.env.WD_RUN_ID ?? "standalone", checks: telemetry },
+        null,
+        2,
+      ),
     );
     await page.screenshot({
-      path: `artifacts/white-descent/touch-${viewport.width}-finished.png`,
+      path: `${artifactRoot}/touch-${viewport.width}-finished.png`,
     });
     await page.getByRole("button", { name: "リトライ", exact: true }).tap();
     await expect(game(page)).toHaveAttribute("data-phase", "skiing");

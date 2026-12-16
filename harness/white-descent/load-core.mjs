@@ -1,0 +1,73 @@
+import ts from "typescript";
+import { createRequire } from "node:module";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { performance } from "node:perf_hooks";
+const files = ["engine", "session", "controllers"];
+export const mutations = {
+  "paused-clock": {
+    file: "engine",
+    from: 'if (this.phase !== "skiing") return;',
+    to: 'if (this.phase !== "skiing") { this.time += STEP; return; }',
+  },
+  "input-leak": {
+    file: "session",
+    from: "Object.assign(this.input, emptyInput());",
+    to: "/* isolated mutant: retain input */",
+  },
+  "nan-position": {
+    file: "engine",
+    from: "this.time += STEP;",
+    to: "this.x = NaN; this.time += STEP;",
+  },
+  "double-finish": {
+    file: "engine",
+    from: "this.finishCount += 1;",
+    to: "this.finishCount += 2;",
+  },
+  "auto-retention": {
+    file: "session",
+    from: "this.auto = false;",
+    to: "/* isolated mutant: retain automation */",
+  },
+};
+export function loadCore(mutation) {
+  const started = performance.now(),
+    dir = mkdtempSync(resolve(".ski-build-"));
+  try {
+    writeFileSync(join(dir, "package.json"), '{"type":"commonjs"}');
+    for (const file of files) {
+      let source = readFileSync(
+        `src/experiments/white-descent/${file}.ts`,
+        "utf8",
+      );
+      const m = mutation && mutations[mutation];
+      if (mutation && !m)
+        throw new Error(`Unknown isolated mutation: ${mutation}`);
+      if (m?.file === file) {
+        if (source.split(m.from).length !== 2)
+          throw new Error(
+            `Mutation anchor must match exactly once: ${mutation}`,
+          );
+        source = source.replace(m.from, m.to);
+      }
+      const compiled = ts.transpileModule(source, {
+        fileName: `${file}.ts`,
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.CommonJS,
+        },
+      });
+      writeFileSync(join(dir, `${file}.js`), compiled.outputText);
+    }
+    const require = createRequire(import.meta.url);
+    return {
+      ...require(join(dir, "engine.js")),
+      ...require(join(dir, "session.js")),
+      ...require(join(dir, "controllers.js")),
+      compileMs: performance.now() - started,
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
