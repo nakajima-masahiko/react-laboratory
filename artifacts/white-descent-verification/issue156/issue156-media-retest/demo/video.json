@@ -1,0 +1,34 @@
+{
+  "runId": "issue156-media-retest",
+  "url": "http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent",
+  "backend": "Playwright CLI",
+  "sourceDuration": 72.28,
+  "trim": [
+    6,
+    66
+  ],
+  "speedChanged": false,
+  "metadata": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1280,
+        "height": 720
+      }
+    ],
+    "format": {
+      "duration": "60.000000",
+      "size": "1225517"
+    }
+  },
+  "frames": [
+    1,
+    30,
+    59
+  ],
+  "manualVisualReviewRequired": true,
+  "apiUsed": false,
+  "audio": false,
+  "scenario": "start / turn left-right / tuck / brake / pause-resume"
+}

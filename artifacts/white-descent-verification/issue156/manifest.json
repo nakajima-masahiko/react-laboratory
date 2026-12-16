@@ -1,0 +1,558 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-12-16T19:34:12.811312+00:00",
+  "runs": [
+    {
+      "id": "issue156-full-001",
+      "sourceCommit": "48605e915a50e0e9a241e481e600541082c209e5",
+      "status": "failed",
+      "selection": null
+    },
+    {
+      "id": "issue156-core-final-2",
+      "sourceCommit": "7bc9b4084714a3fbb71bc96f51248b3319634aa9",
+      "status": "passed-core-only",
+      "selection": null
+    },
+    {
+      "id": "issue156-media-retest",
+      "sourceCommit": "006b4e9a882ad0bdf0a5a8e42102e472d4e7a022",
+      "status": "passed-selected",
+      "selection": [
+        "build-release",
+        "release-guard",
+        "demo"
+      ]
+    }
+  ],
+  "productionSourceHashesIdentical": true,
+  "productSourceHashes": {
+    "src/experiments/white-descent/Controls.tsx": "9bd9166b9e20a516f83d935bc8a77cf7fdb7471baff3f986e35bad46a33cffd3",
+    "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
+    "src/experiments/white-descent/engine.ts": "76c79363388b52a9e5854572abe936bb5f4de34df0077b54a41e3379b458026c",
+    "src/experiments/white-descent/index.tsx": "121a9cd820f9c4b3b20f50e1ec7a0b3966795c1bddfe982069bbc5977c76fe26",
+    "src/experiments/white-descent/palette.ts": "ee80ce8c92e8da352b63859f1c635eca29e689f41b1e6e18d8a5d0b66e2f525d",
+    "src/experiments/white-descent/scene.ts": "67e232d0f42505e0f736b7157aeea44e4ab717673069b7eeed961f3f430038dd",
+    "src/experiments/white-descent/session.ts": "776d43c3dae1a935f3092114844e36c9170ae9987c3ab7acfd4e73e85eb9c70a",
+    "src/experiments/white-descent/use-descent.ts": "3aeb9d1af72c790b1a547aac61b23ec49d1154d55cc8694801bf52cac3164940"
+  },
+  "fixedMatrixRepeated": {
+    "attempts": 36,
+    "matchingStatesAndInputs": 36
+  },
+  "scope": "Composite evidence: failed original full run retained; core and media retested. Not a claim that the full command was re-run green after the fixes. Manual-clock parity is core equivalence only. Actual UI images/video certify UI operation.",
+  "files": [
+    {
+      "path": "issue156-full-001/verify.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 12277,
+      "sha256": "706c656535c1ccbff01205e0beeac457fcda353901ddfd978aef6a7281b5f6b9"
+    },
+    {
+      "path": "issue156-full-001/fixed.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 288801,
+      "sha256": "088c5302740a6014182aeb1ffaffe07e9d3c96dc26cb444605f43366c6a62762"
+    },
+    {
+      "path": "issue156-full-001/exploration.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 234279,
+      "sha256": "978afd8405ba63fe2d99fe34aabf5733e7da9504a5159a2506edcd9e589845ac"
+    },
+    {
+      "path": "issue156-full-001/state-model.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 318,
+      "sha256": "b1e7750b42960da6c4136772057b49cd2dcae96649e702bcc444d5b8d51d4f05"
+    },
+    {
+      "path": "issue156-full-001/finished-model.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 73,
+      "sha256": "157a81e226d46525e1c7031c96ed988dc5fa234ae2b9b33ce58c2344f8a3cc3c"
+    },
+    {
+      "path": "issue156-full-001/mutations.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 70802,
+      "sha256": "9c81148f4bdd402d89848624daef8c53f65471decccac9817fd2605de80e080f"
+    },
+    {
+      "path": "issue156-full-001/determinism.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 308,
+      "sha256": "bd7a9211886d0a0ecc44b817f1ea0a62fd7d673156c5fb8da779fde28e8cecde"
+    },
+    {
+      "path": "issue156-full-001/minimization.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 1182,
+      "sha256": "34816454f0f70325b517ce2abf3997f10a856276ca5a586389915faed07b9877"
+    },
+    {
+      "path": "issue156-full-001/input-leak.minimal.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 308,
+      "sha256": "f208460913d7bec7c9940fe6e1d386964e0362e75c60b98e5f01d0bd693a6ee8"
+    },
+    {
+      "path": "issue156-full-001/fault-nan-position.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 304,
+      "sha256": "0c609f22426529d151c874638a7dca82ab290ebd425eb4b13037e201a4029c66"
+    },
+    {
+      "path": "issue156-full-001/fault-double-finish.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 305,
+      "sha256": "fde81ddf5bb1cc644aa032c91fe519ee46083948eefed71199641781890cd13b"
+    },
+    {
+      "path": "issue156-full-001/fault-input-leak.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 310,
+      "sha256": "7dcfe84cb2d84cbd6963019875f553180e22a2a31eee3eb826681c2a1bfa3d89"
+    },
+    {
+      "path": "issue156-full-001/fault-auto-retention.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 339,
+      "sha256": "18204110832e0914d05ba3f57bb8d5182ff39fec148127560519cbef61dadcde"
+    },
+    {
+      "path": "issue156-full-001/fault-paused-clock.fixture.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 305,
+      "sha256": "b40d34f8703411d408711b67d374d204886d12d15b973aaacf10343fef8ccf16"
+    },
+    {
+      "path": "issue156-full-001/harness-tests.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 1236,
+      "sha256": "571e19cb0d9e5896853bac73a31316de95df8bc2302de720aaf1ebf365ca67a0"
+    },
+    {
+      "path": "issue156-full-001/fixed-36.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 858,
+      "sha256": "93a337a6ad283e43c0c801df74633bf4cf3d7f8d149c87c360fcb2d0260f5b49"
+    },
+    {
+      "path": "issue156-full-001/lint.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 42,
+      "sha256": "f1f3756e542ab2f0ee53d8ea7408b83ffc449befc6b5cc4a9714770a6a8f08e1"
+    },
+    {
+      "path": "issue156-full-001/demo.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 1308,
+      "sha256": "57df074e9d2a71fee6347c3bcc170516755e357c9cfa24003c28e732d2c760c1"
+    },
+    {
+      "path": "issue156-full-001/existing-browser.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 1038,
+      "sha256": "898d90ab9632810d15d11af52d76e3e98fb248a2d613df8b3fb7b44bb3c7feed"
+    },
+    {
+      "path": "issue156-full-001/browser-ui-parity.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 2760,
+      "sha256": "6b235a8b7ea2a429b592bca198c364d22c27c4d271052e986c924c35b81d4ea5"
+    },
+    {
+      "path": "issue156-full-001/type-core.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "issue156-full-001/build-release.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 10985,
+      "sha256": "0dcdfad5fe7b433b1fa406a84b545e195b2dc2333e4f8655ac837d4c2cbe3718"
+    },
+    {
+      "path": "issue156-full-001/legacy-physics.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 669,
+      "sha256": "53927a4f282625813b64d8536481a26b1740ff7dee260c662be1edcc02b1e77a"
+    },
+    {
+      "path": "issue156-full-001/existing-physics.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 907,
+      "sha256": "38a223b82f65da7b270dc0facb2edbecdd4be3781c1cef2ea1a882dc09afb7e2"
+    },
+    {
+      "path": "issue156-full-001/release-guard.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 653,
+      "sha256": "862f579f2606553bdc1267d1efabdae9314f88263dabdbcdd27340331dfed72e"
+    },
+    {
+      "path": "issue156-full-001/build-instrumented.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 10985,
+      "sha256": "653fc7eb1c7a46328e3ef472070f491ca1404d8494e1f459339612569fd6dcd6"
+    },
+    {
+      "path": "issue156-full-001/exploration-100.log",
+      "sourceRun": "issue156-full-001",
+      "bytes": 910,
+      "sha256": "6ad3bdf13c20c7c7056a3c931ab89449a5085d33b021078c1fb3df0e0faa1e48"
+    },
+    {
+      "path": "issue156-core-final-2/verify.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 11274,
+      "sha256": "270abe45ecd791964f3fd6198989fba59fb871f43d1dd7bf2d8d00f53f8d928f"
+    },
+    {
+      "path": "issue156-core-final-2/fixed.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 289037,
+      "sha256": "748c74d60fcbbf3e1fa42883493abd05eeb0dfeea4b8e6b68bf37b0822803a03"
+    },
+    {
+      "path": "issue156-core-final-2/state-model.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 322,
+      "sha256": "c37f11a49dbe42bf6ed89e5594d3d4a96fff6952041c9edabcbbfa9c000860ab"
+    },
+    {
+      "path": "issue156-core-final-2/finished-model.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 77,
+      "sha256": "cb62b58b9915a97fb74b94ecf336ccf66c7c35e3b376ab5c27445a96ee4ca2d7"
+    },
+    {
+      "path": "issue156-core-final-2/mutations.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 70806,
+      "sha256": "42dfff2b8285558dad75ce93a04125f661b7fc83d9a82c78246a6c9522311bc6"
+    },
+    {
+      "path": "issue156-core-final-2/determinism.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 312,
+      "sha256": "cd96c0bc1be804984508ecc049edba1e1663377e1e4575897274a8ffc208cfc4"
+    },
+    {
+      "path": "issue156-core-final-2/minimization.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 1219,
+      "sha256": "8ed6837249a407519db7a42818f5dac646be233699cab8877dc9eaafe52e02d9"
+    },
+    {
+      "path": "issue156-core-final-2/input-leak.minimal.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 312,
+      "sha256": "a1b6044e27350ecdec4d94ac4df1deb07202b32fd8d3a2312ed1158d05264465"
+    },
+    {
+      "path": "issue156-core-final-2/fault-nan-position.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 308,
+      "sha256": "f59c04b1a4d3f00f0b53fb845253333914c5f4d4b3cc47d1d93f2fb3c0bc6a51"
+    },
+    {
+      "path": "issue156-core-final-2/fault-double-finish.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 309,
+      "sha256": "8e1498628cc8a994cad03cc7e2194b87ec6b290b3d516079bedb699775786da3"
+    },
+    {
+      "path": "issue156-core-final-2/fault-input-leak.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 314,
+      "sha256": "80ebae00521a25594420d88410665f488af502afdca05fef3ab8cc4da563c1d4"
+    },
+    {
+      "path": "issue156-core-final-2/fault-auto-retention.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 343,
+      "sha256": "a8874fdf42e085a0ed48ab250680d2496339e90d36a748dd7c67aeecb0dfd3fc"
+    },
+    {
+      "path": "issue156-core-final-2/fault-paused-clock.fixture.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 309,
+      "sha256": "9db7439bb232401d24be8771eb6575fd9f076cd352cbd70669572077678f7d33"
+    },
+    {
+      "path": "issue156-core-final-2/harness-tests.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 1321,
+      "sha256": "da9bf6099e412c18ef6e49f425c96d52ea0a72be6127d7fee7e6e1f2862343fe"
+    },
+    {
+      "path": "issue156-core-final-2/fixed-36.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 872,
+      "sha256": "e5930b2e5999815bc9288d477ae5a7a6cf501ecfbf1314065666f804ff658a13"
+    },
+    {
+      "path": "issue156-core-final-2/lint.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 42,
+      "sha256": "f1f3756e542ab2f0ee53d8ea7408b83ffc449befc6b5cc4a9714770a6a8f08e1"
+    },
+    {
+      "path": "issue156-core-final-2/type-core.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "issue156-core-final-2/legacy-physics.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 669,
+      "sha256": "4b7879e8de38a854d568822cc70780f62239fc1258aeaefd6a18fe3a121579b0"
+    },
+    {
+      "path": "issue156-core-final-2/existing-physics.log",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 908,
+      "sha256": "58a70bcacb9a5b5c55a1969c0d956f19a607dcc5f5a2473248226f2f39a8e986"
+    },
+    {
+      "path": "issue156-media-retest/verify.json",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 10792,
+      "sha256": "b0f8ca6b7d27bb36a9b47557d7752b132ddbe63b13c28a14ade56d3a0284af2f"
+    },
+    {
+      "path": "issue156-media-retest/demo.log",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 275,
+      "sha256": "bdf5100e976b1adc8babbc5106304fb461d22534938d6acfd078a90566d429fe"
+    },
+    {
+      "path": "issue156-media-retest/build-release.log",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 10985,
+      "sha256": "0a8840d22ceea58700453ef38ccfe383793cfd7cd3ae51f18c763e207db69e35"
+    },
+    {
+      "path": "issue156-media-retest/release-guard.log",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 653,
+      "sha256": "fc4d29d36d524b519ad9ef353235319392d0aa8ec4e7b8fafdc698f31c45616a"
+    },
+    {
+      "path": "issue156-full-001/browser/parity-23.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 21324,
+      "sha256": "75886cbf4b7204340d6e35b9211eff1beea6a0c398630ec93f0bcc2689d72f15"
+    },
+    {
+      "path": "issue156-full-001/browser/parity-42.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 21304,
+      "sha256": "25009d59fbc838210ffa30abd87aed421db34923c35e1802636bc6ff5ca80203"
+    },
+    {
+      "path": "issue156-full-001/browser/parity-147.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 21321,
+      "sha256": "7ff8767f1bf17fbe363e123fe05833377918dd32fd3581841d0fed23e0d0d16b"
+    },
+    {
+      "path": "issue156-full-001/browser/parity-diagnostic.trace.zip",
+      "sourceRun": "issue156-full-001",
+      "bytes": 974429,
+      "sha256": "e0ddce991fa4d4eee65e5939fd7c939a0e4826ea7e7ba0673dc5d8572ffcd392"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/390x844-light-skiing.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 46121,
+      "sha256": "d0a2468990f5bb74c95b5da070853fc89253d38d361b3add6cde006bdce007d0"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/844x390-light-skiing.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 75971,
+      "sha256": "a2ec91fb72dda9a3f8acd9ebd0fd0ab81f7d5f266ec92f790cac8d81f8f26664"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/820x1180-light-skiing.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 86503,
+      "sha256": "08383f5f379a9b15920f3588ba36a72b4b1d381032177e6c23322845f05c3d8f"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/1180x820-light-skiing.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 120598,
+      "sha256": "c47d75272c8b4b63b8dc3fbc660a8fd00988fa1d96350265b5ef1f05679b7639"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/1280x720-light-skiing.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 120705,
+      "sha256": "aca772f3cf2124a0a8690903a4ecba0d2677a14caffa7dbe3b0314cb1fc99c6c"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/pc-finished.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 342204,
+      "sha256": "3ec2ee3d40ef378076b0cdc017b5b3d8f39826531090b36d70defd254582f40f"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/touch-390-finished.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 127991,
+      "sha256": "c691163e7569911d4886f149288061dcdb93dad690986b4fd76b20c863603c7b"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/touch-820-finished.png",
+      "sourceRun": "issue156-full-001",
+      "bytes": 361851,
+      "sha256": "87ef67397019055d1b8b5a9ec87bd228bdfcbb429219fa4bc474c699592c7c47"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/pc-telemetry.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 5593,
+      "sha256": "9a7ab842020bf8b0ad06e5838f5829d19c5c7ca9e718bc5c4f546f65b588c9a1"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/touch-390-telemetry.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 4201,
+      "sha256": "ece554a36517db8f000ae11a154f81e082356f16f98f32eff5f621132f51c736"
+    },
+    {
+      "path": "issue156-full-001/browser/curated/touch-820-telemetry.json",
+      "sourceRun": "issue156-full-001",
+      "bytes": 4212,
+      "sha256": "448ecc3e700c599ec7498b06cbab99900f1c8c819fa34f331077e7eea6ba1761"
+    },
+    {
+      "path": "issue156-media-retest/demo/walkthrough.webm",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 1225517,
+      "sha256": "b7ea2a6a44fbf50f73fca4ea57c299d238fa615f7914e7109230ec72c507864a"
+    },
+    {
+      "path": "issue156-media-retest/demo/video.json",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 648,
+      "sha256": "ca284fac7971e7b461447ece5cb918683fda1932b2a74a4a4cda18216038a9e8"
+    },
+    {
+      "path": "issue156-media-retest/demo/frame-0.png",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 272894,
+      "sha256": "9caa078430f295da2aab58644e0b76246d29b967e1e3e658dc32dacb8ff67bf8"
+    },
+    {
+      "path": "issue156-media-retest/demo/frame-1.png",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 242085,
+      "sha256": "60ca7ca0e14cb507d51b1fc62e3e9d1c8455bf15701dfff2181813a1aeb14d51"
+    },
+    {
+      "path": "issue156-media-retest/demo/frame-2.png",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 231558,
+      "sha256": "b0780537581fb0bccf3f4d6637afde8a7d25e1c7afa35973b0ff2e7b9027f32c"
+    },
+    {
+      "path": "issue156-media-retest/demo/scenario.js",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 1118,
+      "sha256": "944de6e5a73d47246afb4048151ddfb3988146ba29d4eecd7ec732938b4f7aec"
+    },
+    {
+      "path": "issue156-media-retest/demo/cli.log",
+      "sourceRun": "issue156-media-retest",
+      "bytes": 2183,
+      "sha256": "b407b832e5e4c69ebabf0b61867ec27d809d4f48bf99e83a3d1bb68e210e45be"
+    },
+    {
+      "path": "reducer/red.json",
+      "sourceRun": "issue156-reducer-red",
+      "bytes": 19846,
+      "sha256": "4cd869461af5c2718fb3220b82187a588fe6ac53a703035baadc99f2833db02c"
+    },
+    {
+      "path": "reducer/red.log",
+      "sourceRun": "issue156-reducer-red",
+      "bytes": 1382,
+      "sha256": "130d72f174087299e7a8e9c5aea05a05322608cc9179bccfe0089a78778e105c"
+    },
+    {
+      "path": "reducer/red.fixture.json",
+      "sourceRun": "issue156-reducer-red",
+      "bytes": 619,
+      "sha256": "bfec11c84575a872028a9819236bbf4bd2768e34fcc8b13b5c3553cc2eff0b4e"
+    },
+    {
+      "path": "reducer/final.json",
+      "sourceRun": "issue156-reducer-final",
+      "bytes": 19902,
+      "sha256": "766b23671fe4a3313597ba37e51cde315de6a15c491caed1368f6f5efef6946a"
+    },
+    {
+      "path": "reducer/final.log",
+      "sourceRun": "issue156-reducer-final",
+      "bytes": 762,
+      "sha256": "ddf61baa6e45776d4e4ea92a29dbfcef1076edd03b3c873e9258a0131cd890a2"
+    },
+    {
+      "path": "reducer/final.fixture.json",
+      "sourceRun": "issue156-reducer-final",
+      "bytes": 619,
+      "sha256": "bfec11c84575a872028a9819236bbf4bd2768e34fcc8b13b5c3553cc2eff0b4e"
+    },
+    {
+      "path": "replay/input-leak-original.json",
+      "sourceRun": "issue156-reducer-final",
+      "bytes": 619,
+      "sha256": "bfec11c84575a872028a9819236bbf4bd2768e34fcc8b13b5c3553cc2eff0b4e"
+    },
+    {
+      "path": "replay/input-leak-minimal.json",
+      "sourceRun": "issue156-core-final-2",
+      "bytes": 312,
+      "sha256": "a1b6044e27350ecdec4d94ac4df1deb07202b32fd8d3a2312ed1158d05264465"
+    },
+    {
+      "path": "RESULTS.md",
+      "sourceRun": "curation-or-review",
+      "bytes": 8968,
+      "sha256": "4fcf612cb24195495416939c8a4d5162871e33e3288f434fcd303e2672822b57"
+    },
+    {
+      "path": "issue156-media-retest/browser/release-summary.json",
+      "sourceRun": "curation-or-review",
+      "bytes": 497,
+      "sha256": "287fb129e4e8191a6d77a72d7db39eb39731f40aaed01255c16f7ab21074d0db"
+    },
+    {
+      "path": "issue156-full-001/browser/release-summary.json",
+      "sourceRun": "curation-or-review",
+      "bytes": 494,
+      "sha256": "33083b365a57956bd37eb0c70227d9435c3c26bd116c26cdd972abe174706c8c"
+    },
+    {
+      "path": "issue156-full-001/browser/ui-summary.json",
+      "sourceRun": "curation-or-review",
+      "bytes": 4540,
+      "sha256": "fd7310ff0ceec3afa3984fc4f82d2552aa61477ce578192108d3fa43e20896f0"
+    },
+    {
+      "path": "issue156-full-001/browser/regression-summary.json",
+      "sourceRun": "curation-or-review",
+      "bytes": 1193,
+      "sha256": "0925b16aa23ba3c7416d63bdb795f4992a3d2090d420d1b9159aba23bfe04289"
+    }
+  ],
+  "curatedBytes": 5413807,
+  "physicalDevicesVerified": false
+}

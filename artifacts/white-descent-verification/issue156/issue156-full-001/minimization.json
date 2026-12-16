@@ -1,0 +1,57 @@
+{
+  "runId": "issue156-full-001",
+  "fixture": {
+    "schemaVersion": 1,
+    "seed": 147,
+    "maxTicks": 3,
+    "events": [
+      {
+        "at": 0,
+        "action": "start"
+      },
+      {
+        "at": 0,
+        "action": "key",
+        "code": "ArrowLeft",
+        "down": true
+      },
+      {
+        "at": 2,
+        "action": "pause"
+      }
+    ]
+  },
+  "attempts": 1,
+  "originalEvents": 3,
+  "minimizedEvents": 3,
+  "originalTicks": 3,
+  "minimizedTicks": 3,
+  "failureKind": "input-release",
+  "path": "/workspace/react-laboratory/.ski-test-9whPwg/ski-2026-12-16T19-00-39-188Z-8852-0000.minimal.json",
+  "reproduction": {
+    "mutation": "input-leak",
+    "fixture": {
+      "schemaVersion": 1,
+      "seed": 147,
+      "maxTicks": 3,
+      "events": [
+        {
+          "at": 0,
+          "action": "start"
+        },
+        {
+          "at": 0,
+          "action": "key",
+          "code": "ArrowLeft",
+          "down": true
+        },
+        {
+          "at": 2,
+          "action": "pause"
+        }
+      ]
+    },
+    "command": "npm run ski:simulate -- --fixture <saved-minimal.json> --mutation input-leak --out <new-output.json>"
+  },
+  "reproduced": 1
+}

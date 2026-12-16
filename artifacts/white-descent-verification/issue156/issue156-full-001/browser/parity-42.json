@@ -1,0 +1,862 @@
+{
+  "runId": "issue156-full-001",
+  "seed": 42,
+  "tolerance": 1e-9,
+  "scope": "diagnostic: actual game instance with manual clock, NOT UI completion evidence",
+  "checkpoints": [
+    {
+      "tick": 1,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 1,
+        "finishCount": 0,
+        "position": {
+          "x": 0,
+          "y": 2405.160150021506,
+          "z": 0.00015480294272639264
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.004812762090296019,
+          "z": 0.018576353127167117
+        },
+        "boardHeading": 0,
+        "grounded": true,
+        "ground": {
+          "height": 2405.160150021506,
+          "normal": {
+            "x": 0.017392313822958628,
+            "y": 0.9678926104666525,
+            "z": 0.25076164384517124
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 0,
+        "y": 2405.160150021506,
+        "z": 0.00015480294272639264,
+        "speed": 0.018576353127167117,
+        "heading": 0,
+        "time": 0.008333333333333333,
+        "remaining": 1799.9998451970573,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 1,
+        "finishCount": 0,
+        "position": {
+          "x": 0,
+          "y": 2405.160150021506,
+          "z": 0.00015480294272639264
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.004812762090296019,
+          "z": 0.018576353127167117
+        },
+        "boardHeading": 0,
+        "grounded": true,
+        "ground": {
+          "height": 2405.160150021506,
+          "normal": {
+            "x": 0.017392313822958628,
+            "y": 0.9678926104666525,
+            "z": 0.25076164384517124
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 0,
+        "y": 2405.160150021506,
+        "z": 0.00015480294272639264,
+        "speed": 0.018576353127167117,
+        "heading": 0,
+        "time": 0.008333333333333333,
+        "remaining": 1799.9998451970573,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 120,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 120,
+        "finishCount": 0,
+        "position": {
+          "x": 0,
+          "y": 2404.8689071979784,
+          "z": 1.124297125595001
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.5776504843925068,
+          "z": 2.229621830147961
+        },
+        "boardHeading": 0,
+        "grounded": true,
+        "ground": {
+          "height": 2404.8689071979784,
+          "normal": {
+            "x": 0.017392313822958628,
+            "y": 0.9678926104666525,
+            "z": 0.25076164384517124
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 0,
+        "y": 2404.8689071979784,
+        "z": 1.124297125595001,
+        "speed": 2.229621830147966,
+        "heading": 0,
+        "time": 0.9999999999999989,
+        "remaining": 1798.875702874405,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 120,
+        "finishCount": 0,
+        "position": {
+          "x": 0,
+          "y": 2404.8689071979784,
+          "z": 1.124297125595001
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.5776504843925068,
+          "z": 2.229621830147961
+        },
+        "boardHeading": 0,
+        "grounded": true,
+        "ground": {
+          "height": 2404.8689071979784,
+          "normal": {
+            "x": 0.017392313822958628,
+            "y": 0.9678926104666525,
+            "z": 0.25076164384517124
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 0,
+        "y": 2404.8689071979784,
+        "z": 1.124297125595001,
+        "speed": 2.229621830147966,
+        "heading": 0,
+        "time": 0.9999999999999989,
+        "remaining": 1798.875702874405,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 360,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 360,
+        "finishCount": 0,
+        "position": {
+          "x": -3.748778878066918,
+          "y": 2403.0643210618355,
+          "z": 8.664492431416056
+        },
+        "velocity": {
+          "x": -2.9677862529638155,
+          "y": -1.258360810988961,
+          "z": 5.3121121435749075
+        },
+        "boardHeading": -0.5094850996035827,
+        "grounded": true,
+        "ground": {
+          "height": 2403.0643210618355,
+          "normal": {
+            "x": 0.038428913321957116,
+            "y": 0.9673239787507146,
+            "z": 0.25061432272474
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": -3.748778878066918,
+        "y": 2403.0643210618355,
+        "z": 8.664492431416056,
+        "speed": 6.084923226236896,
+        "heading": -0.5094850996035827,
+        "time": 2.999999999999992,
+        "remaining": 1791.335507568584,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": -0.6,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 360,
+        "finishCount": 0,
+        "position": {
+          "x": -3.748778878066918,
+          "y": 2403.0643210618355,
+          "z": 8.664492431416056
+        },
+        "velocity": {
+          "x": -2.9677862529638155,
+          "y": -1.258360810988961,
+          "z": 5.3121121435749075
+        },
+        "boardHeading": -0.5094850996035827,
+        "grounded": true,
+        "ground": {
+          "height": 2403.0643210618355,
+          "normal": {
+            "x": 0.038428913321957116,
+            "y": 0.9673239787507146,
+            "z": 0.25061432272474
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": -3.748778878066918,
+        "y": 2403.0643210618355,
+        "z": 8.664492431416056,
+        "speed": 6.084923226236896,
+        "heading": -0.5094850996035827,
+        "time": 2.999999999999992,
+        "remaining": 1791.335507568584,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": -0.6,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 600,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 600,
+        "finishCount": 0,
+        "position": {
+          "x": 3.205853389690937,
+          "y": 2399.2299079048944,
+          "z": 22.461695006165858
+        },
+        "velocity": {
+          "x": 5.347270633639543,
+          "y": -2.212445318054961,
+          "z": 7.919572599898856
+        },
+        "boardHeading": 0.5938849023223081,
+        "grounded": true,
+        "ground": {
+          "height": 2399.2299079048944,
+          "normal": {
+            "x": 0.020617785506883334,
+            "y": 0.9664390193253304,
+            "z": 0.2560674302723523
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 3.205853389690937,
+        "y": 2399.2299079048944,
+        "z": 22.461695006165858,
+        "speed": 9.555780103919005,
+        "heading": 0.5938849023223081,
+        "time": 5.000000000000038,
+        "remaining": 1777.5383049938341,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0.7,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 600,
+        "finishCount": 0,
+        "position": {
+          "x": 3.205853389690943,
+          "y": 2399.2299079048944,
+          "z": 22.46169500616586
+        },
+        "velocity": {
+          "x": 5.347270633639596,
+          "y": -2.212445318054961,
+          "z": 7.919572599898856
+        },
+        "boardHeading": 0.5938849023223081,
+        "grounded": true,
+        "ground": {
+          "height": 2399.2299079048944,
+          "normal": {
+            "x": 0.020617785506883334,
+            "y": 0.9664390193253304,
+            "z": 0.2560674302723523
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 3.205853389690943,
+        "y": 2399.2299079048944,
+        "z": 22.46169500616586,
+        "speed": 9.55578010391906,
+        "heading": 0.5938849023223081,
+        "time": 5.000000000000038,
+        "remaining": 1777.5383049938341,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0.7,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 840,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 840,
+        "finishCount": 0,
+        "position": {
+          "x": 4.4455206501530595,
+          "y": 2397.537356070447,
+          "z": 28.7306756402892
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.0005995913169254585,
+        "grounded": true,
+        "ground": {
+          "height": 2397.537356070447,
+          "normal": {
+            "x": 0.022153251078606433,
+            "y": 0.9660238517208039,
+            "z": 0.25750175023317884
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 4.4455206501530595,
+        "y": 2397.537356070447,
+        "z": 28.7306756402892,
+        "speed": 0,
+        "heading": 0.0005995913169254585,
+        "time": 7.000000000000138,
+        "remaining": 1771.2693243597107,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": true
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 840,
+        "finishCount": 0,
+        "position": {
+          "x": 4.445520650153072,
+          "y": 2397.537356070447,
+          "z": 28.730675640289263
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.0005995913169254585,
+        "grounded": true,
+        "ground": {
+          "height": 2397.537356070447,
+          "normal": {
+            "x": 0.022153251078606433,
+            "y": 0.9660238517208039,
+            "z": 0.25750175023317884
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 4.445520650153072,
+        "y": 2397.537356070447,
+        "z": 28.730675640289263,
+        "speed": 0,
+        "heading": 0.0005995913169254585,
+        "time": 7.000000000000138,
+        "remaining": 1771.2693243597107,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": true
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 960,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 960,
+        "finishCount": 0,
+        "position": {
+          "x": 4.44562058157494,
+          "y": 2397.227759036789,
+          "z": 29.892127571621746
+        },
+        "velocity": {
+          "x": 0.00004384000746426864,
+          "y": -0.6133831008264679,
+          "z": 2.301117308534373
+        },
+        "boardHeading": 0.00001905161777996746,
+        "grounded": true,
+        "ground": {
+          "height": 2397.227759036789,
+          "normal": {
+            "x": 0.022153251078606433,
+            "y": 0.9660238517208039,
+            "z": 0.25750175023317884
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 4.44562058157494,
+        "y": 2397.227759036789,
+        "z": 29.892127571621746,
+        "speed": 2.3011173089518397,
+        "heading": 0.00001905161777996746,
+        "time": 8.000000000000187,
+        "remaining": 1770.1078724283782,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 960,
+        "finishCount": 0,
+        "position": {
+          "x": 4.4456205815749525,
+          "y": 2397.227759036789,
+          "z": 29.89212757162181
+        },
+        "velocity": {
+          "x": 0.00004384000746426864,
+          "y": -0.6133831008264679,
+          "z": 2.301117308534373
+        },
+        "boardHeading": 0.00001905161777996746,
+        "grounded": true,
+        "ground": {
+          "height": 2397.227759036789,
+          "normal": {
+            "x": 0.022153251078606433,
+            "y": 0.9660238517208039,
+            "z": 0.25750175023317884
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 1,
+            "type": "start",
+            "tick": 0,
+            "time": 0
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 42,
+        "x": 4.4456205815749525,
+        "y": 2397.227759036789,
+        "z": 29.89212757162181,
+        "speed": 2.301117308951806,
+        "heading": 0.00001905161777996746,
+        "time": 8.000000000000187,
+        "remaining": 1770.1078724283782,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "tick": 9665,
+      "expected": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 9665,
+        "finishCount": 1,
+        "position": {
+          "x": 4.445636772550782,
+          "y": 1873.8390872296877,
+          "z": 1800
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 4.150175359449302e-114,
+        "grounded": true,
+        "ground": {
+          "height": 1873.8390872296877,
+          "normal": {
+            "x": 0.03789893121856913,
+            "y": 0.9508986222834752,
+            "z": 0.3071733731166792
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 9665,
+            "time": 80.54166666667683
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 42,
+        "x": 4.445636772550782,
+        "y": 1873.8390872296877,
+        "z": 1800,
+        "speed": 0,
+        "heading": 4.150175359449302e-114,
+        "time": 80.54166666667683,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "actual": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 9665,
+        "finishCount": 1,
+        "position": {
+          "x": 4.445636772550794,
+          "y": 1873.8390872296877,
+          "z": 1800
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 4.150175359449302e-114,
+        "grounded": true,
+        "ground": {
+          "height": 1873.8390872296877,
+          "normal": {
+            "x": 0.03789893121856913,
+            "y": 0.9508986222834752,
+            "z": 0.3071733731166792
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 9665,
+            "time": 80.54166666667683
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 42,
+        "x": 4.445636772550794,
+        "y": 1873.8390872296877,
+        "z": 1800,
+        "speed": 0,
+        "heading": 4.150175359449302e-114,
+        "time": 80.54166666667683,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      "mismatches": []
+    }
+  ]
+}

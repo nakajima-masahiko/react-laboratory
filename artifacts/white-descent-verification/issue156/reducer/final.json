@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "runId": "issue156-reducer-final",
+  "parentRunId": "issue156-reducer-final",
+  "provenance": {
+    "commit": "006b4e9a882ad0bdf0a5a8e42102e472d4e7a022",
+    "command": "/workspace/react-laboratory/harness/white-descent/cli.mjs --fixture /workspace/ski-156-reducer-final.fixture.json --mutation input-leak --minimize --run-id issue156-reducer-final --out /workspace/ski-156-reducer-final.json",
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "os": "linux",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCPUs": 3,
+    "sourceHashes": {
+      "src/experiments/white-descent/Controls.tsx": "9bd9166b9e20a516f83d935bc8a77cf7fdb7471baff3f986e35bad46a33cffd3",
+      "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
+      "src/experiments/white-descent/engine.ts": "76c79363388b52a9e5854572abe936bb5f4de34df0077b54a41e3379b458026c",
+      "src/experiments/white-descent/index.tsx": "121a9cd820f9c4b3b20f50e1ec7a0b3966795c1bddfe982069bbc5977c76fe26",
+      "src/experiments/white-descent/palette.ts": "ee80ce8c92e8da352b63859f1c635eca29e689f41b1e6e18d8a5d0b66e2f525d",
+      "src/experiments/white-descent/scene.ts": "67e232d0f42505e0f736b7157aeea44e4ab717673069b7eeed961f3f430038dd",
+      "src/experiments/white-descent/session.ts": "776d43c3dae1a935f3092114844e36c9170ae9987c3ab7acfd4e73e85eb9c70a",
+      "src/experiments/white-descent/use-descent.ts": "3aeb9d1af72c790b1a547aac61b23ec49d1154d55cc8694801bf52cac3164940",
+      "harness/white-descent/cli.mjs": "adb94544244d1a7e874038d30717d1d6cc7449bf7884dd1c0766549628233c95",
+      "harness/white-descent/demo.mjs": "d6272dd72107d25c36ea6091151cc193860e5f4b51fecb4f70f8d01e3a01dc1b",
+      "harness/white-descent/load-core.mjs": "cc57e0698f5248e3678ef35edc4acc41ab3b510f99fb92069d93aae8527151c1",
+      "harness/white-descent/oracle.mjs": "453ad9961c8114fb97a5f82a23f8748b7a425d91cee8e4452fd4eff7ce48efdf",
+      "harness/white-descent/provenance.mjs": "b9cbffeb4da6d2d31884b85be4a0a860ebddd62226ddbc9c89ab3f5958ecaa36",
+      "harness/white-descent/runner.mjs": "b52ca105776227f4b6e4319d78909b84d314d89fe90e9bbc2134407aa78f7ad0",
+      "harness/white-descent/tests.mjs": "3020ff22ef1caf91be70b106786225e6f28fe9156e0f75a1363f4813ee680021",
+      "harness/white-descent/verify.mjs": "d779c1aa49b0545c36cab33d4015321fa965a795cd7f78a413798f49e3fd3c78"
+    },
+    "verificationHashes": {
+      ".agents/skills/white-descent-verify/SKILL.md": "036167305726546ffdbfa6d06a946949073749fb20aff4cabdae47c58f40fc79",
+      ".github/workflows/white-descent-verify.yml": "60c54729646f7b21a730319f7049d2f048488312038aedfc8f87fafaad596eec",
+      "AGENTS.md": "9f2f8fbc81c1a32f7adcd50fb6aacf11c6152ec7cf9355cba09264ea50aa55eb",
+      "docs/ai-rules.md": "fdbd625b9198ed50ec54b9d2df57e2a8e8ee02a54d861397fe4167a01ab63ebb",
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "eslint.config.js": "5b1e334224abadc2d1fa11d66ef525aa79335f5d7c741179c923fe91347d7c13",
+      "harness/white-descent/contract-lock.json": "f5b4946585a3f4ea53490e78df4752247688594469ae7d2b372b790b4d479878",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "package-lock.json": "2f2a681e9e121c0d6a1ddd2667989ea94e26ca37fcbfc1b0179759dd8768d9d5",
+      "package.json": "dab7dfd1ecb229ad930364c547c71be724f2f70ef6b51f294b1b879f9710d3b9",
+      "playwright.config.ts": "31d29b32f0d997fc1262c349f58ca75cb6f7bc7dc262d215438c96006ccbc4d4",
+      "playwright.white-descent.config.ts": "2141d667f89fea19bf296bcca3e21693cf852d9c8a555b22c74565d14fa23a63",
+      "scripts/test-white-descent.mjs": "ca02ccda674cbae28694615766064f355c23525db4f527bc2047390580ba9419",
+      "tests/browser/html-in-canvas.spec.ts": "0a8e4a9b39ff64cb8f8eb908ccedf25c0a31bf33d5f31eee1d4a23cb363ef66f",
+      "tests/browser/kart-rush.spec.ts": "440a0e5244c7338909f921770235815eff7c4e72b23238c96124599884b6b251",
+      "tests/browser/white-descent-parity.spec.ts": "b8a5688bb2eea34ce36d7c90fac6f053d7940f9b5b0aa6e14ae9dde20891cf29",
+      "tests/browser/white-descent-production.spec.ts": "971a3f532955f4defa97e58970484f458af3a509eb121fd3525f6b74933059e0",
+      "tests/browser/white-descent-regression.spec.ts": "545686ae4a6d789e8f42b5059f55346feb434ad1824631817cf65956d332ab16",
+      "tests/browser/white-descent.spec.ts": "f187cdaddd84daedd51f03c8b18b22dba5e6eea93b67d23d14a50f9f2cd49794",
+      "vite.config.ts": "192111a6ff0d60814bb3a3f3f6fc1e9bf911277045f86f40b95f4fbca050b68c"
+    },
+    "builtCandleCoreHash": "b2694a2d3c177bfe2b0cb1bf097f651961195b280ab0b35faf79842d3e91c4c1"
+  },
+  "engineVersion": "white-descent-1.5",
+  "compileMs": 377.81441900000004,
+  "simulationMs": 120.81035999999995,
+  "processMs": 1231.28976,
+  "timingScope": "processMs includes Node startup, TypeScript transpilation and simulation before report serialization; file write/OS launch overhead excluded",
+  "virtualSeconds": 0.016666666666666666,
+  "finishRate": 0,
+  "groups": {
+    "fixed": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 0,
+      "simulationMs": 0
+    },
+    "exploration": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 0,
+      "simulationMs": 0
+    },
+    "requested": {
+      "attempts": 1,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 1,
+      "simulationMs": 4.348815000000059
+    }
+  },
+  "summary": {
+    "attempts": 1,
+    "finished": 0,
+    "expectedTimeouts": 0,
+    "unexpectedFailures": 1,
+    "semanticDigest": "9daa6d771c83b88f3a0960e18f42eeb863c04d603b3ec420b4d8cc877c51b12b"
+  },
+  "processMemoryAtSummary": {
+    "rss": 134336512,
+    "heapTotal": 37519360,
+    "heapUsed": 24537792,
+    "external": 30549806,
+    "arrayBuffers": 9352590
+  },
+  "policyStats": {
+    "none": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "straight": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "turn": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "alternating": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "brake": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "random": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "autopilot": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    }
+  },
+  "mutation": "input-leak",
+  "results": [
+    {
+      "seed": 147,
+      "inputSeed": 147,
+      "controller": "fixture",
+      "maxTicks": 100,
+      "scheduledTicks": 3,
+      "terminationReason": "invariant-violation",
+      "failureKind": "input-release",
+      "completed": false,
+      "virtualSeconds": 0.016666666666666666,
+      "elapsedMs": 4.348815000000059,
+      "realtimeRatio": 3.8324616399332787,
+      "maximumSpeed": 0.045606404550657585,
+      "falls": null,
+      "gates": null,
+      "score": null,
+      "pathExcursions": 0,
+      "boundaryContacts": 0,
+      "stateDigest": "f80cd8c2d5432f7d379852130fb3ef9f01061a56af24dcfb4bf4ffaf5fe6eba2",
+      "inputDigest": "a641e37284656356bdae94efd818d26b590ffc29941efd13c7da8322868f4923",
+      "final": {
+        "schemaVersion": 1,
+        "engineVersion": "white-descent-1.5",
+        "tick": 2,
+        "finishCount": 0,
+        "position": {
+          "x": -0.000022617891190109892,
+          "y": 2403.7122165732017,
+          "z": 0.0005696824261468605
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": -0.04748430555555555,
+        "grounded": true,
+        "ground": {
+          "height": 2403.7122165732017,
+          "normal": {
+            "x": 0.06251865084057048,
+            "y": 0.9510753236028675,
+            "z": 0.30256759101195174
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": null,
+        "events": [
+          {
+            "serial": 2,
+            "type": "pause",
+            "tick": 2,
+            "time": 0.016666666666666666
+          }
+        ],
+        "terminationReason": null,
+        "phase": "paused",
+        "seed": 147,
+        "x": -0.000022617891190109892,
+        "y": 2403.7122165732017,
+        "z": 0.0005696824261468605,
+        "speed": 0.045606404550657585,
+        "heading": -0.04748430555555555,
+        "time": 0.016666666666666666,
+        "remaining": 1799.9994303175738,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": -1,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "failure": {
+        "before": {
+          "schemaVersion": 1,
+          "engineVersion": "white-descent-1.5",
+          "tick": 2,
+          "finishCount": 0,
+          "position": {
+            "x": -0.000022617891190109892,
+            "y": 2403.7122165732017,
+            "z": 0.0005696824261468605
+          },
+          "velocity": {
+            "x": -0.002164774727276583,
+            "y": -0.014350206547533162,
+            "z": 0.04555499847896371
+          },
+          "boardHeading": -0.04748430555555555,
+          "grounded": true,
+          "ground": {
+            "height": 2403.7122165732017,
+            "normal": {
+              "x": 0.06251865084057048,
+              "y": 0.9510753236028675,
+              "z": 0.30256759101195174
+            }
+          },
+          "collisions": {
+            "boundary": false,
+            "boundaryContacts": 0
+          },
+          "gates": null,
+          "score": null,
+          "falls": null,
+          "events": [
+            {
+              "serial": 1,
+              "type": "start",
+              "tick": 0,
+              "time": 0
+            }
+          ],
+          "terminationReason": null,
+          "phase": "skiing",
+          "seed": 147,
+          "x": -0.000022617891190109892,
+          "y": 2403.7122165732017,
+          "z": 0.0005696824261468605,
+          "speed": 0.045606404550657585,
+          "heading": -0.04748430555555555,
+          "time": 0.016666666666666666,
+          "remaining": 1799.9994303175738,
+          "automation": {
+            "enabled": false
+          },
+          "input": {
+            "steer": -1,
+            "tuck": false,
+            "brake": false
+          }
+        },
+        "after": {
+          "schemaVersion": 1,
+          "engineVersion": "white-descent-1.5",
+          "tick": 2,
+          "finishCount": 0,
+          "position": {
+            "x": -0.000022617891190109892,
+            "y": 2403.7122165732017,
+            "z": 0.0005696824261468605
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "boardHeading": -0.04748430555555555,
+          "grounded": true,
+          "ground": {
+            "height": 2403.7122165732017,
+            "normal": {
+              "x": 0.06251865084057048,
+              "y": 0.9510753236028675,
+              "z": 0.30256759101195174
+            }
+          },
+          "collisions": {
+            "boundary": false,
+            "boundaryContacts": 0
+          },
+          "gates": null,
+          "score": null,
+          "falls": null,
+          "events": [
+            {
+              "serial": 2,
+              "type": "pause",
+              "tick": 2,
+              "time": 0.016666666666666666
+            }
+          ],
+          "terminationReason": null,
+          "phase": "paused",
+          "seed": 147,
+          "x": -0.000022617891190109892,
+          "y": 2403.7122165732017,
+          "z": 0.0005696824261468605,
+          "speed": 0.045606404550657585,
+          "heading": -0.04748430555555555,
+          "time": 0.016666666666666666,
+          "remaining": 1799.9994303175738,
+          "automation": {
+            "enabled": false
+          },
+          "input": {
+            "steer": -1,
+            "tuck": false,
+            "brake": false
+          }
+        },
+        "recent": [
+          {
+            "wallTick": 0,
+            "input": {
+              "steer": -1,
+              "tuck": false,
+              "brake": false
+            },
+            "state": {
+              "schemaVersion": 1,
+              "engineVersion": "white-descent-1.5",
+              "tick": 1,
+              "finishCount": 0,
+              "position": {
+                "x": -0.000004578101796138366,
+                "y": 2403.712336158256,
+                "z": 0.00019005743882216295
+              },
+              "velocity": {
+                "x": -0.0005493722155366039,
+                "y": -0.00721949189028237,
+                "z": 0.022806892658659553
+              },
+              "boardHeading": -0.02408333333333333,
+              "grounded": true,
+              "ground": {
+                "height": 2403.712336158256,
+                "normal": {
+                  "x": 0.06251865084057048,
+                  "y": 0.9510753236028675,
+                  "z": 0.30256759101195174
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": null,
+              "events": [
+                {
+                  "serial": 1,
+                  "type": "start",
+                  "tick": 0,
+                  "time": 0
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 147,
+              "x": -0.000004578101796138366,
+              "y": 2403.712336158256,
+              "z": 0.00019005743882216295,
+              "speed": 0.022813508335519605,
+              "heading": -0.02408333333333333,
+              "time": 0.008333333333333333,
+              "remaining": 1799.9998099425611,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": -1,
+                "tuck": false,
+                "brake": false
+              }
+            }
+          },
+          {
+            "wallTick": 1,
+            "input": {
+              "steer": -1,
+              "tuck": false,
+              "brake": false
+            },
+            "state": {
+              "schemaVersion": 1,
+              "engineVersion": "white-descent-1.5",
+              "tick": 2,
+              "finishCount": 0,
+              "position": {
+                "x": -0.000022617891190109892,
+                "y": 2403.7122165732017,
+                "z": 0.0005696824261468605
+              },
+              "velocity": {
+                "x": -0.002164774727276583,
+                "y": -0.014350206547533162,
+                "z": 0.04555499847896371
+              },
+              "boardHeading": -0.04748430555555555,
+              "grounded": true,
+              "ground": {
+                "height": 2403.7122165732017,
+                "normal": {
+                  "x": 0.06251865084057048,
+                  "y": 0.9510753236028675,
+                  "z": 0.30256759101195174
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": null,
+              "events": [
+                {
+                  "serial": 1,
+                  "type": "start",
+                  "tick": 0,
+                  "time": 0
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 147,
+              "x": -0.000022617891190109892,
+              "y": 2403.7122165732017,
+              "z": 0.0005696824261468605,
+              "speed": 0.045606404550657585,
+              "heading": -0.04748430555555555,
+              "time": 0.016666666666666666,
+              "remaining": 1799.9994303175738,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": -1,
+                "tuck": false,
+                "brake": false
+              }
+            }
+          }
+        ],
+        "replay": {
+          "schemaVersion": 1,
+          "seed": 147,
+          "maxTicks": 3,
+          "events": [
+            {
+              "at": 0,
+              "action": "start"
+            },
+            {
+              "at": 0,
+              "action": "input",
+              "input": {
+                "steer": 0,
+                "tuck": false,
+                "brake": false
+              }
+            },
+            {
+              "at": 0,
+              "action": "key",
+              "code": "ArrowLeft",
+              "down": true
+            },
+            {
+              "at": 1,
+              "action": "key",
+              "code": "ArrowRight",
+              "down": true
+            },
+            {
+              "at": 1,
+              "action": "key",
+              "code": "ArrowRight",
+              "down": false
+            },
+            {
+              "at": 2,
+              "action": "pause"
+            }
+          ]
+        }
+      },
+      "replay": {
+        "schemaVersion": 1,
+        "seed": 147,
+        "maxTicks": 3,
+        "events": [
+          {
+            "at": 0,
+            "action": "start"
+          },
+          {
+            "at": 0,
+            "action": "input",
+            "input": {
+              "steer": 0,
+              "tuck": false,
+              "brake": false
+            }
+          },
+          {
+            "at": 0,
+            "action": "key",
+            "code": "ArrowLeft",
+            "down": true
+          },
+          {
+            "at": 1,
+            "action": "key",
+            "code": "ArrowRight",
+            "down": true
+          },
+          {
+            "at": 1,
+            "action": "key",
+            "code": "ArrowRight",
+            "down": false
+          },
+          {
+            "at": 2,
+            "action": "pause"
+          }
+        ]
+      },
+      "id": "issue156-reducer-final-0000",
+      "set": "requested",
+      "expectedTimeout": false,
+      "replayCommand": "npm run ski:simulate -- --fixture /workspace/issue156-reducer-final-0000.fixture.json --mutation input-leak --out <new-output.json>",
+      "minimization": {
+        "fixture": {
+          "schemaVersion": 1,
+          "seed": 147,
+          "maxTicks": 3,
+          "events": [
+            {
+              "at": 0,
+              "action": "start"
+            },
+            {
+              "at": 0,
+              "action": "key",
+              "code": "ArrowLeft",
+              "down": true
+            },
+            {
+              "at": 2,
+              "action": "pause"
+            }
+          ]
+        },
+        "attempts": 23,
+        "originalEvents": 6,
+        "minimizedEvents": 3,
+        "originalTicks": 100,
+        "minimizedTicks": 3,
+        "failureKind": "input-release",
+        "path": "/workspace/issue156-reducer-final-0000.minimal.json"
+      }
+    }
+  ]
+}

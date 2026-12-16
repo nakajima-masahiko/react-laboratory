@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "seed": 147,
+  "maxTicks": 100,
+  "events": [
+    {
+      "at": 0,
+      "action": "start"
+    },
+    {
+      "at": 0,
+      "action": "input",
+      "input": {
+        "steer": 0,
+        "tuck": false,
+        "brake": false
+      }
+    },
+    {
+      "at": 0,
+      "action": "key",
+      "code": "ArrowLeft",
+      "down": true
+    },
+    {
+      "at": 1,
+      "action": "key",
+      "code": "ArrowRight",
+      "down": true
+    },
+    {
+      "at": 1,
+      "action": "key",
+      "code": "ArrowRight",
+      "down": false
+    },
+    {
+      "at": 2,
+      "action": "pause"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+
+> react-laboratory@0.0.0 test:ski-harness
+> node --test harness/white-descent/tests.mjs
+
+✔ same seed and inputs repeat exactly; PRNG seeds remain independent (322.085748ms)
+✔ full input fixture replays through exactly the same core path (508.241661ms)
+✔ exhaustive short event words agree with independent state/input model (502.057525ms)
+✔ finished state suffixes cannot advance or count finish twice; reset/retry are real initialization (244.846883ms)
+✔ multi-touch ownership, capture release and automation interruption share real UI state (1.662034ms)
+✔ observation copies cannot mutate game; finite surface normals and bounds are checked (1.413102ms)
+✔ negative control timeouts remain explicit failures, and invalid inputs are rejected (2766.031367ms)
+✔ isolated intentional faults are actually detected with named invariants; baseline survives every fixture (532.546744ms)
+✔ fault fixture reduction preserves named failure and replay exits nonzero (880.650957ms)
+✔ observed ground normal agrees with independent mesh-triangle cross product and velocity is measured displacement (1.899067ms)
+✔ invalid selective Verify requests fail before any expensive stage (170.472129ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6806.43476

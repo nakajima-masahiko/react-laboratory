@@ -1,0 +1,36 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:9018) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 19 tests using 1 worker
+
+(node:9037) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/browser/white-descent-parity.spec.ts:22:3 › Node/browser fixed-tick parity seed 23 (13.6s)
+  ✓   2 tests/browser/white-descent-parity.spec.ts:22:3 › Node/browser fixed-tick parity seed 42 (11.3s)
+  ✓   3 tests/browser/white-descent-parity.spec.ts:22:3 › Node/browser fixed-tick parity seed 147 (9.3s)
+  ✓   4 tests/browser/white-descent-parity.spec.ts:89:1 › interruption cancels automatic input until explicitly requested again (8.8s)
+(node:9339) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   5 tests/browser/white-descent.spec.ts:38:5 › layout 390x844 light (18.3s)
+  ✓   6 tests/browser/white-descent.spec.ts:38:5 › layout 390x844 dark (16.2s)
+  ✓   7 tests/browser/white-descent.spec.ts:38:5 › layout 844x390 light (18.3s)
+  ✓   8 tests/browser/white-descent.spec.ts:38:5 › layout 844x390 dark (24.9s)
+  ✓   9 tests/browser/white-descent.spec.ts:38:5 › layout 820x1180 light (24.9s)
+  ✓  10 tests/browser/white-descent.spec.ts:38:5 › layout 820x1180 dark (24.7s)
+  ✓  11 tests/browser/white-descent.spec.ts:38:5 › layout 1180x820 light (25.9s)
+  ✓  12 tests/browser/white-descent.spec.ts:38:5 › layout 1180x820 dark (20.1s)
+  ✓  13 tests/browser/white-descent.spec.ts:38:5 › layout 1280x720 light (21.9s)
+  ✓  14 tests/browser/white-descent.spec.ts:38:5 › layout 1280x720 dark (25.6s)
+  ✓  15 tests/browser/white-descent.spec.ts:98:1 › PC real keyboard: left, right, brake, pause, finish, retry (1.9m)
+  ✓  16 tests/browser/white-descent.spec.ts:152:3 › touch real multi-finger finish and interruption 390 (1.7m)
+  ✓  17 tests/browser/white-descent.spec.ts:152:3 › touch real multi-finger finish and interruption 820 (2.0m)
+  ✓  18 tests/browser/white-descent.spec.ts:274:1 › visibility interruption, resource cleanup and repeated mount/retry (37.5s)
+  ✓  19 tests/browser/white-descent.spec.ts:308:1 › diagnostic API is isolated from UI play and supports seeded checks (6.7s)
+
+  Slow test file: tests/browser/white-descent.spec.ts (10.0m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  19 passed (10.9m)

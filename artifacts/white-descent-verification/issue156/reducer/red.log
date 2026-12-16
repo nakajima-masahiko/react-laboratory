@@ -1,0 +1,24 @@
+{"runId":"issue156-reducer-red","out":"/workspace/ski-156-reducer-red.json","attempts":1,"finished":0,"expectedTimeouts":0,"unexpectedFailures":1,"semanticDigest":"9daa6d771c83b88f3a0960e18f42eeb863c04d603b3ec420b4d8cc877c51b12b","simulationMs":25.480710000000045,"processMs":1544.962542,"groups":{"fixed":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"exploration":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"requested":{"attempts":1,"finished":0,"timeouts":0,"invariantFailures":1,"simulationMs":13.039757999999892}}}
+
+{"sourceCommit":"48605e915a50e0e9a241e481e600541082c209e5","originalEvents":6,"minimizedEvents":3,"originalTicks":3,"minimizedTicks":3,"failureKind":"input-release"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Reducer must report the original requested fixture budget, not its already-truncated failing prefix
+
+3 !== 100
+
+    at file:///workspace/ski-156-reducer-probe.mjs:19:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 100,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

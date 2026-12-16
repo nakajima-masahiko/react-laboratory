@@ -1,0 +1,3 @@
+{"runId":"issue156-reducer-final","out":"/workspace/ski-156-reducer-final.json","attempts":1,"finished":0,"expectedTimeouts":0,"unexpectedFailures":1,"semanticDigest":"9daa6d771c83b88f3a0960e18f42eeb863c04d603b3ec420b4d8cc877c51b12b","simulationMs":120.81035999999995,"processMs":1231.28976,"groups":{"fixed":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"exploration":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"requested":{"attempts":1,"finished":0,"timeouts":0,"invariantFailures":1,"simulationMs":4.348815000000059}}}
+
+{"sourceCommit":"006b4e9a882ad0bdf0a5a8e42102e472d4e7a022","originalEvents":6,"minimizedEvents":3,"originalTicks":100,"minimizedTicks":3,"failureKind":"input-release"}

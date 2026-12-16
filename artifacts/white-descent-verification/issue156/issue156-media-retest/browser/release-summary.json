@@ -1,0 +1,25 @@
+{
+  "runId": "issue156-media-retest",
+  "stage": "release",
+  "stats": {
+    "startTime": "2026-12-16T19:27:23.010Z",
+    "duration": 15465.91,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "name": "release build exposes no test controls and works through normal UI",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 12462,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+
+> react-laboratory@0.0.0 prebuild
+> node scripts/sync-candle-core.mjs && node scripts/build-candle-core.mjs
+
+[sync-candle-core] vendor/candle-core checkout already present
+[build-candle-core] verified consumer package entries: ./dist/index.js, dist/index.js, dist/index.cjs, ./dist/types/index.d.ts, dist/types/index.d.ts
+
+> react-laboratory@0.0.0 build
+> tsc -b && vite build
+
+vite v8.0.8 building client environment for production...
+
+transforming...✓ 3209 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                               1.01 kB │ gzip:   0.42 kB
+dist/assets/sma_benchmark_bg-DUHpgRaU.wasm                   22.55 kB │ gzip:   9.51 kB
+dist/assets/daypicker-laboratory-C3HaoAI4.css                 0.50 kB │ gzip:   0.30 kB
+dist/assets/currency-chart-BxJ45nfq.css                       0.58 kB │ gzip:   0.30 kB
+dist/assets/financial-chart-c6W_nxP1.css                      0.69 kB │ gzip:   0.30 kB
+dist/assets/dialog-laboratory-oCp5XeXc.css                    0.93 kB │ gzip:   0.38 kB
+dist/assets/index-2NGJnFKQ.css                                1.06 kB │ gzip:   0.53 kB
+dist/assets/currency-chart-window-lab-BRt_qgvV.css            1.46 kB │ gzip:   0.61 kB
+dist/assets/toggle-shape-drawing-DusHIyxL.css                 1.76 kB │ gzip:   0.63 kB
+dist/assets/fx-chart-lab-CWTQuDFV.css                         2.06 kB │ gzip:   0.79 kB
+dist/assets/react-tomcat-checklist-BTObJT3q.css               2.21 kB │ gzip:   0.76 kB
+dist/assets/sea-turtle-B-hihtjN.css                           2.77 kB │ gzip:   0.95 kB
+dist/assets/sma-wasm-benchmark-BoibxcYm.css                   2.78 kB │ gzip:   0.78 kB
+dist/assets/paginated-list-laboratory-CIylvN9V.css            2.91 kB │ gzip:   0.98 kB
+dist/assets/notification-switch-laboratory-CS2ZKEoe.css       3.11 kB │ gzip:   1.00 kB
+dist/assets/timer-progress-toast-BMy9vWAI.css                 3.19 kB │ gzip:   1.07 kB
+dist/assets/theme-switching-4vA62U3m.css                      3.57 kB │ gzip:   1.01 kB
+dist/assets/aquarium-walk-B06zoqrF.css                        3.82 kB │ gzip:   1.26 kB
+dist/assets/skytree-visualizer-B6iIT5Rs.css                   4.12 kB │ gzip:   1.33 kB
+dist/assets/candle-core-lab-Ku947-cj.css                      4.25 kB │ gzip:   1.28 kB
+dist/assets/aquarium-ux-D7xQw1jS.css                          4.59 kB │ gzip:   1.66 kB
+dist/assets/toast-notifications-C8uKPII8.css                  4.64 kB │ gzip:   1.39 kB
+dist/assets/sortable-dialog-lab-BdQ2kmJu.css                  6.66 kB │ gzip:   1.74 kB
+dist/assets/currency-chart-window-lab-scratch-DSPWjbm4.css    7.05 kB │ gzip:   1.86 kB
+dist/assets/html-in-canvas-lab-DXZD9lm_.css                   7.50 kB │ gzip:   2.10 kB
+dist/assets/styles-DO6uIrIN.css                               7.75 kB │ gzip:   2.15 kB
+dist/assets/white-descent-DUSVuiIE.css                        7.88 kB │ gzip:   2.13 kB
+dist/assets/kart-rush-DHYjlqed.css                           14.62 kB │ gzip:   3.49 kB
+dist/assets/shiro-yado-DbmUgTnU.css                          43.87 kB │ gzip:   8.08 kB
+dist/assets/webworkerAll-DCB_T69a.js                          0.06 kB │ gzip:   0.07 kB
+dist/assets/WebGLRenderer-ULDRKsQx.js                         0.07 kB │ gzip:   0.07 kB
+dist/assets/CanvasRenderer-DBXUoDyn.js                        0.07 kB │ gzip:   0.08 kB
+dist/assets/WebGPURenderer-BojNosTZ.js                        0.07 kB │ gzip:   0.08 kB
+dist/assets/init-bcOFGjiH.js                                  0.12 kB │ gzip:   0.12 kB
+dist/assets/dist-Ds0Eg2_z.js                                  0.23 kB │ gzip:   0.18 kB
+dist/assets/browserAll-NZDidaZN.js                            0.24 kB │ gzip:   0.18 kB
+dist/assets/dist-DW7dji2N.js                                  0.28 kB │ gzip:   0.23 kB
+dist/assets/vanilla-DUXbkMC5.js                               0.32 kB │ gzip:   0.23 kB
+dist/assets/getTextureBatchBindGroup-BaLP_cxZ.js              0.34 kB │ gzip:   0.26 kB
+dist/assets/react-D9jCsxBm.js                                 0.42 kB │ gzip:   0.29 kB
+dist/assets/Texture-DA9CivYR.js                               0.73 kB │ gzip:   0.44 kB
+dist/assets/CanvasPool-D-AC7su2.js                            0.75 kB │ gzip:   0.42 kB
+dist/assets/counter-B1q1L3JM.js                               0.76 kB │ gzip:   0.47 kB
+dist/assets/dist-C6mVa5ab.js                                  0.76 kB │ gzip:   0.44 kB
+dist/assets/chunk-BEqpzyXh.js                                 0.81 kB │ gzip:   0.46 kB
+dist/assets/control-store-DUCiJRGA.js                         0.98 kB │ gzip:   0.54 kB
+dist/assets/preload-helper-DJJYRBjW.js                        1.21 kB │ gzip:   0.69 kB
+dist/assets/dist-PhmQGqJO.js                                  1.25 kB │ gzip:   0.62 kB
+dist/assets/with-selector-DkSv-Q4e.js                         1.65 kB │ gzip:   0.73 kB
+dist/assets/styles-btZeQBld.js                                1.97 kB │ gzip:   1.05 kB
+dist/assets/daypicker-laboratory-Cv_4hORE.js                  2.06 kB │ gzip:   0.93 kB
+dist/assets/dist-BReU-j47.js                                  2.09 kB │ gzip:   0.93 kB
+dist/assets/currency-chart-DwswdzJL.js                        2.12 kB │ gzip:   1.22 kB
+dist/assets/toggle-shape-drawing-D0mip7fs.js                  2.26 kB │ gzip:   1.12 kB
+dist/assets/band-nOee75Y6.js                                  2.81 kB │ gzip:   1.12 kB
+dist/assets/eventemitter3-DM6goHF_.js                         2.82 kB │ gzip:   1.08 kB
+dist/assets/aquarium-walk-DI61l1TW.js                         3.31 kB │ gzip:   1.54 kB
+dist/assets/notification-switch-laboratory-NvLOR6b4.js        3.50 kB │ gzip:   1.39 kB
+dist/assets/dialog-laboratory-B3AFzR3j.js                     3.52 kB │ gzip:   1.43 kB
+dist/assets/react-dom-DO6t3uO0.js                             3.57 kB │ gzip:   1.36 kB
+dist/assets/dist-C8sW__lN.js                                  4.00 kB │ gzip:   1.49 kB
+dist/assets/currency-chart-window-lab-DJNA8ulD.js             4.05 kB │ gzip:   1.93 kB
+dist/assets/theme-switching-DmjYgSpd.js                       4.38 kB │ gzip:   1.56 kB
+dist/assets/toast-notifications-DaSzI99A.js                   4.65 kB │ gzip:   1.96 kB
+dist/assets/dist-CBp4kAdN.js                                  4.66 kB │ gzip:   2.01 kB
+dist/assets/BufferGeometryUtils-DAxpvgKX.js                   4.77 kB │ gzip:   1.40 kB
+dist/assets/canvasUtils-4DWeEvV9.js                           6.02 kB │ gzip:   2.02 kB
+dist/assets/dist-LUeGSknl.js                                  6.06 kB │ gzip:   2.37 kB
+dist/assets/react-icons.esm-D9t5PQK9.js                       6.27 kB │ gzip:   2.12 kB
+dist/assets/fx-screen-switch-lab-CjQgXft5.js                  6.42 kB │ gzip:   2.69 kB
+dist/assets/timer-progress-toast-dSskxzUf.js                  6.96 kB │ gzip:   2.94 kB
+dist/assets/palette-BsriM33V.js                               7.32 kB │ gzip:   3.28 kB
+dist/assets/BarChart-DMSzz1FC.js                              7.46 kB │ gzip:   2.61 kB
+dist/assets/jsx-runtime-BwJb0T-f.js                           7.88 kB │ gzip:   2.98 kB
+dist/assets/paginated-list-laboratory-C06UPGSF.js             8.53 kB │ gzip:   2.77 kB
+dist/assets/react-tomcat-checklist-ClcNVRhR.js                8.97 kB │ gzip:   3.85 kB
+dist/assets/AquariumScene-BD33vhYb.js                        10.84 kB │ gzip:   3.33 kB
+dist/assets/dist-BJ_IZNqc.js                                 11.03 kB │ gzip:   3.96 kB
+dist/assets/BufferResource-BhRVRklo.js                       11.07 kB │ gzip:   2.84 kB
+dist/assets/financial-chart-Djjfjixp.js                      14.28 kB │ gzip:   5.43 kB
+dist/assets/time-V76J6krS.js                                 14.42 kB │ gzip:   4.64 kB
+dist/assets/OrbitControls-LsaO91JD.js                        15.67 kB │ gzip:   4.84 kB
+dist/assets/white-descent-BVMrKECP.js                        18.40 kB │ gzip:   7.51 kB
+dist/assets/linear-I_w0ozBS.js                               18.94 kB │ gzip:   7.79 kB
+dist/assets/html-in-canvas-lab-iVd0HJ8t.js                   21.93 kB │ gzip:   8.06 kB
+dist/assets/currency-chart-window-lab-scratch-GWBLy4G3.js    25.80 kB │ gzip:   9.33 kB
+dist/assets/sma-wasm-benchmark-BtqB4mPu.js                   26.44 kB │ gzip:   8.48 kB
+dist/assets/fx-chart-lab-Bu-ohNin.js                         29.65 kB │ gzip:  10.44 kB
+dist/assets/sea-turtle-B8UaCEZP.js                           31.46 kB │ gzip:   9.90 kB
+dist/assets/kart-rush-KJ9JRSas.js                            34.72 kB │ gzip:  13.51 kB
+dist/assets/AquariumCanvas-CfRfcpTg.js                       36.01 kB │ gzip:  12.98 kB
+dist/assets/react-three-fiber.esm-CvsVqOiO.js                39.61 kB │ gzip:  14.58 kB
+dist/assets/FilterSystem-CkLGfsh5.js                         40.27 kB │ gzip:  13.01 kB
+dist/assets/chunk-OE4NN4TA-B8y_oUt4.js                       40.66 kB │ gzip:  14.42 kB
+dist/assets/FederatedEventTarget-DNO8rcbD.js                 42.61 kB │ gzip:  11.14 kB
+dist/assets/WebGPURenderer-CuuKAM0W.js                       45.43 kB │ gzip:  12.97 kB
+dist/assets/HotelStage-6HA8JPpr.js                           45.64 kB │ gzip:  11.13 kB
+dist/assets/skytree-visualizer-Ear0uyMO.js                   61.38 kB │ gzip:  21.75 kB
+dist/assets/WebGLRenderer-BrlIJcQx.js                        71.33 kB │ gzip:  19.35 kB
+dist/assets/sortable-dialog-lab-CPA3fNOV.js                  74.71 kB │ gzip:  24.75 kB
+dist/assets/FrameScreen-FqsLdOTW.js                          76.72 kB │ gzip:  26.46 kB
+dist/assets/CanvasRenderer-BoDW2dmM.js                       81.42 kB │ gzip:  25.18 kB
+dist/assets/RenderTargetSystem-DpAmmIll.js                   84.10 kB │ gzip:  24.93 kB
+dist/assets/Geometry-JFZyzzLS.js                            100.87 kB │ gzip:  30.69 kB
+dist/assets/react-reconciler-XSxkY6uc.js                    114.66 kB │ gzip:  36.12 kB
+dist/assets/candle-core-lab-GHU91mKC.js                     127.17 kB │ gzip:  31.27 kB
+dist/assets/aquarium-ux-ETHEkCIy.js                         166.43 kB │ gzip:  52.71 kB
+dist/assets/index-CJ0l8u02.js                               193.17 kB │ gzip:  62.75 kB
+dist/assets/shiro-yado-DZ_vXNhb.js                          258.24 kB │ gzip:  90.14 kB
+dist/assets/CartesianChart-DoueTcnG.js                      307.11 kB │ gzip:  88.14 kB
+dist/assets/installCanvasRenderer-t_1NJGfn.js               474.57 kB │ gzip: 161.25 kB
+dist/assets/three.module-BknETXxC.js                        696.17 kB │ gzip: 176.82 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.09s

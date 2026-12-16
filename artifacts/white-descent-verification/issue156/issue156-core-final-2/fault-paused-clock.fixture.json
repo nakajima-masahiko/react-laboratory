@@ -1,0 +1,22 @@
+{
+  "runId": "issue156-core-final-2",
+  "schemaVersion": 1,
+  "seed": 147,
+  "maxTicks": 100,
+  "events": [
+    {
+      "at": 0,
+      "action": "start"
+    },
+    {
+      "at": 0,
+      "action": "key",
+      "code": "KeyW",
+      "down": true
+    },
+    {
+      "at": 2,
+      "action": "pause"
+    }
+  ]
+}
