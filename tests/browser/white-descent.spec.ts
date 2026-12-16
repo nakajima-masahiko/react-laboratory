@@ -1,0 +1,319 @@
+import { writeFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import type { TestAPI } from "../../src/experiments/white-descent/use-descent";
+declare global {
+  interface Window {
+    __WHITE_DESCENT__?: TestAPI;
+  }
+}
+const game = (page: Page) => page.getByTestId("white-descent");
+const snap = (page: Page) =>
+  page.evaluate(() => window.__WHITE_DESCENT__!.snapshot());
+const start = async (page: Page, touchMode = false) => {
+  await page.goto("./");
+  const entry = page.getByRole("link", { name: /WHITE DESCENT/ });
+  if (touchMode) await entry.tap();
+  else await entry.click();
+  await expect(game(page).locator("canvas")).toBeVisible();
+  const begin = page.getByRole("button", { name: "滑走をはじめる" });
+  if (touchMode) await begin.tap();
+  else await begin.click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+};
+const sizes = [
+  [390, 844],
+  [844, 390],
+  [820, 1180],
+  [1180, 820],
+  [1280, 720],
+];
+for (const [width, height] of sizes)
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`layout ${width}x${height} ${colorScheme}`, async ({
+      browser,
+    }, info) => {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: true,
+        colorScheme,
+        baseURL: info.project.use.baseURL,
+      });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (e) => {
+        if (e.type() === "error") errors.push(e.text());
+      });
+      page.on("requestfailed", (r) => errors.push(r.url()));
+      await page.goto("./#/experiments/white-descent");
+      await expect(
+        page.getByRole("button", { name: "滑走をはじめる" }),
+      ).toBeInViewport();
+      await page.screenshot({
+        path: `artifacts/white-descent/${width}x${height}-${colorScheme}-ready.png`,
+      });
+      await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+      for (const loc of [
+        page.getByLabel("滑走情報"),
+        page.getByTestId("steering-stick"),
+        page.getByRole("button", { name: "ブレーキ", exact: true }),
+        page.getByRole("button", { name: "前傾", exact: true }),
+        page.getByRole("button", { name: "一時停止", exact: true }),
+      ]) {
+        await expect(loc).toBeVisible();
+        const b = (await loc.boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(width);
+        expect(b.y + b.height).toBeLessThanOrEqual(height);
+        if (
+          (await loc.getAttribute("role")) !== "group" &&
+          (await loc.evaluate((e) => e.tagName === "BUTTON"))
+        ) {
+          expect(b.width).toBeGreaterThanOrEqual(44);
+          expect(b.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+      const hud = (await page.getByLabel("滑走情報").boundingBox())!,
+        controls = (await page.getByTestId("touch-controls").boundingBox())!;
+      expect(hud.y + hud.height).toBeLessThan(controls.y);
+      await expect.poll(async () => (await snap(page)).z).toBeGreaterThan(10);
+      await page.screenshot({
+        path: `artifacts/white-descent/${width}x${height}-${colorScheme}-skiing.png`,
+      });
+      await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+      await expect(game(page)).toHaveAttribute("data-phase", "paused");
+      await page.getByRole("button", { name: "滑走を再開" }).tap();
+      await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+  }
+test("PC real keyboard: left, right, brake, pause, finish, retry", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await start(page);
+  const telemetry = [];
+  await page.keyboard.down("ArrowLeft");
+  await expect.poll(async () => (await snap(page)).x).toBeLessThan(-2);
+  telemetry.push({ check: "left", ...(await snap(page)) });
+  await page.keyboard.up("ArrowLeft");
+  await page.keyboard.down("KeyD");
+  await expect
+    .poll(async () => (await snap(page)).heading)
+    .toBeGreaterThan(0.4);
+  telemetry.push({ check: "right", ...(await snap(page)) });
+  await page.keyboard.up("KeyD");
+  await expect.poll(async () => (await snap(page)).speed).toBeGreaterThan(8);
+  await page.keyboard.down("ArrowDown");
+  await expect.poll(async () => (await snap(page)).speed).toBe(0);
+  telemetry.push({ check: "brake", ...(await snap(page)) });
+  await page.keyboard.up("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await page.keyboard.press("Escape");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  // Real time completion through animation loop, without step/state writes.
+  await page.keyboard.down("KeyW");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished", {
+    timeout: 160_000,
+  });
+  await page.keyboard.up("KeyW");
+  await page.screenshot({ path: "artifacts/white-descent/pc-finished.png" });
+  const end = await snap(page);
+  telemetry.push({ check: "finish", ...end });
+  await writeFile(
+    "artifacts/white-descent/pc-telemetry.json",
+    JSON.stringify(telemetry, null, 2),
+  );
+  expect(end.z).toBe(1800);
+  expect(end.time).toBeGreaterThan(60);
+  await page.getByRole("button", { name: "リトライ", exact: true }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  expect((await snap(page)).z).toBeLessThan(3);
+  await page.keyboard.press("KeyR");
+  expect((await snap(page)).z).toBeLessThan(3);
+});
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 820, height: 1180 },
+]) {
+  test(`touch real multi-finger finish and interruption ${viewport.width}`, async ({
+    browser,
+  }, info) => {
+    const context = await browser.newContext({
+      viewport,
+      hasTouch: true,
+      baseURL: info.project.use.baseURL,
+    });
+    const page = await context.newPage();
+    await start(page, true);
+    const telemetry = [];
+    const cdp = await context.newCDPSession(page);
+    const stick = (await page.getByTestId("steering-stick").boundingBox())!;
+    const tuck = (await page
+      .getByRole("button", { name: "前傾", exact: true })
+      .boundingBox())!;
+    const brake = (await page
+      .getByRole("button", { name: "ブレーキ", exact: true })
+      .boundingBox())!;
+    const left = { id: 1, x: stick.x + 12, y: stick.y + stick.height / 2 },
+      right = { ...left, x: stick.x + stick.width - 12 };
+    const fast = {
+      id: 2,
+      x: tuck.x + tuck.width / 2,
+      y: tuck.y + tuck.height / 2,
+    };
+    const slow = {
+      id: 2,
+      x: brake.x + brake.width / 2,
+      y: brake.y + brake.height / 2,
+    };
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [left, fast],
+    });
+    await expect.poll(async () => (await snap(page)).x).toBeLessThan(-2);
+    telemetry.push({ check: "left+tuck", ...(await snap(page)) });
+    expect((await snap(page)).input.tuck).toBe(true);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [right, fast],
+    });
+    await expect
+      .poll(async () => (await snap(page)).heading)
+      .toBeGreaterThan(0.4);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(async () => (await snap(page)).input)
+      .toEqual({ steer: 0, tuck: false, brake: false });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [slow],
+    });
+    await expect.poll(async () => (await snap(page)).speed).toBe(0);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchCancel",
+      touchPoints: [],
+    });
+    await expect(game(page)).toHaveAttribute("data-phase", "paused");
+    expect((await snap(page)).input).toEqual({
+      steer: 0,
+      tuck: false,
+      brake: false,
+    });
+    await page.getByRole("button", { name: "滑走を再開" }).tap();
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [left],
+    });
+    await page.setViewportSize({
+      width: viewport.height,
+      height: viewport.width,
+    });
+    await expect(game(page)).toHaveAttribute("data-phase", "paused");
+    expect((await snap(page)).input.steer).toBe(0);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await page.getByRole("button", { name: "滑走を再開" }).tap();
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await expect(game(page)).toHaveAttribute("data-phase", "paused");
+    await page.getByRole("button", { name: "滑走を再開" }).tap();
+    telemetry.push({ check: "interrupted-and-resumed", ...(await snap(page)) });
+    // No keyboard, no simulation API writes; UI touch starts a real full run.
+    await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+    await page.getByRole("button", { name: "リトライ", exact: true }).tap();
+    const b = (await page
+      .getByRole("button", { name: "前傾", exact: true })
+      .boundingBox())!;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ id: 3, x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+    });
+    await expect(game(page)).toHaveAttribute("data-phase", "finished", {
+      timeout: 160_000,
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    telemetry.push({ check: "finish", ...(await snap(page)) });
+    await writeFile(
+      `artifacts/white-descent/touch-${viewport.width}-telemetry.json`,
+      JSON.stringify(telemetry, null, 2),
+    );
+    await page.screenshot({
+      path: `artifacts/white-descent/touch-${viewport.width}-finished.png`,
+    });
+    await page.getByRole("button", { name: "リトライ", exact: true }).tap();
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    expect((await snap(page)).z).toBeLessThan(3);
+    await context.close();
+  });
+}
+test("visibility interruption, resource cleanup and repeated mount/retry", async ({
+  page,
+}) => {
+  await start(page);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  expect((await snap(page)).input).toEqual({
+    steer: 0,
+    tuck: false,
+    brake: false,
+  });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+  });
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("button", { name: "リトライ", exact: true }).click();
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  }
+  await page.getByRole("link", { name: "実験一覧へ戻る" }).click();
+  expect(await page.evaluate(() => window.__WHITE_DESCENT__)).toBeUndefined();
+  await page.getByRole("link", { name: /WHITE DESCENT/ }).click();
+  await expect(game(page).locator("canvas")).toHaveCount(1);
+});
+
+test("diagnostic API is isolated from UI play and supports seeded checks", async ({
+  page,
+}) => {
+  await page.goto("./?wdSeed=23#/experiments/white-descent");
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  const before = await snap(page);
+  expect(before.seed).toBe(23);
+  await page.evaluate(() => {
+    const copy = window.__WHITE_DESCENT__!.snapshot();
+    copy.x = 10000;
+    window.__WHITE_DESCENT__!.setInput({ steer: -1, tuck: true, brake: false });
+    window.__WHITE_DESCENT__!.step(2);
+  });
+  const after = await snap(page);
+  expect(after.x).toBeLessThan(-1);
+  expect(after.x).toBeGreaterThan(-65);
+  expect(after.time).toBeGreaterThan(2);
+  await page.evaluate(() => window.__WHITE_DESCENT__!.auto(true));
+  await expect
+    .poll(async () => (await snap(page)).input.steer)
+    .toBeGreaterThan(0);
+  await page.evaluate(() => window.__WHITE_DESCENT__!.auto(false));
+  await expect
+    .poll(async () => (await snap(page)).input)
+    .toEqual({ steer: 0, tuck: false, brake: false });
+});

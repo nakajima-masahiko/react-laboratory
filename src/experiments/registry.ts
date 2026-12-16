@@ -9,6 +9,12 @@ export interface ExperimentEntry {
 
 export const experiments: ExperimentEntry[] = [
   {
+    id: 'white-descent',
+    title: 'WHITE DESCENT — 白銀の滑降',
+    description: '朝の雪山を山頂から麓まで滑る3Dダウンヒルスキー。1.8kmの斜面・カービング・PCと全端末タッチ操作対応',
+    component: lazy(() => import('./white-descent')),
+  },
+  {
     id: 'fx-screen-switch-lab',
     title: 'FX Screen Switch — 画面切替ラボ',
     description: 'メイン＋子画面3つをiframeで保持して滑らかに切替。EChartsのリアルタイムFX模擬レート、通貨・時間足・表示本数の変更と画面間連携を体験',

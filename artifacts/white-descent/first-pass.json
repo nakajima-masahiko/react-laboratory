@@ -1,0 +1,149 @@
+[
+  {
+    "name": "layout 390x844 light",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 25620,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 390x844 dark",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 20872,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 844x390 light",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 36112,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 844x390 dark",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 22556,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 820x1180 light",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 24534,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 820x1180 dark",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 23450,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 1180x820 light",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 26330,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 1180x820 dark",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 27283,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 1280x720 light",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 28446,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "layout 1280x720 dark",
+    "status": "expected",
+    "runs": [
+      {
+        "status": "passed",
+        "durationMs": 31501,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "name": "PC real keyboard: left, right, brake, pause, finish, retry",
+    "status": "unexpected",
+    "runs": [
+      {
+        "status": "timedOut",
+        "durationMs": 190520,
+        "errors": [
+          "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m",
+          "Error: locator.click: Test timeout of 180000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'リトライ', exact: true })\u001b[22m\n\n\n  117 |   await page.screenshot({ path: \"artifacts/white-descent/pc-finished.png\" });\n  118 |   const end = await snap(page);\n> 119 |   expect(end.z).toBe(1800);\n      |                            ^\n  120 |   expect(end.time).toBeGreaterThan(60);\n  121 |   await page.getByRole(\"button\", { name: \"リトライ\", exact: true }).click();\n  122 |   await expect(game(page)).toHaveAttribute(\"data-phase\", \"skiing\");\n    at /workspace/react-laboratory/tests/browser/white-descent.spec.ts:119:65"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "touch real multi-finger finish and interruption 390",
+    "status": "skipped",
+    "runs": [
+      {
+        "status": "interrupted",
+        "durationMs": 19000,
+        "errors": [
+          "Error: cdpSession.send: Target page, context or browser has been closed\n\n  195 |     });\n  196 |     await page.getByRole(\"button\", { name: \"滑走を再開\" }).tap();\n> 197 |     await cdp.send(\"Input.dispatchTouchEvent\", {\n      |               ^\n  198 |       type: \"touchStart\",\n  199 |       touchPoints: [left],\n  200 |     });\n    at /workspace/react-laboratory/tests/browser/white-descent.spec.ts:197:15"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "touch real multi-finger finish and interruption 820",
+    "status": "skipped",
+    "runs": []
+  },
+  {
+    "name": "visibility interruption, resource cleanup and repeated mount/retry",
+    "status": "skipped",
+    "runs": []
+  }
+]

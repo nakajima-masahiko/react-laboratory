@@ -1,0 +1,58 @@
+{
+  "capturedAt": "2026-12-16T15:40:15.873Z",
+  "node": "v24.22.3",
+  "stats": {
+    "startTime": "2026-12-16T15:37:25.279Z",
+    "duration": 129894.36200000001,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "name": "DOM fallback: live chart pauses, resumes, changes speed and resets",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 2895,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "name": "abyss race 1440x900 / light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 50930,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "name": "abyss race 390x844 / light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 32432,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "name": "lint boundary regression: CandleCore, aquarium walk and aquarium depth",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 41291,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

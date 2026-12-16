@@ -1,0 +1,15 @@
+
+Running 6 tests using 1 worker
+
+(node:4410) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/white-descent.spec.ts:32:5 › layout 390x844 light (15.5s)
+  ✓  2 tests/browser/white-descent.spec.ts:92:1 › PC real keyboard: left, right, brake, pause, finish, retry (1.6m)
+  ✓  3 tests/browser/white-descent.spec.ts:139:3 › touch real multi-finger finish and interruption 390 (1.9m)
+  ✓  4 tests/browser/white-descent.spec.ts:139:3 › touch real multi-finger finish and interruption 820 (1.7m)
+  ✓  5 tests/browser/white-descent.spec.ts:254:1 › visibility interruption, resource cleanup and repeated mount/retry (37.6s)
+  ✓  6 tests/browser/white-descent.spec.ts:288:1 › diagnostic API is isolated from UI play and supports seeded checks (9.0s)
+
+  Slow test file: tests/browser/white-descent.spec.ts (6.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  6 passed (6.3m)

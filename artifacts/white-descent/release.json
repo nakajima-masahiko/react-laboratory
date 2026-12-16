@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-12-16T15:37:23.613Z",
+  "node": "v24.22.3",
+  "stats": {
+    "startTime": "2026-12-16T15:36:53.506Z",
+    "duration": 10898.872,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "name": "release build exposes no test controls and works through normal UI",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 9341,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}
