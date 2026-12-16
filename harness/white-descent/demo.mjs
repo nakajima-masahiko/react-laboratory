@@ -104,6 +104,10 @@ try {
   log += cli("video-hide-actions");
   log += cli("video-stop");
   recording = false;
+  // Stop the owned 3D workload before CPU-heavy encoding; preserve the same codec and timeout.
+  log += cli("close");
+  opened = false;
+  preview.kill("SIGTERM");
   const original = JSON.parse(
     execFileSync(
       "ffprobe",

@@ -13,7 +13,10 @@ import { provenance } from "./provenance.mjs";
 const args = process.argv.slice(2),
   options = { level: "core" };
 for (let i = 0; i < args.length; i++) {
-  if (!["--level", "--run-id", "--out"].includes(args[i]) || !args[i + 1])
+  if (
+    !["--level", "--run-id", "--out", "--only"].includes(args[i]) ||
+    !args[i + 1]
+  )
     throw new Error(
       "Usage: ski:verify -- --level core|full --run-id <id> --out <new-dir>",
     );
@@ -21,6 +24,31 @@ for (let i = 0; i < args.length; i++) {
 }
 if (!["core", "full"].includes(options.level))
   throw new Error("level must be core or full");
+const stageNames = [
+  "type-core",
+  "lint",
+  "legacy-physics",
+  "harness-tests",
+  "fixed-36",
+  "exploration-100",
+  "build-instrumented",
+  "browser-ui-parity",
+  "build-release",
+  "release-guard",
+  "existing-physics",
+  "existing-browser",
+  "demo",
+];
+const selection = options.only ? options.only.split(",") : null;
+if (
+  selection &&
+  (options.level !== "full" ||
+    new Set(selection).size !== selection.length ||
+    selection.some((name) => !stageNames.includes(name)))
+)
+  throw new Error(
+    "Invalid --only selection: use full level and known unique stage names",
+  );
 const runId =
   options["run-id"] ??
   `verify-${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`;
@@ -43,6 +71,7 @@ const report = {
   schemaVersion: 1,
   runId,
   level: options.level,
+  selection,
   provenance: provenance(),
   status: "running",
   startedAt: new Date().toISOString(),
@@ -60,12 +89,18 @@ async function stage(
   argv,
   { full = false, timeout = 120000, extraEnv = {} } = {},
 ) {
-  const selected = !full || options.level === "full";
+  const selected =
+    (!full || options.level === "full") &&
+    (!selection || selection.includes(name));
   const entry = {
     name,
     selected,
     status: "not-run",
-    reason: selected ? "previous-stage-failed" : "excluded-by-core-level",
+    reason: selected
+      ? "previous-stage-failed"
+      : selection
+        ? "not-selected"
+        : "excluded-by-core-level",
     command: [command, ...argv],
     timeoutMs: timeout,
   };
@@ -245,23 +280,17 @@ report.status = report.stages.some((s) =>
   ["failed", "timed-out"].includes(s.status),
 )
   ? "failed"
-  : options.level === "full"
-    ? "passed"
-    : "passed-core-only";
-report.unverified =
-  options.level === "core"
-    ? [
-        "exploration-100",
-        "UI/browser parity",
-        "release build isolation",
-        "existing browser",
-        "video",
-      ]
-    : [
-        "physical iPhone/iPad/Android",
-        "Safari/WebKit",
-        "human fun/art evaluation",
-      ];
+  : selection
+    ? "passed-selected"
+    : options.level === "full"
+      ? "passed"
+      : "passed-core-only";
+report.unverified = [
+  ...report.stages.filter((s) => s.status === "not-run").map((s) => s.name),
+  "physical iPhone/iPad/Android",
+  "Safari/WebKit",
+  "human fun/art evaluation",
+];
 save();
 console.log(
   JSON.stringify({

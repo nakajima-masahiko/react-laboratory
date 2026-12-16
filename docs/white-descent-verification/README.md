@@ -56,3 +56,13 @@ The development/test-only API preserves snapshot/setInput/step/auto, and adds `c
 Parity/diagnostic tests are clearly separate from UI certification. Existing #148 PC/tablet/phone tests still use real keyboard/two-finger touch and real-time RAF to finish, pause/resume/retry and interrupt; they only read snapshots. Normal build is separately tested for absent API hooks. Images/video must be read back; nonempty files and DOM canvas presence alone are insufficient. Demo CLI uses its own bounded preview on 4180, closes only its own browser/server, and saves final frames for manual review.
 
 See [ADR](ADR.md), [improvement ledger](IMPROVEMENTS.md), and the run evidence for measurements, independent review and remaining constraints. This is bounded executable model testing, not TLA+/formal verification. Physical iPhone/iPad/Android, Safari, battery/thermal performance and human judgments of fun/beauty are unverified unless explicitly measured.
+
+## Retest the affected stages without hiding skipped work
+
+For a harness/media-only correction with unchanged production source hashes, use a **new** run ID:
+
+```sh
+PW_EXECUTABLE_PATH=/usr/bin/chromium npm run ski:verify -- --level full --only build-release,release-guard,demo --run-id media-retest-001
+```
+
+`--only` accepts known, unique stage names at full level. It does not automatically satisfy dependencies: include every prerequisite (as above), and run full UI verification again if production/UI source changed. Success is `passed-selected`, never `passed`; every other stage stays `not-run` and is listed in `unverified`. The contract lock still runs. This is not a way to convert a failed full run into a pass: preserve the failed run and show source-hash correspondence and the new evidence together. For core changes, repeat core and the affected simulations. UI/physics/art changes still require their actual browser acceptance.

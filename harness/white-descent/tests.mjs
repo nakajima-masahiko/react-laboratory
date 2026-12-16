@@ -308,7 +308,21 @@ test("isolated intentional faults are actually detected with named invariants; b
 });
 
 test("fault fixture reduction preserves named failure and replay exits nonzero", () => {
-  const fixture = faults["input-leak"].fixture,
+  const fixture = {
+      ...faults["input-leak"].fixture,
+      events: [
+        { at: 0, action: "start" },
+        {
+          at: 0,
+          action: "input",
+          input: { steer: 0, tuck: false, brake: false },
+        },
+        { at: 0, action: "key", code: "ArrowLeft", down: true },
+        { at: 1, action: "key", code: "ArrowRight", down: true },
+        { at: 1, action: "key", code: "ArrowRight", down: false },
+        { at: 2, action: "pause" },
+      ],
+    },
     path = join(temp, "input.json"),
     out = join(temp, "minimization.json");
   writeFileSync(path, JSON.stringify(fixture));
@@ -329,7 +343,10 @@ test("fault fixture reduction preserves named failure and replay exits nonzero",
   assert.equal(p.status, 2, p.stderr);
   const result = JSON.parse(readFileSync(out)).results[0];
   assert.equal(result.failureKind, "input-release");
-  assert.ok(result.minimization.minimizedTicks < fixture.maxTicks);
+  assert.equal(result.minimization.originalTicks, fixture.maxTicks);
+  assert.equal(result.minimization.originalEvents, 6);
+  assert.equal(result.minimization.minimizedEvents, 3);
+  assert.equal(result.minimization.minimizedTicks, 3);
   const minimized = JSON.parse(readFileSync(result.minimization.path));
   assert.equal(
     run(loadCore("input-leak"), { seed: minimized.seed, fixture: minimized })
@@ -398,4 +415,19 @@ test("observed ground normal agrees with independent mesh-triangle cross product
         after.velocity[k] - (after.position[k] - before.position[k]) * 120,
       ) < 1e-9,
     );
+});
+
+test("invalid selective Verify requests fail before any expensive stage", () => {
+  for (const args of [
+    ["--level", "core", "--only", "demo"],
+    ["--level", "full", "--only", "not-a-stage"],
+  ]) {
+    const p = spawnSync(
+      process.execPath,
+      ["harness/white-descent/verify.mjs", ...args],
+      { encoding: "utf8", timeout: 10000 },
+    );
+    assert.equal(p.status, 1);
+    assert.match(p.stderr, /only|selection/i);
+  }
 });

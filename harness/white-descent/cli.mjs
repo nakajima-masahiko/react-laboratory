@@ -165,7 +165,11 @@ try {
       });
       result.replayCommand = `npm run ski:simulate -- --fixture ${path}${options.mutation ? ` --mutation ${options.mutation}` : ""} --out <new-output.json>`;
       if (options.minimize && result.failureKind) {
-        const minimized = minimize(core, result.replay, result.failureKind);
+        const minimized = minimize(
+          core,
+          config.fixture ?? result.replay,
+          result.failureKind,
+        );
         const minimizedPath = join(dirname(out), `${result.id}.minimal.json`);
         writeFileSync(
           minimizedPath,
@@ -201,6 +205,7 @@ try {
   const report = {
     schemaVersion: 1,
     runId,
+    parentRunId: process.env.WD_RUN_ID ?? runId,
     provenance: source,
     engineVersion: core.ENGINE_VERSION,
     compileMs: core.compileMs,
