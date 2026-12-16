@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // CandleCore is a generated private checkout with its own build/toolchain.
+  globalIgnores(['dist', 'vendor/candle-core/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
