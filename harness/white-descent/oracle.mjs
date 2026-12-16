@@ -2,6 +2,20 @@
 export const EPSILON = 1e-9;
 export function violation(s, before, input, action) {
   const values = [
+    s.edgeAngle,
+    s.travelHeading,
+    s.slipAngle,
+    s.airPitch,
+    s.verticalSpeed,
+    s.airTime,
+    s.fallRemaining,
+    s.falls,
+    s.jumps,
+    s.crests,
+    s.landings,
+    s.lastImpactSpeed,
+    s.lastLandingAngle,
+    s.collisions.strikes,
     s.x,
     s.y,
     s.z,
@@ -29,8 +43,40 @@ export function violation(s, before, input, action) {
   )
     return "speed-limit";
   if (Math.abs(s.x) > 65 || s.z < 0 || s.z > 1800) return "course-bounds";
-  if (!s.grounded || Math.abs(s.y - s.ground.height) > EPSILON)
+  if (
+    s.grounded
+      ? Math.abs(s.y - s.ground.height) > EPSILON
+      : s.y <= s.ground.height
+  )
     return "ground-contact";
+  if (
+    s.jumps + s.crests - s.landings !== Number(!s.grounded) ||
+    (s.grounded
+      ? s.airTime !== 0 || s.verticalSpeed !== 0
+      : s.airTime <= 0 || s.airTime > 2)
+  )
+    return "flight-balance";
+  if (before && !action && before.phase === "skiing" && !s.grounded) {
+    if (
+      before.grounded &&
+      !(input.jump || before.jumpQueued || s.crests === before.crests + 1)
+    )
+      return "uncommanded-flight";
+    if (
+      !before.grounded &&
+      (Math.abs(s.verticalSpeed - before.verticalSpeed + 9.81 / 120) >
+        EPSILON ||
+        Math.abs(s.y - before.y - before.verticalSpeed / 120 + 4.905 / 14400) >
+          EPSILON)
+    )
+      return "ballistic-flight";
+  }
+  if (
+    s.fallRemaining < 0 ||
+    s.fallRemaining > 1.4 ||
+    (s.fallRemaining > 0 && (!s.grounded || s.speed !== 0))
+  )
+    return "fall-state";
   if (Math.abs(Math.hypot(...Object.values(s.ground.normal)) - 1) > EPSILON)
     return "ground-normal";
   if (
@@ -41,9 +87,21 @@ export function violation(s, before, input, action) {
     return "finish-once";
   if (before && !action && before.phase !== "skiing") {
     if (
-      ["x", "y", "z", "time", "tick", "finishCount"].some(
-        (k) => s[k] !== before[k],
-      )
+      [
+        "x",
+        "y",
+        "z",
+        "time",
+        "tick",
+        "finishCount",
+        "airTime",
+        "fallRemaining",
+        "verticalSpeed",
+        "edgeAngle",
+        "falls",
+        "jumps",
+        "landings",
+      ].some((k) => s[k] !== before[k])
     )
       return before.phase === "paused" ? "pause-freeze" : "inactive-freeze";
   }
@@ -82,6 +140,9 @@ export function violation(s, before, input, action) {
     (s.input.steer !== 0 ||
       s.input.tuck ||
       s.input.brake ||
+      s.jumpQueued ||
+      s.input.jump ||
+      s.input.edge ||
       s.automation?.enabled)
   )
     return "input-release";

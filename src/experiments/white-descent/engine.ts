@@ -1,9 +1,26 @@
+import {
+  defaults,
+  type Settings,
+  type Obstacle,
+  clamp,
+  turnRate,
+  courseObstacles,
+  impact,
+  snowAt,
+  snowpack,
+} from "./carving";
 /** DOM-free, metre/second simulation. Terrain uses the same triangular surface as the GPU. */
-export const ENGINE_VERSION = "white-descent-1.5";
+export const ENGINE_VERSION = "white-descent-2.0";
 export const STEP = 1 / 120;
 export const LENGTH = 1800;
 export const CELL = 10;
-export type Input = { steer: number; tuck: boolean; brake: boolean };
+export type Input = {
+  steer: number;
+  tuck: boolean;
+  brake: boolean;
+  jump?: boolean;
+  edge?: number;
+};
 export const emptyInput = (): Input => ({
   steer: 0,
   tuck: false,
@@ -13,7 +30,8 @@ export type Phase = "ready" | "skiing" | "paused" | "finished";
 export function vertexHeight(x: number, z: number, seed = 147) {
   const p = (seed % 1000) * 0.013;
   return (
-    2400 -
+    2400 +
+    (z > 0 && z < 1700 && z % 500 === 480 ? 1.15 : 0) -
     z * 0.29 +
     Math.sin(z * 0.009 + p) * 5 +
     Math.cos(x * 0.018 + z * 0.004 + p) * 3 +
@@ -52,12 +70,21 @@ export function surfaceAt(x: number, z: number, seed = 147) {
 }
 export type CoreEvent = {
   serial: number;
-  type: "start" | "pause" | "resume" | "finish" | "boundary";
+  type:
+    | "start"
+    | "pause"
+    | "resume"
+    | "finish"
+    | "boundary"
+    | "jump"
+    | "crest"
+    | "land"
+    | "fall"
+    | "recover"
+    | "impact";
   tick: number;
   time: number;
 };
-const clamp = (v: number, lo: number, hi: number) =>
-  Math.max(lo, Math.min(hi, v));
 export class Descent {
   phase: Phase = "ready";
   x = 0;
@@ -76,11 +103,60 @@ export class Descent {
   private events: CoreEvent[] = [];
   private emit(type: CoreEvent["type"]) {
     this.events = [
+      ...this.events.filter((e) => e.tick === this.tick).slice(-3),
       { serial: ++this.serial, type, tick: this.tick, time: this.time },
     ];
   }
   readonly seed: number;
-  constructor(seed = 147) {
+  options: Settings;
+  readonly obstacles: Obstacle[];
+  grounded = true;
+  edgeAngle = 0;
+  travelHeading = 0;
+  slipAngle = 0;
+  airPitch = 0;
+  verticalSpeed = 0;
+  airTime = 0;
+  lastLandingAngle = 0;
+  lastImpactSpeed = 0;
+  jumps = 0;
+  crests = 0;
+  landings = 0;
+  falls = 0;
+  strikes = 0;
+  fallRemaining = 0;
+  private obstacle: Obstacle | null = null;
+  private heldJump = false;
+  private jumpQueued = false;
+  // Keyboard and pointer taps can begin and end between two rendered frames.
+  queueJump() {
+    if (this.phase === "skiing" && this.grounded && !this.fallRemaining)
+      this.jumpQueued = true;
+  }
+  clearJump() {
+    this.jumpQueued = this.heldJump = false;
+  }
+  private steering = 0;
+  get snow() {
+    return this.options.snow === "auto"
+      ? snowAt(this.x, this.z)
+      : this.options.snow;
+  }
+  configure(options: Partial<Settings>) {
+    if (this.phase === "skiing") return;
+    const next = { ...this.options, ...options };
+    next.sensitivity = Number.isFinite(next.sensitivity)
+      ? clamp(next.sensitivity, 0.65, 1.25)
+      : 1;
+    this.options = next;
+  }
+  constructor(seed = 147, options: Partial<Settings> = {}) {
+    this.options = { ...defaults };
+    this.configure(options);
+    this.obstacles = courseObstacles(seed).map((o) => ({
+      ...o,
+      base: height(o.x, o.z, seed),
+    }));
     this.seed = seed;
     this.y = height(0, 0, seed);
   }
@@ -93,6 +169,26 @@ export class Descent {
     this.tick = this.finishCount = this.boundaryContacts = this.serial = 0;
     this.atBoundary = false;
     this.events = [];
+    this.grounded = true;
+    this.clearJump();
+    this.obstacle = null;
+    this.edgeAngle =
+      this.travelHeading =
+      this.slipAngle =
+      this.airPitch =
+      this.verticalSpeed =
+      this.airTime =
+      this.steering =
+        0;
+    this.lastLandingAngle =
+      this.lastImpactSpeed =
+      this.jumps =
+      this.crests =
+      this.landings =
+      this.falls =
+      this.strikes =
+      this.fallRemaining =
+        0;
     this.velocity = { x: 0, y: 0, z: 0 };
     this.phase = "ready";
     this.x =
@@ -130,33 +226,42 @@ export class Descent {
     }
     if (count === 12) this.accumulator = 0;
   }
+  private fall() {
+    this.falls++;
+    this.fallRemaining = 1.4;
+    this.speed = 0;
+    this.emit("fall");
+  }
+  private recover() {
+    // Slide around the outside of the contact circle before standing up.
+    const o = this.obstacle;
+    if (o) {
+      const side = Math.sign(this.x - o.x) || -Math.sign(o.x);
+      const target = o.x + side * (o.radius + 0.8);
+      this.x += clamp(target - this.x, -3 * STEP, 3 * STEP);
+      this.y = height(this.x, this.z, this.seed);
+    }
+    this.fallRemaining = Math.max(0, this.fallRemaining - STEP);
+    this.heading =
+      this.travelHeading =
+      this.edgeAngle =
+      this.steering =
+      this.slipAngle =
+        0;
+    if (!this.fallRemaining) {
+      this.obstacle = null;
+      this.emit("recover");
+    }
+  }
   step(input: Input) {
     if (this.phase !== "skiing") return;
     const previous = { x: this.x, y: this.y, z: this.z };
     const steer = Number.isFinite(input.steer) ? clamp(input.steer, -1, 1) : 0;
-    this.heading += (steer * 0.85 - this.heading) * Math.min(1, STEP * 3.4);
-    const slope =
-      height(this.x, this.z - 0.5, this.seed) -
-      height(this.x, this.z + 0.5, this.seed);
-    const gravity =
-      ((9.81 * slope) / Math.sqrt(1 + slope * slope)) * Math.cos(this.heading);
-    const friction =
-      0.22 + this.speed * this.speed * (input.tuck ? 0.0035 : 0.005);
-    this.speed = clamp(
-      this.speed + (gravity - friction - (input.brake ? 9 : 0)) * STEP,
-      0,
-      input.tuck ? 28 : 23,
-    );
-    this.x = clamp(
-      this.x + Math.sin(this.heading) * this.speed * STEP,
-      -65,
-      65,
-    );
-    this.z = Math.min(
-      LENGTH,
-      this.z + Math.cos(this.heading) * this.speed * STEP,
-    );
-    this.y = height(this.x, this.z, this.seed);
+    const jump = this.jumpQueued || (Boolean(input.jump) && !this.heldJump);
+    this.jumpQueued = false;
+    this.heldJump = Boolean(input.jump);
+    if (this.fallRemaining > 0) this.recover();
+    else this.move(input, steer, jump, previous);
     this.time += STEP;
     this.tick++;
     this.velocity = {
@@ -178,9 +283,159 @@ export class Descent {
       this.accumulator = 0;
     }
   }
+  private avoid(vz: number) {
+    // Predict closest approach from current momentum. Pressure builds and
+    // releases continuously, and never overrides a deliberate full turn.
+    for (const o of this.obstacles) {
+      const ahead = o.z - this.z;
+      if (ahead < 0 || ahead > vz * 1.45) continue;
+      const offset = this.x + Math.tan(this.travelHeading) * ahead - o.x;
+      const margin = clamp(1 - Math.abs(offset) / (o.radius + 5), 0, 1);
+      return (Math.sign(offset) || -Math.sign(o.x)) * margin * 0.52;
+    }
+    return 0;
+  }
+  private move(
+    input: Input,
+    steer: number,
+    jump: boolean,
+    previous: { x: number; y: number; z: number },
+  ) {
+    const expert = this.options.assistance === "expert";
+    const pressure = Number.isFinite(input.edge)
+      ? clamp(input.edge!, 0, 1)
+      : expert
+        ? 0.15
+        : 0.88;
+    const assist =
+      !expert && this.grounded && this.speed > 4
+        ? this.avoid(this.speed * Math.cos(this.travelHeading))
+        : 0;
+    const desired = clamp(
+      steer * this.options.sensitivity + assist * (1 - Math.abs(steer)),
+      -1,
+      1,
+    );
+    this.steering +=
+      (desired - this.steering) * (1 - Math.exp(-STEP * (expert ? 11 : 7)));
+    const tilt = this.steering * (0.27 + pressure * 0.78);
+    this.edgeAngle += (tilt - this.edgeAngle) * (1 - Math.exp(-STEP * 9));
+    // Progressively feather outward input in the last 17 m. At the berm
+    // point the tips back downhill, without moving the skier or adding energy.
+    const guard = clamp((Math.abs(this.x) - 48) / 17, 0, 1);
+    const outward = this.x * this.steering > 0;
+    const target =
+      this.steering * (0.66 + pressure * 0.17) * (outward ? 1 - guard : 1) -
+      Math.sign(this.x) * guard * 0.14;
+    this.heading +=
+      (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
+    const n = surfaceAt(this.x, this.z, this.seed).normal;
+    const pack = snowpack[this.snow];
+    if (this.grounded) {
+      const slip = this.heading - this.travelHeading;
+      const yaw = turnRate(
+        this.options.model,
+        this.speed,
+        this.edgeAngle,
+        slip,
+        pack.grip,
+      );
+      // Horizontal components of g - (g·n)n resolved along/across motion.
+      const gravity = projectGravity(n, this.travelHeading);
+      const drift =
+        (gravity.across * (expert ? 0.75 : 0.32)) / Math.max(4, this.speed);
+      this.travelHeading = clamp(
+        this.travelHeading + (yaw + drift) * STEP,
+        -1.12,
+        1.12,
+      );
+      const skid = Math.abs(Math.sin(slip)) * this.speed;
+      const drag =
+        pack.resistance +
+        this.speed ** 2 * (input.tuck ? 0.00285 : 0.00435) +
+        skid * (0.14 - 0.08 * pressure);
+      this.speed = Math.max(
+        0,
+        this.speed +
+          (gravity.along - drag - (input.brake ? pack.brake : 0)) * STEP,
+      );
+    } else {
+      // Pitch forward with tuck, open the skis with brake. Air input never steers momentum.
+      const pitch = input.brake ? -0.72 : input.tuck ? 0.48 : 0;
+      this.airPitch += (pitch - this.airPitch) * (1 - Math.exp(-STEP * 4));
+    }
+    this.speed = Math.min(this.speed, input.tuck ? 28 : 23);
+    this.slipAngle = this.heading - this.travelHeading;
+    const vx = Math.sin(this.travelHeading) * this.speed,
+      vz = Math.cos(this.travelHeading) * this.speed;
+    this.x = clamp(this.x + vx * STEP, -65, 65);
+    this.z = Math.min(LENGTH, this.z + vz * STEP);
+    const floor = surfaceAt(this.x, this.z, this.seed);
+    if (this.grounded) {
+      const tangentY = -(vx * n.x + vz * n.z) / n.y;
+      const after = floor.normal;
+      const separation = vx * after.x + tangentY * after.y + vz * after.z;
+      const crest = separation > 5.6;
+      if (jump || crest) {
+        this.grounded = false;
+        this.verticalSpeed = tangentY + (jump ? 4.95 : 0);
+        if (jump) this.jumps++;
+        else this.crests++;
+        this.emit(jump ? "jump" : "crest");
+      }
+    }
+    if (this.grounded) this.y = floor.height;
+    else {
+      this.airTime += STEP;
+      this.y += this.verticalSpeed * STEP - 4.905 * STEP * STEP;
+      this.verticalSpeed -= 9.81 * STEP;
+      if (this.y <= floor.height) {
+        const normal = floor.normal;
+        this.lastImpactSpeed = Math.max(
+          0,
+          -(normal.x * vx + normal.z * vz + normal.y * this.verticalSpeed),
+        );
+        const slope = Math.atan2(
+          normal.x * Math.sin(this.heading) + normal.z * Math.cos(this.heading),
+          normal.y,
+        );
+        this.lastLandingAngle = Math.hypot(
+          this.slipAngle,
+          this.airPitch + 0.28 - slope,
+        );
+        this.y = floor.height;
+        this.grounded = true;
+        this.airTime = this.verticalSpeed = this.airPitch = 0;
+        this.landings++;
+        this.emit("land");
+        if (
+          this.lastImpactSpeed > 9 ||
+          this.lastLandingAngle > (expert ? 0.64 : 1.05)
+        )
+          this.fall();
+        else this.speed *= 1 - 0.08 * this.lastLandingAngle;
+      }
+    }
+    for (const o of this.obstacles) {
+      if (o.z < this.z - 3 || o.z > this.z + 3) continue;
+      const fraction = impact(previous, this, o);
+      if (fraction === null) continue;
+      this.x = previous.x + (this.x - previous.x) * fraction;
+      this.z = previous.z + (this.z - previous.z) * fraction;
+      this.y = height(this.x, this.z, this.seed);
+      if (!this.grounded) this.landings++;
+      this.airTime = this.verticalSpeed = this.airPitch = 0;
+      this.grounded = true;
+      this.strikes++;
+      this.obstacle = o;
+      this.emit("impact");
+      if (!this.fallRemaining) this.fall();
+      break;
+    }
+  }
   snapshot() {
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       engineVersion: ENGINE_VERSION,
       tick: this.tick,
       finishCount: this.finishCount,
@@ -188,15 +443,32 @@ export class Descent {
       velocity:
         this.phase === "skiing" ? { ...this.velocity } : { x: 0, y: 0, z: 0 },
       boardHeading: this.heading,
-      grounded: Number.isFinite(this.y),
+      grounded: this.grounded,
+      jumpQueued: this.jumpQueued,
+      options: { ...this.options },
+      snow: this.snow,
+      edgeAngle: this.edgeAngle,
+      travelHeading: this.travelHeading,
+      slipAngle: this.slipAngle,
+      airPitch: this.airPitch,
+      verticalSpeed: this.verticalSpeed,
+      airTime: this.airTime,
+      lastLandingAngle: this.lastLandingAngle,
+      lastImpactSpeed: this.lastImpactSpeed,
+      jumps: this.jumps,
+      crests: this.crests,
+      landings: this.landings,
+      fallRemaining: this.fallRemaining,
       ground: surfaceAt(this.x, this.z, this.seed),
       collisions: {
         boundary: this.atBoundary,
+        strikes: this.strikes,
+        obstacle: this.obstacle?.id ?? null,
         boundaryContacts: this.boundaryContacts,
       },
       gates: null,
       score: null,
-      falls: null,
+      falls: this.falls,
       events: this.events.map((event) => ({ ...event })),
       terminationReason: this.phase === "finished" ? "finished" : null,
       phase: this.phase,
@@ -210,4 +482,16 @@ export class Descent {
       remaining: LENGTH - this.z,
     };
   }
+}
+
+export function projectGravity(
+  n: { x: number; y: number; z: number },
+  yaw: number,
+) {
+  const gx = 9.81 * n.y * n.x,
+    gz = 9.81 * n.y * n.z;
+  return {
+    along: gx * Math.sin(yaw) + gz * Math.cos(yaw),
+    across: gx * Math.cos(yaw) - gz * Math.sin(yaw),
+  };
 }

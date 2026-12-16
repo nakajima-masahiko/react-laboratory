@@ -2,7 +2,7 @@ import { Descent, emptyInput, type Input } from "./engine";
 export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
 export type SessionAction =
   "start" | "retry" | "reset" | "pause" | "resume" | Interruption;
-export type TouchAction = "steer" | "tuck" | "brake";
+export type TouchAction = "steer" | "tuck" | "brake" | "edge" | "jump";
 /** The actual UI and model tests use this same input ownership/state boundary. */
 export class SkiSession {
   readonly race: Descent;
@@ -17,7 +17,10 @@ export class SkiSession {
   release() {
     this.keys.clear();
     this.touches.clear();
+    this.race.clearJump();
     this.auto = false;
+    delete this.input.edge;
+    delete this.input.jump;
     Object.assign(this.input, emptyInput());
   }
   dispatch(action: SessionAction) {
@@ -33,14 +36,21 @@ export class SkiSession {
       Number(has("ArrowRight", "KeyD")) - Number(has("ArrowLeft", "KeyA"));
     let tuck = has("ArrowUp", "KeyW"),
       brake = has("ArrowDown", "KeyS");
+    delete this.input.edge;
+    delete this.input.jump;
+    if (has("ShiftLeft", "ShiftRight")) this.input.edge = 1;
+    if (this.keys.has("Space")) this.input.jump = true;
     for (const t of this.touches.values()) {
       if (t.action === "steer") steer = t.value;
       if (t.action === "tuck") tuck = true;
       if (t.action === "brake") brake = true;
+      if (t.action === "edge") this.input.edge = 1;
+      if (t.action === "jump") this.input.jump = true;
     }
     Object.assign(this.input, { steer, tuck, brake });
   }
   key(code: string, down: boolean) {
+    if (down && code === "Space" && !this.input.jump) this.race.queueJump();
     if (!down) this.keys.delete(code);
     else if (this.race.phase === "skiing") this.keys.add(code);
     this.refresh();
@@ -55,11 +65,14 @@ export class SkiSession {
         )
       )
         return;
+      if (action === "jump" && !this.input.jump) this.race.queueJump();
       this.touches.set(id, { action, value });
     }
     this.refresh();
   }
   setInput(input: Input) {
+    delete this.input.jump;
+    delete this.input.edge;
     Object.assign(this.input, input);
   }
   updateAuto() {

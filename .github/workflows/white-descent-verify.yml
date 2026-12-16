@@ -13,6 +13,7 @@ on:
       - 'playwright.white-descent.config.ts'
       - '.agents/skills/white-descent-verify/**'
       - 'docs/white-descent-verification/**'
+      - 'docs/white-descent-carving/**'
       - '.github/workflows/white-descent-verify.yml'
   workflow_dispatch:
     inputs:

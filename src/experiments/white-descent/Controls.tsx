@@ -1,10 +1,11 @@
 import { useRef, useState, type PointerEvent } from "react";
-type Action = "steer" | "tuck" | "brake";
+type Action = "steer" | "tuck" | "brake" | "edge" | "jump";
 type Props = {
   touch: (id: number, action: Action, value: number | null) => void;
   interrupt: () => void;
+  expert?: boolean;
 };
-export function Controls({ touch, interrupt }: Props) {
+export function Controls({ touch, interrupt, expert }: Props) {
   const owner = useRef<number | null>(null);
   const [stick, setStick] = useState(0);
   const steer = (e: PointerEvent<HTMLDivElement>) => {
@@ -23,7 +24,11 @@ export function Controls({ touch, interrupt }: Props) {
     setStick(0);
     touch(e.pointerId, "steer", null);
   };
-  const button = (action: "tuck" | "brake", title: string, symbol: string) => (
+  const button = (
+    action: "tuck" | "brake" | "edge" | "jump",
+    title: string,
+    symbol: string,
+  ) => (
     <button
       className={`wd-pedal wd-${action}`}
       aria-label={title}
@@ -82,6 +87,8 @@ export function Controls({ touch, interrupt }: Props) {
         <span className="wd-control-caption">TURN / 左右にドラッグ</span>
       </div>
       <div className="wd-pedals">
+        {button("jump", "ジャンプ", "↟")}
+        {expert && button("edge", "エッジ", "∠")}
         {button("brake", "ブレーキ", "Ⅱ")}
         {button("tuck", "前傾", "⌄")}
       </div>

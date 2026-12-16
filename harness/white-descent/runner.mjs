@@ -29,6 +29,13 @@ export function validateFixture(f) {
     !Array.isArray(f.events)
   )
     throw new InputError("Invalid fixture header/tick budget");
+  if (f.model !== undefined && !["sidecut", "relaxation"].includes(f.model))
+    throw new InputError("Invalid model");
+  if (
+    f.assistance !== undefined &&
+    !["beginner", "expert"].includes(f.assistance)
+  )
+    throw new InputError("Invalid assistance");
   let previous = -1;
   for (const e of f.events) {
     if (
@@ -50,7 +57,12 @@ export function validateFixture(f) {
       Number.isFinite(e.input.steer) &&
       Math.abs(e.input.steer) <= 1 &&
       typeof e.input.tuck === "boolean" &&
-      typeof e.input.brake === "boolean"
+      typeof e.input.brake === "boolean" &&
+      (e.input.jump === undefined || typeof e.input.jump === "boolean") &&
+      (e.input.edge === undefined ||
+        (Number.isFinite(e.input.edge) &&
+          e.input.edge >= 0 &&
+          e.input.edge <= 1))
     )
       continue;
     if (
@@ -62,7 +74,7 @@ export function validateFixture(f) {
     if (
       e.action === "touch" &&
       Number.isSafeInteger(e.id) &&
-      ["steer", "tuck", "brake"].includes(e.control) &&
+      ["steer", "tuck", "brake", "edge", "jump"].includes(e.control) &&
       (e.value === null || (Number.isFinite(e.value) && Math.abs(e.value) <= 1))
     )
       continue;
@@ -82,6 +94,9 @@ export function run(core, config, options = {}) {
   const began = performance.now();
   const session = new core.SkiSession(config.seed);
   const fixture = config.fixture && validateFixture(config.fixture);
+  if (fixture?.model) session.race.configure({ model: fixture.model });
+  if (fixture?.assistance)
+    session.race.configure({ assistance: fixture.assistance });
   const policy = fixture
     ? null
     : core.controller(config.controller, config.inputSeed ?? config.seed);
@@ -167,6 +182,8 @@ export function run(core, config, options = {}) {
   const replay = {
     schemaVersion: 1,
     seed: config.seed,
+    model: session.race.options.model,
+    assistance: session.race.options.assistance,
     maxTicks: Math.max(1, scheduledTicks),
     events: recordedEvents.filter((e) => e.at < Math.max(1, scheduledTicks)),
   };
@@ -184,7 +201,11 @@ export function run(core, config, options = {}) {
     elapsedMs,
     realtimeRatio: final.time / (elapsedMs / 1000),
     maximumSpeed,
-    falls: null,
+    falls: final.falls,
+    jumps: final.jumps,
+    crests: final.crests,
+    landings: final.landings,
+    strikes: final.collisions.strikes,
     gates: null,
     score: null,
     pathExcursions,

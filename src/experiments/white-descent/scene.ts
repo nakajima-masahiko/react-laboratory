@@ -1,3 +1,4 @@
+import { snowAt } from "./carving";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -70,7 +71,16 @@ export function mountDescent(
         const xx = x + dx,
           zz = z + dz;
         positions.push(xx, vertexHeight(xx, zz, race.seed), zz);
-        color.set(Math.abs(xx) > 100 ? p.shadow : p.snow);
+        const surface = snowAt(xx, zz);
+        color.set(
+          Math.abs(xx) > 100
+            ? p.shadow
+            : surface === "ice"
+              ? p.sky
+              : surface === "powder"
+                ? p.white
+                : p.snow,
+        );
         color.lerp(new T.Color(p.snow), Math.abs(xx) > 100 ? 0.52 : 0.15);
         colors.push(color.r, color.g, color.b);
       }
@@ -137,6 +147,36 @@ export function mountDescent(
       220,
     );
   }
+  for (const o of race.obstacles) {
+    if (o.type === "rock") {
+      mesh(sphere, bark, scene, o.x, o.base, o.z, o.radius, o.height, o.radius);
+      mesh(
+        sphere,
+        snow,
+        scene,
+        o.x,
+        o.base + o.height * 0.63,
+        o.z,
+        o.radius * 0.77,
+        o.height * 0.4,
+        o.radius * 0.77,
+      );
+    } else {
+      mesh(
+        box,
+        bark,
+        scene,
+        o.x,
+        o.base + 1.5,
+        o.z,
+        o.radius * 1.6,
+        4,
+        o.radius * 1.6,
+      );
+      mesh(cone, pine, scene, o.x, o.base + 4.3, o.z, 1.8, 5.4, 1.8);
+      mesh(cone, snow, scene, o.x, o.base + 5.1, o.z, 1.45, 4.2, 1.45);
+    }
+  }
   // Piste markers remain outside the safe, unobstructed corridor.
   for (let z = 0; z <= LENGTH; z += 100)
     for (const x of [-68, 68]) {
@@ -183,18 +223,62 @@ export function mountDescent(
   }
   const skier = new T.Group();
   scene.add(skier);
-  for (const x of [-0.3, 0.3]) {
-    mesh(box, dark, skier, x, 0.09, 0, 0.16, 0.12, 2.1);
-    mesh(box, jacket, skier, x, 0.16, 0.5, 0.17, 0.05, 0.7);
-    mesh(box, dark, skier, x, 0.58, 0, 0.23, 0.85, 0.28);
-    mesh(box, white, skier, x * 2.1, 1.28, 0.12, 0.21, 0.73, 0.25).rotation.z =
-      x;
-    mesh(box, dark, skier, x * 2.5, 0.65, -0.28, 0.04, 1.4, 0.04).rotation.x =
-      -0.45;
-  }
-  mesh(box, jacket, skier, 0, 1.3, 0.05, 0.75, 0.82, 0.43);
-  mesh(sphere, white, skier, 0, 1.98, 0.09, 0.29, 0.31, 0.29);
-  mesh(box, dark, skier, 0, 2.01, 0.34, 0.45, 0.12, 0.08);
+  const body = new T.Group();
+  skier.add(body);
+  const legs = [-1, 1].map((side) => {
+    const x = side * 0.245;
+    const ski = new T.Group();
+    ski.position.x = x;
+    skier.add(ski);
+    mesh(box, dark, ski, 0, 0.06, 0, 0.15, 0.085, 2.05);
+    mesh(box, jacket, ski, 0, 0.11, 0.65, 0.16, 0.045, 0.78);
+    mesh(box, dark, ski, 0, 0.2, 0, 0.21, 0.23, 0.37);
+    const shin = mesh(box, dark, skier, x, 0.45, 0, 0.2, 0.49, 0.24);
+    const thigh = mesh(box, pine, skier, x, 0.8, 0, 0.24, 0.53, 0.26);
+    mesh(
+      box,
+      jacket,
+      body,
+      side * 0.405,
+      0.39,
+      0.04,
+      0.21,
+      0.48,
+      0.25,
+    ).rotation.z = side * 0.4;
+    mesh(
+      box,
+      dark,
+      body,
+      side * 0.53,
+      0.21,
+      0.19,
+      0.18,
+      0.37,
+      0.19,
+    ).rotation.x = -1.12;
+    mesh(
+      box,
+      dark,
+      body,
+      side * 0.56,
+      -0.22,
+      -0.14,
+      0.032,
+      1.48,
+      0.032,
+    ).rotation.x = 0.79;
+    return { ski, shin, thigh };
+  });
+  mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
+  mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
+  mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
+  mesh(box, dark, body, 0, 0.86, 0.22, 0.49, 0.143, 0.19);
+  const spray = new T.InstancedMesh(sphere, white, 44);
+  spray.frustumCulled = false;
+  skier.add(spray);
+  // Keep the skier visible above the snow in flight.
+  const shadow = mesh(sphere, trailMat, scene, 0, 0, 0, 0.58, 0.015, 1.12);
   // Ring buffer of ski tracks: bounded memory, reset on retry.
   const trackGeo = new T.PlaneGeometry(0.11, 2.3);
   trackGeo.rotateX(-Math.PI / 2);
@@ -228,6 +312,7 @@ export function mountDescent(
     fail("WebGL描画が中断しました。ページを再読み込みしてください。");
   };
   renderer.domElement.addEventListener("webglcontextlost", lost);
+  let followYaw = 0;
   let slowFrames = 0,
     qualityCheck = 0;
   function animate(now: number) {
@@ -250,32 +335,101 @@ export function mountDescent(
       lastZ = -100;
     }
     previousTime = race.time;
-    skier.position.set(race.x, race.y + 0.12, race.z);
-    skier.rotation.set(
-      0.28 + (input.tuck ? 0.1 : 0),
-      race.heading,
-      -race.heading * 0.25,
+    const low = race.options.lowMotion;
+    const pitch = Math.atan(
+      (height(race.x, race.z - 0.5, race.seed) -
+        height(race.x, race.z + 0.5, race.seed)) *
+        Math.cos(race.heading),
     );
-    if (race.phase === "skiing" && race.speed > 1 && race.z - lastZ > 1.5) {
+    const lean = race.edgeAngle * Math.min(1, race.speed / 9);
+    const flex =
+      (input.tuck ? 0.25 : 0) +
+      Math.abs(lean) * 0.23 +
+      (race.grounded ? 0 : 0.22);
+    const fallen = race.fallRemaining > 0;
+    skier.position.set(race.x, race.y + 0.065, race.z);
+    skier.rotation.set(
+      race.grounded ? pitch : 0.28 + race.airPitch,
+      race.heading,
+      fallen ? 1.42 : 0,
+      "YXZ",
+    );
+    body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
+    body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);
+    for (const { ski, shin, thigh } of legs) {
+      ski.rotation.z = -lean * 0.66;
+      ski.rotation.y =
+        input.brake && race.grounded ? -ski.position.x * 0.95 : 0;
+      shin.rotation.x = 0.24 + flex * 0.8;
+      shin.rotation.z = thigh.rotation.z = -lean * 0.39;
+      shin.position.set(ski.position.x + lean * 0.08, 0.43, 0.08 + flex * 0.13);
+      thigh.rotation.x = -0.28 - flex;
+      thigh.position.set(
+        ski.position.x + lean * 0.23,
+        0.82 - flex * 0.17,
+        0.08 + flex * 0.09,
+      );
+    }
+    shadow.position.set(
+      race.x,
+      height(race.x, race.z, race.seed) + 0.045,
+      race.z,
+    );
+    shadow.rotation.set(pitch, race.heading, 0, "YXZ");
+    const plume =
+      (input.brake ? 1 : Math.abs(lean) * 0.68 + Math.abs(race.slipAngle)) *
+      Math.min(1, race.speed / 13);
+    spray.count =
+      low || !race.grounded ? 0 : Math.floor(Math.min(1, plume) * 44);
+    for (let i = 0; i < spray.count; i++) {
+      const u = (race.time * 1.9 + i * 0.618) % 1;
+      const side = input.brake ? (i % 2 ? 1 : -1) : -Math.sign(lean);
+      dummy.position.set(
+        side * (0.23 + u * (1 + (i % 5) * 0.35)),
+        0.13 + u * (1 - u) * (2 + (i % 7) * 0.6),
+        -0.65 - u * 3.5,
+      );
+      dummy.scale.setScalar((1 - u) * (0.055 + 0.024 * (i % 4)));
+      dummy.updateMatrix();
+      spray.setMatrixAt(i, dummy.matrix);
+    }
+    dummy.scale.setScalar(1);
+    if (spray.count) spray.instanceMatrix.needsUpdate = true;
+    if (
+      race.grounded &&
+      race.phase === "skiing" &&
+      race.speed > 1 &&
+      race.z - lastZ > 0.95
+    ) {
       lastZ = race.z;
       for (const offset of [-0.3, 0.3]) {
         const x = race.x + Math.cos(race.heading) * offset,
           z = race.z - Math.sin(race.heading) * offset;
-        dummy.position.set(x, height(x, z, race.seed) + 0.035, z);
-        dummy.rotation.set(-0.28, race.heading, 0);
+        dummy.position.set(x, height(x, z, race.seed) + 0.045, z);
+        dummy.rotation.set(pitch, race.travelHeading, 0, "YXZ");
         dummy.updateMatrix();
         tracks.setMatrixAt(trackIndex++ % 1400, dummy.matrix);
       }
       tracks.count = Math.min(1400, trackIndex);
       tracks.instanceMatrix.needsUpdate = true;
     }
+    const blend = shouldAdvance() ? 1 - Math.exp(-Math.min(dt, 0.1) * 6) : 1;
+    followYaw += ((low ? 0 : race.travelHeading * 0.76) - followYaw) * blend;
+    const fov = low ? 62 : 55 + race.speed * 0.56;
+    if (Math.abs(camera.fov - fov) > 0.025) {
+      camera.fov += blend * (fov - camera.fov);
+      camera.updateProjectionMatrix();
+    }
+    const dx = Math.sin(followYaw),
+      dz = Math.cos(followYaw);
+    const base = height(race.x, race.z, race.seed);
     cameraGoal.set(
-      race.x - Math.sin(race.heading) * 5,
-      race.y + 6.5,
-      race.z - 12,
+      race.x - dx * 8.2,
+      base + 4.9 + (race.y - base) * 0.38,
+      race.z - dz * 8.2,
     );
-    camera.position.lerp(cameraGoal, 1 - Math.exp(-Math.min(dt, 0.1) * 5));
-    target.set(race.x + Math.sin(race.heading) * 6, race.y + 1.3, race.z + 18);
+    camera.position.copy(cameraGoal);
+    target.set(race.x + dx * 12, base - 1.6, race.z + dz * 12);
     camera.lookAt(target);
     renderer.render(scene, camera);
     if (now - hud > 100) {
@@ -286,6 +440,7 @@ export function mountDescent(
         renderer.info.render.calls,
       );
       renderer.domElement.dataset.resolution = resolution.toFixed(2);
+      renderer.domElement.dataset.fov = camera.fov.toFixed(2);
       update();
       hud = now;
     }
@@ -307,6 +462,7 @@ export function mountDescent(
     sphere.dispose();
     materials.forEach((m) => m.dispose());
     tracks.dispose();
+    spray.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };

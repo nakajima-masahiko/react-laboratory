@@ -1,0 +1,147 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadCore } from "./load-core.mjs";
+import { violation } from "./oracle.mjs";
+import { run } from "./runner.mjs";
+const core = loadCore();
+const idle = { steer: 0, tuck: false, brake: false };
+test("flat terrain cannot create kinetic energy and real snow dissipates it", () => {
+  const { Descent } = loadCore(null, { flat: true });
+  for (const snow of ["packed", "powder", "ice"]) {
+    const r = new Descent(147, { snow });
+    r.start();
+    for (let i = 0; i < 500; i++) r.step({ ...idle, steer: 1, tuck: true });
+    assert.equal(r.speed, 0);
+    assert.equal(r.z, 0);
+    r.speed = 12;
+    for (let i = 0; i < 240; i++) {
+      const v = r.speed;
+      r.step(idle);
+      assert.ok(r.speed < v);
+    }
+  }
+});
+test("fixed input carving and jumps reproduce exactly at 30, 60 and 120 Hz", () => {
+  for (const model of ["sidecut", "relaxation"]) {
+    const states = [30, 60, 120].map((fps) => {
+      const r = new core.Descent(42, { model });
+      r.start();
+      for (let t = 0; t < 30; t++) {
+        const input = {
+          ...idle,
+          steer: Math.sin(t),
+          edge: t % 2,
+          jump: t === 10 || t === 15,
+        };
+        for (let i = 0; i < fps; i++) r.advance(1 / fps, input);
+      }
+      assert.equal(r.jumps, 2);
+      return r.snapshot();
+    });
+    assert.deepEqual(states[0], states[1]);
+    assert.deepEqual(states[1], states[2]);
+  }
+});
+test("sub-frame tap launches once, pause freezes air and interruptions clear held and pending actions", () => {
+  const s = new core.SkiSession();
+  s.dispatch("start");
+  s.touch(1, "steer", 1);
+  s.touch(2, "edge", 1);
+  s.touch(3, "jump", 1);
+  s.touch(3, "jump", null);
+  s.stepTicks(20);
+  assert.equal(s.race.jumps, 1);
+  assert.ok(!s.race.grounded);
+  s.dispatch("pointercancel");
+  const paused = s.snapshot();
+  s.stepTicks(60);
+  assert.deepEqual(s.snapshot(), paused);
+  s.dispatch("resume");
+  s.stepTicks(240);
+  assert.equal(s.race.landings, 1);
+  s.key("Space", true);
+  s.dispatch("resize");
+  s.dispatch("resume");
+  s.stepTicks(1);
+  assert.deepEqual(s.input, idle);
+  assert.equal(s.race.jumps, 1);
+  s.key("Space", true);
+  s.stepTicks(360);
+  assert.equal(s.race.jumps, 2);
+});
+test("expert landing with excessive pitch falls, freezes on pause, recovers automatically", () => {
+  const r = new core.Descent(147, { assistance: "expert" });
+  r.start();
+  for (let i = 0; i < 720; i++) r.step(idle);
+  for (let i = 0; i < 170; i++) r.step({ ...idle, brake: true, jump: i === 0 });
+  assert.equal(r.falls, 1);
+  assert.ok(r.lastLandingAngle > 0.64);
+  assert.ok(r.fallRemaining > 0);
+  r.pause();
+  const paused = r.snapshot();
+  r.step(idle);
+  assert.deepEqual(r.snapshot(), paused);
+  r.resume();
+  for (let i = 0; i < 300; i++) r.step(idle);
+  assert.equal(r.fallRemaining, 0);
+  assert.ok(r.speed > 0);
+});
+test("swept tree and rock intersections include grazing and descending crossings, exclude overhead passes", () => {
+  for (const type of ["tree", "rock"]) {
+    const r = new core.Descent(147, { assistance: "expert" });
+    r.start();
+    const o = r.obstacles.find((v) => v.type === type);
+    const a = { x: o.x, z: o.z - 8, y: o.base },
+      b = { ...a, z: o.z + 8 };
+    const t = core.impact(a, b, o);
+    assert.ok(t > 0 && t < 0.5);
+    const high = o.base + o.height + 2;
+    assert.equal(core.impact({ ...a, y: high }, { ...b, y: high }, o), null);
+    assert.ok(
+      core.impact({ ...a, y: high }, { ...b, y: high - 4 }, o) !== null,
+    );
+    // At 28 m/s both endpoints of this grazing chord miss the expanded trunk.
+    r.x = o.x + o.radius + 0.419;
+    r.z = o.z - 0.115;
+    r.y = core.height(r.x, r.z, r.seed);
+    r.speed = 28;
+    const outside = (z) => Math.hypot(r.x - o.x, z - o.z) > o.radius + 0.42;
+    assert.ok(outside(r.z) && outside(r.z + 28 / 120));
+    r.step({ ...idle, tuck: true });
+    assert.equal(r.strikes, 1);
+    assert.equal(r.falls, 1);
+    for (let i = 0; i < 480; i++) r.step(idle);
+    assert.ok(r.z > o.z);
+    assert.equal(r.strikes, 1);
+  }
+});
+test("air oracle rejects excessive speed, NaN, penetration and impossible ballistics", () => {
+  const s = new core.SkiSession();
+  s.dispatch("start");
+  s.key("Space", true);
+  s.stepTicks(12);
+  const before = s.snapshot();
+  s.stepTicks(1);
+  const now = s.snapshot();
+  assert.equal(violation(now, before, s.input), null);
+  for (const [change, kind] of [
+    [{ speed: 29 }, "speed-limit"],
+    [{ airPitch: NaN }, "non-finite"],
+    [{ y: now.ground.height - 0.001 }, "ground-contact"],
+    [{ verticalSpeed: now.verticalSpeed + 1 }, "ballistic-flight"],
+  ]) {
+    assert.equal(violation({ ...now, ...change }, before, s.input), kind);
+  }
+});
+test("terrain lift and sustained berm turns finish within the original limit", () => {
+  const straight = run(core, {
+    seed: 147,
+    controller: "straight",
+    maxTicks: 21600,
+  });
+  assert.ok(straight.completed && straight.crests > 0);
+  assert.equal(straight.crests, straight.landings);
+  const turn = run(core, { seed: 147, controller: "turn", maxTicks: 21600 });
+  assert.ok(turn.completed);
+  assert.equal(turn.failureKind, null);
+});

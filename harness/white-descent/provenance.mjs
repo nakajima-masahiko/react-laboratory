@@ -20,7 +20,7 @@ export function provenance(command = process.argv.slice(1).join(" ")) {
     "harness/white-descent",
   ])
     for (const file of readdirSync(directory).sort()) {
-      if (/\.(?:ts|tsx|mjs)$/.test(file))
+      if (/\.(?:ts|tsx|mjs|css)$/.test(file))
         sourceHashes[`${directory}/${file}`] = hash(`${directory}/${file}`);
     }
   const paths = [

@@ -24,7 +24,13 @@ export function useDescent() {
       ? new URLSearchParams(location.search).get("wdSeed")
       : null;
     const seed = requested === null ? 147 : Number(requested);
-    return new SkiSession(Number.isSafeInteger(seed) ? seed : 147);
+    const session = new SkiSession(Number.isSafeInteger(seed) ? seed : 147);
+    const model = testing
+      ? new URLSearchParams(location.search).get("wdModel")
+      : null;
+    if (model === "sidecut" || model === "relaxation")
+      session.race.configure({ model });
+    return session;
   });
   const race = session.race;
   const host = useRef<HTMLDivElement>(null);
@@ -71,6 +77,9 @@ export function useDescent() {
       }
     });
     const movement = [
+      "Space",
+      "ShiftLeft",
+      "ShiftRight",
       "ArrowLeft",
       "ArrowRight",
       "ArrowUp",
@@ -165,5 +174,19 @@ export function useDescent() {
       if (window.__WHITE_DESCENT__ === api) delete window.__WHITE_DESCENT__;
     };
   }, [session, race, start, sync]);
-  return { host, view, error, start, pause, resume, touch, interrupt };
+  const configure = (options: Parameters<typeof race.configure>[0]) => {
+    race.configure(options);
+    sync();
+  };
+  return {
+    host,
+    view,
+    error,
+    start,
+    pause,
+    resume,
+    touch,
+    interrupt,
+    configure,
+  };
 }
