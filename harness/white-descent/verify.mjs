@@ -30,12 +30,14 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "feedback",
   "trial-tests",
   "trial-matrix",
   "comparison",
   "fixed-36",
   "exploration-100",
   "build-instrumented",
+  "browser-feedback",
   "browser-trial",
   "browser-ui-parity",
   "build-release",
@@ -211,6 +213,10 @@ await stage("carving-tests", node, [
   "--test",
   "harness/white-descent/carving-tests.mjs",
 ]);
+await stage("feedback", node, [
+  "harness/white-descent/feedback.mjs",
+  join(root, "feedback"),
+]);
 await stage("trial-tests", node, [
   "--test",
   "harness/white-descent/trial-tests.mjs",
@@ -262,6 +268,11 @@ await stage(
 await stage("build-instrumented", "npm", ["run", "build"], {
   full: true,
   extraEnv: { VITE_WHITE_DESCENT_TEST: "1" },
+});
+await stage("browser-feedback", "npm", ["run", "test:browser:white-descent"], {
+  full: true,
+  timeout: 900000,
+  extraEnv: { WD_BROWSER_STAGE: "feedback" },
 });
 await stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
   full: true,

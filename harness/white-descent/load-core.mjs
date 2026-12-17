@@ -3,7 +3,16 @@ import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { performance } from "node:perf_hooks";
-const files = ["order", "trial", "carving", "engine", "session", "controllers"];
+const files = [
+  "cross",
+  "music",
+  "order",
+  "trial",
+  "carving",
+  "engine",
+  "session",
+  "controllers",
+];
 export const mutations = {
   "paused-clock": {
     file: "engine",
@@ -76,6 +85,8 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "engine.js")),
       ...require(join(dir, "trial.js")),
       ...require(join(dir, "order.js")),
+      ...require(join(dir, "cross.js")),
+      ...require(join(dir, "music.js")),
       ...require(join(dir, "carving.js")),
       ...require(join(dir, "session.js")),
       ...require(join(dir, "controllers.js")),

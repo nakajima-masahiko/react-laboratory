@@ -1,3 +1,5 @@
+import type { Edition } from "./edition";
+import type { PadInput } from "./CrossPad";
 import { skiAudio } from "./ski-audio";
 import { effects, type Variant } from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,21 +25,26 @@ export function useDescent(
   onStart?: () => void,
   lowMotion = false,
   muted = false,
+  edition?: Edition,
 ) {
   const audio = useRef<ReturnType<typeof skiAudio> | null>(null);
   const [audioFailed, setAudioFailed] = useState(false);
-  const enable = useCallback(() => {
-    if (!effects(variant).sound) return;
-    try {
-      audio.current ??= skiAudio();
-      void audio.current.resume().then(
-        () => setAudioFailed(false),
-        () => setAudioFailed(true),
-      );
-    } catch {
-      setAudioFailed(true);
-    }
-  }, [variant]);
+  const enable = useCallback(
+    (music = edition?.music ?? 0) => {
+      const sound = effects(variant).sound;
+      if (!sound && !music && !audio.current) return;
+      try {
+        audio.current ??= skiAudio(sound);
+        void audio.current.resume(music).then(
+          () => setAudioFailed(false),
+          () => setAudioFailed(true),
+        );
+      } catch {
+        setAudioFailed(true);
+      }
+    },
+    [variant, edition?.music],
+  );
   const [session] = useState(() => {
     const testing =
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1";
@@ -50,6 +57,7 @@ export function useDescent(
       variant ? { variant, layout: "grove" } : undefined,
     );
     if (variant) session.race.configure({ lowMotion });
+    if (edition?.expert) session.race.configure({ assistance: "expert" });
     const model = testing
       ? new URLSearchParams(location.search).get("wdModel")
       : null;
@@ -109,6 +117,7 @@ export function useDescent(
           sync,
           setError,
           () => !session.manualClock,
+          edition?.sky,
         );
       } catch {
         setError(
@@ -121,7 +130,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync]);
+  }, [race, session, sync, edition?.sky]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -226,7 +235,12 @@ export function useDescent(
     race.configure(options);
     sync();
   };
+  const pad: PadInput = (id, value) => session.cross(id, value);
   return {
+    pad,
+    musicVolume: (volume: number) => {
+      if (!muted && race.phase === "skiing") enable(volume);
+    },
     audioFailed,
     toggleMute: () => {
       if (!muted) audio.current?.pause();

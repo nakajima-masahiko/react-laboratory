@@ -1,3 +1,4 @@
+import { skyBand, type Sky } from "./sky";
 import { backdrop } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
@@ -11,6 +12,7 @@ export function mountDescent(
   update: () => void,
   fail: (message: string) => void,
   shouldAdvance: () => boolean = () => true,
+  sky?: Sky,
 ) {
   const length = race.length;
   const fx = effects(race.trial?.variant);
@@ -28,6 +30,8 @@ export function mountDescent(
   );
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
+  const band = sky && skyBand(sky);
+  if (band) scene.background = band.texture;
   scene.fog = new T.Fog(p.fog, 100, race.trial ? 1130 : 680);
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
   scene.add(new T.HemisphereLight(p.white, p.shadow, 2.2));
@@ -340,10 +344,13 @@ export function mountDescent(
     disposed = false;
   const target = new T.Vector3(),
     cameraGoal = new T.Vector3();
+  let compact = false;
   const resize = () => {
     const { width, height: h } = host.getBoundingClientRect();
     renderer.setSize(width, h, false);
-    camera.aspect = width / Math.max(1, h);
+    camera.aspect = Math.max(1, width) / Math.max(1, h);
+    compact = camera.aspect < 0.84 && h < 710;
+    band?.paint(camera.aspect);
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
@@ -482,21 +489,35 @@ export function mountDescent(
     const dx = Math.sin(followYaw),
       dz = Math.cos(followYaw);
     const base = height(race.x, race.z, race.seed);
+    const portraitStart = race.phase === "ready" && camera.aspect < 0.84;
+    // A lower eye line keeps the skier above the portrait ticket.
+    const drop = sky && portraitStart ? 1.38 : 0;
     cameraGoal.set(
       race.x - dx * (8.2 - rush * 0.86),
-      base + 4.9 - rush * 0.78 + (race.y - base) * 0.38,
+      base + 4.9 - drop - rush * 0.78 + (race.y - base) * 0.38,
       race.z - dz * (8.2 - rush * 0.86),
     );
     camera.position.copy(cameraGoal);
-    target.set(race.x + dx * 12, base - 1.6, race.z + dz * 12);
+    target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
     camera.lookAt(target);
     if (race.trial) {
-      const shift = race.phase === "ready" && camera.aspect < 0.84;
+      const shift = portraitStart;
+      band?.align(followYaw, shift);
       camera.setViewOffset(
         camera.aspect,
         1,
         0,
-        shift ? 0.26 : 0,
+        sky
+          ? shift
+            ? compact
+              ? 0.175
+              : 0.115
+            : compact
+              ? 0.01
+              : -0.1
+          : shift
+            ? 0.26
+            : 0,
         camera.aspect,
         1,
       );
@@ -542,6 +563,7 @@ export function mountDescent(
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();
+    band?.texture.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };

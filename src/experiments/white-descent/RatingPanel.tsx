@@ -1,3 +1,4 @@
+import type { Edition } from "./edition";
 import { useState } from "react";
 import { questions, type Rating } from "./order";
 import type { Variant } from "./trial";
@@ -76,17 +77,20 @@ export function Results({
   reverse,
   order,
   device,
+  edition,
 }: {
   ratings: Rating[];
   seed: number;
   reverse: boolean;
   order: Variant[];
   device: string;
+  edition?: Edition;
 }) {
   const [open, reveal] = useState(false);
   const report = JSON.stringify(
     {
-      version: 159,
+      version: edition ? 162 : 159,
+      edition,
       device,
       seed,
       reverse,
@@ -110,7 +114,9 @@ export function Results({
         <p>記録はこの画面にのみ残ります。離れる前に保存してください。</p>
         <a
           className="wd-export"
-          download={"white-descent-" + seed + ".json"}
+          download={
+            (edition ? "white-descent-162-" : "white-descent-") + seed + ".json"
+          }
           href={
             "data:application/json;charset=utf-8," + encodeURIComponent(report)
           }

@@ -7,7 +7,9 @@ import { alpine } from "./palette";
 import type { CSSProperties } from "react";
 import "./styles.css";
 export default function WhiteDescent() {
-  return useLocation().pathname.endsWith("/trial") ? (
+  const {pathname} = useLocation();
+  if (pathname.endsWith("/trial-plus")) return <BlindTrial key="162" enhanced />;
+  return pathname.endsWith("/trial") ? (
     <BlindTrial />
   ) : (
     <FullCourse />
