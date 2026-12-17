@@ -31,7 +31,10 @@ export function mountDescent(
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
   const band = sky && skyBand(sky);
-  if (band) scene.background = band.texture;
+  if (band) {
+    renderer.setClearColor(p.fog);
+    scene.add(band.mesh);
+  }
   scene.fog = new T.Fog(p.fog, 100, race.trial ? 1130 : 680);
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
   scene.add(new T.HemisphereLight(p.white, p.shadow, 2.2));
@@ -563,6 +566,7 @@ export function mountDescent(
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();
+    band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();
     renderer.domElement.remove();

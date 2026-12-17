@@ -361,8 +361,15 @@ for (const [width, height] of [
         expect((await read()).input.tuck).toBe(true);
         await phase("finished");
         expect((await read()).input).toEqual(empty);
+        // On a landscape tablet the rating button is directly below the
+        // original contact. A compatibility click here would start trial 01.
         await send("touchEnd", []);
+        await expect(page.locator(".wd-pass")).toContainText("フリー滑走");
+        await expect(button(page, "この設定で4本を評価")).toBeVisible();
         await press("操作・空・音の設定");
+        await expect(
+          page.getByRole("heading", { name: "試遊の設定" }),
+        ).toBeVisible();
         await expect(button(page, "BGM切替")).toBeDisabled();
         await page.locator("select[name=steering]").selectOption("horizontal");
         await press("設定を保存");

@@ -6,8 +6,26 @@ type Props = {
   interrupt: () => void;
   expert?: boolean;
   pad?: PadInput;
+  preventTapThrough?: boolean;
 };
-export function Controls({ touch, interrupt, expert, pad }: Props) {
+// The finish sheet may replace the pressed control before touchend. Without
+// cancelling the compatibility click, lifting can activate a new button at
+// that position. React's delegated touchstart listener is passive.
+function captureRideTouch(node: HTMLDivElement | null) {
+  if (!node) return;
+  const preventClick = (event: TouchEvent) => {
+    if (event.cancelable) event.preventDefault();
+  };
+  node.addEventListener("touchstart", preventClick, { passive: false });
+  return () => node.removeEventListener("touchstart", preventClick);
+}
+export function Controls({
+  touch,
+  interrupt,
+  expert,
+  pad,
+  preventTapThrough,
+}: Props) {
   const owner = useRef<number | null>(null);
   const [stick, setStick] = useState(0);
   const steer = (e: PointerEvent<HTMLDivElement>) => {
@@ -56,7 +74,11 @@ export function Controls({ touch, interrupt, expert, pad }: Props) {
     </button>
   );
   return (
-    <div className="wd-controls" data-testid="touch-controls">
+    <div
+      ref={preventTapThrough ? captureRideTouch : undefined}
+      className="wd-controls"
+      data-testid="touch-controls"
+    >
       {pad ? (
         <CrossPad move={pad} interrupt={interrupt} />
       ) : (

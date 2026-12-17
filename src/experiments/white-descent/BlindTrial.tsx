@@ -224,6 +224,7 @@ function Run({
           </div>
           <Controls
             key={runs}
+            preventTapThrough={!!edition}
             pad={edition?.cross ? pad : undefined}
             expert={edition?.expert}
             touch={touch}

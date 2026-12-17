@@ -13,7 +13,34 @@ export function skyBand(style: Sky) {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
   const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
+  // Paint only the upper strip and let opaque ridges reject hidden pixels.
+  // The canvas already contains display sRGB values. Keep both sampling and
+  // output unconverted for the direct-to-screen renderer.
+  const material = new T.ShaderMaterial({
+    depthWrite: false,
+    uniforms: {
+      band: { value: texture },
+      height: { value: 0.36 },
+      pan: { value: 0.1 },
+    },
+    vertexShader: `
+      uniform float height;
+      uniform float pan;
+      varying vec2 coord;
+      void main() {
+        coord = vec2(uv.x * 0.8 + pan, uv.y);
+        gl_Position = vec4(position.x, 1.0 - 2.0 * height * (1.0 - uv.y), 1.0, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 coord;
+      uniform sampler2D band;
+      void main() {
+        gl_FragColor = texture2D(band, coord);
+      }`,
+  });
+  const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1000;
   texture.generateMipmaps = false;
   texture.minFilter = T.LinearFilter;
   const blue = ctx.createLinearGradient(0, 0, 0, 256);
@@ -65,8 +92,8 @@ export function skyBand(style: Sky) {
     texture.needsUpdate = true;
   }
   function align(yaw: number, portraitStart: boolean) {
-    texture.repeat.set(0.8, 1 / (portraitStart ? 0.19 : 0.36));
-    texture.offset.set(0.1 + Math.sin(yaw) * 0.095, 1 - texture.repeat.y);
+    material.uniforms.height.value = portraitStart ? 0.19 : 0.36;
+    material.uniforms.pan.value = 0.1 + Math.sin(yaw) * 0.095;
   }
-  return { texture, paint, align };
+  return { mesh, texture, paint, align };
 }
