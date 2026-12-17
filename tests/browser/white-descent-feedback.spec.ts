@@ -97,17 +97,42 @@ for (const [width, height] of [
               intervals,
             };
           });
+          // A missing sky also satisfies an upper bound on draw calls.
+          // Read the displayed frame outside the timing window, away from HUD.
+          const png = await shot(page, sky + "-" + width);
+          const pixels = await page.evaluate(async (encoded) => {
+            const bytes = Uint8Array.from(atob(encoded), (c) =>
+              c.charCodeAt(0),
+            );
+            const frame = await createImageBitmap(
+              new Blob([bytes], { type: "image/png" }),
+            );
+            const { width: w, height: h } = frame;
+            const ctx = new OffscreenCanvas(w, h).getContext("2d")!;
+            ctx.drawImage(frame, 0, 0);
+            frame.close();
+            const red = (x: number, y: number) =>
+              ctx.getImageData(x * w, y * h, 1, 1).data[0];
+            let light = 0;
+            for (let i = 0; i < 20; i++) {
+              const x = (w < h ? 0.26 : 0.62) + i / 100;
+              light = Math.max(light, red(x, w < h ? 0.104 : 0.145));
+            }
+            return { zenith: red(0.4, 0.006), lower: red(0.4, 0.16), light };
+          }, png.toString("base64"));
+          console.log({ sky, pixels, calls: perf.calls });
           if (data.length) {
+            expect(pixels.lower - pixels.zenith).toBeGreaterThan(35);
+            if (sky === "sunrise")
+              expect(pixels.light).toBeGreaterThan(data[1].pixels.light + 70);
             expect(state).toEqual(data[0].state);
             expect(perf.fov).toEqual(data[0].perf.fov);
             expect(perf.scale).toEqual(data[0].perf.scale);
-            expect(Number(perf.calls)).toBeLessThanOrEqual(
-              Number(data[0].perf.calls) + 1,
-            );
+            expect(Number(perf.calls)).toBe(Number(data[0].perf.calls) + 1);
           }
-          await shot(page, sky + "-" + width);
+
           expect(errors).toEqual([]);
-          data.push({ sky, state, perf, errors });
+          data.push({ sky, state, perf, pixels, errors });
           await page.close();
         }
         await save("sky-" + width, data);

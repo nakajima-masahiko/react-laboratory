@@ -30,11 +30,6 @@ export function mountDescent(
   );
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
-  const band = sky && skyBand(sky);
-  if (band) {
-    renderer.setClearColor(p.fog);
-    scene.add(band.mesh);
-  }
   scene.fog = new T.Fog(p.fog, 100, race.trial ? 1130 : 680);
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
   scene.add(new T.HemisphereLight(p.white, p.shadow, 2.2));
@@ -256,6 +251,13 @@ export function mountDescent(
     const merged = mergeGeometries(geometries, false);
     if (merged) scene.add(new T.Mesh(merged, material));
     geometries.forEach((g) => g.dispose());
+  }
+  // This clip-space mesh must keep its culling and depth order. Static
+  // batching above reconstructs world meshes and loses those flags.
+  const band = sky && skyBand(sky);
+  if (band) {
+    renderer.setClearColor(p.fog);
+    scene.add(band.mesh);
   }
   for (const { parent } of outcrops) scene.add(parent);
   if (race.trial) {
