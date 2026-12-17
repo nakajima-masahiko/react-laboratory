@@ -294,7 +294,8 @@ export class Descent {
       // exit side would first steer the skier *into* the obstacle.
       if ((this.x - o.x) * offset < 0) return 0;
       const margin = clamp(1 - Math.abs(offset) / (o.radius + 5), 0, 1);
-      return (Math.sign(offset) || -Math.sign(o.x)) * margin * 0.7;
+      const side = Math.sign(offset) || Math.sign(this.x - o.x) || -Math.sign(o.x);
+      return side * margin * 0.7;
     }
     return 0;
   }

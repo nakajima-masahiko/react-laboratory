@@ -182,6 +182,9 @@ test("assistance never steers across the hazard and preserves linked turns", () 
     race.x = o.x + 2 * sign;
     race.travelHeading = -sign * Math.atan(3 / 20);
     assert.equal(race.avoid(20), 0);
+    // A projected hit on the exact centre must preserve the current side.
+    race.travelHeading = -sign * Math.atan(2 / 20);
+    assert.ok(race.avoid(20) * sign > 0);
     race.travelHeading = 0;
     assert.ok(race.avoid(20) * sign > 0);
   }
