@@ -9,7 +9,14 @@ import { seeds, actions as schedule } from "./trial-inputs.mjs";
 
 const root = process.argv[2];
 mkdirSync(root);
-const { resolvePad, neutralPad, SkiSession, sunward, sampleRate } = loadCore();
+const {
+  resolvePad,
+  neutralPad,
+  SkiSession,
+  sunward,
+  sampleRate,
+  randomSequence,
+} = loadCore();
 // A right-to-left sweep with natural downward drift, then a deliberate
 // diagonal brake, tremor at the threshold and a switch back to tuck.
 const gestures = [
@@ -102,7 +109,7 @@ for (const plan of ["stress", "arc"])
     );
     for (const r of s) r.dispatch("start");
     let pad = neutralPad();
-    const arc = schedule("arc", seed, () => () => 0);
+    const arc = schedule("arc", seed, randomSequence);
     const actions = [],
       states = [[], []];
     for (let tick = 0; tick < 5400 && s[0].race.phase === "skiing"; tick++) {

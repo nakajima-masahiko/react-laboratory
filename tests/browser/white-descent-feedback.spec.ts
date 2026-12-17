@@ -182,6 +182,7 @@ for (const [width, height] of [
         await page.locator("canvas").waitFor();
         await shot(page, "ready-" + width);
         await press("操作・空・音の設定");
+        await expect(button(page, "BGM切替")).toBeDisabled();
         await page.getByLabel("順序シード").fill("79152");
         if (width === 820) await page.getByLabel(/上級操作/).check();
         await press("設定を保存");
@@ -359,6 +360,7 @@ for (const [width, height] of [
         expect((await read()).input).toEqual(empty);
         await send("touchEnd", []);
         await press("操作・空・音の設定");
+        await expect(button(page, "BGM切替")).toBeDisabled();
         await page.locator("select[name=steering]").selectOption("horizontal");
         await press("設定を保存");
         await expect

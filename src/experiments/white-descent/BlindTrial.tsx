@@ -171,6 +171,7 @@ function Run({
         {practice && edition && (
           <button
             aria-label="BGM切替"
+            disabled={screen === "setup"}
             aria-pressed={!!edition.music}
             onClick={() => {
               if (edition.music) rememberVolume(edition.music);
