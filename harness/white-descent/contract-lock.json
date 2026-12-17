@@ -7,7 +7,8 @@
     "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
     "docs/white-descent-carving/EXPLORATION.md": "52a1a82be743ef519d7e6b23c902df2425797753eedf29c226678ded688bd6d4",
     "docs/white-descent-trial/CONTRACT.md": "8655ebf0f01bceeef7fa8aee410aaaef071417715cce3d86aaf3c1a24098bd14",
-    "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2"
+    "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2",
+    "docs/white-descent-feedback/CONTRACT.md": "dd4b169eea7fd935d8c006b0cf9d34f1322055b9d70641887887a4b62cdc028d"
   },
   "baselineContractCommit": "dfa2fb1"
 }
