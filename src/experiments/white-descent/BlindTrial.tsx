@@ -437,7 +437,7 @@ function Run({
               )}
               {!play && practice && ready && (
                 <a className="wd-link" href="#/experiments/white-descent/play">
-                  02.7　雪の冒険へ ↗
+                  02.7 雪の冒険へ ↗
                 </a>
               )}
               {!play && practice && (ready || finished) && (
