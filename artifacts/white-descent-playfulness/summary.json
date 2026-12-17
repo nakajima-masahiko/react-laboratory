@@ -1,0 +1,100 @@
+{
+  "idle": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 7,
+    "mean": 30.643
+  },
+  "tuck": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 3,
+    "mean": 29.064
+  },
+  "jump": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 26,
+    "mean": 16.329
+  },
+  "coast": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 19,
+    "mean": 17.466
+  },
+  "early": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 6,
+    "mean": 29.725
+  },
+  "late": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 8,
+    "mean": 30.216
+  },
+  "slow": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 9,
+    "mean": 30.818
+  },
+  "detour": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 2,
+    "mean": 17.305
+  },
+  "left": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 0,
+    "mean": 17.274
+  },
+  "edge": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 5,
+    "mean": 29.523
+  },
+  "boundary": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 0,
+    "mean": 21.181
+  },
+  "spam": {
+    "n": 26,
+    "drop": 26,
+    "strike": 0,
+    "fox": 0,
+    "mean": 65.03
+  },
+  "fox": {
+    "n": 26,
+    "drop": 0,
+    "strike": 0,
+    "fox": 0,
+    "mean": 15.354
+  },
+  "hit": {
+    "n": 26,
+    "drop": 0,
+    "strike": 26,
+    "fox": 0,
+    "mean": 22.633
+  }
+}
