@@ -10,6 +10,18 @@ import { trialLength, type Variant } from "./trial";
 import "./trial.css";
 import "./cross.css";
 
+function hint(z: number, fox: boolean) {
+  if (z > 28 && z < 100)
+    return z < 85
+      ? "沢まで " + Math.ceil(100 - z) + " m　左右に迂回可"
+      : "沢　ジャンプ！";
+  if (z > 146 && z < 195)
+    return z < 180
+      ? "低い岩まで " + Math.ceil(195 - z) + " m"
+      : "岩　ジャンプ！";
+  if (z > 195 && z < 274) return fox ? "キツネにびっくり！" : "キツネが横断中";
+  return "";
+}
 const defaults = () => ({
   seed: (crypto.getRandomValues(new Uint32Array(1))[0] % 90000) + 10000,
   reverse: false,
@@ -31,7 +43,13 @@ function setupVariant(variant: Variant) {
   return variant;
 }
 
-export function BlindTrial({ enhanced = false }: { enhanced?: boolean }) {
+export function BlindTrial({
+  enhanced = false,
+  play = false,
+}: {
+  enhanced?: boolean;
+  play?: boolean;
+}) {
   const [edition, setEdition] = useState<Edition | undefined>(
     enhanced ? initialEdition : undefined,
   );
@@ -56,6 +74,7 @@ export function BlindTrial({ enhanced = false }: { enhanced?: boolean }) {
         <Results {...setup} ratings={ratings} order={order} edition={edition} />
       ) : (
         <Run
+          play={play}
           key={[
             setup.seed,
             setup.reverse,
@@ -85,6 +104,7 @@ export function BlindTrial({ enhanced = false }: { enhanced?: boolean }) {
 }
 
 type RunProps = {
+  play: boolean;
   edition?: Edition;
   setEdition: (settings: Edition) => void;
   practice: boolean;
@@ -100,6 +120,7 @@ type RunProps = {
   onRate: (r: Rating) => void;
 };
 function Run({
+  play,
   practice,
   begin,
   edition,
@@ -137,12 +158,16 @@ function Run({
     musicVolume,
     error,
     audioFailed,
-  } = useDescent(variant, record, lowMotion, muted, edition);
+  } = useDescent(variant, record, lowMotion, muted, edition, play);
   const playing = v.phase === "skiing",
     ready = v.phase === "ready",
     finished = v.phase === "finished";
   return (
-    <div data-testid="white-descent" data-phase={v.phase} className="wd-run">
+    <div
+      data-testid="white-descent"
+      data-phase={v.phase}
+      className={play ? "wd-run wd-play" : "wd-run"}
+    >
       <div ref={host} className="wd-scene" />
       <div className="wd-shade" />
       <header className="wd-pass">
@@ -155,7 +180,11 @@ function Run({
         </a>
         <span>
           {practice ? (
-            "フリー滑走"
+            play ? (
+              "雪の冒険"
+            ) : (
+              "フリー滑走"
+            )
           ) : (
             <>
               試遊 <b>{digits(number)}</b> / 04
@@ -168,7 +197,7 @@ function Run({
               <i key={n} data-done={n < number} data-now={n === number} />
             ))}
         </div>
-        {practice && edition && (
+        {practice && edition && !(play && finished) && (
           <button
             aria-label="BGM切替"
             disabled={screen === "setup"}
@@ -186,7 +215,7 @@ function Run({
         <button
           aria-label="ミュート"
           aria-pressed={muted}
-          disabled={finished}
+          disabled={finished && !play}
           onClick={() => {
             if (edition && !practice && !ready) {
               logMute((history) =>
@@ -216,11 +245,17 @@ function Run({
             <progress value={v.z} max={trialLength} aria-label="コース進捗" />
           </div>
           <div role="status" className="wd-air">
-            {v.fallRemaining > 0
-              ? "転倒 · 自動復帰中"
-              : !v.grounded
-                ? "AIR"
-                : ""}
+            {v.adventure?.plungeTicks
+              ? "沢に落下！"
+              : v.adventure?.drops && v.fallRemaining > 0 && v.z === 66
+                ? "手前の雪道から復帰"
+                : v.fallRemaining > 0
+                  ? "転倒 · 自動復帰中"
+                  : !v.grounded
+                    ? "AIR"
+                    : play
+                      ? hint(v.z, !!v.adventure?.startled)
+                      : ""}
           </div>
           <Controls
             key={runs}
@@ -301,11 +336,25 @@ function Run({
             <article className="wd-ticket">
               <small>
                 {finished ? "FINISH" : ready ? "WHITE DESCENT" : "PAUSED"} /{" "}
-                {practice ? "02.6" : digits(number)}
+                {play ? "02.7" : practice ? "02.6" : digits(number)}
               </small>
-              <h1>{ready ? "霧氷の沢" : finished ? "滑走完了" : "ひと休み"}</h1>
+              <h1>
+                {ready
+                  ? play
+                    ? "雪の冒険"
+                    : "霧氷の沢"
+                  : finished
+                    ? play
+                      ? "やった！"
+                      : "滑走完了"
+                    : "ひと休み"}
+              </h1>
               <div className="wd-distance">
-                {trialLength} <small>m</small> <i />{" "}
+                {!(play && finished) && (
+                  <>
+                    {trialLength} <small>m</small> <i />
+                  </>
+                )}{" "}
                 {ready
                   ? "約15秒"
                   : finished
@@ -334,9 +383,11 @@ function Run({
               </div>
               {ready ? (
                 <p>
-                  {edition?.cross
-                    ? "左の十字で旋回。上で前傾、下で制動。"
-                    : "左で旋回、右で前傾・制動・ジャンプ。"}
+                  {play
+                    ? "青い沢は跳ぶか左右へ。低い岩も跳べます。"
+                    : edition?.cross
+                      ? "左の十字で旋回。上で前傾、下で制動。"
+                      : "左で旋回、右で前傾・制動・ジャンプ。"}
                   <br />
                   {edition?.cross
                     ? "斜めで同時操作。右でジャンプ。"
@@ -376,12 +427,25 @@ function Run({
                   )}
                 </div>
               )}
-              {practice && (ready || finished) && (
+              {play && (ready || finished) && (
+                <a
+                  className="wd-link"
+                  href="#/experiments/white-descent/trial-plus"
+                >
+                  霧氷の沢へ戻る
+                </a>
+              )}
+              {!play && practice && ready && (
+                <a className="wd-link" href="#/experiments/white-descent/play">
+                  02.7　雪の冒険へ ↗
+                </a>
+              )}
+              {!play && practice && (ready || finished) && (
                 <button className="wd-start-rating" onClick={begin}>
                   この設定で4本を評価
                 </button>
               )}
-              {ready && (
+              {ready && !play && (
                 <small>
                   {setup.device} {setup.seed} ・{" "}
                   {setup.reverse ? "逆順" : "正順"}

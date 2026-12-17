@@ -31,6 +31,7 @@ const stageNames = [
   "harness-tests",
   "carving-tests",
   "feedback",
+  "play",
   "trial-tests",
   "trial-matrix",
   "comparison",
@@ -216,6 +217,10 @@ await stage("carving-tests", node, [
 await stage("feedback", node, [
   "harness/white-descent/feedback.mjs",
   join(root, "feedback"),
+]);
+await stage("play", node, [
+  "harness/white-descent/play.mjs",
+  join(root, "play"),
 ]);
 await stage("trial-tests", node, [
   "--test",

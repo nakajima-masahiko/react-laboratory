@@ -202,3 +202,42 @@
     display: none;
   }
 }
+.wd-link {
+  display: block;
+  color: var(--wd-ink);
+  font-weight: 700;
+  padding: 12px 0;
+  text-decoration: underline;
+}
+.wd-play[data-phase="finished"] .wd-sheet {
+  align-items: flex-end;
+  justify-content: center;
+}
+.wd-play[data-phase="finished"] .wd-ticket {
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wd-play[data-phase="finished"]
+  .wd-ticket
+  :is(h1, small, p, .wd-preferences, .wd-link) {
+  display: none;
+}
+.wd-play[data-phase="finished"] .wd-distance {
+  gap: 8px;
+  font-size: 18px;
+}
+.wd-play[data-phase="finished"] .wd-distance i {
+  display: none;
+}
+.wd-play[data-phase="finished"] .wd-distance::after {
+  content: "FINISH";
+  font: 700 14px sans-serif;
+}
+.wd-play[data-phase="finished"] .wd-trial-actions {
+  margin: 0;
+}

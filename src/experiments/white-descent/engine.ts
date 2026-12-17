@@ -1,6 +1,7 @@
 import {
   type Trial,
   trialLength,
+  overGap,
   trialSnow,
   obstacles,
   carveEfficiency,
@@ -86,6 +87,8 @@ export type CoreEvent = {
     | "land"
     | "fall"
     | "recover"
+    | "plunge"
+    | "fox"
     | "impact";
   tick: number;
   time: number;
@@ -133,6 +136,34 @@ export class Descent {
   falls = 0;
   strikes = 0;
   fallRemaining = 0;
+  get playful() {
+    return this.trial?.layout === "play";
+  }
+  drops = 0;
+  plungeTicks = 0;
+  foxStart = -1;
+  private escapeTick = -1;
+  get startled() {
+    return this.escapeTick >= 0;
+  }
+  get fox() {
+    const sign = this.seed % 2 ? 1 : -1;
+    const elapsed = this.foxStart < 0 ? 0 : (this.tick - this.foxStart) * STEP;
+    const stride = 8.3 + (Math.abs(this.seed) % 5) * 0.12;
+    return {
+      x:
+        sign *
+        Math.min(
+          78,
+          -31 +
+            elapsed * stride +
+            (this.startled ? (this.tick - this.escapeTick) * STEP * 9 : 0),
+        ),
+      z: 270,
+      sign,
+      elapsed,
+    };
+  }
   private obstacle: Obstacle | null = null;
   private heldJump = false;
   private jumpQueued = false;
@@ -177,6 +208,9 @@ export class Descent {
     this.emit("start");
   }
   reset() {
+    this.drops = this.plungeTicks = 0;
+    this.foxStart = -1;
+    this.escapeTick = -1;
     this.exitSpeed = 0;
     this.tick = this.finishCount = this.boundaryContacts = this.serial = 0;
     this.atBoundary = false;
@@ -248,7 +282,8 @@ export class Descent {
     // Slide around the outside of the contact circle before standing up.
     const o = this.obstacle;
     if (o) {
-      const side = Math.sign(this.x - o.x) || -Math.sign(o.x);
+      const side =
+        Math.sign(this.x - o.x) || -Math.sign(o.x) || (this.playful ? 1 : 0);
       const target = o.x + side * (o.radius + 0.8);
       this.x += clamp(target - this.x, -3 * STEP, 3 * STEP);
       this.y = height(this.x, this.z, this.seed);
@@ -274,8 +309,33 @@ export class Descent {
     this.heldJump = Boolean(input.jump);
     this.time += STEP;
     this.tick++;
-    if (this.fallRemaining > 0) this.recover();
+    if (this.plungeTicks) {
+      this.plungeTicks--;
+      this.y -= STEP * 3;
+      if (!this.plungeTicks) {
+        this.z = 66;
+        this.x = this.x < 0 ? -15 : 15;
+        this.y = height(this.x, this.z, this.seed);
+        this.grounded = true;
+        this.verticalSpeed = this.airTime = this.airPitch = 0;
+        if (this.jumps + this.crests > this.landings) this.landings++;
+        this.fall();
+      }
+    } else if (this.fallRemaining > 0) this.recover();
     else this.move(input, steer, jump, previous);
+    if (this.playful) {
+      if (this.foxStart < 0 && this.z >= 180) this.foxStart = this.tick;
+      const f = this.fox;
+      if (
+        !this.startled &&
+        Math.hypot(this.x - f.x, this.z - f.z) < 2.6 &&
+        this.y - height(this.x, this.z, this.seed) < 0.9
+      ) {
+        this.escapeTick = this.tick;
+        this.speed *= 0.65;
+        this.emit("fox");
+      }
+    }
     this.velocity = {
       x: (this.x - previous.x) / STEP,
       y: (this.y - previous.y) / STEP,
@@ -326,7 +386,7 @@ export class Descent {
         ? 0.15
         : 0.88;
     const assist =
-      !expert && this.grounded && this.speed > 4
+      !this.playful && !expert && this.grounded && this.speed > 4
         ? this.avoid(this.speed * Math.cos(this.travelHeading))
         : 0;
     const desired = clamp(
@@ -380,6 +440,9 @@ export class Descent {
           : 0;
       const drag =
         pack.resistance * (1 - 0.65 * efficiency) +
+        (this.playful && this.snow === "powder"
+          ? Math.min(1.5, this.speed * 0.1)
+          : 0) +
         this.speed ** 2 * (input.tuck ? 0.00285 : 0.00435) +
         skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency);
       this.speed = Math.max(
@@ -419,6 +482,16 @@ export class Descent {
       this.y += this.verticalSpeed * STEP - 4.905 * STEP * STEP;
       this.verticalSpeed -= 9.81 * STEP;
     } else this.y = floor.height;
+    if (this.playful && overGap(this.x, this.z)) {
+      if (this.grounded || this.y <= floor.height) {
+        this.grounded = false;
+        this.speed = 0;
+        this.plungeTicks = 54;
+        this.drops++;
+        this.emit("plunge");
+      }
+      return;
+    }
     if (!this.obstacle)
       for (const o of this.obstacles) {
         if (o.z < this.z - 3 || o.z > this.z + 3) continue;
@@ -467,6 +540,17 @@ export class Descent {
   }
   snapshot() {
     return {
+      ...(this.playful
+        ? {
+            adventure: {
+              supported: !overGap(this.x, this.z),
+              fox: this.fox,
+              startled: this.startled,
+              drops: this.drops,
+              plungeTicks: this.plungeTicks,
+            },
+          }
+        : {}),
       schemaVersion: 2,
       engineVersion: ENGINE_VERSION,
       tick: this.tick,

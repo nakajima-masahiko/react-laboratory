@@ -47,8 +47,55 @@ export function skiAudio(effectsEnabled = true) {
   const fade = (param: AudioParam, value: number) =>
     param.setTargetAtTime(value, context.currentTime, 0.045);
   let enabled = false;
+  let played = false;
+  let chord: AudioBufferSourceNode | undefined;
+  const stopChord = () => {
+    if (chord) {
+      chord.onended = null;
+      chord.stop();
+      chord.disconnect();
+      chord = undefined;
+    }
+  };
+
   return {
+    finish() {
+      if (!enabled || played) return;
+      played = true;
+      for (const node of [wash, edge, music]) fade(node.gain, 0);
+      const score = context.createBuffer(1, 48000, 24000);
+      const samples = score.getChannelData(0);
+      for (const [at, hz] of [
+        [0, 587],
+        [0.13, 740],
+        [0.26, 880],
+        [0.44, 1175],
+        [0.44, 880],
+        [0.44, 740],
+        [0.44, 294],
+      ]) {
+        for (let i = 0; i < 33600; i++) {
+          const t = i / 24000;
+          samples[Math.round(at * 24000) + i] +=
+            0.046 *
+            Math.sin(t * hz * Math.PI * 2) *
+            Math.min(1, t * 75) *
+            Math.exp(-4 * t);
+        }
+      }
+      chord = context.createBufferSource();
+      chord.buffer = score;
+      chord.connect(context.destination);
+      chord.onended = () => {
+        chord?.disconnect();
+        chord = undefined;
+        if (played) void context.suspend().catch(() => {});
+      };
+      chord.start();
+    },
     resume(volume = 0) {
+      played = false;
+      stopChord();
       enabled = true;
       const ready = context.resume();
       if (volume > 0) playMusic();
@@ -57,6 +104,7 @@ export function skiAudio(effectsEnabled = true) {
     },
     pause() {
       if (!enabled) return;
+      stopChord();
       enabled = false;
       for (const node of [wash, edge, music]) {
         node.gain.cancelScheduledValues(context.currentTime);
@@ -79,6 +127,7 @@ export function skiAudio(effectsEnabled = true) {
       fade(edge.gain, 0.35 * speed * bite);
     },
     close() {
+      stopChord();
       if (effectsEnabled) loop.stop();
       track?.stop();
       void context.close().catch(() => {});
