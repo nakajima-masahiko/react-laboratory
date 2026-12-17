@@ -1,0 +1,93 @@
+{
+  "runId": "issue159-full1",
+  "data": {
+    "logs": [
+      {
+        "number": 1,
+        "end": {
+          "schemaVersion": 2,
+          "engineVersion": "white-descent-2.0",
+          "tick": 2760,
+          "finishCount": 1,
+          "position": {
+            "x": 9.021314895217095,
+            "y": 2288.409180543362,
+            "z": 360
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "boardHeading": -7.489870978781679e-26,
+          "grounded": true,
+          "jumpQueued": false,
+          "options": {
+            "model": "sidecut",
+            "assistance": "beginner",
+            "snow": "auto",
+            "lowMotion": false,
+            "sensitivity": 1
+          },
+          "snow": "ice",
+          "edgeAngle": -6.673343215290482e-27,
+          "travelHeading": -0.0026188541122853797,
+          "slipAngle": 0.0026188541122853797,
+          "airPitch": 0,
+          "verticalSpeed": 0,
+          "airTime": 0,
+          "lastLandingAngle": 0,
+          "lastImpactSpeed": 0,
+          "jumps": 0,
+          "crests": 0,
+          "landings": 0,
+          "fallRemaining": 0,
+          "ground": {
+            "height": 2288.409180543362,
+            "normal": {
+              "x": -0.028946747285899663,
+              "y": 0.9659051002015815,
+              "z": 0.2572730518848389
+            }
+          },
+          "collisions": {
+            "boundary": false,
+            "strikes": 1,
+            "obstacle": null,
+            "boundaryContacts": 0
+          },
+          "gates": null,
+          "score": null,
+          "falls": 1,
+          "events": [
+            {
+              "serial": 5,
+              "type": "finish",
+              "tick": 2760,
+              "time": 22.999999999999336
+            }
+          ],
+          "terminationReason": "finished",
+          "phase": "finished",
+          "seed": 147,
+          "x": 9.021314895217095,
+          "y": 2288.409180543362,
+          "z": 360,
+          "speed": 0,
+          "heading": -7.489870978781679e-26,
+          "time": 22.999999999999336,
+          "remaining": 0,
+          "automation": {
+            "enabled": false
+          },
+          "input": {
+            "steer": 0,
+            "tuck": false,
+            "brake": false
+          }
+        }
+      }
+    ],
+    "errors": []
+  }
+}

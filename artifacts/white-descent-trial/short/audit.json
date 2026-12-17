@@ -1,0 +1,72 @@
+{
+  "runId": "issue159-full1",
+  "counts": {
+    "valid": 3092,
+    "stopped": 48,
+    "timeout": 37,
+    "excursion": 7
+  },
+  "flankCounts": {
+    "valid": 924
+  },
+  "baselineMatches": 120,
+  "matchedGroups": 430,
+  "identicalPresentationPairs": 1720,
+  "simulatedSeconds": 73728.13333333333,
+  "uncompressedSha256": "056f6992f407a659877cece28eaad07e30ce17b25b2d83e6ab4a798c1b5f96b4",
+  "byteIdenticalReplay": true,
+  "examples": [
+    {
+      "seed": 1068387,
+      "policy": "random",
+      "layout": "grove",
+      "variant": "B0",
+      "status": "excursion",
+      "problem": null,
+      "ticks": 2360,
+      "time": 19.666666666666668,
+      "peak": 21.349707295077938,
+      "exit155": 19.77650240525497,
+      "finishSpeed": 18.629202254595487,
+      "loss": 7.19536309297218,
+      "meanSlip": 0.19967101121207942,
+      "radius": 44.37155267174506,
+      "groundTicks": 1879,
+      "strikes": 0,
+      "falls": 0,
+      "boundary": 1,
+      "recovery": null,
+      "prefix": "9bd1af0e49098b9532866d480acc2f90457603de0c3bf721612737ceb9d195c2",
+      "state": "27e6d05938753f5032b785c831f74bb4218e043288d6c798d9fd8e776449aac0",
+      "trajectory": "f536a40636aa85d72d01593de5afcd53b6d59445b3c5377eedd373e4c9a02da0",
+      "input": "301c2834d78b2c75499af3cdbab3a6a44eab364527281bb5b69c8f8b7d06a087",
+      "set": "exploration"
+    },
+    {
+      "seed": 1361390,
+      "policy": "variable",
+      "layout": "grove",
+      "variant": "B",
+      "status": "timeout",
+      "problem": null,
+      "ticks": 5400,
+      "time": null,
+      "peak": 22.07132885580959,
+      "exit155": 12.684215376938823,
+      "finishSpeed": null,
+      "loss": 67.93546468273257,
+      "meanSlip": 0.02804576542787902,
+      "radius": 79.34258847464079,
+      "groundTicks": 5400,
+      "strikes": 6,
+      "falls": 6,
+      "boundary": 0,
+      "recovery": null,
+      "prefix": "1471994d08ca707c3bc6f2bb20271e95f9a227ca65935553a844fe5e3075150c",
+      "state": "7c911c8db666b5d772a12a689be8a747ea93f07b9efca1e400cf624b3674b5c5",
+      "trajectory": "aa5a7cf91b36bf0195d542c83412066732fba75c853888ff2ca8291d9ef4663b",
+      "input": "3285633ac053c4ae4c92663d8408f22b46b54cd12fd48d579a45de3d054d726e",
+      "set": "exploration"
+    }
+  ]
+}

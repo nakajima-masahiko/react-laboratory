@@ -1,0 +1,191 @@
+1 [
+  {
+    policy: 'wrong',
+    time: '15.86',
+    hits: 0,
+    end: -30,
+    at: [ -16, -8, -28 ]
+  },
+  {
+    policy: 'right',
+    time: '16.30',
+    hits: 0,
+    end: 26,
+    at: [ 27, 26, 26 ]
+  },
+  {
+    policy: 'left',
+    time: '16.53',
+    hits: 0,
+    end: -25,
+    at: [ -26, -26, -26 ]
+  }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }
+23 [
+  {
+    policy: 'wrong',
+    time: '15.66',
+    hits: 0,
+    end: -30,
+    at: [ -16, -8, -27 ]
+  },
+  {
+    policy: 'right',
+    time: '16.04',
+    hits: 0,
+    end: 27,
+    at: [ 27, 27, 27 ]
+  },
+  {
+    policy: 'left',
+    time: '16.34',
+    hits: 0,
+    end: -25,
+    at: [ -26, -26, -25 ]
+  }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }
+42 [
+  {
+    policy: 'wrong',
+    time: '15.50',
+    hits: 0,
+    end: -30,
+    at: [ -15, -8, -25 ]
+  },
+  {
+    policy: 'right',
+    time: '15.84',
+    hits: 0,
+    end: 27,
+    at: [ 27, 27, 27 ]
+  },
+  {
+    policy: 'left',
+    time: '16.17',
+    hits: 0,
+    end: -25,
+    at: [ -26, -26, -25 ]
+  }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }
+147 [
+  {
+    policy: 'right',
+    time: '15.45',
+    hits: 0,
+    end: 27,
+    at: [ 28, 28, 27 ]
+  },
+  {
+    policy: 'left',
+    time: '15.62',
+    hits: 0,
+    end: -25,
+    at: [ -27, -26, -26 ]
+  },
+  {
+    policy: 'boundary-right',
+    time: '17.35',
+    hits: 0,
+    end: 62,
+    at: [ 62, 62, 62 ]
+  },
+  {
+    policy: 'boundary-left',
+    time: '17.81',
+    hits: 0,
+    end: -62,
+    at: [ -62, -62, -62 ]
+  },
+  {
+    policy: 'wrong',
+    time: '22.38',
+    hits: 1,
+    end: -19,
+    at: [ -15, -10, -19 ]
+  },
+  {
+    policy: 'over',
+    time: '30.19',
+    hits: 2,
+    end: -14,
+    at: [ 4, -15, -14 ]
+  },
+  { policy: 'coast', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] },
+  { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] },
+  { policy: 'brake', time: '45.00', hits: 25, end: 10, at: [ 4, 11 ] },
+  {
+    policy: 'tuck-brake',
+    time: '45.00',
+    hits: 25,
+    end: 11,
+    at: [ 6, 11 ]
+  },
+  { policy: 'stop', time: '45.00', hits: 0, end: 0, at: [] },
+  { policy: 'link', time: '45.00', hits: 29, end: -1, at: [] },
+  { policy: 'tuck-link', time: '45.00', hits: 29, end: -2, at: [] },
+  { policy: 'safe', time: '45.00', hits: 29, end: -2, at: [] },
+  { policy: 'tuck-safe', time: '45.00', hits: 29, end: -1, at: [] },
+  { policy: 'early', time: '45.00', hits: 28, end: -9, at: [ -11 ] },
+  { policy: 'late', time: '45.00', hits: 26, end: 2, at: [ 7 ] },
+  {
+    policy: 'correct',
+    time: '45.00',
+    hits: 19,
+    end: -11,
+    at: [ 3, -6, -11 ]
+  },
+  {
+    policy: 'novice',
+    time: '45.00',
+    hits: 22,
+    end: -11,
+    at: [ 6, -8, -11 ]
+  },
+  { policy: 'jump', time: '45.00', hits: 21, end: 5, at: [ 3 ] }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }
+2026 [
+  {
+    policy: 'wrong',
+    time: '15.63',
+    hits: 0,
+    end: -30,
+    at: [ -15, -8, -26 ]
+  },
+  {
+    policy: 'right',
+    time: '16.01',
+    hits: 0,
+    end: 27,
+    at: [ 27, 27, 27 ]
+  },
+  {
+    policy: 'left',
+    time: '16.32',
+    hits: 0,
+    end: -25,
+    at: [ -26, -26, -25 ]
+  }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }
+65537 [
+  {
+    policy: 'wrong',
+    time: '15.40',
+    hits: 0,
+    end: -30,
+    at: [ -15, -8, -25 ]
+  },
+  {
+    policy: 'right',
+    time: '15.73',
+    hits: 0,
+    end: 27,
+    at: [ 27, 27, 27 ]
+  },
+  {
+    policy: 'left',
+    time: '16.07',
+    hits: 0,
+    end: -25,
+    at: [ -26, -26, -25 ]
+  }
+] { policy: 'tuck', time: '45.00', hits: 25, end: 11, at: [ 5, 11 ] }

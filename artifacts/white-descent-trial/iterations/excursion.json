@@ -1,0 +1,512 @@
+{
+  "matched": true,
+  "row": {
+    "seed": 1068387,
+    "policy": "random",
+    "layout": "grove",
+    "variant": "B0",
+    "status": "excursion",
+    "problem": null,
+    "ticks": 2360,
+    "time": 19.666666666666668,
+    "peak": 21.349707295077938,
+    "exit155": 19.77650240525497,
+    "finishSpeed": 18.629202254595487,
+    "loss": 7.19536309297218,
+    "meanSlip": 0.19967101121207942,
+    "radius": 44.37155267174506,
+    "groundTicks": 1879,
+    "strikes": 0,
+    "falls": 0,
+    "boundary": 1,
+    "recovery": null,
+    "prefix": "9bd1af0e49098b9532866d480acc2f90457603de0c3bf721612737ceb9d195c2",
+    "state": "27e6d05938753f5032b785c831f74bb4218e043288d6c798d9fd8e776449aac0",
+    "trajectory": "f536a40636aa85d72d01593de5afcd53b6d59445b3c5377eedd373e4c9a02da0"
+  },
+  "events": [
+    {
+      "at": 0,
+      "steer": -0.7776114782318473,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 44,
+      "steer": -0.7776114782318473,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 45,
+      "steer": -0.7776114782318473,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 133,
+      "steer": 0.7263320800848305,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 266,
+      "steer": 0.3777391482144594,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 399,
+      "steer": 0.727817618753761,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 532,
+      "steer": -0.90600795019418,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 665,
+      "steer": -0.4111610217951238,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 721,
+      "steer": -0.4111610217951238,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 722,
+      "steer": -0.4111610217951238,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 798,
+      "steer": 0.6723324172198772,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 814,
+      "steer": 0.6723324172198772,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 841,
+      "steer": 0.6723324172198772,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 931,
+      "steer": 0.5889088618569076,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1064,
+      "steer": -0.0045816851779818535,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1197,
+      "steer": 0.14261506544426084,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1330,
+      "steer": 0.8139445539563894,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1398,
+      "steer": 0.8139445539563894,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 1399,
+      "steer": 0.8139445539563894,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1463,
+      "steer": -0.46918979519978166,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1596,
+      "steer": 0.3282810291275382,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1655,
+      "steer": 0.3282810291275382,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 1682,
+      "steer": 0.3282810291275382,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1729,
+      "steer": 0.4521444612182677,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1862,
+      "steer": 0.2314452826976776,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1995,
+      "steer": 0.9313182975165546,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2075,
+      "steer": 0.9313182975165546,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 2076,
+      "steer": 0.9313182975165546,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2128,
+      "steer": -0.9386903112754226,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2261,
+      "steer": 0.9817602229304612,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2394,
+      "steer": 0.9072092715650797,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2496,
+      "steer": 0.9072092715650797,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 2523,
+      "steer": 0.9072092715650797,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2527,
+      "steer": 0.9848878099583089,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2660,
+      "steer": 0.8540067998692393,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2752,
+      "steer": 0.8540067998692393,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 2753,
+      "steer": 0.8540067998692393,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2793,
+      "steer": 0.140688291285187,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 2926,
+      "steer": -0.3498125784099102,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3059,
+      "steer": 0.6900581899099052,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3192,
+      "steer": -0.4193042693659663,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3325,
+      "steer": 0.033169560600072145,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3337,
+      "steer": 0.033169560600072145,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 3364,
+      "steer": 0.033169560600072145,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3429,
+      "steer": 0.033169560600072145,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 3430,
+      "steer": 0.033169560600072145,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3458,
+      "steer": 0.03499378077685833,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3591,
+      "steer": 0.49508354580029845,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3724,
+      "steer": -0.5887908125296235,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3857,
+      "steer": -0.5550899258814752,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 3990,
+      "steer": -0.5867419168353081,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4106,
+      "steer": -0.5867419168353081,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 4107,
+      "steer": -0.5867419168353081,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4123,
+      "steer": -0.11698434548452497,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4178,
+      "steer": -0.11698434548452497,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 4205,
+      "steer": -0.11698434548452497,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4256,
+      "steer": -0.89553168322891,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4389,
+      "steer": -0.4028906556777656,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4522,
+      "steer": 0.9034939128905535,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4655,
+      "steer": 0.6774900942109525,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4783,
+      "steer": 0.6774900942109525,
+      "tuck": true,
+      "brake": false,
+      "jump": true
+    },
+    {
+      "at": 4784,
+      "steer": 0.6774900942109525,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4788,
+      "steer": -0.3287975685670972,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 4921,
+      "steer": 0.6993167982436717,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 5019,
+      "steer": 0.6993167982436717,
+      "tuck": true,
+      "brake": true,
+      "jump": false
+    },
+    {
+      "at": 5046,
+      "steer": 0.6993167982436717,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 5054,
+      "steer": 0.7657324932515621,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 5187,
+      "steer": -0.6495344978757203,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 5320,
+      "steer": 0.062059362418949604,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    }
+  ]
+}
