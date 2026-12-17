@@ -142,27 +142,17 @@ export class Descent {
   drops = 0;
   plungeTicks = 0;
   foxStart = -1;
-  private escapeTick = -1;
-  get startled() {
-    return this.escapeTick >= 0;
-  }
+  private escape?: { tick: number; x: number; sign: number };
+  startled = false;
   get fox() {
-    const sign = this.seed % 2 ? 1 : -1;
     const elapsed = this.foxStart < 0 ? 0 : (this.tick - this.foxStart) * STEP;
     const stride = 8.3 + (Math.abs(this.seed) % 5) * 0.12;
-    return {
-      x:
-        sign *
-        Math.min(
-          78,
-          -31 +
-            elapsed * stride +
-            (this.startled ? (this.tick - this.escapeTick) * STEP * 9 : 0),
-        ),
-      z: 270,
-      sign,
-      elapsed,
-    };
+    const sign = this.escape?.sign ?? (this.seed % 2 ? 1 : -1);
+    // Dash away from the skier, even if that reverses the original crossing.
+    const x = this.escape
+      ? this.escape.x + sign * (this.tick - this.escape.tick) * STEP * 23
+      : sign * (-31 + elapsed * stride);
+    return { x: clamp(x, -78, 78), z: 270, sign, elapsed };
   }
   private obstacle: Obstacle | null = null;
   private heldJump = false;
@@ -210,7 +200,8 @@ export class Descent {
   reset() {
     this.drops = this.plungeTicks = 0;
     this.foxStart = -1;
-    this.escapeTick = -1;
+    this.escape = undefined;
+    this.startled = false;
     this.exitSpeed = 0;
     this.tick = this.finishCount = this.boundaryContacts = this.serial = 0;
     this.atBoundary = false;
@@ -326,14 +317,17 @@ export class Descent {
     if (this.playful) {
       if (this.foxStart < 0 && this.z >= 180) this.foxStart = this.tick;
       const f = this.fox;
-      if (
-        !this.startled &&
-        Math.hypot(this.x - f.x, this.z - f.z) < 2.6 &&
-        this.y - height(this.x, this.z, this.seed) < 0.9
-      ) {
-        this.escapeTick = this.tick;
-        this.speed *= 0.65;
-        this.emit("fox");
+      if (!this.escape && Math.hypot(this.x - f.x, this.z - f.z) < 3.65) {
+        this.escape = {
+          x: f.x,
+          tick: this.tick,
+          sign: Math.sign(f.x - this.x) || f.sign,
+        };
+        if (this.y - height(this.x, this.z, this.seed) < 0.85) {
+          this.startled = true;
+          this.speed *= 0.65;
+          this.emit("fox");
+        }
       }
     }
     this.velocity = {

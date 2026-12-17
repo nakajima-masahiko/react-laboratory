@@ -89,6 +89,7 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
     }
   }
   const fox = new T.Group();
+  fox.scale.setScalar(0.78);
   scene.add(fox);
   part(fox, 0, 0, 0.65, 0, 0.75, 0.4, 0.35, ball);
   part(fox, 0, 0.53, 1, 0, 0.41, 0.39, 0.4, ball);

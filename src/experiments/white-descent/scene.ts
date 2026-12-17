@@ -62,7 +62,8 @@ export function mountDescent(
     for (let x = -400; x < 400; x += CELL) {
       if (
         race.playful &&
-        z === ravine.start &&
+        z >= ravine.start &&
+        z < ravine.end &&
         x >= -ravine.half &&
         x < ravine.half
       )
@@ -354,7 +355,17 @@ export function mountDescent(
   mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
   mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
   mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
-  mesh(box, dark, body, 0, 0.86, 0.22, 0.49, 0.143, 0.19);
+  mesh(
+    box,
+    dark,
+    body,
+    0,
+    0.86,
+    race.playful ? 0.286 : 0.22,
+    0.49,
+    0.143,
+    0.19,
+  );
   const dust = fx.powder
     ? new T.MeshBasicMaterial({
         color: p.white,
@@ -567,6 +578,12 @@ export function mountDescent(
     // Retire passed outcrops before they can sit between the chase camera and the skier.
     for (const { parent, z } of outcrops) parent.visible = z >= race.z - 0.7;
     animatePlay?.(dt, skier, body, camera, shadow);
+    if (animatePlay) {
+      // The skis turn uphill while the torso stays upright. Follow the local slope.
+      for (const { ski } of legs)
+        ski.rotation.x =
+          race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
+    }
     renderer.render(scene, camera);
     if (now - hud > 100) {
       if (

@@ -1,10 +1,18 @@
 import type { Edition } from "./edition";
-export function TrialOptions({ edition }: { edition: Edition }) {
+export function TrialOptions({
+  edition,
+  play,
+}: {
+  edition: Edition;
+  play: boolean;
+}) {
   return (
     <div className="wd-comparison">
-      <p>
-        フリー滑走で一つずつ変更できます。4本の評価を始めると設定を固定します。
-      </p>
+      {!play && (
+        <p>
+          フリー滑走で一つずつ変更できます。4本の評価を始めると設定を固定します。
+        </p>
+      )}
       <label>
         ハンドル
         <select

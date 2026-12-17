@@ -292,44 +292,49 @@ function Run({
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
                 if (edition) setEdition(readEdition(data));
-                setSetup({
-                  seed: Number(data.get("seed")),
-                  device: String(data.get("device")),
-                  reverse: data.has("reverse"),
-                });
+                if (!play)
+                  setSetup({
+                    seed: Number(data.get("seed")),
+                    device: String(data.get("device")),
+                    reverse: data.has("reverse"),
+                  });
                 change("ride");
               }}
             >
               <h2>試遊の設定</h2>
-              {edition && <TrialOptions edition={edition} />}
-              <p>別の端末では同じシードで順序を反転できます。</p>
-              <label>
-                端末
-                <select name="device" defaultValue={setup.device}>
-                  {["スマートフォン", "タブレット", "PC"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                順序シード
-                <input
-                  type="number"
-                  min={0}
-                  max={99999}
-                  name="seed"
-                  required
-                  defaultValue={setup.seed}
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  name="reverse"
-                  defaultChecked={setup.reverse}
-                />{" "}
-                順序を反転
-              </label>
+              {edition && <TrialOptions edition={edition} play={play} />}
+              {!play && (
+                <>
+                  <p>別の端末では同じシードで順序を反転できます。</p>
+                  <label>
+                    端末
+                    <select name="device" defaultValue={setup.device}>
+                      {["スマートフォン", "タブレット", "PC"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    順序シード
+                    <input
+                      type="number"
+                      min={0}
+                      max={99999}
+                      name="seed"
+                      required
+                      defaultValue={setup.seed}
+                    />
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="reverse"
+                      defaultChecked={setup.reverse}
+                    />{" "}
+                    順序を反転
+                  </label>
+                </>
+              )}
               <button className="wd-go">設定を保存</button>
             </form>
           ) : (

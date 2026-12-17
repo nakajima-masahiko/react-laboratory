@@ -13,6 +13,7 @@ function run(seed, policy) {
   const trace = [],
     inputs = [],
     events = [];
+  let minFox = Infinity;
   let last = "",
     peak = 0,
     rock = null,
@@ -61,6 +62,7 @@ function run(seed, policy) {
     const before = r.z;
     r.step(input);
     const h = r.y - height(r.x, r.z, r.seed);
+    minFox = Math.min(minFox, Math.hypot(r.x - r.fox.x, r.z - 270));
     if (r.z >= 100 && r.z < 110 && Math.abs(r.x) < 10) {
       assert.ok(!r.grounded && (r.plungeTicks > 0 || h > 0));
     }
@@ -93,6 +95,7 @@ function run(seed, policy) {
     }
   }
   assert.ok(arrived);
+  assert.ok(minFox > 1.95, JSON.stringify({ seed, policy, minFox }));
   assert.equal(
     r.finishCount,
     1,
@@ -105,6 +108,7 @@ function run(seed, policy) {
   return {
     seed,
     policy,
+    minFox,
     tick: r.tick,
     seconds: r.tick / 120,
     peak,
@@ -153,6 +157,7 @@ for (const policy of new Set(rows.map((t) => t.policy))) {
   const a = rows.filter((t) => t.policy === policy);
   console.log(
     policy,
+    Math.min(...a.map((t) => t.minFox)),
     a.length,
     a.filter((t) => t.drops).length,
     a.filter((t) => t.strikes).length,
