@@ -317,7 +317,10 @@ for (const [width, height] of [
         await press("ミュート");
         await send("touchStart", [at(-0.7, 0.88)]);
         await page.setViewportSize({ width: height, height: width });
+        // Verify release while still touching. Resizing removes the captured
+        // pad, but CDP keeps this contact active until its physical lift.
         await paused();
+        await send("touchEnd", []);
         await press("滑走を再開");
         await checkLayout();
         await shot(page, "landscape-" + width);
