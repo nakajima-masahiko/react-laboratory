@@ -1,0 +1,14 @@
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:33108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:33127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/white-descent-production.spec.ts:2:1 › release build exposes no test controls and works through normal UI (8.9s)
+  ✓  2 tests/browser/white-descent-production.spec.ts:23:1 › release trial starts without diagnostics or test overrides (9.7s)
+
+  2 passed (21.0s)

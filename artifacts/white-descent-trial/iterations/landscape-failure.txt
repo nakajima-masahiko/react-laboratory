@@ -1,0 +1,1 @@
+    142 × locator resolved to hidden <div class="wd-run" data-phase="ready" data-testid="white-descent">…</div>

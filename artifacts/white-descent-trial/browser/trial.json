@@ -1,0 +1,57 @@
+{
+  "runId": "issue159-full1",
+  "stats": {
+    "startTime": "2026-12-17T10:05:18.418Z",
+    "duration": 435849.15,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "same clock and inputs isolate three presentation effects and their combination",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 59514,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real trial, retry, rating and switch 390",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 159010,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real trial, retry, rating and switch 820",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 105989,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real trial, retry, rating and switch 1280",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 106399,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

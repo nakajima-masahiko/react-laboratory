@@ -107,3 +107,26 @@ node "$p/plot.mjs" > validation-artifacts/my-lines.svg
 
 - スマホとタブレットでは操舵と制動の同時押し、touchCancel 後の入力解放、再開、縦横の往復、休止中のリトライ。PC は A で左旋回、Esc で休止。全画面でリトライ後は自然滑走で到着し、「もう一本」で再度完走。評価後に次の番号を開始した。スマホは全番号を完了し、開示前の JSON に対応表がなく、開示後に 4 案が揃い、開始回数が 3、1、1、1 となることも照合した。開始回数には中断も含む。点数 3 はフォーム試験用のダミー。時刻と設定は最終走行終了時、画面寸法は評価時を記録する。試遊中の設定変更履歴は記録しない。
 - [通常コースの比較](logs/comparison.txt) 568 件、固定 36 件（制動の想定時間切れ 6）、探索 100 件で想定外の失敗なし。追加で #149 の [linked-turns.mjs](../white-descent-carving/trials/linked-turns.mjs) を再実行。[grid](../white-descent-carving/trials/grid.json) 600 行、[grid --no-avoid](../white-descent-carving/trials/grid-unassisted.json) 200 行は #149 の保存結果と[全行一致した](baseline-grid.json)。各 100 本の初心者 sidecut では補助あり 12 接触・8 本、回避のみ無効で 11 接触・9 本。接触総数と影響を受けた本数は異なる。
+
+## 実行証跡
+
+[core](core.json) は issue159-core、[full](verify.json) は issue159-full1。実装 1fb7bdb で開始し、終了後に全 sourceHashes / verificationHashes を再照合した。以降の差分は観測結果、再集計ツール、文書。各コマンドの出口コードと所要時間は JSON、標準出力の抜粋は [logs](logs) にある。
+
+| 項目 | 結果 |
+| --- | --- |
+| [型](logs/type-core.txt)・[lint](logs/lint.txt)・[試験ビルド](logs/build-instrumented.txt)・[通常ビルド](logs/build-release.txt) | 合格。Vite は 500 kB を超えるチャンクを警告 |
+| Node | 既存物理 5、ハーネス 11、カービング 9、[短区間 6](logs/trial-tests.txt)、kart 9 が合格 |
+| [試遊](browser/trial.json)・[本編](browser/ui.json)・[通常ビルド](browser/release.json)・[既存実験](browser/regression.json) | 順に 4、23、2、4 の全 33 件が合格。標準試験は通常コースの全長完走を含む |
+| 本編の空中フレーム | [PC 10.75 秒](browser/air-1280.png)、[スマホ 7.60 秒](browser/air-390.png)、[タブレット 11.40 秒](browser/air-820.png)。実操作録画で AIR 表示と影の離れを確認 |
+| 本編のゴール | [PC](browser/pc-finished.png)、[スマホ](browser/touch-390-finished.png)、[タブレット](browser/touch-820-finished.png) |
+| 本編の回帰録画 | [メタデータ](regression-demo/video.json)と [1](regression-demo/frame-0.png)・[29](regression-demo/frame-1.png)・[58 秒](regression-demo/frame-2.png)を確認。メニュー、前傾後の滑走、再開後の滑走が写り、雪面と HUD が変化。長い生動画はローカルに保持 |
+
+通常ビルドはクエリに診断パラメータを付けた場合も試遊を開始でき、window に `__WHITE_DESCENT__` がなく、試験用の data-render-tick と data-spray も存在しなかった。[試験ログ](logs/release-guard.txt)。配信 JavaScript も wdTrial、wdModel、wdSeed、`__WHITE_DESCENT__` の残存なし。試験中の API は計測と再現専用。試遊を開く URL にクエリは不要。
+
+### 配信先の再確認
+
+オーナー限定プレビューと同じ 3000 番ポートで、Host ヘッダーにプレビューのホスト名を入れ、ループバック以外の 2 アドレスから GET。いずれも通常ビルドの dist/index.html と SHA-256 が一致した。Cloud の外から実機でログインする段階は未確認。
+
+横画面の [追加スクリプト](landscape/check.mjs) を通常ビルドで実行した。最初は [レイアウト用の親 div の可視性待ち](iterations/landscape-failure.txt) で時間切れ。絶対配置の子だけが表示領域を持つため、状態属性の一致と各操作ボタンの可視性を分けてアサートした。ゲーム側の変更はなし。同じ配信先で両方とも開始、2 本指の前傾と操舵、一時停止、リトライ、再停止が成功。コンソールエラー 0、診断 API なし。再実行は通常ビルドを 3000 番で起動してから `node artifacts/white-descent-trial/landscape/check.mjs validation-artifacts/my-landscape`。
+
+[測定値](landscape/landscape.json)は DPR 2、Chromium の isMobile / hasTouch 有効、Cloud ソフトウェア描画。滑走中の連続 19 フレーム間隔から [844×390](landscape/844-ski.png) は 15.7 fps、[1180×820](landscape/1180-ski.png) は 7.6 fps 相当。短い標本で実機性能を推定できない。既存エンジンは 1 フレーム 100 ms を上限とするため低速描画では壁時計上のプレイ時間が伸びる。[試遊の録画](../demos/2026-12-17/white-descent-159.md)も影響を受けている。Safari / WebKit、物理端末、外部スピーカーやイヤホンでの音質、好みは未確認。
