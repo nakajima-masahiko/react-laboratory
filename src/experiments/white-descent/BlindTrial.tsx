@@ -1,0 +1,321 @@
+import { useCallback, useState, type CSSProperties } from "react";
+import { useDescent } from "./use-descent";
+import { Controls } from "./Controls";
+import { assignment, type Rating } from "./order";
+import { RatingPanel, Results } from "./RatingPanel";
+import { alpine } from "./palette";
+import { trialLength, type Variant } from "./trial";
+import "./trial.css";
+
+const defaults = () => ({
+  seed: (crypto.getRandomValues(new Uint32Array(1))[0] % 90000) + 10000,
+  reverse: false,
+  device:
+    navigator.maxTouchPoints === 0
+      ? "PC"
+      : Math.min(innerWidth, innerHeight) >= 600
+        ? "タブレット"
+        : "スマートフォン",
+});
+type Setup = ReturnType<typeof defaults>;
+const digits = (n: number) => String(n).padStart(2, "0");
+function setupVariant(variant: Variant) {
+  if (import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1") {
+    const v = new URLSearchParams(location.search).get("wdTrial");
+    if (v && ["B0", "A", "B", "C", "camera", "spray", "sound"].includes(v))
+      return v as Variant;
+  }
+  return variant;
+}
+
+export function BlindTrial() {
+  const [setup, setSetup] = useState(defaults);
+  const [ratings, save] = useState<Rating[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [lowMotion, setLow] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const order = assignment(setup.seed, setup.reverse);
+  return (
+    <main
+      className="white-descent wd-trial"
+      style={
+        Object.fromEntries(
+          Object.entries(alpine).map(([k, v]) => ["--wd-" + k, v]),
+        ) as CSSProperties
+      }
+    >
+      {ratings.length === 4 ? (
+        <Results {...setup} ratings={ratings} order={order} />
+      ) : (
+        <Run
+          key={[setup.seed, setup.reverse, ratings.length].join("/")}
+          setup={setup}
+          setSetup={setSetup}
+          muted={muted}
+          setMuted={setMuted}
+          lowMotion={lowMotion}
+          setLow={setLow}
+          number={ratings.length + 1}
+          variant={setupVariant(order[ratings.length])}
+          onRate={(rating) => save([...ratings, rating])}
+        />
+      )}
+    </main>
+  );
+}
+
+type RunProps = {
+  setup: Setup;
+  setSetup: (s: Setup) => void;
+  muted: boolean;
+  setMuted: (v: boolean) => void;
+  lowMotion: boolean;
+  setLow: (v: boolean) => void;
+  number: number;
+  variant: Variant;
+  onRate: (r: Rating) => void;
+};
+function Run({
+  setup,
+  setSetup,
+  muted,
+  setMuted,
+  lowMotion,
+  setLow,
+  number,
+  variant,
+  onRate,
+}: RunProps) {
+  const [runs, count] = useState(0);
+  const [screen, change] = useState<"ride" | "rate" | "setup">("ride");
+  const record = useCallback(() => {
+    count((n) => n + 1);
+    change("ride");
+  }, []);
+  const {
+    host,
+    view: v,
+    start,
+    resume,
+    pause,
+    interrupt,
+    touch,
+    configure,
+    toggleMute,
+    error,
+    audioFailed,
+  } = useDescent(variant, record, lowMotion, muted);
+  const playing = v.phase === "skiing",
+    ready = v.phase === "ready",
+    finished = v.phase === "finished";
+  return (
+    <div data-testid="white-descent" data-phase={v.phase} className="wd-run">
+      <div ref={host} className="wd-scene" />
+      <div className="wd-shade" />
+      <header className="wd-pass">
+        <a
+          href="#/experiments/white-descent"
+          aria-label="通常コースへ"
+          className="wd-brand"
+        >
+          W<span>╱</span>D
+        </a>
+        <span>
+          試遊 <b>{digits(number)}</b> / 04
+        </span>
+        <div className="wd-stamps" aria-hidden>
+          {[1, 2, 3, 4].map((n) => (
+            <i key={n} data-done={n < number} data-now={n === number} />
+          ))}
+        </div>
+        <button
+          aria-label="ミュート"
+          aria-pressed={muted}
+          disabled={finished}
+          onClick={() => {
+            toggleMute();
+            setMuted(!muted);
+          }}
+        >
+          {muted ? "消音中" : "音あり"}
+        </button>
+        {playing && (
+          <button onClick={pause} aria-label="一時停止">
+            Ⅱ
+          </button>
+        )}
+      </header>
+      {playing ? (
+        <>
+          <div className="wd-instruments" aria-label="滑走情報">
+            <strong data-testid="wd-speed">{Math.round(v.speed * 3.6)}</strong>{" "}
+            km/h
+            <span>残り {Math.ceil(v.remaining)} m</span>
+            <progress value={v.z} max={trialLength} aria-label="コース進捗" />
+          </div>
+          <div role="status" className="wd-air">
+            {v.fallRemaining > 0
+              ? "転倒 · 自動復帰中"
+              : !v.grounded
+                ? "AIR"
+                : ""}
+          </div>
+          <Controls
+            touch={touch}
+            interrupt={() => interrupt("pointercancel")}
+          />
+        </>
+      ) : (
+        <div className="wd-sheet" key={screen + v.phase}>
+          {screen === "rate" ? (
+            <RatingPanel
+              number={number}
+              onBack={() => change("ride")}
+              onRate={(scores, comment) =>
+                onRate({
+                  number,
+                  scores,
+                  comment,
+                  runs,
+                  time: v.tick / 120,
+                  size: [innerWidth, innerHeight],
+                  muted,
+                  lowMotion,
+                })
+              }
+            />
+          ) : screen === "setup" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                setSetup({
+                  seed: Number(data.get("seed")),
+                  device: String(data.get("device")),
+                  reverse: data.has("reverse"),
+                });
+                change("ride");
+              }}
+            >
+              <h2>試遊の設定</h2>
+              <p>別の端末では同じシードで順序を反転できます。</p>
+              <label>
+                端末
+                <select name="device" defaultValue={setup.device}>
+                  {["スマートフォン", "タブレット", "PC"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                順序シード
+                <input
+                  type="number"
+                  min={0}
+                  max={99999}
+                  name="seed"
+                  required
+                  defaultValue={setup.seed}
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="reverse"
+                  defaultChecked={setup.reverse}
+                />{" "}
+                順序を反転
+              </label>
+              <button className="wd-go">設定を保存</button>
+            </form>
+          ) : (
+            <article className="wd-ticket">
+              <small>
+                {finished ? "FINISH" : ready ? "WHITE DESCENT" : "PAUSED"} /{" "}
+                {digits(number)}
+              </small>
+              <h1>{ready ? "霧氷の沢" : finished ? "滑走完了" : "ひと休み"}</h1>
+              <div className="wd-distance">
+                {trialLength} <small>m</small> <i />{" "}
+                {ready
+                  ? "約15秒"
+                  : finished
+                    ? v.time.toFixed(2) + " 秒"
+                    : Math.ceil(v.remaining) + " m 先まで"}
+              </div>
+              <div className="wd-trial-actions">
+                {finished ? (
+                  <>
+                    <button className="wd-go" onClick={start}>
+                      もう一本 ↻
+                    </button>
+                    <button onClick={() => change("rate")}>評価へ</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="wd-go" onClick={ready ? start : resume}>
+                      {ready ? "滑走をはじめる" : "滑走を再開"} <span aria-hidden="true">↗</span>
+                    </button>
+                    {!ready && <button onClick={start}>リトライ</button>}
+                  </>
+                )}
+              </div>
+              {ready ? (
+                <p>
+                  左で旋回、右で前傾・制動・ジャンプ。
+                  <br />
+                  横画面推奨。PC は矢印キーと Space。
+                </p>
+              ) : finished ? (
+                <p>
+                  試遊 {digits(number)} ・ {runs} 回目の滑走
+                  <br />
+                  同じ番号は何度でも滑れます。
+                </p>
+              ) : (
+                <p>入力を解除しました。Esc で再開、R でリトライ。</p>
+              )}
+              {!finished && (
+                <div className="wd-preferences">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={lowMotion}
+                      onChange={(e) => {
+                        setLow(e.target.checked);
+                        configure({ lowMotion: e.target.checked });
+                      }}
+                    />{" "}
+                    低モーション
+                  </label>
+                  {ready && number === 1 && (
+                    <button onClick={() => change("setup")}>
+                      端末・順序設定
+                    </button>
+                  )}
+                </div>
+              )}
+              {ready && (
+                <small>
+                  {setup.device} {setup.seed} ・{" "}
+                  {setup.reverse ? "逆順" : "正順"}
+                </small>
+              )}
+            </article>
+          )}
+        </div>
+      )}
+      {audioFailed && (
+        <div className="wd-air" role="alert">
+          端末の音声を利用できません
+        </div>
+      )}
+      {error && (
+        <div className="wd-error" role="alert">
+          {error}
+        </div>
+      )}
+    </div>
+  );
+}

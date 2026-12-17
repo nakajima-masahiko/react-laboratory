@@ -1,0 +1,68 @@
+import type { Descent } from "./engine";
+
+// A friction bed and a narrower blade resonance from the same seeded noise.
+// No audio context is constructed outside a start, resume or unmute gesture.
+export function skiAudio() {
+  const context = new AudioContext();
+  const buffer = context.createBuffer(
+    1,
+    context.sampleRate * 2,
+    context.sampleRate,
+  );
+  let seed = 947;
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    samples[i] = seed / 2147483648 - 1;
+  }
+  const loop = context.createBufferSource();
+  loop.buffer = buffer;
+  loop.loop = true;
+  const bed = context.createBiquadFilter(),
+    blade = context.createBiquadFilter();
+  bed.type = "lowpass";
+  blade.type = "bandpass";
+  blade.Q.value = 3;
+  const wash = context.createGain(),
+    edge = context.createGain();
+  wash.gain.value = edge.gain.value = 0;
+  loop.connect(bed).connect(wash).connect(context.destination);
+  loop.connect(blade).connect(edge).connect(context.destination);
+  loop.start();
+  const fade = (param: AudioParam, value: number) =>
+    param.setTargetAtTime(value, context.currentTime, 0.045);
+  let enabled = false;
+  return {
+    resume() {
+      enabled = true;
+      return context.resume();
+    },
+    pause() {
+      if (!enabled) return;
+      enabled = false;
+      for (const node of [wash, edge]) {
+        node.gain.cancelScheduledValues(context.currentTime);
+        node.gain.value = 0;
+      }
+      void context.suspend().catch(() => {});
+    },
+    update(r: Descent, brake: boolean) {
+      if (!enabled || context.state !== "running") return;
+      const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
+      const bite = Math.min(
+        1,
+        Math.abs(r.edgeAngle) * 0.74 +
+          Math.abs(r.slipAngle) +
+          (brake ? 0.55 : 0),
+      );
+      fade(bed.frequency, 270 + speed * 680);
+      fade(blade.frequency, (r.snow === "ice" ? 2750 : 1410) + speed * 1240);
+      fade(wash.gain, 0.22 * speed);
+      fade(edge.gain, 0.35 * speed * bite);
+    },
+    close() {
+      loop.stop();
+      void context.close().catch(() => {});
+    },
+  };
+}

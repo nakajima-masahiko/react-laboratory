@@ -6,11 +6,14 @@ const browserStage = process.env.WD_BROWSER_STAGE ?? "ui";
 export default defineConfig({
   ...shared,
   testIgnore: [],
-  testMatch: process.env.WD_PRODUCTION
-    ? /white-descent-production.spec.ts/
-    : process.env.WD_REGRESSION
-      ? /(kart-rush|html-in-canvas|white-descent-regression)\.spec\.ts/
-      : /white-descent(?:-parity|-carving)?.spec.ts/,
+  testMatch:
+    browserStage === "trial"
+      ? /white-descent-trial\.spec\.ts/
+      : process.env.WD_PRODUCTION
+        ? /white-descent-production.spec.ts/
+        : process.env.WD_REGRESSION
+          ? /(kart-rush|html-in-canvas|white-descent-regression)\.spec\.ts/
+          : /white-descent(?:-parity|-carving)?.spec.ts/,
   retries: 0,
   metadata: { runId: process.env.WD_RUN_ID ?? "standalone" },
   ...(runRoot

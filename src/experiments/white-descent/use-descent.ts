@@ -1,3 +1,5 @@
+import { skiAudio } from "./ski-audio";
+import { effects, type Variant } from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
@@ -16,7 +18,26 @@ declare global {
     __WHITE_DESCENT__?: TestAPI;
   }
 }
-export function useDescent() {
+export function useDescent(
+  variant?: Variant,
+  onStart?: () => void,
+  lowMotion = false,
+  muted = false,
+) {
+  const audio = useRef<ReturnType<typeof skiAudio> | null>(null);
+  const [audioFailed, setAudioFailed] = useState(false);
+  const enable = useCallback(() => {
+    if (!effects(variant).sound) return;
+    try {
+      audio.current ??= skiAudio();
+      void audio.current.resume().then(
+        () => setAudioFailed(false),
+        () => setAudioFailed(true),
+      );
+    } catch {
+      setAudioFailed(true);
+    }
+  }, [variant]);
   const [session] = useState(() => {
     const testing =
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1";
@@ -24,7 +45,11 @@ export function useDescent() {
       ? new URLSearchParams(location.search).get("wdSeed")
       : null;
     const seed = requested === null ? 147 : Number(requested);
-    const session = new SkiSession(Number.isSafeInteger(seed) ? seed : 147);
+    const session = new SkiSession(
+      Number.isSafeInteger(seed) ? seed : 147,
+      variant ? { variant, layout: "grove" } : undefined,
+    );
+    if (variant) session.race.configure({ lowMotion });
     const model = testing
       ? new URLSearchParams(location.search).get("wdModel")
       : null;
@@ -36,7 +61,12 @@ export function useDescent() {
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
   const [error, setError] = useState("");
-  const sync = useCallback(() => setView(race.snapshot()), [race]);
+  const sync = useCallback(() => {
+    if (race.phase === "skiing")
+      audio.current?.update(race, session.input.brake);
+    else if (audio.current) audio.current.pause();
+    setView(race.snapshot());
+  }, [race, session]);
   const pause = useCallback(() => {
     session.dispatch("pause");
     sync();
@@ -49,15 +79,25 @@ export function useDescent() {
     [session, sync],
   );
   const start = useCallback(() => {
+    if (!muted) enable();
+    onStart?.();
     session.dispatch("start");
     sync();
-  }, [session, sync]);
+  }, [session, sync, onStart, muted, enable]);
   const resume = useCallback(() => {
+    if (!muted) enable();
     session.dispatch("resume");
     sync();
-  }, [session, sync]);
+  }, [session, sync, muted, enable]);
   const touch = (id: number, action: TouchAction, value: number | null) =>
     session.touch(id, action, value);
+  useEffect(
+    () => () => {
+      audio.current?.close();
+      audio.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     let cleanup: (() => void) | undefined;
     const scheduled = requestAnimationFrame(() => {
@@ -76,6 +116,13 @@ export function useDescent() {
         );
       }
     });
+    return () => {
+      cancelAnimationFrame(scheduled);
+      cleanup?.();
+      session.release();
+    };
+  }, [race, session, sync]);
+  useEffect(() => {
     const movement = [
       "Space",
       "ShiftLeft",
@@ -100,7 +147,11 @@ export function useDescent() {
         if (race.phase === "paused") resume();
         else pause();
       }
-      if (e.code === "KeyR" && !e.repeat) {
+      if (
+        e.code === "KeyR" &&
+        !e.repeat &&
+        (!race.trial || race.phase !== "ready")
+      ) {
         e.preventDefault();
         start();
       }
@@ -121,9 +172,6 @@ export function useDescent() {
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", hidden);
     return () => {
-      cancelAnimationFrame(scheduled);
-      cleanup?.();
-      session.release();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
@@ -179,6 +227,11 @@ export function useDescent() {
     sync();
   };
   return {
+    audioFailed,
+    toggleMute: () => {
+      if (!muted) audio.current?.pause();
+      else if (race.phase === "skiing") enable();
+    },
     host,
     view,
     error,

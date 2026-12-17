@@ -87,6 +87,19 @@ function minimize(core, fixture, kind) {
     failureKind: kind,
   };
 }
+if (process.argv[2] === "--trial") {
+  const [, , , root, option] = process.argv;
+  if (
+    !root ||
+    root.startsWith("-") ||
+    (option && option !== "--fixed") ||
+    process.argv.length > 5
+  )
+    throw new InputError("Use --trial NEW_DIRECTORY [--fixed]");
+  const { trialMatrix } = await import("./trial-runner.mjs");
+  trialMatrix(root, option === "--fixed");
+  process.exit(process.exitCode ?? 0);
+}
 try {
   const options = parse(process.argv.slice(2));
   if (options.mutation && !mutations[options.mutation])

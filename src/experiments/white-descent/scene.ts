@@ -1,14 +1,8 @@
-import { snowAt } from "./carving";
+import { backdrop } from "./ridge";
+import { effects, trialSnow } from "./trial";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import {
-  CELL,
-  Descent,
-  LENGTH,
-  vertexHeight,
-  height,
-  type Input,
-} from "./engine";
+import { CELL, Descent, vertexHeight, height, type Input } from "./engine";
 import { alpine as p } from "./palette";
 export function mountDescent(
   host: HTMLDivElement,
@@ -18,11 +12,13 @@ export function mountDescent(
   fail: (message: string) => void,
   shouldAdvance: () => boolean = () => true,
 ) {
+  const length = race.length;
+  const fx = effects(race.trial?.variant);
   const renderer = new T.WebGLRenderer({
     antialias: false,
     powerPreference: "high-performance",
   });
-  let resolution = Math.min(devicePixelRatio, 1.5);
+  let resolution = Math.min(devicePixelRatio, race.trial ? 1 : 1.5);
   renderer.setPixelRatio(resolution);
   renderer.setClearColor(p.sky);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -32,7 +28,7 @@ export function mountDescent(
   );
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
-  scene.fog = new T.Fog(p.fog, 100, 680);
+  scene.fog = new T.Fog(p.fog, 100, race.trial ? 1130 : 680);
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
   scene.add(new T.HemisphereLight(p.white, p.shadow, 2.2));
   const sun = new T.DirectionalLight(p.gold, 2.7);
@@ -58,7 +54,7 @@ export function mountDescent(
   const positions: number[] = [],
     colors: number[] = [];
   const color = new T.Color();
-  for (let z = -100; z < LENGTH + 300; z += CELL)
+  for (let z = -100; z < length + 300; z += CELL)
     for (let x = -400; x < 400; x += CELL) {
       for (const [dx, dz] of [
         [0, 0],
@@ -71,7 +67,7 @@ export function mountDescent(
         const xx = x + dx,
           zz = z + dz;
         positions.push(xx, vertexHeight(xx, zz, race.seed), zz);
-        const surface = snowAt(xx, zz);
+        const surface = trialSnow(xx, zz, race.trial);
         color.set(
           Math.abs(xx) > 100
             ? p.shadow
@@ -82,6 +78,14 @@ export function mountDescent(
                 : p.snow,
         );
         color.lerp(new T.Color(p.snow), Math.abs(xx) > 100 ? 0.52 : 0.15);
+        if (race.trial && Math.abs(xx) < 100) {
+          const bank =
+            surface === "powder" ? 0.3 : surface === "ice" ? 0.18 : 0.09;
+          color.lerp(
+            new T.Color(p.shadow),
+            bank + 0.055 * Math.sin(xx * 0.23 + zz * 0.032) ** 2,
+          );
+        }
         colors.push(color.r, color.g, color.b);
       }
     }
@@ -123,7 +127,7 @@ export function mountDescent(
   };
   for (let i = 0; i < 330; i++) {
     const x = (random() < 0.5 ? -1 : 1) * (78 + random() * 180),
-      z = random() * (LENGTH + 180) - 40,
+      z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
     const tree = new T.Group();
     tree.position.set(x, height(x, z, race.seed), z);
@@ -147,13 +151,37 @@ export function mountDescent(
       220,
     );
   }
+  if (race.trial) {
+    // Wind-scoured facets outside the run, with no decorative obstacles on it.
+    for (let i = 0; i < 96; i++) {
+      const x = (i % 2 ? 1 : -1) * (70 + random() * 30),
+        z = random() * 460;
+      const y = height(x, z, race.seed),
+        h = 4 + random() * 9;
+      mesh(cone, pine, scene, x, y + h * 0.39, z, h * 0.28, h, h * 0.28);
+      mesh(cone, snow, scene, x, y + h * 0.6, z, h * 0.18, h * 0.62, h * 0.18);
+    }
+  }
+  const outcrops: { parent: T.Object3D; z: number }[] = [];
   for (const o of race.obstacles) {
+    const parent = race.trial ? new T.Group() : scene;
+    if (race.trial) outcrops.push({ parent, z: o.z });
     if (o.type === "rock") {
-      mesh(sphere, bark, scene, o.x, o.base, o.z, o.radius, o.height, o.radius);
+      mesh(
+        sphere,
+        bark,
+        parent,
+        o.x,
+        o.base,
+        o.z,
+        o.radius,
+        o.height,
+        o.radius,
+      );
       mesh(
         sphere,
         snow,
-        scene,
+        parent,
         o.x,
         o.base + o.height * 0.63,
         o.z,
@@ -165,7 +193,7 @@ export function mountDescent(
       mesh(
         box,
         bark,
-        scene,
+        parent,
         o.x,
         o.base + 1.5,
         o.z,
@@ -173,19 +201,19 @@ export function mountDescent(
         4,
         o.radius * 1.6,
       );
-      mesh(cone, pine, scene, o.x, o.base + 4.3, o.z, 1.8, 5.4, 1.8);
-      mesh(cone, snow, scene, o.x, o.base + 5.1, o.z, 1.45, 4.2, 1.45);
+      mesh(cone, pine, parent, o.x, o.base + 4.3, o.z, 1.8, 5.4, 1.8);
+      mesh(cone, snow, parent, o.x, o.base + 5.1, o.z, 1.45, 4.2, 1.45);
     }
   }
   // Piste markers remain outside the safe, unobstructed corridor.
-  for (let z = 0; z <= LENGTH; z += 100)
+  for (let z = 0; z <= length; z += 100)
     for (const x of [-68, 68]) {
       const y = height(x, z, race.seed);
       mesh(box, dark, scene, x, y + 1.2, z, 0.12, 2.4, 0.12);
       mesh(box, jacket, scene, x, y + 2.1, z, 0.65, 0.45, 0.08);
     }
   const finish = new T.Group();
-  finish.position.set(0, height(0, LENGTH, race.seed), LENGTH);
+  finish.position.set(0, height(0, length, race.seed), length);
   for (const x of [-34, 34]) mesh(box, jacket, finish, x, 6, 0, 0.7, 12, 0.7);
   mesh(box, dark, finish, 0, 11.5, 0, 69, 1.4, 0.4);
   for (let i = 0; i < 24; i++)
@@ -200,6 +228,7 @@ export function mountDescent(
       1.1,
       0.1,
     );
+  if (race.trial) finish.scale.x = 2;
   scene.add(finish);
   // Batch immutable scenery by material: hundreds of trees cost only a few draw calls.
   scene.updateMatrixWorld(true);
@@ -220,6 +249,12 @@ export function mountDescent(
     const merged = mergeGeometries(geometries, false);
     if (merged) scene.add(new T.Mesh(merged, material));
     geometries.forEach((g) => g.dispose());
+  }
+  for (const { parent } of outcrops) scene.add(parent);
+  if (race.trial) {
+    const ridge = backdrop(race, random);
+    scene.add(ridge);
+    materials.push(ridge.material);
   }
   const skier = new T.Group();
   scene.add(skier);
@@ -274,7 +309,16 @@ export function mountDescent(
   mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
   mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
   mesh(box, dark, body, 0, 0.86, 0.22, 0.49, 0.143, 0.19);
-  const spray = new T.InstancedMesh(sphere, white, 44);
+  const dust = fx.powder
+    ? new T.MeshBasicMaterial({
+        color: p.white,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      })
+    : white;
+  if (fx.powder) materials.push(dust);
+  const spray = new T.InstancedMesh(sphere, dust, fx.powder ? 172 : 44);
   spray.frustumCulled = false;
   skier.add(spray);
   // Keep the skier visible above the snow in flight.
@@ -321,7 +365,12 @@ export function mountDescent(
     previous = now;
     if (dt > 0.045) slowFrames++;
     else slowFrames = Math.max(0, slowFrames - 1);
-    if (slowFrames > 8 && now - qualityCheck > 1500 && resolution > 0.5) {
+    if (
+      !race.trial &&
+      slowFrames > 8 &&
+      now - qualityCheck > 1500 &&
+      resolution > 0.5
+    ) {
       resolution = Math.max(0.5, resolution * 0.75);
       renderer.setPixelRatio(resolution);
       resize();
@@ -380,16 +429,25 @@ export function mountDescent(
       (input.brake ? 1 : Math.abs(lean) * 0.68 + Math.abs(race.slipAngle)) *
       Math.min(1, race.speed / 13);
     spray.count =
-      low || !race.grounded ? 0 : Math.floor(Math.min(1, plume) * 44);
+      low || !race.grounded
+        ? 0
+        : Math.floor(
+            Math.min(1, plume * (fx.powder ? 1.45 : 1)) *
+              (fx.powder ? 172 : 44),
+          );
     for (let i = 0; i < spray.count; i++) {
       const u = (race.time * 1.9 + i * 0.618) % 1;
       const side = input.brake ? (i % 2 ? 1 : -1) : -Math.sign(lean);
       dummy.position.set(
-        side * (0.23 + u * (1 + (i % 5) * 0.35)),
+        side *
+          (0.23 + u * (1 + (i % 5) * 0.35)) *
+          (fx.powder ? 1.24 + 0.25 * Math.sin(i * 247) : 1),
         0.13 + u * (1 - u) * (2 + (i % 7) * 0.6),
-        -0.65 - u * 3.5,
+        -0.65 - u * (fx.powder ? 3 + race.speed * 0.092 : 3.5),
       );
-      dummy.scale.setScalar((1 - u) * (0.055 + 0.024 * (i % 4)));
+      dummy.scale.setScalar(
+        (1 - u) * (0.055 + 0.024 * (i % 4)) * (fx.powder ? 0.74 : 1),
+      );
       dummy.updateMatrix();
       spray.setMatrixAt(i, dummy.matrix);
     }
@@ -415,7 +473,8 @@ export function mountDescent(
     }
     const blend = shouldAdvance() ? 1 - Math.exp(-Math.min(dt, 0.1) * 6) : 1;
     followYaw += ((low ? 0 : race.travelHeading * 0.76) - followYaw) * blend;
-    const fov = low ? 62 : 55 + race.speed * 0.56;
+    const rush = fx.camera && !low ? Math.pow(race.speed / 28, 2) : 0;
+    const fov = low ? 62 : 55 + race.speed * 0.56 + 7 * rush;
     if (Math.abs(camera.fov - fov) > 0.025) {
       camera.fov += blend * (fov - camera.fov);
       camera.updateProjectionMatrix();
@@ -424,15 +483,35 @@ export function mountDescent(
       dz = Math.cos(followYaw);
     const base = height(race.x, race.z, race.seed);
     cameraGoal.set(
-      race.x - dx * 8.2,
-      base + 4.9 + (race.y - base) * 0.38,
-      race.z - dz * 8.2,
+      race.x - dx * (8.2 - rush * 0.86),
+      base + 4.9 - rush * 0.78 + (race.y - base) * 0.38,
+      race.z - dz * (8.2 - rush * 0.86),
     );
     camera.position.copy(cameraGoal);
     target.set(race.x + dx * 12, base - 1.6, race.z + dz * 12);
     camera.lookAt(target);
+    if (race.trial) {
+      const shift = race.phase === "ready" && camera.aspect < 0.84;
+      camera.setViewOffset(
+        camera.aspect,
+        1,
+        0,
+        shift ? 0.26 : 0,
+        camera.aspect,
+        1,
+      );
+    }
+    // Retire passed outcrops before they can sit between the chase camera and the skier.
+    for (const { parent, z } of outcrops) parent.visible = z >= race.z - 0.7;
     renderer.render(scene, camera);
     if (now - hud > 100) {
+      if (
+        import.meta.env.DEV ||
+        import.meta.env.VITE_WHITE_DESCENT_TEST === "1"
+      ) {
+        renderer.domElement.dataset.spray = String(spray.count);
+        renderer.domElement.dataset.renderTick = String(race.tick);
+      }
       renderer.domElement.dataset.renderFps = (1 / Math.max(0.001, dt)).toFixed(
         1,
       );

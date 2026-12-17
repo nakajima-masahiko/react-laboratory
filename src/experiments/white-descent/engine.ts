@@ -1,12 +1,17 @@
 import {
+  type Trial,
+  trialLength,
+  trialSnow,
+  obstacles,
+  carveEfficiency,
+} from "./trial";
+import {
   defaults,
   type Settings,
   type Obstacle,
   clamp,
   turnRate,
-  courseObstacles,
   impact,
-  snowAt,
   snowpack,
 } from "./carving";
 /** DOM-free, metre/second simulation. Terrain uses the same triangular surface as the GPU. */
@@ -108,6 +113,9 @@ export class Descent {
     ];
   }
   readonly seed: number;
+  readonly trial?: Trial;
+  readonly length: number;
+  exitSpeed = 0;
   options: Settings;
   readonly obstacles: Obstacle[];
   grounded = true;
@@ -139,7 +147,7 @@ export class Descent {
   private steering = 0;
   get snow() {
     return this.options.snow === "auto"
-      ? snowAt(this.x, this.z)
+      ? trialSnow(this.x, this.z, this.trial)
       : this.options.snow;
   }
   configure(options: Partial<Settings>) {
@@ -150,10 +158,12 @@ export class Descent {
       : 1;
     this.options = next;
   }
-  constructor(seed = 147, options: Partial<Settings> = {}) {
+  constructor(seed = 147, options: Partial<Settings> = {}, trial?: Trial) {
+    this.trial = trial;
+    this.length = trial ? trialLength : LENGTH;
     this.options = { ...defaults };
     this.configure(options);
-    this.obstacles = courseObstacles(seed).map((o) => ({
+    this.obstacles = obstacles(seed, trial).map((o) => ({
       ...o,
       base: height(o.x, o.z, seed),
     }));
@@ -162,10 +172,12 @@ export class Descent {
   }
   start() {
     this.reset();
+    if (this.trial) this.speed = 18;
     this.phase = "skiing";
     this.emit("start");
   }
   reset() {
+    this.exitSpeed = 0;
     this.tick = this.finishCount = this.boundaryContacts = this.serial = 0;
     this.atBoundary = false;
     this.events = [];
@@ -275,7 +287,8 @@ export class Descent {
       this.emit("boundary");
     }
     this.atBoundary = boundary;
-    if (this.z >= LENGTH) {
+    if (this.z >= this.length) {
+      this.exitSpeed = this.speed;
       this.finishCount += 1;
       this.emit("finish");
       this.phase = "finished";
@@ -294,7 +307,8 @@ export class Descent {
       // exit side would first steer the skier *into* the obstacle.
       if ((this.x - o.x) * offset < 0) return 0;
       const margin = clamp(1 - Math.abs(offset) / (o.radius + 5), 0, 1);
-      const side = Math.sign(offset) || Math.sign(this.x - o.x) || -Math.sign(o.x);
+      const side =
+        Math.sign(offset) || Math.sign(this.x - o.x) || -Math.sign(o.x);
       return side * margin * 0.7;
     }
     return 0;
@@ -320,8 +334,14 @@ export class Descent {
       -1,
       1,
     );
+    // A deliberate reversal takes up slack faster. No automatic recovery.
+    const correcting =
+      this.trial?.variant === "B" &&
+      this.grounded &&
+      this.travelHeading * steer < -0.018;
     this.steering +=
-      (desired - this.steering) * (1 - Math.exp(-STEP * (expert ? 11 : 7)));
+      (desired - this.steering) *
+      (1 - Math.exp(-STEP * (correcting ? 20 : expert ? 11 : 7)));
     const tilt = this.steering * (0.27 + pressure * 0.78);
     this.edgeAngle += (tilt - this.edgeAngle) * (1 - Math.exp(-STEP * 9));
     // Progressively feather outward input in the last 17 m. At the berm
@@ -354,10 +374,14 @@ export class Descent {
         1.12,
       );
       const skid = Math.abs(Math.sin(slip)) * this.speed;
+      const efficiency =
+        this.trial?.variant === "A" && !input.brake
+          ? carveEfficiency(this.speed, this.edgeAngle, slip)
+          : 0;
       const drag =
-        pack.resistance +
+        pack.resistance * (1 - 0.65 * efficiency) +
         this.speed ** 2 * (input.tuck ? 0.00285 : 0.00435) +
-        skid * (0.14 - 0.08 * pressure);
+        skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency);
       this.speed = Math.max(
         0,
         this.speed +
@@ -373,7 +397,7 @@ export class Descent {
     const vx = Math.sin(this.travelHeading) * this.speed,
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -65, 65);
-    this.z = Math.min(LENGTH, this.z + vz * STEP);
+    this.z = Math.min(this.length, this.z + vz * STEP);
     let floor = surfaceAt(this.x, this.z, this.seed);
     if (this.grounded) {
       const tangentY = -(vx * n.x + vz * n.z) / n.y;
@@ -487,7 +511,7 @@ export class Descent {
       speed: this.speed,
       heading: this.heading,
       time: this.time,
-      remaining: LENGTH - this.z,
+      remaining: this.length - this.z,
     };
   }
 }
