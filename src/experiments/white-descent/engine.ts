@@ -290,8 +290,11 @@ export class Descent {
       const ahead = o.z - this.z;
       if (ahead < 0 || ahead > vz * 1.45) continue;
       const offset = this.x + Math.tan(this.travelHeading) * ahead - o.x;
+      // While crossing the obstacle line, nudging toward the predicted
+      // exit side would first steer the skier *into* the obstacle.
+      if ((this.x - o.x) * offset < 0) return 0;
       const margin = clamp(1 - Math.abs(offset) / (o.radius + 5), 0, 1);
-      return (Math.sign(offset) || -Math.sign(o.x)) * margin * 0.52;
+      return (Math.sign(offset) || -Math.sign(o.x)) * margin * 0.7;
     }
     return 0;
   }

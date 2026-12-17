@@ -155,12 +155,12 @@ test("airborne strike stops horizontal travel without premature landing at seed 
     seed: fixture.seed,
     fixture: {
       ...fixture,
-      maxTicks: 8466,
-      events: fixture.events.filter((e) => e.at < 8466),
+      maxTicks: 8460,
+      events: fixture.events.filter((e) => e.at < 8460),
     },
   });
   assert.equal(hit.failureKind, null);
-  assert.equal(hit.final.tick, 8466);
+  assert.equal(hit.final.tick, 8460);
   assert.ok(hit.final.collisions.obstacle !== null);
   assert.equal(hit.final.speed, 0);
   assert.equal(hit.final.events.at(-1).tick, hit.final.tick);
@@ -171,4 +171,25 @@ test("airborne strike stops horizontal travel without premature landing at seed 
   assert.equal(recovered.final.falls, hit.final.falls + 1);
   assert.equal(recovered.final.fallRemaining, 0);
   assert.ok(recovered.final.z > hit.final.z);
+});
+
+test("assistance never steers across the hazard and preserves linked turns", () => {
+  const race = new core.Descent(339056);
+  race.start();
+  const o = race.obstacles[0];
+  race.z = o.z - 20;
+  for (const sign of [-1, 1]) {
+    race.x = o.x + 2 * sign;
+    race.travelHeading = -sign * Math.atan(3 / 20);
+    assert.equal(race.avoid(20), 0);
+    race.travelHeading = 0;
+    assert.ok(race.avoid(20) * sign > 0);
+  }
+  // A full, unmodified run with the exact input from grid cell 36.
+  const r = new core.Descent(339056);
+  r.start();
+  for (let i = 0; i < 21600 && r.phase === "skiing"; i++)
+    r.step({ ...idle, steer: -0.65 * Math.sin((2 * Math.PI * i) / 880) });
+  assert.equal(r.phase, "finished");
+  assert.equal(r.strikes, 0);
 });
