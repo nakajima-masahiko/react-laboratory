@@ -14,6 +14,7 @@ export type Rating = {
   time: number;
   size: number[];
   muted: boolean;
+  muteHistory?: boolean[][];
   lowMotion: boolean;
 };
 // Factoradic permutation. Reverse the same seed on the paired device.

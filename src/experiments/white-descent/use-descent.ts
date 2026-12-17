@@ -69,12 +69,14 @@ export function useDescent(
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
   const [error, setError] = useState("");
+  const enhanced = !!edition;
   const sync = useCallback(() => {
+    if (enhanced && race.phase === "finished") session.release();
     if (race.phase === "skiing")
       audio.current?.update(race, session.input.brake);
     else if (audio.current) audio.current.pause();
     setView(race.snapshot());
-  }, [race, session]);
+  }, [race, session, enhanced]);
   const pause = useCallback(() => {
     session.dispatch("pause");
     sync();

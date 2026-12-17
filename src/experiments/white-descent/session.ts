@@ -84,7 +84,7 @@ export class SkiSession {
   }
   cross(id: number, value: PadState | null) {
     if (this.pad && this.pad.id !== id) return;
-    if (this.race.phase !== "skiing") return;
+    if (value && this.race.phase !== "skiing") return;
     this.pad = value ? { id, value } : null;
     this.refresh();
   }

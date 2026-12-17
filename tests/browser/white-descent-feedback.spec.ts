@@ -346,7 +346,18 @@ for (const [width, height] of [
         await phase("skiing");
         expect((await read()).z).toBeLessThan(80);
         expect(await audio(page)).toHaveLength(3);
+        const afterRetry = await rect(pad);
+        await send("touchStart", [
+          {
+            id: 1,
+            x: afterRetry.x + afterRetry.width / 2,
+            y: afterRetry.y + afterRetry.height * 0.18,
+          },
+        ]);
+        expect((await read()).input.tuck).toBe(true);
         await phase("finished");
+        expect((await read()).input).toEqual(empty);
+        await send("touchEnd", []);
         await press("操作・空・音の設定");
         await page.locator("select[name=steering]").selectOption("horizontal");
         await press("設定を保存");
@@ -410,6 +421,10 @@ test("162 settings are locked and exported separately through four real rides", 
             ).length,
         )
         .toBeGreaterThan(0);
+      if (i === 1) {
+        await press("ミュート");
+        await press("ミュート");
+      }
       await expect(page.getByTestId("white-descent")).toHaveAttribute(
         "data-phase",
         "finished",
@@ -452,6 +467,7 @@ test("162 settings are locked and exported separately through four real rides", 
     const blind = await output();
     expect(blind.order).toBeUndefined();
     expect(blind.version).toBe(162);
+    expect(blind.ratings[0].muteHistory).toEqual([[false, true, false]]);
     expect(blind.reverse).toBe(true);
     expect(blind.seed).toBe(27019);
     expect(blind.ratings).toHaveLength(4);

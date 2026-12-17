@@ -114,13 +114,15 @@ function Run({
   variant,
   onRate,
 }: RunProps) {
+  const [muteHistory, logMute] = useState<boolean[][]>([]);
   const [runs, count] = useState(0);
   const [lastVolume, rememberVolume] = useState(0.1);
   const [screen, change] = useState<"ride" | "rate" | "setup">("ride");
   const record = useCallback(() => {
+    if (edition && !practice) logMute((history) => [...history, [muted]]);
     count((n) => n + 1);
     change("ride");
-  }, []);
+  }, [edition, practice, muted]);
   const {
     host,
     view: v,
@@ -185,6 +187,13 @@ function Run({
           aria-pressed={muted}
           disabled={finished}
           onClick={() => {
+            if (edition && !practice && !ready) {
+              logMute((history) =>
+                history.map((events, i) =>
+                  i === history.length - 1 ? [...events, !muted] : events,
+                ),
+              );
+            }
             toggleMute();
             setMuted(!muted);
           }}
@@ -235,6 +244,7 @@ function Run({
                   time: v.tick / 120,
                   size: [innerWidth, innerHeight],
                   muted,
+                  ...(edition && { muteHistory }),
                   lowMotion,
                 })
               }

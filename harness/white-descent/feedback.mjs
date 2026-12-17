@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { loadCore } from "./load-core.mjs";
 import { digest } from "./runner.mjs";
 import { provenance } from "./provenance.mjs";
-import { seeds } from "./trial-inputs.mjs";
+import { seeds, actions as schedule } from "./trial-inputs.mjs";
 
 const root = process.argv[2];
 mkdirSync(root);
@@ -92,60 +92,80 @@ for (const why of [
 }
 
 const runs = [];
-for (const seed of [
-  ...seeds,
-  ...Array.from({ length: 64 }, (_, i) => 910007 + i * 7919),
-]) {
-  const s = [0, 1].map(
-    () => new SkiSession(seed, { layout: "grove", variant: "B0" }),
-  );
-  for (const r of s) r.dispatch("start");
-  let pad = neutralPad();
-  const actions = [],
-    states = [[], []];
-  for (let tick = 0; tick < 5400 && s[0].race.phase === "skiing"; tick++) {
-    if (tick % 60 === 0) {
-      const fixed = seeds.includes(seed);
-      const x = fixed
-        ? gestures[(tick / 60) % gestures.length][0]
-        : Math.sin((seed + tick) * 0.0047);
-      const y = fixed
-        ? gestures[(tick / 60) % gestures.length][1]
-        : Math.sin((seed - tick) * 0.0081);
-      pad = resolvePad(x, y, pad);
-      s[0].cross(1, pad);
-      s[1].touch(1, "steer", pad.steer);
-      s[1].touch(2, "tuck", pad.tuck ? 1 : null);
-      s[1].touch(3, "brake", pad.brake ? 1 : null);
-      actions.push([tick, x, y, pad]);
-      assert.deepEqual(s[0].input, s[1].input);
+for (const plan of ["stress", "arc"])
+  for (const seed of [
+    ...seeds,
+    ...Array.from({ length: 64 }, (_, i) => 910007 + i * 7919),
+  ]) {
+    const s = [0, 1].map(
+      () => new SkiSession(seed, { layout: "grove", variant: "B0" }),
+    );
+    for (const r of s) r.dispatch("start");
+    let pad = neutralPad();
+    const arc = schedule("arc", seed, () => () => 0);
+    const actions = [],
+      states = [[], []];
+    for (let tick = 0; tick < 5400 && s[0].race.phase === "skiing"; tick++) {
+      const turn = arc.find((e) => e.at === tick);
+      if (plan === "arc" ? turn : tick % 60 === 0) {
+        const fixed = seeds.includes(seed);
+        const x =
+          turn && plan === "arc"
+            ? Math.sign(turn.steer) * (0.1 + 0.84 * Math.abs(turn.steer))
+            : fixed
+              ? gestures[(tick / 60) % gestures.length][0]
+              : Math.sin((seed + tick) * 0.0047);
+        const y =
+          plan === "arc"
+            ? -0.8
+            : fixed
+              ? gestures[(tick / 60) % gestures.length][1]
+              : Math.sin((seed - tick) * 0.0081);
+        pad = resolvePad(x, y, pad);
+        if (plan === "arc")
+          assert.ok(
+            Math.abs(pad.steer - turn.steer) < 1e-12 && pad.tuck && !pad.brake,
+          );
+        s[0].cross(1, pad);
+        s[1].touch(1, "steer", pad.steer);
+        s[1].touch(2, "tuck", pad.tuck ? 1 : null);
+        s[1].touch(3, "brake", pad.brake ? 1 : null);
+        actions.push([tick, x, y, pad]);
+        assert.deepEqual(s[0].input, s[1].input);
+      }
+      for (let j = 0; j < 2; j++) {
+        const r = s[j].race;
+        r.step(s[j].input);
+        states[j].push([
+          r.tick,
+          r.x,
+          r.y,
+          r.z,
+          r.speed,
+          r.travelHeading,
+          r.edgeAngle,
+          r.strikes,
+        ]);
+      }
     }
-    for (let j = 0; j < 2; j++) {
-      const r = s[j].race;
-      r.step(s[j].input);
-      states[j].push([
-        r.tick,
-        r.x,
-        r.y,
-        r.z,
-        r.speed,
-        r.travelHeading,
-        r.edgeAngle,
-        r.strikes,
-      ]);
+    const hashes = states.map(digest);
+    assert.equal(hashes[0], hashes[1]);
+    assert.deepEqual(s[0].snapshot(), s[1].snapshot());
+    if (plan === "arc") {
+      assert.equal(s[0].race.phase, "finished");
+      assert.equal(s[0].race.z, 360);
+      s[0].cross(1, null);
+      assert.deepEqual(s[0].input, neutralPad());
     }
+    runs.push({
+      seed,
+      plan,
+      input: digest(actions),
+      hashes,
+      phase: s[0].race.phase,
+      tick: s[0].race.tick,
+    });
   }
-  const hashes = states.map(digest);
-  assert.equal(hashes[0], hashes[1]);
-  assert.deepEqual(s[0].snapshot(), s[1].snapshot());
-  runs.push({
-    seed,
-    input: digest(actions),
-    hashes,
-    phase: s[0].race.phase,
-    tick: s[0].race.tick,
-  });
-}
 const samples = sunward();
 const wave = Buffer.alloc(44 + samples.length * 2);
 wave.write("RIFF");
