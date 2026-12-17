@@ -1,3 +1,5 @@
+import { useLocation } from "react-router-dom";
+import { BlindTrial } from "./BlindTrial";
 import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { LENGTH } from "./engine";
@@ -5,6 +7,13 @@ import { alpine } from "./palette";
 import type { CSSProperties } from "react";
 import "./styles.css";
 export default function WhiteDescent() {
+  return useLocation().pathname.endsWith("/trial") ? (
+    <BlindTrial />
+  ) : (
+    <FullCourse />
+  );
+}
+function FullCourse() {
   const {
     host,
     view,

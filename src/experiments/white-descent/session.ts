@@ -1,3 +1,4 @@
+import type { Trial } from "./trial";
 import { Descent, emptyInput, type Input } from "./engine";
 export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
 export type SessionAction =
@@ -11,8 +12,8 @@ export class SkiSession {
   private touches = new Map<number, { action: TouchAction; value: number }>();
   auto = false;
   manualClock = false;
-  constructor(seed = 147) {
-    this.race = new Descent(seed);
+  constructor(seed = 147, trial?: Trial) {
+    this.race = new Descent(seed, {}, trial);
   }
   release() {
     this.keys.clear();

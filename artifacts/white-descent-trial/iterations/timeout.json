@@ -1,0 +1,64 @@
+{
+  "matched": true,
+  "row": {
+    "seed": 1361390,
+    "policy": "variable",
+    "layout": "grove",
+    "variant": "B",
+    "status": "timeout",
+    "problem": null,
+    "ticks": 5400,
+    "time": null,
+    "peak": 22.07132885580959,
+    "exit155": 12.684215376938823,
+    "finishSpeed": null,
+    "loss": 67.93546468273257,
+    "meanSlip": 0.02804576542787902,
+    "radius": 79.34258847464079,
+    "groundTicks": 5400,
+    "strikes": 6,
+    "falls": 6,
+    "boundary": 0,
+    "recovery": null,
+    "prefix": "1471994d08ca707c3bc6f2bb20271e95f9a227ca65935553a844fe5e3075150c",
+    "state": "7c911c8db666b5d772a12a689be8a747ea93f07b9efca1e400cf624b3674b5c5",
+    "trajectory": "aa5a7cf91b36bf0195d542c83412066732fba75c853888ff2ca8291d9ef4663b"
+  },
+  "events": [
+    {
+      "at": 0,
+      "steer": 0.4386033956985921,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 167,
+      "steer": -0.4386033956985921,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 690,
+      "steer": 0.4386033956985921,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1213,
+      "steer": -0.4386033956985921,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    },
+    {
+      "at": 1736,
+      "steer": 0,
+      "tuck": true,
+      "brake": false,
+      "jump": false
+    }
+  ]
+}

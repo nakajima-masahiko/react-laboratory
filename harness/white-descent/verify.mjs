@@ -30,10 +30,13 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "trial-tests",
+  "trial-matrix",
   "comparison",
   "fixed-36",
   "exploration-100",
   "build-instrumented",
+  "browser-trial",
   "browser-ui-parity",
   "build-release",
   "release-guard",
@@ -64,6 +67,7 @@ const env = {
   ...process.env,
   WD_PRODUCTION: "",
   WD_REGRESSION: "",
+  WD_BROWSER_STAGE: "ui",
   WD_BASE_URL: "",
   VITE_WHITE_DESCENT_TEST: "",
   WD_RUN_ID: runId,
@@ -207,6 +211,21 @@ await stage("carving-tests", node, [
   "--test",
   "harness/white-descent/carving-tests.mjs",
 ]);
+await stage("trial-tests", node, [
+  "--test",
+  "harness/white-descent/trial-tests.mjs",
+]);
+await stage(
+  "trial-matrix",
+  node,
+  [
+    "harness/white-descent/cli.mjs",
+    "--trial",
+    join(root, "short"),
+    ...(options.level === "core" ? ["--fixed"] : []),
+  ],
+  { timeout: 300000 },
+);
 await stage(
   "comparison",
   node,
@@ -243,6 +262,11 @@ await stage(
 await stage("build-instrumented", "npm", ["run", "build"], {
   full: true,
   extraEnv: { VITE_WHITE_DESCENT_TEST: "1" },
+});
+await stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
+  full: true,
+  timeout: 1000000,
+  extraEnv: { WD_BROWSER_STAGE: "trial" },
 });
 await stage("browser-ui-parity", "npm", ["run", "test:browser:white-descent"], {
   full: true,

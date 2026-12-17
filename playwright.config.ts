@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/browser',
   // Instrumented game checks run through their dedicated, opt-in configuration.
-  testIgnore: /white-descent(?:-parity|-carving)?\.spec\.ts/,
+  testIgnore: /white-descent(?:-parity|-carving|-trial)?\.spec\.ts/,
   outputDir: 'validation-artifacts/playwright',
   timeout: 180_000,
   expect: { timeout: 30_000 },

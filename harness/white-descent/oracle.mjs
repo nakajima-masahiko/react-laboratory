@@ -1,6 +1,6 @@
 /** Bounds deliberately come from CONTRACT.md, not engine constants. */
 export const EPSILON = 1e-9;
-export function violation(s, before, input, action) {
+export function violation(s, before, input, action, length = 1800) {
   const values = [
     s.edgeAngle,
     s.travelHeading,
@@ -42,7 +42,7 @@ export function violation(s, before, input, action) {
       s.speed > 23 + EPSILON)
   )
     return "speed-limit";
-  if (Math.abs(s.x) > 65 || s.z < 0 || s.z > 1800) return "course-bounds";
+  if (Math.abs(s.x) > 65 || s.z < 0 || s.z > length) return "course-bounds";
   if (
     s.grounded
       ? Math.abs(s.y - s.ground.height) > EPSILON
@@ -93,7 +93,7 @@ export function violation(s, before, input, action) {
   if (
     s.finishCount > 1 ||
     (s.phase === "finished" &&
-      (s.finishCount !== 1 || s.z !== 1800 || s.speed !== 0))
+      (s.finishCount !== 1 || s.z !== length || s.speed !== 0))
   )
     return "finish-once";
   if (before && !action && before.phase !== "skiing") {
@@ -130,7 +130,7 @@ export function violation(s, before, input, action) {
   )
     return "no-reverse";
   if (
-    Math.abs(s.remaining - (1800 - s.z)) > EPSILON ||
+    Math.abs(s.remaining - (length - s.z)) > EPSILON ||
     ["x", "y", "z"].some((k) => s.position[k] !== s[k]) ||
     s.boardHeading !== s.heading
   )

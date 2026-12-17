@@ -1,0 +1,16 @@
+> react-laboratory@0.0.0 test:white-descent
+> node --test scripts/test-white-descent.mjs
+
+✔ gravity accelerates naturally; braking stops and holds without reversing (27.105934ms)
+✔ same seeded input is deterministic, different seed changes terrain (90.528838ms)
+✔ finite, bounded, nonpenetrating state across seed/input fuzz and mesh triangles (282.725234ms)
+✔ left/right turns, tuck, and finish follow actual input; run is 60–120 seconds (41.425024ms)
+✔ pause freezes; delta spikes and invalid values cannot run unbounded work (17.384673ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1732.834292

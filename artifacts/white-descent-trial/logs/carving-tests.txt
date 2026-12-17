@@ -1,0 +1,17 @@
+✔ flat terrain cannot create kinetic energy and real snow dissipates it (111.761264ms)
+✔ fixed input carving and jumps reproduce exactly at 30, 60 and 120 Hz (102.269832ms)
+✔ sub-frame tap launches once, pause freezes air and interruptions clear held and pending actions (8.088597ms)
+✔ expert landing with excessive pitch falls, freezes on pause, recovers automatically (6.041321ms)
+✔ swept tree and rock intersections include grazing and descending crossings, exclude overhead passes (3.276792ms)
+✔ air oracle rejects excessive speed, NaN, penetration and impossible ballistics (0.787369ms)
+✔ terrain lift and sustained berm turns finish within the original limit (179.162792ms)
+✔ airborne strike stops horizontal travel without premature landing at seed 100041 (265.126386ms)
+✔ assistance never steers across the hazard and preserves linked turns (20.668288ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1302.053961

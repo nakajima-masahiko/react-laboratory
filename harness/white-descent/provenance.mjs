@@ -25,6 +25,7 @@ export function provenance(command = process.argv.slice(1).join(" ")) {
     }
   const paths = [
     "AGENTS.md",
+    "docs/white-descent-trial/CONTRACT.md",
     "docs/ai-rules.md",
     "docs/white-descent-verification/CONTRACT.md",
     "package.json",

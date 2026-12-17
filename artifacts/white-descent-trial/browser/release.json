@@ -1,0 +1,35 @@
+{
+  "runId": "issue159-full1",
+  "stats": {
+    "startTime": "2026-12-17T10:22:04.732Z",
+    "duration": 20995.700999999997,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "release build exposes no test controls and works through normal UI",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 8882,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "release trial starts without diagnostics or test overrides",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 9657,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}
