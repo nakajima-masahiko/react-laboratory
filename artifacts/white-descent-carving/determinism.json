@@ -1,0 +1,10 @@
+{
+  "runId": "issue149-full4",
+  "exact": true,
+  "reproduced": 2,
+  "attempts": 2,
+  "stateDigest": "c17433f52080ba24d52424eee77bd6fb0d9acb2d4368eba44efd5b2248da279b",
+  "inputDigest": "0ba09c77d8e31db30240d31b6f89c5477c36e608a2e900a61f72bce2a1961b71",
+  "toleranceNode": 0,
+  "toleranceBrowser": 1e-9
+}

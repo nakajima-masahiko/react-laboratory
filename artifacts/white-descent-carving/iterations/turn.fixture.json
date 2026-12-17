@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "seed": 147,
+  "model": "sidecut",
+  "assistance": "beginner",
+  "maxTicks": 21600,
+  "events": [
+    {
+      "at": 0,
+      "action": "start"
+    },
+    {
+      "at": 0,
+      "action": "input",
+      "input": {
+        "steer": 1,
+        "tuck": false,
+        "brake": false
+      }
+    }
+  ]
+}

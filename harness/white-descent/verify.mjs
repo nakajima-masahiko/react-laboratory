@@ -29,6 +29,8 @@ const stageNames = [
   "lint",
   "legacy-physics",
   "harness-tests",
+  "carving-tests",
+  "comparison",
   "fixed-36",
   "exploration-100",
   "build-instrumented",
@@ -201,6 +203,16 @@ await stage("type-core", node, [
 await stage("lint", "npm", ["run", "lint"]);
 await stage("legacy-physics", "npm", ["run", "test:white-descent"]);
 await stage("harness-tests", "npm", ["run", "test:ski-harness"]);
+await stage("carving-tests", node, [
+  "--test",
+  "harness/white-descent/carving-tests.mjs",
+]);
+await stage(
+  "comparison",
+  node,
+  ["harness/white-descent/carving-compare.mjs", join(root, "trials")],
+  { full: true, timeout: 240000 },
+);
 await stage("fixed-36", "npm", [
   "run",
   "ski:simulate",

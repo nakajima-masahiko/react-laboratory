@@ -519,3 +519,185 @@
 .white-descent h1 {
   color: var(--wd-ink);
 }
+
+/* The course runs toward +Z, so world +X must appear on the right. */
+.wd-scene canvas {
+  transform: scaleX(-1);
+}
+.wd-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 12px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+.wd-settings legend {
+  position: absolute;
+  clip-path: inset(100%);
+}
+.wd-settings label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.wd-settings select {
+  background: var(--wd-snow);
+  border: 1px solid var(--wd-shadow);
+  border-radius: 4px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+}
+.wd-settings input {
+  accent-color: var(--wd-ink);
+  width: 18px;
+  height: 18px;
+}
+.wd-feel {
+  position: absolute;
+  top: max(21px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  background: color-mix(in srgb, var(--wd-snow) 85%, transparent);
+  border-radius: 30px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  white-space: nowrap;
+}
+.wd-feel i {
+  width: 4px;
+  height: 16px;
+  background: var(--wd-coral);
+  border-radius: 2px;
+}
+.wd-pedals {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 8px;
+}
+.white-descent .wd-pedal {
+  height: 68px;
+  gap: 4px;
+}
+.white-descent .wd-jump {
+  grid-column: 1 / -1;
+  width: auto;
+  flex-direction: row;
+  gap: 8px;
+}
+.wd-jump:has(+ .wd-edge) {
+  grid-column: auto;
+  flex-direction: column;
+}
+.wd-pedal b {
+  font-size: 22px;
+}
+@media (max-width: 600px) {
+  .wd-feel {
+    top: 15px;
+  }
+  .wd-card h1 {
+    font-size: clamp(40px, 13vw, 58px);
+  }
+  .wd-overlay {
+    padding: 10px 5vw;
+  }
+  .wd-card .wd-help {
+    font-size: 11px;
+  }
+  .wd-settings {
+    gap: 2px 10px;
+  }
+  .wd-overlay {
+    background: color-mix(in srgb, var(--wd-snow) 83%, transparent);
+  }
+  .wd-card .wd-primary {
+    width: 100%;
+  }
+  .wd-stick {
+    width: min(32vw, 124px);
+  }
+  .wd-stick-axis {
+    width: 90%;
+  }
+  .white-descent .wd-pedal {
+    width: min(23vw, 80px);
+    height: 64px;
+  }
+  .white-descent .wd-jump {
+    width: auto;
+  }
+}
+@media (max-height: 500px) {
+  .wd-feel {
+    top: 12px;
+  }
+  .wd-card .wd-help {
+    grid-row: 1/3;
+    align-self: end;
+  }
+  .wd-card {
+    background: color-mix(in srgb, var(--wd-snow) 75%, transparent);
+    padding: 8px 16px;
+    border-radius: 10px;
+  }
+  .wd-settings {
+    grid-row: 3;
+    grid-column: 2;
+    gap: 2px 8px;
+    margin: 0;
+    font-size: 10px;
+  }
+  .wd-settings label {
+    min-height: 32px;
+  }
+  .wd-settings select {
+    min-height: 34px;
+  }
+  .wd-card h1 {
+    font-size: 40px;
+  }
+  .wd-card .wd-stats {
+    margin: 0;
+  }
+  .wd-pedals {
+    padding-bottom: 0;
+  }
+  .white-descent .wd-pedal {
+    height: 54px;
+    flex-direction: row;
+    gap: 3px;
+    padding: 2px;
+  }
+  .wd-pedal b {
+    font-size: 16px;
+  }
+  .wd-header {
+    gap: 12px;
+  }
+  .wd-location {
+    display: none;
+  }
+  .wd-header button {
+    margin-left: auto;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  .wd-card .wd-stats,
+  .wd-card .wd-eyebrow {
+    display: none;
+  }
+  .wd-card h1,
+  .wd-card p,
+  .wd-card .wd-primary {
+    margin: 8px 0;
+  }
+}

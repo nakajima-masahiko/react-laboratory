@@ -1,0 +1,47 @@
+### Browser `ski-issue149-full4` opened with pid 25794.
+### Ran Playwright code
+```js
+await page.goto('http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent');
+```
+### Page
+- Page URL: http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent
+- Page Title: React Laboratory
+### Snapshot
+- [Snapshot](.playwright-cli/page-2026-12-17T05-06-23-402Z.yml)
+### Ran Playwright code
+```js
+await (async page => { await page.getByRole('button',{name:'滑走をはじめる'}).waitFor(); })(page);
+```
+### Page
+- Page URL: http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent
+- Page Title: React Laboratory
+- Console: 0 errors, 4 warnings
+### Events
+- New console entries: .playwright-cli/console-2026-12-17T05-06-22-740Z.log#L1-L4
+### Result
+Video recording started.
+### Result
+Action annotations enabled.
+### Ran Playwright code
+```js
+await (async page => {
+ await page.getByRole('button',{name:'滑走をはじめる'}).waitFor();
+ await page.waitForTimeout(2000); // presentation hold after locator readiness
+ await page.getByRole('button',{name:'滑走をはじめる'}).click();
+ await page.waitForFunction(()=>Number(document.querySelector('[data-testid="wd-speed"]')?.textContent)>10);
+ try {
+  await page.keyboard.down('KeyA');await page.waitForTimeout(2500);await page.keyboard.up('KeyA');
+  await page.keyboard.down('KeyD');await page.waitForTimeout(3500);await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyW');await page.waitForTimeout(2500);await page.keyboard.down('Space');await page.waitForTimeout(800);await page.keyboard.up('Space');await page.waitForTimeout(2700);await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyS');await page.waitForTimeout(4500);await page.keyboard.up('KeyS');
+  await page.getByRole('button',{name:'一時停止',exact:true}).click();
+  await page.getByRole('button',{name:'滑走を再開'}).waitFor();await page.waitForTimeout(1500);
+  await page.getByRole('button',{name:'滑走を再開'}).click();await page.waitForTimeout(7000);
+ } finally {for(const key of ['KeyA','KeyD','KeyW','KeyS','Space'])await page.keyboard.up(key);}
+})(page);
+```
+### Result
+Action annotations disabled.
+### Result
+- [Video](validation-artifacts/white-descent/issue149-full4/demo/raw.webm)
+Browser 'ski-issue149-full4' closed

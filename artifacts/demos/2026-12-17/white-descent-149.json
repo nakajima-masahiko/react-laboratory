@@ -1,0 +1,44 @@
+{
+  "runId": "issue149-full4",
+  "url": "http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent",
+  "backend": "Playwright CLI",
+  "sourceDuration": 59.56,
+  "trim": [
+    0,
+    59.56
+  ],
+  "speedChanged": false,
+  "metadata": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1280,
+        "height": 720
+      }
+    ],
+    "format": {
+      "duration": "59.550000",
+      "size": "1856479"
+    }
+  },
+  "frames": [
+    1,
+    29,
+    58
+  ],
+  "manualVisualReviewRequired": true,
+  "apiUsed": false,
+  "audio": false,
+  "scenario": "start / turn left-right / tuck / jump / brake / pause-resume",
+  "browser": "Chromium 156.0.8078.79",
+  "playwright": "1.64.1",
+  "visualReview": "reviewed 1, 29, 58 seconds and 5-second intervals",
+  "console": [
+    "[    1351ms] [WARNING] [.WebGL-0x14f4001eda00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent:0",
+    "[    1741ms] [WARNING] [.WebGL-0x14f4001eda00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent:0",
+    "[    1897ms] [WARNING] [.WebGL-0x14f4001eda00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent:0",
+    "[    2084ms] [WARNING] [.WebGL-0x14f4001eda00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) @ http://127.0.0.1:4180/react-laboratory/#/experiments/white-descent:0"
+  ],
+  "consoleErrors": 0
+}

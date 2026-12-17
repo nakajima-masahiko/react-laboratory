@@ -1,0 +1,4 @@
+> react-laboratory@0.0.0 ski:simulate
+> node harness/white-descent/cli.mjs --matrix exploration --run-id issue149-full4-exploration --out /workspace/react-laboratory/validation-artifacts/white-descent/issue149-full4/exploration.json
+
+{"runId":"issue149-full4-exploration","out":"/workspace/react-laboratory/validation-artifacts/white-descent/issue149-full4/exploration.json","attempts":100,"finished":100,"expectedTimeouts":0,"unexpectedFailures":0,"semanticDigest":"24c656dea7d7d17b6d34e4bcaebc52be45fd40a75fa39b0d609de40280278360","simulationMs":6600.051868,"processMs":7226.121459,"groups":{"fixed":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0},"exploration":{"attempts":100,"finished":100,"timeouts":0,"invariantFailures":0,"simulationMs":6589.741850999999},"requested":{"attempts":0,"finished":0,"timeouts":0,"invariantFailures":0,"simulationMs":0}}}

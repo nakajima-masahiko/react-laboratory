@@ -1,0 +1,24 @@
+{
+  "runId": "issue149-full4",
+  "stats": {
+    "startTime": "2026-12-17T05:03:37.700Z",
+    "duration": 10910.467,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "release build exposes no test controls and works through normal UI",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 8809,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

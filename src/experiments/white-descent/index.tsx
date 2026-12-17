@@ -5,8 +5,17 @@ import { alpine } from "./palette";
 import type { CSSProperties } from "react";
 import "./styles.css";
 export default function WhiteDescent() {
-  const { host, view, error, start, pause, resume, touch, interrupt } =
-    useDescent();
+  const {
+    host,
+    view,
+    error,
+    start,
+    pause,
+    resume,
+    touch,
+    interrupt,
+    configure,
+  } = useDescent();
   const playing = view.phase === "skiing";
   return (
     <main
@@ -26,7 +35,7 @@ export default function WhiteDescent() {
           W<span>╱</span>D <small>WHITE DESCENT</small>
         </a>
         <span className="wd-location">
-          NORTH RIDGE <i /> 01
+          NORTH RIDGE <i /> 02
         </span>
         {playing && (
           <button onClick={pause} aria-label="一時停止">
@@ -77,7 +86,28 @@ export default function WhiteDescent() {
         </section>
       )}
       {playing && (
-        <Controls touch={touch} interrupt={() => interrupt("pointercancel")} />
+        <div className="wd-feel" role="status">
+          <i style={{ transform: `rotate(${view.edgeAngle}rad)` }} />
+          {view.fallRemaining > 0
+            ? "転倒 · 自動復帰中"
+            : !view.grounded
+              ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
+              : (view.snow === "ice"
+                  ? "氷雪"
+                  : view.snow === "powder"
+                    ? "粉雪"
+                    : "圧雪") +
+                "  /  " +
+                Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
+                "°"}
+        </div>
+      )}
+      {playing && (
+        <Controls
+          expert={view.options.assistance === "expert"}
+          touch={touch}
+          interrupt={() => interrupt("pointercancel")}
+        />
       )}
       {view.phase !== "skiing" && (
         <div className="wd-overlay">
@@ -87,7 +117,7 @@ export default function WhiteDescent() {
                 ? "DESCENT COMPLETE"
                 : view.phase === "paused"
                   ? "TAKE A BREATH"
-                  : "AN ALPINE ESCAPE / 01"}
+                  : "AN ALPINE ESCAPE / 02"}
             </span>
             <h1 id="wd-title">
               {view.phase === "finished" ? (
@@ -127,13 +157,57 @@ export default function WhiteDescent() {
                   </span>
                 </div>
                 <p className="wd-help">
-                  左スティックで旋回・右ボタン長押しで前傾／制動
+                  左で旋回、右で前傾・制動・ジャンプ。
                   <br />
-                  PC: 矢印 / WASD · Esc 停止 · R リトライ
+                  矢印 / WASD · Space ジャンプ · Shift エッジ
                   <br />
-                  タッチだけでプレイ可能。縦・横画面対応。
+                  {view.options.assistance === "expert"
+                    ? "旋回中はエッジを長押し。着地前に姿勢を戻そう。"
+                    : "エッジと回避を補助します。Esc で停止・R で再挑戦。"}
                 </p>
               </>
+            )}
+            {view.phase !== "finished" && (
+              <fieldset className="wd-settings">
+                <legend>滑走設定</legend>
+                <label>
+                  操作{" "}
+                  <select
+                    aria-label="操作方式"
+                    value={view.options.assistance}
+                    onChange={(e) =>
+                      configure({
+                        assistance: e.target.value as "beginner" | "expert",
+                      })
+                    }
+                  >
+                    <option value="beginner">簡易 / 自動エッジ</option>
+                    <option value="expert">上級 / 手動エッジ</option>
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={view.options.lowMotion}
+                    onChange={(e) => configure({ lowMotion: e.target.checked })}
+                  />
+                  低モーション
+                </label>
+                <label>
+                  感度
+                  <select
+                    aria-label="操作感度"
+                    value={view.options.sensitivity}
+                    onChange={(e) =>
+                      configure({ sensitivity: Number(e.target.value) })
+                    }
+                  >
+                    <option value={0.75}>穏やか</option>
+                    <option value={1}>標準</option>
+                    <option value={1.2}>俊敏</option>
+                  </select>
+                </label>
+              </fieldset>
             )}
             {view.phase === "paused" ? (
               <>

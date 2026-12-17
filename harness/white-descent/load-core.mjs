@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { performance } from "node:perf_hooks";
-const files = ["engine", "session", "controllers"];
+const files = ["carving", "engine", "session", "controllers"];
 export const mutations = {
   "paused-clock": {
     file: "engine",
@@ -31,7 +31,7 @@ export const mutations = {
     to: "/* isolated mutant: retain automation */",
   },
 };
-export function loadCore(mutation) {
+export function loadCore(mutation, { flat = false } = {}) {
   const started = performance.now(),
     dir = mkdtempSync(resolve(".ski-build-"));
   try {
@@ -41,6 +41,17 @@ export function loadCore(mutation) {
         `src/experiments/white-descent/${file}.ts`,
         "utf8",
       );
+      if (flat && file === "engine") {
+        // A level test piste, including the real mesh sampler and normal.
+        const pattern =
+          /export function vertexHeight[\s\S]*?(?=export function height\()/;
+        if (!pattern.test(source))
+          throw Error("Level piste fixture not installed");
+        source = source.replace(
+          pattern,
+          "export function vertexHeight(){return 2400;}\n",
+        );
+      }
       const m = mutation && mutations[mutation];
       if (mutation && !m)
         throw new Error(`Unknown isolated mutation: ${mutation}`);
@@ -63,6 +74,7 @@ export function loadCore(mutation) {
     const require = createRequire(import.meta.url);
     return {
       ...require(join(dir, "engine.js")),
+      ...require(join(dir, "carving.js")),
       ...require(join(dir, "session.js")),
       ...require(join(dir, "controllers.js")),
       compileMs: performance.now() - started,
