@@ -1,0 +1,60 @@
+{ guard: false }
+pointerdown  350.8800048828125 549.97998046875
+touchstart  undefined undefined
+pointerup  350.8800048828125 549.97998046875
+touchend  undefined undefined
+click  351 550
+pointerdown  81.38999938964844 439.6400146484375
+pointerup  81.38999938964844 439.6400146484375
+click  81 439
+pointerdown wd-go 240.38999938964844 684.9199829101562
+touchstart wd-go undefined undefined
+pointerup wd-go 240.38999938964844 684.9199829101562
+touchend wd-go undefined undefined
+click wd-go 240 685
+pointerdown wd-go 240.38999938964844 426.6000061035156
+touchstart wd-go undefined undefined
+pointerup wd-go 240.38999938964844 426.6000061035156
+touchend wd-go undefined undefined
+click wd-go 240 427
+pointerdown wd-cross 128 627.4400024414062
+touchstart wd-cross undefined undefined
+{ id: 1, x: 128, y: 627.44 } [ { steer: 0, tuck: true, brake: false }, 'finished' ]
+<button class="wd-start-rating">この設定で4本を評価</button>
+pointerup wd-start-rating 128 627.4400024414062
+click wd-start-rating 128 627
+W
+╱
+D
+試遊 01 / 04
+音あり
+{ guard: true }
+pointerdown  350.8800048828125 549.97998046875
+touchstart  undefined undefined
+pointerup  350.8800048828125 549.97998046875
+touchend  undefined undefined
+click  351 550
+pointerdown  81.38999938964844 439.6400146484375
+pointerup  81.38999938964844 439.6400146484375
+click  81 439
+pointerdown wd-go 240.38999938964844 684.9199829101562
+touchstart wd-go undefined undefined
+pointerup wd-go 240.38999938964844 684.9199829101562
+touchend wd-go undefined undefined
+click wd-go 240 685
+pointerdown wd-go 240.38999938964844 426.6000061035156
+touchstart wd-go undefined undefined
+pointerup wd-go 240.38999938964844 426.6000061035156
+touchend wd-go undefined undefined
+click wd-go 240 427
+pointerdown wd-cross 128 627.4400024414062
+touchstart wd-cross undefined undefined
+{ id: 1, x: 128, y: 627.44 } [ { steer: 0, tuck: true, brake: false }, 'finished' ]
+<button class="wd-start-rating">この設定で4本を評価</button>
+pointerup wd-start-rating 128 627.4400024414062
+W
+╱
+D
+フリー滑走
+♫ ON
+音あり

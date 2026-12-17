@@ -1,5 +1,9 @@
 // World and interface share an intentional alpine palette, independent of site theme.
 export const alpine = {
+  zenith: "#14519b",
+  cerulean: "#379fdb",
+  haze: "#a3e1f8",
+  sunlight: "#fff0c9",
   sky: "#b4d1e0",
   fog: "#d8e5eb",
   snow: "#eef5f5",

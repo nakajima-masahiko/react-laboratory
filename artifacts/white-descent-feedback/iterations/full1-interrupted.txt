@@ -1,0 +1,6 @@
+
+> react-laboratory@0.0.0 ski:verify
+> node harness/white-descent/verify.mjs --level full --run-id issue162-full1
+
+type-core: passed (1781ms)
+Terminated

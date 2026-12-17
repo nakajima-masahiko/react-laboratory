@@ -1,0 +1,163 @@
+{
+  "runId": "issue162-full5",
+  "data": {
+    "dummy": true,
+    "notes": [
+      {
+        "i": 1,
+        "tick": 2763,
+        "phase": "finished",
+        "buses": [
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0.005097104321673763
+          }
+        ]
+      },
+      {
+        "i": 2,
+        "tick": 2763,
+        "phase": "finished",
+        "buses": [
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.005097104321673763
+          },
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0.010568419819738974
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "tick": 2760,
+        "phase": "finished",
+        "buses": [
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.005097104321673763
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.010568419819738974
+          },
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0
+          },
+          {
+            "state": "suspended",
+            "rms": 0.011887085003379452
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "tick": 2763,
+        "phase": "finished",
+        "buses": [
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.005097104321673763
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.010568419819738974
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0
+          },
+          {
+            "state": "closed",
+            "rms": 0.011887085003379452
+          },
+          {
+            "state": "suspended",
+            "rms": 0.028110289269614574
+          },
+          {
+            "state": "suspended",
+            "rms": 0.0001034027331756788
+          },
+          {
+            "state": "suspended",
+            "rms": 0.009228839382709839
+          }
+        ]
+      }
+    ],
+    "edition": {
+      "cross": true,
+      "expert": false,
+      "sky": "blue",
+      "music": 0.1
+    },
+    "errors": []
+  }
+}

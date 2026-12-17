@@ -1,0 +1,66 @@
+### Browser `ski-162-final-clip` opened with pid 51948.
+### Ran Playwright code
+```js
+await page.goto('http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus');
+```
+### Page
+- Page URL: http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus
+- Page Title: React Laboratory
+### Snapshot
+- [Snapshot](.playwright-cli/page-2026-12-17T20-31-00-701Z.yml)
+### Ran Playwright code
+```js
+await (async page => { await page.getByRole('button',{name:'滑走をはじめる'}).waitFor(); })(page);
+```
+### Page
+- Page URL: http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus
+- Page Title: React Laboratory
+- Console: 0 errors, 4 warnings
+### Events
+- New console entries: .playwright-cli/console-2026-12-17T20-30-59-884Z.log#L1-L4
+### Result
+Video recording started.
+### Result
+Action annotations enabled.
+### Ran Playwright code
+```js
+await (async page => {
+ await page.getByRole('button',{name:'滑走をはじめる'}).waitFor();
+ await page.waitForTimeout(2000); // presentation hold after locator readiness
+ await page.getByRole('button',{name:'滑走をはじめる'}).click();
+ await page.waitForFunction(()=>Number(document.querySelector('[data-testid="wd-speed"]')?.textContent)>10);
+ const cdp=await page.context().newCDPSession(page);
+ const b=await page.getByTestId("cross-pad").boundingBox();
+ const p=(x,y)=>({id:1,x:b.x+b.width*(0.5+x*0.36),y:b.y+b.height*(0.5+y*0.36)});
+ const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ try{
+  await send('touchStart',p(0,-0.85));await page.waitForTimeout(3000);
+  await send('touchMove',p(0.46,-0.77));await page.waitForTimeout(3700);
+  await send('touchMove',p(-0.61,-0.81));await page.waitForTimeout(2700);
+  const jump=await page.getByRole('button',{name:'ジャンプ'}).boundingBox();
+  await send('touchStart',p(-0.61,-0.81),{id:2,x:jump.x+jump.width/2,y:jump.y+jump.height/2});
+  await page.waitForTimeout(2200);
+  await send('touchEnd');
+  await send('touchStart',p(0.52,0.83));await page.waitForTimeout(2800);
+ }finally{await send('touchEnd')}
+ await page.getByRole('button',{name:'一時停止',exact:true}).tap();
+ await page.getByRole('button',{name:'リトライ'}).waitFor();
+ await page.waitForTimeout(1600);
+ await page.getByRole('button',{name:'リトライ'}).tap();
+ await page.getByTestId('cross-pad').waitFor();
+ await send('touchStart',p(-0.62,-0.7));await page.waitForTimeout(4700);await send('touchEnd');
+ await page.waitForTimeout(4100);
+})(page);
+```
+### Result
+Action annotations disabled.
+### Result
+Total messages: 4 (Errors: 0, Warnings: 4)
+
+[WARNING] [.WebGL-0x113400427a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus:0
+[WARNING] [.WebGL-0x113400427a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus:0
+[WARNING] [.WebGL-0x113400427a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus:0
+[WARNING] [.WebGL-0x113400427a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) @ http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus:0
+### Result
+- [Video](validation-artifacts/162-final-clip/demo/raw.webm)
+Browser 'ski-162-final-clip' closed

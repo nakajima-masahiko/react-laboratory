@@ -1,0 +1,57 @@
+{
+  "runId": "issue162-resume1",
+  "stats": {
+    "startTime": "2026-12-17T20:24:09.887Z",
+    "duration": 124504.839,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "DOM fallback: live chart pauses, resumes, changes speed and resets",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 2970,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "abyss race 1440x900 / light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 58365,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "abyss race 390x844 / light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 32280,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "lint boundary regression: CandleCore, aquarium walk and aquarium depth",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 28179,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

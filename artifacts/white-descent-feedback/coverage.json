@@ -1,0 +1,97 @@
+{
+  "status": "passed-across-interrupted-and-resumed-runs",
+  "sameProductAndVerificationHashes": true,
+  "commit": "a691048b23b24a702286512a37b546e1334828e9",
+  "stages": [
+    {
+      "name": "type-core",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 1210.911009
+    },
+    {
+      "name": "lint",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 43921.612438
+    },
+    {
+      "name": "legacy-physics",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 1696.0638580000013
+    },
+    {
+      "name": "harness-tests",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 6144.328591999998
+    },
+    {
+      "name": "carving-tests",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 1616.9954330000037
+    },
+    {
+      "name": "feedback",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 3421.901260999999
+    },
+    {
+      "name": "trial-tests",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 1214.9854020000057
+    },
+    {
+      "name": "trial-matrix",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 43359.450887
+    },
+    {
+      "name": "comparison",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 30133.471824999986
+    },
+    {
+      "name": "fixed-36",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 3808.4116910000157
+    },
+    {
+      "name": "exploration-100",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 8060.579987000005
+    },
+    {
+      "name": "build-instrumented",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 18230.901421999995
+    },
+    {
+      "name": "browser-feedback",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 426912.573979
+    },
+    {
+      "name": "browser-trial",
+      "runId": "issue162-full5",
+      "status": "passed",
+      "durationMs": 413127.54914400005
+    },
+    {
+      "name": "browser-ui-parity",
+      "runId": "issue162-resume1",
+      "status": "passed",
+      "durationMs": 593113.104759
+    }
+  ]
+}

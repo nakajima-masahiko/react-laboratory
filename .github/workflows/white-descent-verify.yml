@@ -15,6 +15,7 @@ on:
       - 'docs/white-descent-verification/**'
       - 'docs/white-descent-carving/**'
       - 'docs/white-descent-trial/**'
+      - 'docs/white-descent-feedback/**'
       - '.github/workflows/white-descent-verify.yml'
   workflow_dispatch:
     inputs:

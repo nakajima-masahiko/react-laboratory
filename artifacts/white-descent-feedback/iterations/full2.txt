@@ -1,0 +1,70 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:40199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:40218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 (24.0s)
+  ✓  2 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 1180 (55.6s)
+  ✘  3 tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 390 (1.1m)
+(node:40691) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  4 tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820 (2.8m)
+(node:41329) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 tests/browser/white-descent-feedback.spec.ts:387:1 › 162 settings are locked and exported separately through four real rides (3.6m)
+
+
+  1) tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 390
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      356 |           },
+      357 |         ]);
+    > 358 |         expect((await read()).input.tuck).toBe(true);
+          |                                           ^
+      359 |         await phase("finished");
+      360 |         expect((await read()).input).toEqual(empty);
+      361 |         await send("touchEnd", []);
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:358:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/white-descent/issue162-full2/browser/feedback/artifacts/white-descent-feedback-rea-8a394-ruption-music-and-retry-390/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/white-descent/issue162-full2/browser/feedback/artifacts/white-descent-feedback-rea-8a394-ruption-music-and-retry-390/error-context.md
+
+  2) tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      356 |           },
+      357 |         ]);
+    > 358 |         expect((await read()).input.tuck).toBe(true);
+          |                                           ^
+      359 |         await phase("finished");
+      360 |         expect((await read()).input).toEqual(empty);
+      361 |         await send("touchEnd", []);
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:358:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/white-descent/issue162-full2/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/white-descent/issue162-full2/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/error-context.md
+
+  2 failed
+    tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 390
+    tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820
+  3 passed (9.0m)

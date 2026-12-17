@@ -1,0 +1,49 @@
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:45951) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:45970) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  sky: 'classic',
+  pixels: { zenith: 180, lower: 180, light: 180 },
+  calls: '61'
+}
+{
+  sky: 'blue',
+  pixels: { zenith: 21, lower: 90, light: 50 },
+  calls: '62'
+}
+{
+  sky: 'sunrise',
+  pixels: { zenith: 102, lower: 200, light: 255 },
+  calls: '62'
+}
+  ✓  1 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 (19.1s)
+{
+  sky: 'classic',
+  pixels: { zenith: 180, lower: 180, light: 180 },
+  calls: '69'
+}
+{
+  sky: 'blue',
+  pixels: { zenith: 22, lower: 90, light: 75 },
+  calls: '70'
+}
+{
+  sky: 'sunrise',
+  pixels: { zenith: 21, lower: 90, light: 255 },
+  calls: '70'
+}
+  ✓  2 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 1180 (43.5s)
+  ✓  3 tests/browser/white-descent-feedback.spec.ts:180:3 › real cross gestures, interruption, music and retry 390 (1.3m)
+  ✓  4 tests/browser/white-descent-feedback.spec.ts:180:3 › real cross gestures, interruption, music and retry 820 (2.7m)
+  ✓  5 tests/browser/white-descent-feedback.spec.ts:422:1 › 162 settings are locked and exported separately through four real rides (2.1m)
+
+  Slow test file: tests/browser/white-descent-feedback.spec.ts (7.0m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  5 passed (7.1m)

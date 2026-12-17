@@ -1,8 +1,9 @@
+import { sunward, sampleRate } from "./music";
 import type { Descent } from "./engine";
 
 // A friction bed and a narrower blade resonance from the same seeded noise.
 // No audio context is constructed outside a start, resume or unmute gesture.
-export function skiAudio() {
+export function skiAudio(effectsEnabled = true) {
   const context = new AudioContext();
   const buffer = context.createBuffer(
     1,
@@ -28,26 +29,43 @@ export function skiAudio() {
   wash.gain.value = edge.gain.value = 0;
   loop.connect(bed).connect(wash).connect(context.destination);
   loop.connect(blade).connect(edge).connect(context.destination);
-  loop.start();
+  if (effectsEnabled) loop.start();
+  const music = context.createGain();
+  music.gain.value = 0;
+  let track: AudioBufferSourceNode | undefined;
+  function playMusic() {
+    if (track) return;
+    const samples = sunward();
+    const score = context.createBuffer(1, samples.length, sampleRate);
+    score.getChannelData(0).set(samples);
+    track = context.createBufferSource();
+    track.buffer = score;
+    track.loop = true;
+    track.connect(music).connect(context.destination);
+    track.start();
+  }
   const fade = (param: AudioParam, value: number) =>
     param.setTargetAtTime(value, context.currentTime, 0.045);
   let enabled = false;
   return {
-    resume() {
+    resume(volume = 0) {
       enabled = true;
-      return context.resume();
+      const ready = context.resume();
+      if (volume > 0) playMusic();
+      fade(music.gain, volume);
+      return ready;
     },
     pause() {
       if (!enabled) return;
       enabled = false;
-      for (const node of [wash, edge]) {
+      for (const node of [wash, edge, music]) {
         node.gain.cancelScheduledValues(context.currentTime);
         node.gain.value = 0;
       }
       void context.suspend().catch(() => {});
     },
     update(r: Descent, brake: boolean) {
-      if (!enabled || context.state !== "running") return;
+      if (!effectsEnabled || !enabled || context.state !== "running") return;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -61,7 +79,8 @@ export function skiAudio() {
       fade(edge.gain, 0.35 * speed * bite);
     },
     close() {
-      loop.stop();
+      if (effectsEnabled) loop.stop();
+      track?.stop();
       void context.close().catch(() => {});
     },
   };

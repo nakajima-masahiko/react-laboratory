@@ -1,0 +1,62 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts --grep real cross
+
+
+Running 2 tests using 1 worker
+
+(node:37896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 390 (12.9s)
+(node:38076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 820 (29.3s)
+
+
+  1) tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 390
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      154 |  await shot(page,"diagonal-"+width);
+      155 |  const reversal=await move(-0.8,0.48);
+    > 156 |  expect(reversal.steer<0&&!reversal.brake&&!reversal.tuck).toBe(true);
+          |                                                            ^
+      157 |  const stop=await move(-0.58,0.76);
+      158 |  expect(stop.brake&&stop.steer<0).toBe(true);
+      159 |  expect((await move(-0.58,0.49)).brake).toBe(true);
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:156:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/162-play1/browser/feedback/artifacts/white-descent-feedback-rea-8a394-ruption-music-and-retry-390/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/162-play1/browser/feedback/artifacts/white-descent-feedback-rea-8a394-ruption-music-and-retry-390/error-context.md
+
+  2) tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 820
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      154 |  await shot(page,"diagonal-"+width);
+      155 |  const reversal=await move(-0.8,0.48);
+    > 156 |  expect(reversal.steer<0&&!reversal.brake&&!reversal.tuck).toBe(true);
+          |                                                            ^
+      157 |  const stop=await move(-0.58,0.76);
+      158 |  expect(stop.brake&&stop.steer<0).toBe(true);
+      159 |  expect((await move(-0.58,0.49)).brake).toBe(true);
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:156:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/162-play1/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/162-play1/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/error-context.md
+
+  2 failed
+    tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 390
+    tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 820

@@ -1,3 +1,4 @@
+import type { PadState } from "./cross";
 import type { Trial } from "./trial";
 import { Descent, emptyInput, type Input } from "./engine";
 export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
@@ -9,6 +10,7 @@ export class SkiSession {
   readonly race: Descent;
   readonly input = emptyInput();
   private keys = new Set<string>();
+  private pad: { id: number; value: PadState } | null = null;
   private touches = new Map<number, { action: TouchAction; value: number }>();
   auto = false;
   manualClock = false;
@@ -16,6 +18,7 @@ export class SkiSession {
     this.race = new Descent(seed, {}, trial);
   }
   release() {
+    this.pad = null;
     this.keys.clear();
     this.touches.clear();
     this.race.clearJump();
@@ -48,6 +51,14 @@ export class SkiSession {
       if (t.action === "edge") this.input.edge = 1;
       if (t.action === "jump") this.input.jump = true;
     }
+    if (this.pad) {
+      const value = this.pad.value;
+      steer = value.steer;
+      if (value.tuck || value.brake) {
+        tuck = value.tuck;
+        brake = value.brake;
+      }
+    }
     Object.assign(this.input, { steer, tuck, brake });
   }
   key(code: string, down: boolean) {
@@ -69,6 +80,12 @@ export class SkiSession {
       if (action === "jump" && !this.input.jump) this.race.queueJump();
       this.touches.set(id, { action, value });
     }
+    this.refresh();
+  }
+  cross(id: number, value: PadState | null) {
+    if (this.pad && this.pad.id !== id) return;
+    if (value && this.race.phase !== "skiing") return;
+    this.pad = value ? { id, value } : null;
     this.refresh();
   }
   setInput(input: Input) {

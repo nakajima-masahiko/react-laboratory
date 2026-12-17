@@ -1,3 +1,5 @@
+import { initialEdition, readEdition, type Edition } from "./edition";
+import { TrialOptions } from "./TrialOptions";
 import { useCallback, useState, type CSSProperties } from "react";
 import { useDescent } from "./use-descent";
 import { Controls } from "./Controls";
@@ -6,6 +8,7 @@ import { RatingPanel, Results } from "./RatingPanel";
 import { alpine } from "./palette";
 import { trialLength, type Variant } from "./trial";
 import "./trial.css";
+import "./cross.css";
 
 const defaults = () => ({
   seed: (crypto.getRandomValues(new Uint32Array(1))[0] % 90000) + 10000,
@@ -28,7 +31,11 @@ function setupVariant(variant: Variant) {
   return variant;
 }
 
-export function BlindTrial() {
+export function BlindTrial({ enhanced = false }: { enhanced?: boolean }) {
+  const [edition, setEdition] = useState<Edition | undefined>(
+    enhanced ? initialEdition : undefined,
+  );
+  const [practice, setPractice] = useState(enhanced);
   const [setup, setSetup] = useState(defaults);
   const [ratings, save] = useState<Rating[]>([]);
   const [muted, setMuted] = useState(false);
@@ -38,7 +45,7 @@ export function BlindTrial() {
   const order = assignment(setup.seed, setup.reverse);
   return (
     <main
-      className="white-descent wd-trial"
+      className={"white-descent wd-trial" + (edition ? " wd-plus" : "")}
       style={
         Object.fromEntries(
           Object.entries(alpine).map(([k, v]) => ["--wd-" + k, v]),
@@ -46,10 +53,22 @@ export function BlindTrial() {
       }
     >
       {ratings.length === 4 ? (
-        <Results {...setup} ratings={ratings} order={order} />
+        <Results {...setup} ratings={ratings} order={order} edition={edition} />
       ) : (
         <Run
-          key={[setup.seed, setup.reverse, ratings.length].join("/")}
+          key={[
+            setup.seed,
+            setup.reverse,
+            ratings.length,
+            practice,
+            edition?.expert,
+            edition?.cross,
+            edition?.sky,
+          ].join("/")}
+          edition={edition}
+          setEdition={setEdition}
+          practice={practice}
+          begin={() => setPractice(false)}
           setup={setup}
           setSetup={setSetup}
           muted={muted}
@@ -57,7 +76,7 @@ export function BlindTrial() {
           lowMotion={lowMotion}
           setLow={setLow}
           number={ratings.length + 1}
-          variant={setupVariant(order[ratings.length])}
+          variant={setupVariant(practice ? "sound" : order[ratings.length])}
           onRate={(rating) => save([...ratings, rating])}
         />
       )}
@@ -66,6 +85,10 @@ export function BlindTrial() {
 }
 
 type RunProps = {
+  edition?: Edition;
+  setEdition: (settings: Edition) => void;
+  practice: boolean;
+  begin: () => void;
   setup: Setup;
   setSetup: (s: Setup) => void;
   muted: boolean;
@@ -77,6 +100,10 @@ type RunProps = {
   onRate: (r: Rating) => void;
 };
 function Run({
+  practice,
+  begin,
+  edition,
+  setEdition,
   setup,
   setSetup,
   muted,
@@ -87,12 +114,15 @@ function Run({
   variant,
   onRate,
 }: RunProps) {
+  const [muteHistory, logMute] = useState<boolean[][]>([]);
   const [runs, count] = useState(0);
+  const [lastVolume, rememberVolume] = useState(0.1);
   const [screen, change] = useState<"ride" | "rate" | "setup">("ride");
   const record = useCallback(() => {
+    if (edition && !practice) logMute((history) => [...history, [muted]]);
     count((n) => n + 1);
     change("ride");
-  }, []);
+  }, [edition, practice, muted]);
   const {
     host,
     view: v,
@@ -103,9 +133,11 @@ function Run({
     touch,
     configure,
     toggleMute,
+    pad,
+    musicVolume,
     error,
     audioFailed,
-  } = useDescent(variant, record, lowMotion, muted);
+  } = useDescent(variant, record, lowMotion, muted, edition);
   const playing = v.phase === "skiing",
     ready = v.phase === "ready",
     finished = v.phase === "finished";
@@ -122,18 +154,47 @@ function Run({
           W<span>╱</span>D
         </a>
         <span>
-          試遊 <b>{digits(number)}</b> / 04
+          {practice ? (
+            "フリー滑走"
+          ) : (
+            <>
+              試遊 <b>{digits(number)}</b> / 04
+            </>
+          )}
         </span>
         <div className="wd-stamps" aria-hidden>
-          {[1, 2, 3, 4].map((n) => (
-            <i key={n} data-done={n < number} data-now={n === number} />
-          ))}
+          {!practice &&
+            [1, 2, 3, 4].map((n) => (
+              <i key={n} data-done={n < number} data-now={n === number} />
+            ))}
         </div>
+        {practice && edition && (
+          <button
+            aria-label="BGM切替"
+            disabled={screen === "setup"}
+            aria-pressed={!!edition.music}
+            onClick={() => {
+              if (edition.music) rememberVolume(edition.music);
+              const music = edition.music ? 0 : lastVolume;
+              setEdition({ ...edition, music });
+              musicVolume(music);
+            }}
+          >
+            ♫ {edition.music ? "ON" : "OFF"}
+          </button>
+        )}
         <button
           aria-label="ミュート"
           aria-pressed={muted}
           disabled={finished}
           onClick={() => {
+            if (edition && !practice && !ready) {
+              logMute((history) =>
+                history.map((events, i) =>
+                  i === history.length - 1 ? [...events, !muted] : events,
+                ),
+              );
+            }
             toggleMute();
             setMuted(!muted);
           }}
@@ -162,6 +223,10 @@ function Run({
                 : ""}
           </div>
           <Controls
+            key={runs}
+            preventTapThrough={!!edition}
+            pad={edition?.cross ? pad : undefined}
+            expert={edition?.expert}
             touch={touch}
             interrupt={() => interrupt("pointercancel")}
           />
@@ -181,6 +246,7 @@ function Run({
                   time: v.tick / 120,
                   size: [innerWidth, innerHeight],
                   muted,
+                  ...(edition && { muteHistory }),
                   lowMotion,
                 })
               }
@@ -190,6 +256,7 @@ function Run({
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
+                if (edition) setEdition(readEdition(data));
                 setSetup({
                   seed: Number(data.get("seed")),
                   device: String(data.get("device")),
@@ -199,6 +266,7 @@ function Run({
               }}
             >
               <h2>試遊の設定</h2>
+              {edition && <TrialOptions edition={edition} />}
               <p>別の端末では同じシードで順序を反転できます。</p>
               <label>
                 端末
@@ -233,7 +301,7 @@ function Run({
             <article className="wd-ticket">
               <small>
                 {finished ? "FINISH" : ready ? "WHITE DESCENT" : "PAUSED"} /{" "}
-                {digits(number)}
+                {practice ? "02.6" : digits(number)}
               </small>
               <h1>{ready ? "霧氷の沢" : finished ? "滑走完了" : "ひと休み"}</h1>
               <div className="wd-distance">
@@ -250,12 +318,15 @@ function Run({
                     <button className="wd-go" onClick={start}>
                       もう一本 ↻
                     </button>
-                    <button onClick={() => change("rate")}>評価へ</button>
+                    {!practice && (
+                      <button onClick={() => change("rate")}>評価へ</button>
+                    )}
                   </>
                 ) : (
                   <>
                     <button className="wd-go" onClick={ready ? start : resume}>
-                      {ready ? "滑走をはじめる" : "滑走を再開"} <span aria-hidden="true">↗</span>
+                      {ready ? "滑走をはじめる" : "滑走を再開"}{" "}
+                      <span aria-hidden="true">↗</span>
                     </button>
                     {!ready && <button onClick={start}>リトライ</button>}
                   </>
@@ -263,24 +334,32 @@ function Run({
               </div>
               {ready ? (
                 <p>
-                  左で旋回、右で前傾・制動・ジャンプ。
+                  {edition?.cross
+                    ? "左の十字で旋回。上で前傾、下で制動。"
+                    : "左で旋回、右で前傾・制動・ジャンプ。"}
                   <br />
-                  横画面推奨。PC は矢印キーと Space。
+                  {edition?.cross
+                    ? "斜めで同時操作。右でジャンプ。"
+                    : "横画面推奨。PC は矢印キーと Space。"}
                 </p>
               ) : finished ? (
                 <p>
-                  試遊 {digits(number)} ・ {runs} 回目の滑走
+                  {practice ? "フリー滑走" : "試遊 " + digits(number)} ・ {runs}{" "}
+                  回目の滑走
                   <br />
-                  同じ番号は何度でも滑れます。
+                  {practice
+                    ? "設定を変えてもう一度試せます。"
+                    : "同じ番号は何度でも滑れます。"}
                 </p>
               ) : (
                 <p>入力を解除しました。Esc で再開、R でリトライ。</p>
               )}
-              {!finished && (
+              {(!finished || practice) && (
                 <div className="wd-preferences">
                   <label>
                     <input
                       type="checkbox"
+                      disabled={!!edition && !practice}
                       checked={lowMotion}
                       onChange={(e) => {
                         setLow(e.target.checked);
@@ -289,12 +368,18 @@ function Run({
                     />{" "}
                     低モーション
                   </label>
-                  {ready && number === 1 && (
+                  {((ready && number === 1 && !edition) ||
+                    (practice && (ready || finished))) && (
                     <button onClick={() => change("setup")}>
-                      端末・順序設定
+                      {edition ? "操作・空・音の設定" : "端末・順序設定"}
                     </button>
                   )}
                 </div>
+              )}
+              {practice && (ready || finished) && (
+                <button className="wd-start-rating" onClick={begin}>
+                  この設定で4本を評価
+                </button>
               )}
               {ready && (
                 <small>

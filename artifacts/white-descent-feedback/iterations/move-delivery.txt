@@ -1,0 +1,18 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts --grep real cross.*390
+
+
+Running 1 test using 1 worker
+
+(node:38330) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0.57 -0.65 0 { steer: 0.5595237735206607, tuck: true, brake: false } { steer: 0.5595237735206607, tuck: true, brake: false }
+-0.8 0.48 0 { steer: -0.8333333456071342, tuck: false, brake: false } { steer: -0.8333333456071342, tuck: false, brake: false }
+-0.58 0.76 0 { steer: -0.8333333456071342, tuck: false, brake: false } { steer: -0.5714285931122862, tuck: false, brake: true }
+-0.58 0.49 0 { steer: -0.5714285931122862, tuck: false, brake: true } { steer: -0.5714285931122862, tuck: false, brake: true }
+0 0 0 { steer: -0.5714285931122862, tuck: false, brake: true } { steer: 0, tuck: false, brake: false }
+1.46 -0.6 0 { steer: 0, tuck: false, brake: false } { steer: 1, tuck: true, brake: false }
+  ✓  1 tests/browser/white-descent-feedback.spec.ts:98:2 › real cross gestures, interruption, music and retry 390 (2.0m)
+
+  1 passed (2.0m)

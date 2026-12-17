@@ -1,0 +1,15 @@
+
+> react-laboratory@0.0.0 ski:verify
+> node harness/white-descent/verify.mjs --level core --run-id issue162-core1
+
+type-core: passed (3307ms)
+lint: passed (62425ms)
+legacy-physics: passed (2702ms)
+harness-tests: passed (6087ms)
+carving-tests: passed (2404ms)
+feedback: passed (7898ms)
+trial-tests: passed (5858ms)
+trial-matrix: passed (60683ms)
+fixed-36: passed (12600ms)
+existing-physics: passed (5098ms)
+{"runId":"issue162-core1","status":"passed-core-only","report":"/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core1/verify.json"}

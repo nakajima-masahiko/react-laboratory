@@ -1,0 +1,204 @@
+.wd-plus .wd-shade {
+  background: linear-gradient(
+    transparent 70%,
+    color-mix(in srgb, var(--wd-ink) 18%, transparent)
+  );
+}
+.wd-plus .wd-pass {
+  color: var(--wd-white);
+  text-shadow: 0 1px 5px var(--wd-ink);
+}
+.wd-plus .wd-pass button {
+  color: var(--wd-ink);
+  background: var(--wd-paper);
+}
+.wd-plus .wd-pass .wd-brand {
+  color: inherit;
+}
+.wd-plus .wd-stamps i {
+  background: color-mix(in srgb, var(--wd-white) 45%, transparent);
+}
+.wd-plus .wd-stamps i[data-now="true"] {
+  background: var(--wd-coral);
+}
+.wd-plus .wd-stamps i[data-done="true"] {
+  background: var(--wd-white);
+}
+.wd-plus .wd-start-rating {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.wd-plus .wd-comparison {
+  border-bottom: 1px solid var(--wd-rule);
+  padding-bottom: 8px;
+}
+.wd-comparison select {
+  margin-block: 2px;
+}
+.wd-cross-wrap {
+  --diameter: clamp(158px, min(27vw, 42svh), 208px);
+  position: relative;
+  user-select: none;
+  touch-action: none;
+}
+.wd-cross {
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  touch-action: none;
+  pointer-events: auto;
+  position: relative;
+  background: color-mix(in srgb, var(--wd-snow) 69%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 38%, transparent);
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--wd-white) 44%, transparent),
+    0 3px 12px var(--wd-rule);
+  display: grid;
+  place-items: center;
+  -webkit-touch-callout: none;
+}
+.wd-cross::before,
+.wd-cross::after {
+  content: "";
+  position: absolute;
+  width: 94%;
+  height: 31%;
+  background: color-mix(in srgb, var(--wd-sky) 56%, var(--wd-white));
+  border-radius: 50px;
+}
+.wd-cross::after {
+  transform: rotate(90deg);
+}
+.wd-cross span,
+.wd-cross i {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  width: 31%;
+  height: 31%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  line-height: 1.12;
+  font-size: 16px;
+  border-radius: 50%;
+}
+.wd-cross small {
+  font-size: 12px;
+  font-weight: 700;
+}
+.wd-cross span:first-child {
+  top: 3%;
+}
+.wd-cross span:nth-child(2) {
+  left: 3%;
+}
+.wd-cross span:nth-child(3) {
+  right: 3%;
+}
+.wd-cross span:nth-child(4) {
+  bottom: 3%;
+}
+.wd-cross [data-on="true"] {
+  background: var(--wd-ink);
+  color: var(--wd-white);
+}
+.wd-cross i {
+  width: 21%;
+  height: 21%;
+  border: 3px solid var(--wd-white);
+  background: var(--wd-ink);
+  box-shadow: 0 2px 8px var(--wd-rule);
+}
+.wd-cross:has([data-on="true"]) i {
+  background: var(--wd-coral);
+}
+.wd-cross-wrap output {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  padding: 4px 12px;
+  border-radius: 40px;
+  color: var(--wd-white);
+  background: var(--wd-ink);
+}
+.wd-cross-wrap + .wd-pedals {
+  grid-template-columns: 1fr;
+}
+.wd-plus .wd-cross-wrap + .wd-pedals button {
+  min-width: clamp(96px, 14vw, 148px);
+  min-height: 56px;
+  flex-direction: row;
+  border-radius: 60px;
+  background: var(--wd-paper);
+}
+@media (max-width: 500px) {
+  .wd-plus .wd-pass {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .wd-plus .wd-pass button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .wd-plus .wd-pass .wd-brand {
+    font-size: 17px !important;
+  }
+  .wd-plus .wd-pass .wd-brand span {
+    margin: 0;
+  }
+  .wd-cross-wrap {
+    --diameter: 148px;
+  }
+}
+@media (max-height: 380px) {
+  .wd-cross-wrap {
+    --diameter: 148px;
+  }
+  .wd-cross-wrap output {
+    left: 100%;
+    bottom: 0;
+    transform: none;
+  }
+}
+
+.wd-plus .wd-pass > span:not(.wd-stamps) {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--wd-ink) 78%, transparent);
+}
+@media (orientation: portrait) {
+  .wd-plus .wd-sheet .wd-ticket {
+    padding: 12px 16px;
+  }
+  .wd-plus .wd-sheet h1 {
+    font-size: 30px;
+  }
+  .wd-plus .wd-sheet .wd-ticket p {
+    margin: 6px 0;
+  }
+  .wd-plus .wd-sheet .wd-ticket .wd-preferences {
+    margin: 2px 0;
+    padding-top: 0;
+  }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .wd-plus .wd-sheet .wd-ticket {
+    max-height: 52svh;
+  }
+}
+@media (max-height: 450px) {
+  .wd-plus .wd-sheet .wd-ticket {
+    width: min(46vw, 380px);
+  }
+}
+@media (max-width: 365px) {
+  .wd-plus .wd-pass .wd-brand {
+    display: none;
+  }
+}

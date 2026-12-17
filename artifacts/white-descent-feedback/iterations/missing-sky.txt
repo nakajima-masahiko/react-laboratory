@@ -1,0 +1,46 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts --grep sky and frame intervals 390
+
+
+Running 1 test using 1 worker
+
+(node:45350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  sky: 'classic',
+  pixels: { zenith: 180, lower: 180, light: 180 },
+  calls: '61'
+}
+{
+  sky: 'blue',
+  pixels: { zenith: 216, lower: 216, light: 216 },
+  calls: '61'
+}
+  ✘  1 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 (13.7s)
+
+
+  1) tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 ─────
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 35
+    Received:   0
+
+      123 |           console.log({ sky, pixels, calls: perf.calls });
+      124 |           if (data.length) {
+    > 125 |             expect(pixels.lower - pixels.zenith).toBeGreaterThan(35);
+          |                                                  ^
+      126 |             if (sky === "sunrise")
+      127 |               expect(pixels.light).toBeGreaterThan(data[1].pixels.light + 70);
+      128 |             expect(state).toEqual(data[0].state);
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:125:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/162-sky-negative/browser/feedback/artifacts/white-descent-feedback-same-tick-sky-and-frame-intervals-390/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/162-sky-negative/browser/feedback/artifacts/white-descent-feedback-same-tick-sky-and-frame-intervals-390/error-context.md
+
+  1 failed
+    tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 ──────

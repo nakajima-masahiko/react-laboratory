@@ -1,0 +1,18 @@
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:46580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:46599) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/white-descent-trial.spec.ts:38:1 › same clock and inputs isolate three presentation effects and their combination (49.1s)
+  ✓  2 tests/browser/white-descent-trial.spec.ts:185:3 › real trial, retry, rating and switch 390 (2.5m)
+  ✓  3 tests/browser/white-descent-trial.spec.ts:185:3 › real trial, retry, rating and switch 820 (1.7m)
+  ✓  4 tests/browser/white-descent-trial.spec.ts:185:3 › real trial, retry, rating and switch 1280 (1.8m)
+
+  Slow test file: tests/browser/white-descent-trial.spec.ts (6.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  4 passed (6.9m)
