@@ -1,0 +1,13 @@
+
+> react-laboratory@0.0.0 ski:verify
+> node harness/white-descent/verify.mjs --level full --run-id issue162-full4
+
+type-core: passed (1303ms)
+lint: passed (43288ms)
+legacy-physics: passed (2207ms)
+harness-tests: passed (5825ms)
+carving-tests: passed (1532ms)
+feedback: passed (4026ms)
+trial-tests: passed (1952ms)
+trial-matrix: failed (13659ms)
+{"runId":"issue162-full4","status":"failed","report":"/workspace/react-laboratory/validation-artifacts/white-descent/issue162-full4/verify.json"}

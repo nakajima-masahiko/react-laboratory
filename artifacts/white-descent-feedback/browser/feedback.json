@@ -1,0 +1,68 @@
+{
+  "runId": "issue162-full5",
+  "stats": {
+    "startTime": "2026-12-17T15:58:29.740Z",
+    "duration": 425757.188,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "same tick sky and frame intervals 390",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 19060,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "same tick sky and frame intervals 1180",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 43501,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real cross gestures, interruption, music and retry 390",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 75676,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real cross gestures, interruption, music and retry 820",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 160357,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "162 settings are locked and exported separately through four real rides",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 124330,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

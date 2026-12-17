@@ -1,0 +1,49 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:43062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:43081) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 390 (29.7s)
+  ✓  2 tests/browser/white-descent-feedback.spec.ts:44:3 › same tick sky and frame intervals 1180 (52.6s)
+  ✓  3 tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 390 (1.6m)
+  ✘  4 tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820 (8.4m)
+(node:43960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 tests/browser/white-descent-feedback.spec.ts:390:1 › 162 settings are locked and exported separately through four real rides (2.7m)
+
+
+  1) tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820
+
+    Test timeout of 500000ms exceeded.
+
+    Error: locator.tap: Test ended.
+    Call log:
+      - waiting for getByRole('button', { name: '操作・空・音の設定', exact: true })
+
+
+      23 | const button = (page: Page, name: string) =>
+      24 |   page.getByRole("button", { name, exact: true });
+    > 25 | const tap = (page: Page, name: string) => button(page, name).tap();
+         |                                                              ^
+      26 | function observe(page: Page) {
+      27 |   const errors: string[] = [];
+      28 |   page.on("pageerror", (e) => errors.push(e.message));
+        at tap (/workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:25:62)
+        at press (/workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:178:41)
+        at /workspace/react-laboratory/tests/browser/white-descent-feedback.spec.ts:365:15
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    validation-artifacts/white-descent/issue162-full3/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: validation-artifacts/white-descent/issue162-full3/browser/feedback/artifacts/white-descent-feedback-rea-ba5a4-ruption-music-and-retry-820/error-context.md
+
+  1 failed
+    tests/browser/white-descent-feedback.spec.ts:155:3 › real cross gestures, interruption, music and retry 820
+  4 passed (14.2m)

@@ -1,0 +1,5 @@
+{
+  root: '/workspace/react-laboratory/validation-artifacts/white-descent/issue162-full5/trials',
+  attempts: 568,
+  failures: 0
+}

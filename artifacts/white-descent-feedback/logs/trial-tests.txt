@@ -1,0 +1,14 @@
+✔ the anonymous order is a reproducible balanced permutation (3.974589ms)
+✔ no variant can generate energy on a level piste (163.898235ms)
+✔ time includes recovery, freezes at pause, finish once, identical on retry (115.052879ms)
+✔ a centre collision cannot trap a skier against the next outcrop (84.43053ms)
+✔ swept passage, excursion and stopped run are separate from successful finish (51.109864ms)
+✔ presentation sub-factors are independent before combining (0.719693ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1157.735108

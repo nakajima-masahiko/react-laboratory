@@ -1,0 +1,266 @@
+{
+  "runId": "issue162-resume1",
+  "stats": {
+    "startTime": "2026-12-17T20:13:13.238Z",
+    "duration": 591003.005,
+    "expected": 23,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "real multi-input carved jump 1280",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 18501,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real multi-input carved jump 390",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 12781,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "real multi-input carved jump 820",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 19246,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "matched candidate and camera frames at the same mid-carve tick",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 20518,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "Node/browser fixed-tick parity seed 23",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 9586,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "Node/browser fixed-tick parity seed 42",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 7009,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "Node/browser fixed-tick parity seed 147",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 6574,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "interruption cancels automatic input until explicitly requested again",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 8855,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 390x844 light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 12481,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 390x844 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 11663,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 844x390 light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 13436,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 844x390 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 12679,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 820x1180 light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 19185,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 820x1180 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 18958,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 1180x820 light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 20266,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 1180x820 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 18788,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 1280x720 light",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 18330,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "layout 1280x720 dark",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 18184,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "PC real keyboard: left, right, brake, pause, finish, retry",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 87690,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "touch real multi-finger finish and interruption 390",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 91794,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "touch real multi-finger finish and interruption 820",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 97494,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "visibility interruption, resource cleanup and repeated mount/retry",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 35035,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "diagnostic API is isolated from UI play and supports seeded checks",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 5795,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

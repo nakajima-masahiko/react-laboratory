@@ -1,0 +1,46 @@
+{
+  "runId": "issue162-resume1",
+  "stats": {
+    "startTime": "2026-12-17T20:23:35.880Z",
+    "duration": 30988.783,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "release build exposes no test controls and works through normal UI",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 9960,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "release trial starts without diagnostics or test overrides",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 10766,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "title": "release trial-plus supports real touch without diagnostics",
+      "status": "expected",
+      "attempts": [
+        {
+          "status": "passed",
+          "durationMs": 7595,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

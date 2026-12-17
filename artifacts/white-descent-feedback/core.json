@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "runId": "issue162-core5",
+  "level": "core",
+  "selection": null,
+  "provenance": {
+    "commit": "a691048b23b24a702286512a37b546e1334828e9",
+    "command": "/workspace/react-laboratory/harness/white-descent/verify.mjs --level core --run-id issue162-core5",
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "os": "linux",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCPUs": 3,
+    "sourceHashes": {
+      "src/experiments/white-descent/BlindTrial.tsx": "bb37aad72f549c825e056804f5f38e5edefbcc178a75041a63f3ef6a9d1e426c",
+      "src/experiments/white-descent/Controls.tsx": "f5592b873f59b64ac76a81c5e00e618bc781512d1c3ad96ef000720af454928f",
+      "src/experiments/white-descent/CrossPad.tsx": "6d95c0c38600189f35a385e4564f0c348b7cfb1625b8162b1d37dcaf44bcf086",
+      "src/experiments/white-descent/RatingPanel.tsx": "d680b9987f15076933dc7f7b62ad4798b75f193871b7f525364748c0436d3285",
+      "src/experiments/white-descent/TrialOptions.tsx": "a6937b9e885ff52dd52230f6507b4e0919ea7c3f665e00457e85d8ddbe392c29",
+      "src/experiments/white-descent/carving.ts": "29cc02d54a079510cbb03af9e003ac2cd94e851074d63070b048b07a05cab1e6",
+      "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
+      "src/experiments/white-descent/cross.css": "65b9115e4bdc6d9098ef3fc11df2c520bf6e826b1a54eebb3ebaf3893c01a933",
+      "src/experiments/white-descent/cross.ts": "d6dc05e7c4c5e03bd6db2eb372edff335c4c0289a7f561c71e52d656d85387fd",
+      "src/experiments/white-descent/edition.ts": "25d80d68640ceb4fc03ae7efacd1f9c9fbfc0f7d956739875dff06de06d41932",
+      "src/experiments/white-descent/engine.ts": "7b05b36a355c5798b084794adbe8d8a4732db2ff95b7b3386fb9e9dded7ae558",
+      "src/experiments/white-descent/index.tsx": "81d33c1f8204d301d2d40c1dff8e3d38dfaeebda80516ed1357652b160d5a885",
+      "src/experiments/white-descent/music.ts": "8be40925b05e64416d443cdd559d08ce7975e9003c1e11a78638ae21c27fea40",
+      "src/experiments/white-descent/order.ts": "d5053eaee24f768727cb9fc679c1353a0fe42518868880d16ad8b3dafe0e122f",
+      "src/experiments/white-descent/palette.ts": "f3fc5622df2d1b18f60963831368bb677ec12d539d8137220eee1c22b9956465",
+      "src/experiments/white-descent/ridge.ts": "580c5ce6dff63f9ba61bcc2aa68fe09f1cde4746c50b70d286622227012afd06",
+      "src/experiments/white-descent/scene.ts": "df4b425edfda0e12d44df3760fdf032294652441c3851ddff06b079adc699318",
+      "src/experiments/white-descent/session.ts": "ea1b88df0fc53b776266baa62538f489519791ab15fc69ad26ade071f088cdd0",
+      "src/experiments/white-descent/ski-audio.ts": "fb7b941dbb45e1794145ba1dea69331d041a8f4554c86de398a312ae98320770",
+      "src/experiments/white-descent/sky.ts": "0cb035968df0716a90e9a0183f93b1a44836cf7c31ee5b1d223be40560867f54",
+      "src/experiments/white-descent/styles.css": "f444b0e7d8658c7e6970d91f58a910c16567ade0327e6a8f5ddc0d8520f79716",
+      "src/experiments/white-descent/trial.css": "a158c83371522796484ccdfb118421baa5386759736dc43e4187a6bcb3dc6f70",
+      "src/experiments/white-descent/trial.ts": "71df2fe22b1e41985a14232b0b3d91a6b6043635f366e614cac4cc0ef0848aba",
+      "src/experiments/white-descent/use-descent.ts": "9ba88ea52f78e8089249bdaf92db5e907fe85ee4a7a0ec9b06ca1c7176ce73d7",
+      "harness/white-descent/carving-compare.mjs": "70004b77639bb17c535c400a8271f078bc9daf35324cc7f5b3b8d593c4a9c349",
+      "harness/white-descent/carving-tests.mjs": "4158ab4ffb806de1296c4cdb9d503a86f6b616877ea0d8e803a2c537d7596ff4",
+      "harness/white-descent/cli.mjs": "fe470125abc776a99e373b585b893db0a03aef600dd87b42be269082ddc371c9",
+      "harness/white-descent/demo.mjs": "ca46be40f726ea195a0be5c98aed163f7daa2133dac528338533799bcdbbe78b",
+      "harness/white-descent/feedback.mjs": "e6f32bbe1795ba03b53acea52545059908227bec35d6d2738a5d6ae828650c16",
+      "harness/white-descent/load-core.mjs": "01ae484af65f0a8474353d61195f67efd640ef8b3f77009efeb7cb2051a55242",
+      "harness/white-descent/oracle.mjs": "8b2c4929d88ba91d35a6054205528e6938b6420bf236d19cbdfcc0d67520cb66",
+      "harness/white-descent/provenance.mjs": "d906a5fa0936c3b16d533604c9438560400ef1f5acb58239155d94c561122fab",
+      "harness/white-descent/runner.mjs": "a906e81ff6fc6131ea6c60b5a40fd2b3001033a1d5159970030b71f851ebf976",
+      "harness/white-descent/tests.mjs": "f8491563c865216a58f123daa60cc9648a14aaf137c750a751ff94f6c4d93776",
+      "harness/white-descent/trial-inputs.mjs": "83e3e51bf535daf983c1dcf6e6dd9fd45706edce68709974495196644cc6c914",
+      "harness/white-descent/trial-reference.mjs": "94abc98a28c5f11606617a8409adfee36c00e9aee4853268734e2476d42e1890",
+      "harness/white-descent/trial-runner.mjs": "5f1802d4e07806ab62acbf4682809f770eed890605b024b9ea11e9b22bc6700a",
+      "harness/white-descent/trial-tests.mjs": "442e3ae5941d98d763b8bcbff1cf16ce0d54ab8080cf542a5fea8f0815fb041e",
+      "harness/white-descent/verify.mjs": "7615a253d23be8c1f0613d10ab22d07ab06ea6a06d29f4e41a4cab60121a440b"
+    },
+    "verificationHashes": {
+      ".agents/skills/white-descent-verify/SKILL.md": "109d69c96b611d137c77869e6c50cac519c2a0c42a992b81870e236ada2a7b5d",
+      ".github/workflows/white-descent-verify.yml": "0ca4de57fe2dc16104eaf145d65bd3eea22f88722064994005c3ee28feb8fc0a",
+      "AGENTS.md": "9f2f8fbc81c1a32f7adcd50fb6aacf11c6152ec7cf9355cba09264ea50aa55eb",
+      "docs/ai-rules.md": "fdbd625b9198ed50ec54b9d2df57e2a8e8ee02a54d861397fe4167a01ab63ebb",
+      "docs/white-descent-feedback/CONTRACT.md": "dd4b169eea7fd935d8c006b0cf9d34f1322055b9d70641887887a4b62cdc028d",
+      "docs/white-descent-trial/CONTRACT.md": "8655ebf0f01bceeef7fa8aee410aaaef071417715cce3d86aaf3c1a24098bd14",
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "eslint.config.js": "5b1e334224abadc2d1fa11d66ef525aa79335f5d7c741179c923fe91347d7c13",
+      "harness/white-descent/contract-lock.json": "c3cecd0e760cfd7755df38beba64433090f4f5069e0f74ec9890e6c425cd4467",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/air-impact.json": "8823f7e49bd227805f34b36f02d445b8b25ea89d047f19f96e63524b948e15a9",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/grove-trap.json": "8ce419b90b8a564332353411157aee5c7b30f5354e0a1ddc533d33e72d4228f6",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2",
+      "package-lock.json": "2f2a681e9e121c0d6a1ddd2667989ea94e26ca37fcbfc1b0179759dd8768d9d5",
+      "package.json": "dab7dfd1ecb229ad930364c547c71be724f2f70ef6b51f294b1b879f9710d3b9",
+      "playwright.config.ts": "9aecd437e68f94b11618d4e69e7984f82a6233411e1f9f2b8279cf0138d70f43",
+      "playwright.white-descent.config.ts": "a38fd9104c65439720c6d1ed748d1e34e476d84eb23ec5fe1b777fd22d75567c",
+      "scripts/test-white-descent.mjs": "ca02ccda674cbae28694615766064f355c23525db4f527bc2047390580ba9419",
+      "tests/browser/html-in-canvas.spec.ts": "0a8e4a9b39ff64cb8f8eb908ccedf25c0a31bf33d5f31eee1d4a23cb363ef66f",
+      "tests/browser/kart-rush.spec.ts": "440a0e5244c7338909f921770235815eff7c4e72b23238c96124599884b6b251",
+      "tests/browser/white-descent-carving.spec.ts": "c99c24c970e12dd0e172f780075d585b78d42b2179ccc8bec0040ce9157ed869",
+      "tests/browser/white-descent-feedback.spec.ts": "098b93d5835d6fced4cbfef2f16147a33c406eb200e234d6191b2410a0ca1c09",
+      "tests/browser/white-descent-parity.spec.ts": "b8a5688bb2eea34ce36d7c90fac6f053d7940f9b5b0aa6e14ae9dde20891cf29",
+      "tests/browser/white-descent-production.spec.ts": "447fca3239bbfc13ebe318e895bf753458cb9ee11218a5cc96cc2477c8cc81e1",
+      "tests/browser/white-descent-regression.spec.ts": "545686ae4a6d789e8f42b5059f55346feb434ad1824631817cf65956d332ab16",
+      "tests/browser/white-descent-trial.spec.ts": "ec4b1033df3442861f8b908a835f460513f7f7c4902882ef200313a744eab719",
+      "tests/browser/white-descent.spec.ts": "f187cdaddd84daedd51f03c8b18b22dba5e6eea93b67d23d14a50f9f2cd49794",
+      "vite.config.ts": "192111a6ff0d60814bb3a3f3f6fc1e9bf911277045f86f40b95f4fbca050b68c"
+    },
+    "builtCandleCoreHash": "b2694a2d3c177bfe2b0cb1bf097f651961195b280ab0b35faf79842d3e91c4c1"
+  },
+  "status": "passed-core-only",
+  "startedAt": "2026-12-17T20:28:23.017Z",
+  "stages": [
+    {
+      "name": "type-core",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2022",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "bundler",
+        "--lib",
+        "ES2022,DOM",
+        "--skipLibCheck",
+        "src/experiments/white-descent/engine.ts",
+        "src/experiments/white-descent/session.ts",
+        "src/experiments/white-descent/controllers.ts"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1188.538687,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/type-core.log"
+    },
+    {
+      "name": "lint",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 47587.182533,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/lint.log"
+    },
+    {
+      "name": "legacy-physics",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:white-descent"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1991.0951129999958,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/legacy-physics.log"
+    },
+    {
+      "name": "harness-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:ski-harness"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 5688.606317999998,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/harness-tests.log"
+    },
+    {
+      "name": "carving-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "--test",
+        "harness/white-descent/carving-tests.mjs"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1890.4360820000002,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/carving-tests.log"
+    },
+    {
+      "name": "feedback",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "harness/white-descent/feedback.mjs",
+        "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/feedback"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 3239.085137000002,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/feedback.log"
+    },
+    {
+      "name": "trial-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "--test",
+        "harness/white-descent/trial-tests.mjs"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1421.5776819999955,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/trial-tests.log"
+    },
+    {
+      "name": "trial-matrix",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "harness/white-descent/cli.mjs",
+        "--trial",
+        "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/short",
+        "--fixed"
+      ],
+      "timeoutMs": 300000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 17810.094421,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/trial-matrix.log"
+    },
+    {
+      "name": "comparison",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "harness/white-descent/carving-compare.mjs",
+        "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/trials"
+      ],
+      "timeoutMs": 240000
+    },
+    {
+      "name": "fixed-36",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "ski:simulate",
+        "--",
+        "--matrix",
+        "fixed",
+        "--run-id",
+        "issue162-core5",
+        "--out",
+        "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/fixed.json"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 4083.6564660000004,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/fixed-36.log"
+    },
+    {
+      "name": "exploration-100",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "ski:simulate",
+        "--",
+        "--matrix",
+        "exploration",
+        "--run-id",
+        "issue162-core5-exploration",
+        "--out",
+        "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/exploration.json"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "build-instrumented",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "browser-feedback",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 900000
+    },
+    {
+      "name": "browser-trial",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 1000000
+    },
+    {
+      "name": "browser-ui-parity",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "build-release",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "release-guard",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "existing-physics",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:kart-rush"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1753.9619329999987,
+      "log": "/workspace/react-laboratory/validation-artifacts/white-descent/issue162-core5/existing-physics.log"
+    },
+    {
+      "name": "existing-browser",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent",
+        "--",
+        "--grep",
+        "abyss race (1440x900|390x844) / light|DOM fallback|lint boundary regression"
+      ],
+      "timeoutMs": 600000
+    },
+    {
+      "name": "demo",
+      "selected": false,
+      "status": "not-run",
+      "reason": "excluded-by-core-level",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "harness/white-descent/demo.mjs"
+      ],
+      "timeoutMs": 240000
+    }
+  ],
+  "contract": {
+    "schemaVersion": 1,
+    "files": {
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "docs/white-descent-carving/EXPLORATION.md": "52a1a82be743ef519d7e6b23c902df2425797753eedf29c226678ded688bd6d4",
+      "docs/white-descent-trial/CONTRACT.md": "8655ebf0f01bceeef7fa8aee410aaaef071417715cce3d86aaf3c1a24098bd14",
+      "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2",
+      "docs/white-descent-feedback/CONTRACT.md": "dd4b169eea7fd935d8c006b0cf9d34f1322055b9d70641887887a4b62cdc028d"
+    },
+    "baselineContractCommit": "dfa2fb1"
+  },
+  "finishedAt": "2026-12-17T20:29:49.692Z",
+  "unverified": [
+    "comparison",
+    "exploration-100",
+    "build-instrumented",
+    "browser-feedback",
+    "browser-trial",
+    "browser-ui-parity",
+    "build-release",
+    "release-guard",
+    "existing-browser",
+    "demo",
+    "physical iPhone/iPad/Android",
+    "Safari/WebKit",
+    "human fun/art evaluation"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "runId": "162-final-clip",
+  "url": "http://127.0.0.1:4193/react-laboratory/#/experiments/white-descent/trial-plus",
+  "backend": "Playwright CLI",
+  "sourceDuration": 68.36,
+  "trim": [
+    8.36,
+    68.36
+  ],
+  "speedChanged": false,
+  "metadata": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1280,
+        "height": 720
+      }
+    ],
+    "format": {
+      "duration": "60.000000",
+      "size": "4944042"
+    }
+  },
+  "frames": [
+    1,
+    30,
+    59
+  ],
+  "manualVisualReviewRequired": true,
+  "apiUsed": false,
+  "audio": false,
+  "scenario": "trial-plus / tuck / diagonal / jump / brake / pause / retry"
+}

@@ -1,0 +1,192 @@
+{
+  "runId": "issue162-full5",
+  "data": {
+    "records": [
+      {
+        "playing": [
+          {
+            "state": "running",
+            "rms": 0.0219524398060389
+          },
+          {
+            "state": "running",
+            "rms": 0.0000311978997238207
+          },
+          {
+            "state": "running",
+            "rms": 0.007131582749415662
+          }
+        ]
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "p": {
+          "x": 16,
+          "y": 674,
+          "width": 148,
+          "height": 148
+        },
+        "jump": {
+          "x": 278,
+          "y": 741,
+          "width": 96,
+          "height": 64
+        },
+        "hud": {
+          "x": 208.78125,
+          "y": 62,
+          "width": 167.21875,
+          "height": 52
+        }
+      },
+      {
+        "x": 0.57,
+        "y": -0.65,
+        "input": {
+          "steer": 0.5595237735206607,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      {
+        "x": -0.8,
+        "y": 0.48,
+        "input": {
+          "steer": -0.8333333456071342,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      {
+        "x": -0.58,
+        "y": 0.76,
+        "input": {
+          "steer": -0.5714285931122862,
+          "tuck": false,
+          "brake": true
+        }
+      },
+      {
+        "x": -0.58,
+        "y": 0.49,
+        "input": {
+          "steer": -0.5714285931122862,
+          "tuck": false,
+          "brake": true
+        }
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      {
+        "x": 1.46,
+        "y": -0.6,
+        "input": {
+          "steer": 1,
+          "tuck": true,
+          "brake": false
+        }
+      },
+      {
+        "combo": {
+          "steer": -0.4761904625529199,
+          "tuck": true,
+          "brake": false,
+          "jump": true
+        }
+      },
+      {
+        "musicOff": [
+          {
+            "state": "running",
+            "rms": 0.018065223130508987
+          },
+          {
+            "state": "running",
+            "rms": 0.0000832555449216099
+          },
+          {
+            "state": "running",
+            "rms": 0
+          }
+        ]
+      },
+      {
+        "muted": [
+          {
+            "state": "suspended",
+            "rms": 0.023326330226330943
+          },
+          {
+            "state": "suspended",
+            "rms": 0.007687189915934126
+          },
+          {
+            "state": "suspended",
+            "rms": 0.007616371806915844
+          }
+        ]
+      },
+      {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "p": {
+          "x": 18,
+          "y": 214.203125,
+          "width": 163.796875,
+          "height": 163.796875
+        },
+        "jump": {
+          "x": 707.84375,
+          "y": 322,
+          "width": 118.15625,
+          "height": 56
+        },
+        "hud": {
+          "x": 665.375,
+          "y": 62,
+          "width": 153.3125,
+          "height": 52
+        }
+      }
+    ],
+    "errors": [],
+    "final": [
+      {
+        "state": "closed",
+        "rms": 0.02774616900271893
+      },
+      {
+        "state": "closed",
+        "rms": 0.00010648528252887922
+      },
+      {
+        "state": "closed",
+        "rms": 0.009896077969344911
+      },
+      {
+        "state": "suspended",
+        "rms": 0.023521761682565312
+      },
+      {
+        "state": "suspended",
+        "rms": 0.00005022026338247352
+      },
+      {
+        "state": "suspended",
+        "rms": 0.006718286043361541
+      }
+    ]
+  }
+}

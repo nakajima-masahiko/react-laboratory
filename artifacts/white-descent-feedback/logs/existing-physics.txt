@@ -1,0 +1,20 @@
+> react-laboratory@0.0.0 test:kart-rush
+> node --test scripts/test-kart-rush.mjs
+
+✔ closed track is continuous and has finite geometry throughout (9.853803ms)
+✔ countdown holds all cars; start, pause and resume keep race time consistent (11.548854ms)
+✔ brake stops the car and cannot reverse across the finish for extra laps (31.781435ms)
+✔ drift release awards boost and rails prevent leaving the course (50.320083ms)
+✔ item gates grant items; turbo is consumed once (3.835069ms)
+✔ a shield absorbs one hit, then a later hit slows the car (0.728857ms)
+✔ sonar pulse hits a car across the lap seam (0.643825ms)
+✔ all six cars can finish three laps; reset clears every race effect (110.792689ms)
+✔ seeded AI is repeatable and difficulty changes opponents pace (112.049056ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1791.61576
