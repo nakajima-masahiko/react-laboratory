@@ -1,0 +1,1 @@
+{"video":"/workspace/react-laboratory/validation-artifacts/white-descent/issue149-full4/demo/walkthrough.webm","frames":[1,29,58],"metadata":{"programs":[],"stream_groups":[],"streams":[{"width":1280,"height":720}],"format":{"duration":"59.550000","size":"1856479"}}}

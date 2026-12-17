@@ -1,0 +1,21 @@
+{
+  "runId": "issue149-full4",
+  "alphabet": [
+    "start",
+    "retry",
+    "reset",
+    "pause",
+    "resume",
+    "step",
+    "left",
+    "touch",
+    "blur",
+    "resize",
+    "hidden",
+    "pointercancel"
+  ],
+  "maximumWordLength": 4,
+  "paths": 22621,
+  "transitions": 88428,
+  "formalVerification": false
+}

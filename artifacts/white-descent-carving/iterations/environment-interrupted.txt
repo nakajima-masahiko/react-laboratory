@@ -1,0 +1,27 @@
+
+> react-laboratory@0.0.0 test:browser:white-descent
+> playwright test -c playwright.white-descent.config.ts
+
+[WebServer] (node:21263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 23 tests using 1 worker
+
+(node:21289) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/browser/white-descent-carving.spec.ts:23:3 › real multi-input carved jump 1280 (31.5s)
+  ✓   2 tests/browser/white-descent-carving.spec.ts:23:3 › real multi-input carved jump 390 (26.0s)
+  ✓   3 tests/browser/white-descent-carving.spec.ts:23:3 › real multi-input carved jump 820 (37.1s)
+  ✓   4 tests/browser/white-descent-carving.spec.ts:154:1 › matched candidate and camera frames at the same mid-carve tick (23.3s)
+  ✓   5 tests/browser/white-descent.spec.ts:38:5 › layout 390x844 light (15.7s)
+  ✓   6 tests/browser/white-descent.spec.ts:38:5 › layout 390x844 dark (13.3s)
+  ✓   7 tests/browser/white-descent.spec.ts:38:5 › layout 844x390 light (17.4s)
+  ✓   8 tests/browser/white-descent.spec.ts:38:5 › layout 844x390 dark (13.7s)
+  ✓   9 tests/browser/white-descent.spec.ts:38:5 › layout 820x1180 light (19.5s)
+  ✓  10 tests/browser/white-descent.spec.ts:38:5 › layout 820x1180 dark (23.7s)
+  ✓  11 tests/browser/white-descent.spec.ts:38:5 › layout 1180x820 light (24.4s)
+  ✓  12 tests/browser/white-descent.spec.ts:38:5 › layout 1180x820 dark (24.2s)
+  ✓  13 tests/browser/white-descent.spec.ts:38:5 › layout 1280x720 light (18.0s)
+  ✓  14 tests/browser/white-descent.spec.ts:38:5 › layout 1280x720 dark (17.5s)
+  ✓  15 tests/browser/white-descent.spec.ts:98:1 › PC real keyboard: left, right, brake, pause, finish, retry (1.5m)
+  ✓  16 tests/browser/white-descent.spec.ts:152:3 › touch real multi-finger finish and interruption 390 (1.5m)

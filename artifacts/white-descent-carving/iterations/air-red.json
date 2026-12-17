@@ -1,0 +1,4260 @@
+{
+  "schemaVersion": 1,
+  "runId": "ski-2026-12-16T23-47-08-914Z-15551",
+  "parentRunId": "ski-2026-12-16T23-47-08-914Z-15551",
+  "provenance": {
+    "commit": "unavailable",
+    "command": "/workspace/react-laboratory/harness/white-descent/cli.mjs --fixture harness/white-descent/fixtures/air-impact.json --out validation-artifacts/air-red.json",
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "os": "linux",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCPUs": 3,
+    "sourceHashes": {
+      "src/experiments/white-descent/Controls.tsx": "72b018a45d7b32cfffdb1b4f2c2a07e64d9b29237fc6be05c5540644d22375ca",
+      "src/experiments/white-descent/carving.ts": "29cc02d54a079510cbb03af9e003ac2cd94e851074d63070b048b07a05cab1e6",
+      "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
+      "src/experiments/white-descent/engine.ts": "d8e7825b0a0a91f77bccfc94c80c2f48933f216ccf01ee200b958cd928f945af",
+      "src/experiments/white-descent/index.tsx": "afb605539871098daab89da7fcb96d3f9774b154d2f0fc714290b08079ec040f",
+      "src/experiments/white-descent/palette.ts": "ee80ce8c92e8da352b63859f1c635eca29e689f41b1e6e18d8a5d0b66e2f525d",
+      "src/experiments/white-descent/scene.ts": "b077b508b2017149e9455277c142b8499280db6ff785f52dd5b518091eacdeff",
+      "src/experiments/white-descent/session.ts": "ee49a9d7888cd5e7ff54c1a45f67a4ad85bedad7020f2fc06ccd8193d1d99f81",
+      "src/experiments/white-descent/styles.css": "f444b0e7d8658c7e6970d91f58a910c16567ade0327e6a8f5ddc0d8520f79716",
+      "src/experiments/white-descent/use-descent.ts": "f8e67b8316b6de2dfaea228c9e4970126acc0e29d763ee45e0c0379782e1a075",
+      "harness/white-descent/carving-compare.mjs": "70004b77639bb17c535c400a8271f078bc9daf35324cc7f5b3b8d593c4a9c349",
+      "harness/white-descent/carving-tests.mjs": "26d1c102b642860c0f9a53ff1017baa1ff35c282802158468d44ac260e738503",
+      "harness/white-descent/cli.mjs": "adb94544244d1a7e874038d30717d1d6cc7449bf7884dd1c0766549628233c95",
+      "harness/white-descent/demo.mjs": "ca46be40f726ea195a0be5c98aed163f7daa2133dac528338533799bcdbbe78b",
+      "harness/white-descent/load-core.mjs": "93329d12689ce7fab28c1c6c1b36f4d685b6d367a1b9a498efa407c1a5e79d7d",
+      "harness/white-descent/oracle.mjs": "5bfe0bb3ece957af19efb9bb197180a8fb2b4e8eb12d1b872784066df24e7c32",
+      "harness/white-descent/provenance.mjs": "8413fe5d2bdb48cb43247c5e3848da5f600c7b6f2c31b046f22f2f4e2ebe4299",
+      "harness/white-descent/runner.mjs": "a906e81ff6fc6131ea6c60b5a40fd2b3001033a1d5159970030b71f851ebf976",
+      "harness/white-descent/tests.mjs": "f8491563c865216a58f123daa60cc9648a14aaf137c750a751ff94f6c4d93776",
+      "harness/white-descent/verify.mjs": "fb64d7e4d3cd4c972071e6c6c6318dfd62a4ecf62bc8ff97fded7fb6cd4b2fde"
+    },
+    "verificationHashes": {
+      ".agents/skills/white-descent-verify/SKILL.md": "204468e3d7d340ec590bf4cd75c972733498104dac0e1bdf488e04179cdb8c8a",
+      ".github/workflows/white-descent-verify.yml": "8955f201d2be012dd06f49867db10f97a8905a671a319bc70b82e53d1c0bb3fe",
+      "AGENTS.md": "9f2f8fbc81c1a32f7adcd50fb6aacf11c6152ec7cf9355cba09264ea50aa55eb",
+      "docs/ai-rules.md": "fdbd625b9198ed50ec54b9d2df57e2a8e8ee02a54d861397fe4167a01ab63ebb",
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "eslint.config.js": "5b1e334224abadc2d1fa11d66ef525aa79335f5d7c741179c923fe91347d7c13",
+      "harness/white-descent/contract-lock.json": "6d1cff3718c164e4414ef43e0bf16c8528505ef4c4e73f0a69282b54b4144829",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/air-impact.json": "03ffa0ed81a7f473c3d361bc52dad962b2205fff8ffaa918a996573d3fd7122b",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "package-lock.json": "2f2a681e9e121c0d6a1ddd2667989ea94e26ca37fcbfc1b0179759dd8768d9d5",
+      "package.json": "dab7dfd1ecb229ad930364c547c71be724f2f70ef6b51f294b1b879f9710d3b9",
+      "playwright.config.ts": "13f1e1ce4f6db739ddc342bb21e1e3d6c00495ef838527cd97a200c0075acde5",
+      "playwright.white-descent.config.ts": "9f971d55f038c5a2efdb5010827a63b647b7e53fc197296a2fcb749de3782d6f",
+      "scripts/test-white-descent.mjs": "ca02ccda674cbae28694615766064f355c23525db4f527bc2047390580ba9419",
+      "tests/browser/html-in-canvas.spec.ts": "0a8e4a9b39ff64cb8f8eb908ccedf25c0a31bf33d5f31eee1d4a23cb363ef66f",
+      "tests/browser/kart-rush.spec.ts": "440a0e5244c7338909f921770235815eff7c4e72b23238c96124599884b6b251",
+      "tests/browser/white-descent-carving.spec.ts": "b844229250ae11d33c8d16063b299e746eccc355c2a0d15d6863cac2058f219a",
+      "tests/browser/white-descent-parity.spec.ts": "b8a5688bb2eea34ce36d7c90fac6f053d7940f9b5b0aa6e14ae9dde20891cf29",
+      "tests/browser/white-descent-production.spec.ts": "971a3f532955f4defa97e58970484f458af3a509eb121fd3525f6b74933059e0",
+      "tests/browser/white-descent-regression.spec.ts": "545686ae4a6d789e8f42b5059f55346feb434ad1824631817cf65956d332ab16",
+      "tests/browser/white-descent.spec.ts": "f187cdaddd84daedd51f03c8b18b22dba5e6eea93b67d23d14a50f9f2cd49794",
+      "vite.config.ts": "192111a6ff0d60814bb3a3f3f6fc1e9bf911277045f86f40b95f4fbca050b68c"
+    },
+    "builtCandleCoreHash": "b2694a2d3c177bfe2b0cb1bf097f651961195b280ab0b35faf79842d3e91c4c1"
+  },
+  "engineVersion": "white-descent-2.0",
+  "compileMs": 323.215189,
+  "simulationMs": 503.09210700000006,
+  "processMs": 1416.556607,
+  "timingScope": "processMs includes Node startup, TypeScript transpilation and simulation before report serialization; file write/OS launch overhead excluded",
+  "virtualSeconds": 70.55000000000221,
+  "finishRate": 0,
+  "groups": {
+    "fixed": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 0,
+      "simulationMs": 0
+    },
+    "exploration": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 0,
+      "simulationMs": 0
+    },
+    "requested": {
+      "attempts": 1,
+      "finished": 0,
+      "timeouts": 0,
+      "invariantFailures": 1,
+      "simulationMs": 501.00939700000004
+    }
+  },
+  "summary": {
+    "attempts": 1,
+    "finished": 0,
+    "expectedTimeouts": 0,
+    "unexpectedFailures": 1,
+    "semanticDigest": "074401b99bb2c0b751df59ad082a965335771210b4b98c69918ad438287513e5"
+  },
+  "processMemoryAtSummary": {
+    "rss": 151093248,
+    "heapTotal": 40665088,
+    "heapUsed": 23069016,
+    "external": 30079153,
+    "arrayBuffers": 9352590
+  },
+  "policyStats": {
+    "none": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "straight": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "turn": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "alternating": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "brake": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "random": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    },
+    "autopilot": {
+      "attempts": 0,
+      "finished": 0,
+      "timeouts": 0,
+      "meanFinishSeconds": null,
+      "maximumSpeed": null
+    }
+  },
+  "mutation": null,
+  "results": [
+    {
+      "seed": 100041,
+      "inputSeed": 100041,
+      "controller": "fixture",
+      "maxTicks": 9000,
+      "scheduledTicks": 8466,
+      "terminationReason": "invariant-violation",
+      "failureKind": "premature-landing",
+      "completed": false,
+      "virtualSeconds": 70.55000000000221,
+      "elapsedMs": 501.00939700000004,
+      "realtimeRatio": 140.81572206519354,
+      "maximumSpeed": 20.31748516438398,
+      "falls": 1,
+      "jumps": 11,
+      "crests": 0,
+      "landings": 11,
+      "strikes": 1,
+      "gates": null,
+      "score": null,
+      "pathExcursions": 0,
+      "boundaryContacts": 0,
+      "stateDigest": "cd6cceba1a9280f16b6da7e5653baa8d5e38b79fb25e782545871fa4e4d80953",
+      "inputDigest": "d4edf5abaa891cfe8309bfc112b76b1a8a8bbb553ae0e74a799e601d83addb2f",
+      "final": {
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 8466,
+        "finishCount": 0,
+        "position": {
+          "x": -36.46653375370842,
+          "y": 2105.4888039459443,
+          "z": 1011.207707121013
+        },
+        "velocity": {
+          "x": -2.5755070762107835,
+          "y": -92.14832090976415,
+          "z": 8.107219934463501
+        },
+        "boardHeading": -0.017875196488061677,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "packed",
+        "edgeAngle": 0.08524517558634671,
+        "travelHeading": -0.3075976405011543,
+        "slipAngle": 0.2897224440130926,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0.3191344973802247,
+        "lastImpactSpeed": 4.840111317971178,
+        "jumps": 11,
+        "crests": 0,
+        "landings": 11,
+        "fallRemaining": 1.4,
+        "ground": {
+          "height": 2105.4888039459443,
+          "normal": {
+            "x": 0.05667442297945047,
+            "y": 0.9493249685313976,
+            "z": 0.30914416362403974
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 1,
+          "obstacle": 13,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 1,
+        "events": [
+          {
+            "serial": 23,
+            "type": "impact",
+            "tick": 8465,
+            "time": 70.54166666666887
+          },
+          {
+            "serial": 24,
+            "type": "fall",
+            "tick": 8465,
+            "time": 70.54166666666887
+          }
+        ],
+        "terminationReason": null,
+        "phase": "skiing",
+        "seed": 100041,
+        "x": -36.46653375370842,
+        "y": 2105.4888039459443,
+        "z": 1011.207707121013,
+        "speed": 0,
+        "heading": -0.017875196488061677,
+        "time": 70.55000000000221,
+        "remaining": 788.792292878987,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0.10044897953048348,
+          "tuck": false,
+          "brake": false,
+          "jump": false
+        }
+      },
+      "failure": {
+        "before": {
+          "schemaVersion": 2,
+          "engineVersion": "white-descent-2.0",
+          "tick": 8465,
+          "finishCount": 0,
+          "position": {
+            "x": -36.445071194739995,
+            "y": 2106.2567066201923,
+            "z": 1011.1401469548924
+          },
+          "velocity": {
+            "x": -5.964128758853349,
+            "y": -8.85804505123815,
+            "z": 18.773974263990567
+          },
+          "boardHeading": -0.019496874526878975,
+          "grounded": false,
+          "jumpQueued": false,
+          "options": {
+            "model": "sidecut",
+            "assistance": "beginner",
+            "snow": "auto",
+            "lowMotion": false,
+            "sensitivity": 1
+          },
+          "snow": "packed",
+          "edgeAngle": 0.08465116384733078,
+          "travelHeading": -0.3075976405011543,
+          "slipAngle": 0.2881007659742753,
+          "airPitch": 0,
+          "verticalSpeed": -8.898920051234962,
+          "airTime": 0.8249999999999995,
+          "lastLandingAngle": 0.3191344973802247,
+          "lastImpactSpeed": 4.840111317971178,
+          "jumps": 11,
+          "crests": 0,
+          "landings": 10,
+          "fallRemaining": 0,
+          "ground": {
+            "height": 2105.5095233555844,
+            "normal": {
+              "x": 0.05667442297945047,
+              "y": 0.9493249685313976,
+              "z": 0.30914416362403974
+            }
+          },
+          "collisions": {
+            "boundary": false,
+            "strikes": 0,
+            "obstacle": null,
+            "boundaryContacts": 0
+          },
+          "gates": null,
+          "score": null,
+          "falls": 0,
+          "events": [
+            {
+              "serial": 22,
+              "type": "jump",
+              "tick": 8366,
+              "time": 69.71666666666822
+            }
+          ],
+          "terminationReason": null,
+          "phase": "skiing",
+          "seed": 100041,
+          "x": -36.445071194739995,
+          "y": 2106.2567066201923,
+          "z": 1011.1401469548924,
+          "speed": 19.698551761920342,
+          "heading": -0.019496874526878975,
+          "time": 70.54166666666887,
+          "remaining": 788.8598530451076,
+          "automation": {
+            "enabled": false
+          },
+          "input": {
+            "steer": 0.10044897953048348,
+            "tuck": false,
+            "brake": false,
+            "jump": false
+          }
+        },
+        "after": {
+          "schemaVersion": 2,
+          "engineVersion": "white-descent-2.0",
+          "tick": 8466,
+          "finishCount": 0,
+          "position": {
+            "x": -36.46653375370842,
+            "y": 2105.4888039459443,
+            "z": 1011.207707121013
+          },
+          "velocity": {
+            "x": -2.5755070762107835,
+            "y": -92.14832090976415,
+            "z": 8.107219934463501
+          },
+          "boardHeading": -0.017875196488061677,
+          "grounded": true,
+          "jumpQueued": false,
+          "options": {
+            "model": "sidecut",
+            "assistance": "beginner",
+            "snow": "auto",
+            "lowMotion": false,
+            "sensitivity": 1
+          },
+          "snow": "packed",
+          "edgeAngle": 0.08524517558634671,
+          "travelHeading": -0.3075976405011543,
+          "slipAngle": 0.2897224440130926,
+          "airPitch": 0,
+          "verticalSpeed": 0,
+          "airTime": 0,
+          "lastLandingAngle": 0.3191344973802247,
+          "lastImpactSpeed": 4.840111317971178,
+          "jumps": 11,
+          "crests": 0,
+          "landings": 11,
+          "fallRemaining": 1.4,
+          "ground": {
+            "height": 2105.4888039459443,
+            "normal": {
+              "x": 0.05667442297945047,
+              "y": 0.9493249685313976,
+              "z": 0.30914416362403974
+            }
+          },
+          "collisions": {
+            "boundary": false,
+            "strikes": 1,
+            "obstacle": 13,
+            "boundaryContacts": 0
+          },
+          "gates": null,
+          "score": null,
+          "falls": 1,
+          "events": [
+            {
+              "serial": 23,
+              "type": "impact",
+              "tick": 8465,
+              "time": 70.54166666666887
+            },
+            {
+              "serial": 24,
+              "type": "fall",
+              "tick": 8465,
+              "time": 70.54166666666887
+            }
+          ],
+          "terminationReason": null,
+          "phase": "skiing",
+          "seed": 100041,
+          "x": -36.46653375370842,
+          "y": 2105.4888039459443,
+          "z": 1011.207707121013,
+          "speed": 0,
+          "heading": -0.017875196488061677,
+          "time": 70.55000000000221,
+          "remaining": 788.792292878987,
+          "automation": {
+            "enabled": false
+          },
+          "input": {
+            "steer": 0.10044897953048348,
+            "tuck": false,
+            "brake": false,
+            "jump": false
+          }
+        },
+        "recent": [
+          {
+            "wallTick": 8450,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8451,
+              "finishCount": 0,
+              "position": {
+                "x": -35.74925617287377,
+                "y": 2107.228151459503,
+                "z": 1008.9498499574269
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -7.713545051228721,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.04487793348308633,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07225199750689408,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.26271970701806796,
+              "airPitch": 0,
+              "verticalSpeed": -7.754420051234965,
+              "airTime": 0.7083333333333333,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2106.180856200066,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.74925617287377,
+              "y": 2107.228151459503,
+              "z": 1008.9498499574269,
+              "speed": 19.698551761920342,
+              "heading": -0.04487793348308633,
+              "time": 70.42500000000211,
+              "remaining": 791.0501500425731,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8451,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8452,
+              "finishCount": 0,
+              "position": {
+                "x": -35.798957245864216,
+                "y": 2107.1631906674093,
+                "z": 1009.1062997429601
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -7.79529505123719,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.04289324260176355,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07345015118486739,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.26470439789939076,
+              "airPitch": 0,
+              "verticalSpeed": -7.836170051234966,
+              "airTime": 0.7166666666666666,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2106.132934045433,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.798957245864216,
+              "y": 2107.1631906674093,
+              "z": 1009.1062997429601,
+              "speed": 19.698551761920342,
+              "heading": -0.04289324260176355,
+              "time": 70.43333333333545,
+              "remaining": 790.8937002570399,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8452,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8453,
+              "finishCount": 0,
+              "position": {
+                "x": -35.84865831885466,
+                "y": 2107.0975486253155,
+                "z": 1009.2627495284934
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -7.877045051245659,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.04093561932611766,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07459135519663711,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2666620211750366,
+              "airPitch": 0,
+              "verticalSpeed": -7.917920051234966,
+              "airTime": 0.7249999999999999,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2106.0850118908006,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.84865831885466,
+              "y": 2107.0975486253155,
+              "z": 1009.2627495284934,
+              "speed": 19.698551761920342,
+              "heading": -0.04093561932611766,
+              "time": 70.4416666666688,
+              "remaining": 790.7372504715066,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8453,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8454,
+              "finishCount": 0,
+              "position": {
+                "x": -35.898359391845105,
+                "y": 2107.0312253332218,
+                "z": 1009.4191993140266
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -7.958795051254128,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.039004941321291814,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07567804585389327,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2685926991798625,
+              "airPitch": 0,
+              "verticalSpeed": -7.9996700512349666,
+              "airTime": 0.7333333333333332,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2106.0370897361677,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.898359391845105,
+              "y": 2107.0312253332218,
+              "z": 1009.4191993140266,
+              "speed": 19.698551761920342,
+              "heading": -0.039004941321291814,
+              "time": 70.45000000000213,
+              "remaining": 790.5808006859734,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8454,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8455,
+              "finishCount": 0,
+              "position": {
+                "x": -35.94806046483555,
+                "y": 2106.9642207911284,
+                "z": 1009.5756490995599
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.040545051208028,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.037101069855446714,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07671257855016722,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2704965706457076,
+              "airPitch": 0,
+              "verticalSpeed": -8.081420051234966,
+              "airTime": 0.7416666666666665,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.9891675815347,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.94806046483555,
+              "y": 2106.9642207911284,
+              "z": 1009.5756490995599,
+              "speed": 19.698551761920342,
+              "heading": -0.037101069855446714,
+              "time": 70.45833333333547,
+              "remaining": 790.4243509004401,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8455,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8456,
+              "finishCount": 0,
+              "position": {
+                "x": -35.997761537825994,
+                "y": 2106.896534999035,
+                "z": 1009.7320988850931
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.122295051216497,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.03522385111448323,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07769722821769386,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.27237378938667106,
+              "airPitch": 0,
+              "verticalSpeed": -8.163170051234966,
+              "airTime": 0.7499999999999998,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.9412454269022,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -35.997761537825994,
+              "y": 2106.896534999035,
+              "z": 1009.7320988850931,
+              "speed": 19.698551761920342,
+              "heading": -0.03522385111448323,
+              "time": 70.46666666666881,
+              "remaining": 790.2679011149069,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8456,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8457,
+              "finishCount": 0,
+              "position": {
+                "x": -36.04746261081644,
+                "y": 2106.8281679569413,
+                "z": 1009.8885486706264
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.204045051224966,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.03337311743589353,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.07863419005668477,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.27422452306526074,
+              "airPitch": 0,
+              "verticalSpeed": -8.244920051234965,
+              "airTime": 0.7583333333333331,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.8933232722693,
+                "normal": {
+                  "x": 0.05668058661724171,
+                  "y": 0.9494282125512675,
+                  "z": 0.30882580901283246
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.04746261081644,
+              "y": 2106.8281679569413,
+              "z": 1009.8885486706264,
+              "speed": 19.698551761920342,
+              "heading": -0.03337311743589353,
+              "time": 70.47500000000215,
+              "remaining": 790.1114513293736,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8457,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8458,
+              "finishCount": 0,
+              "position": {
+                "x": -36.09716368380688,
+                "y": 2106.7591196648477,
+                "z": 1010.0449984561596
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.285795051233436,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.031548688466428616,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.079525580500022,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2760489520347257,
+              "airPitch": 0,
+              "verticalSpeed": -8.326670051234965,
+              "airTime": 0.7666666666666664,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.8453844356377,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.09716368380688,
+              "y": 2106.7591196648477,
+              "z": 1010.0449984561596,
+              "speed": 19.698551761920342,
+              "heading": -0.031548688466428616,
+              "time": 70.4833333333355,
+              "remaining": 789.9550015438404,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8458,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8459,
+              "finishCount": 0,
+              "position": {
+                "x": -36.14686475679733,
+                "y": 2106.689390122754,
+                "z": 1010.2014482416929
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.367545051241905,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.029750372248002737,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08037343838003581,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.27784726825315154,
+              "airPitch": 0,
+              "verticalSpeed": -8.408420051234964,
+              "airTime": 0.7749999999999997,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.7974042813444,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.14686475679733,
+              "y": 2106.689390122754,
+              "z": 1010.2014482416929,
+              "speed": 19.698551761920342,
+              "heading": -0.029750372248002737,
+              "time": 70.49166666666883,
+              "remaining": 789.7985517583071,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8459,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8460,
+              "finishCount": 0,
+              "position": {
+                "x": -36.19656582978777,
+                "y": 2106.6189793306603,
+                "z": 1010.3578980272262
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.449295051250374,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.02797796623600306,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08117972626736399,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2796196742651512,
+              "airPitch": 0,
+              "verticalSpeed": -8.490170051234964,
+              "airTime": 0.783333333333333,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.749424127051,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.19656582978777,
+              "y": 2106.6189793306603,
+              "z": 1010.3578980272262,
+              "speed": 19.698551761920342,
+              "heading": -0.02797796623600306,
+              "time": 70.50000000000217,
+              "remaining": 789.6421019727738,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8460,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8461,
+              "finishCount": 0,
+              "position": {
+                "x": -36.24626690277822,
+                "y": 2106.5478872885665,
+                "z": 1010.5143478127594
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.531045051258843,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.02623125825393497,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08194633195493016,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2813663822472193,
+              "airPitch": 0,
+              "verticalSpeed": -8.571920051234963,
+              "airTime": 0.7916666666666663,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.7014439727577,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.24626690277822,
+              "y": 2106.5478872885665,
+              "z": 1010.5143478127594,
+              "speed": 19.698551761920342,
+              "heading": -0.02623125825393497,
+              "time": 70.50833333333551,
+              "remaining": 789.4856521872406,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8461,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8462,
+              "finishCount": 0,
+              "position": {
+                "x": -36.29596797576866,
+                "y": 2106.476113996473,
+                "z": 1010.6707975982927
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.612795051212743,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.024510027388109087,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.0826750700628508,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2830876131130452,
+              "airPitch": 0,
+              "verticalSpeed": -8.653670051234963,
+              "airTime": 0.7999999999999996,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.6534638184644,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.29596797576866,
+              "y": 2106.476113996473,
+              "z": 1010.6707975982927,
+              "speed": 19.698551761920342,
+              "heading": -0.024510027388109087,
+              "time": 70.51666666666885,
+              "remaining": 789.3292024017073,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8462,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8463,
+              "finishCount": 0,
+              "position": {
+                "x": -36.345669048759106,
+                "y": 2106.4036594543795,
+                "z": 1010.8272473838259
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.694545051221212,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.022814044825864424,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08336768374260435,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2847835956752899,
+              "airPitch": 0,
+              "verticalSpeed": -8.735420051234962,
+              "airTime": 0.8083333333333329,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.605483664171,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.345669048759106,
+              "y": 2106.4036594543795,
+              "z": 1010.8272473838259,
+              "speed": 19.698551761920342,
+              "heading": -0.022814044825864424,
+              "time": 70.5250000000022,
+              "remaining": 789.1727526161741,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8463,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8464,
+              "finishCount": 0,
+              "position": {
+                "x": -36.39537012174955,
+                "y": 2106.330523662286,
+                "z": 1010.9836971693592
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.776295051229681,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.021143074640622504,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08402584646109462,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2864545658605318,
+              "airPitch": 0,
+              "verticalSpeed": -8.817170051234962,
+              "airTime": 0.8166666666666662,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.5575035098777,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.39537012174955,
+              "y": 2106.330523662286,
+              "z": 1010.9836971693592,
+              "speed": 19.698551761920342,
+              "heading": -0.021143074640622504,
+              "time": 70.53333333333553,
+              "remaining": 789.0163028306408,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8464,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8465,
+              "finishCount": 0,
+              "position": {
+                "x": -36.445071194739995,
+                "y": 2106.2567066201923,
+                "z": 1011.1401469548924
+              },
+              "velocity": {
+                "x": -5.964128758853349,
+                "y": -8.85804505123815,
+                "z": 18.773974263990567
+              },
+              "boardHeading": -0.019496874526878975,
+              "grounded": false,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08465116384733078,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2881007659742753,
+              "airPitch": 0,
+              "verticalSpeed": -8.898920051234962,
+              "airTime": 0.8249999999999995,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 10,
+              "fallRemaining": 0,
+              "ground": {
+                "height": 2105.5095233555844,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 0,
+                "obstacle": null,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 0,
+              "events": [
+                {
+                  "serial": 22,
+                  "type": "jump",
+                  "tick": 8366,
+                  "time": 69.71666666666822
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.445071194739995,
+              "y": 2106.2567066201923,
+              "z": 1011.1401469548924,
+              "speed": 19.698551761920342,
+              "heading": -0.019496874526878975,
+              "time": 70.54166666666887,
+              "remaining": 788.8598530451076,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          },
+          {
+            "wallTick": 8465,
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            },
+            "state": {
+              "schemaVersion": 2,
+              "engineVersion": "white-descent-2.0",
+              "tick": 8466,
+              "finishCount": 0,
+              "position": {
+                "x": -36.46653375370842,
+                "y": 2105.4888039459443,
+                "z": 1011.207707121013
+              },
+              "velocity": {
+                "x": -2.5755070762107835,
+                "y": -92.14832090976415,
+                "z": 8.107219934463501
+              },
+              "boardHeading": -0.017875196488061677,
+              "grounded": true,
+              "jumpQueued": false,
+              "options": {
+                "model": "sidecut",
+                "assistance": "beginner",
+                "snow": "auto",
+                "lowMotion": false,
+                "sensitivity": 1
+              },
+              "snow": "packed",
+              "edgeAngle": 0.08524517558634671,
+              "travelHeading": -0.3075976405011543,
+              "slipAngle": 0.2897224440130926,
+              "airPitch": 0,
+              "verticalSpeed": 0,
+              "airTime": 0,
+              "lastLandingAngle": 0.3191344973802247,
+              "lastImpactSpeed": 4.840111317971178,
+              "jumps": 11,
+              "crests": 0,
+              "landings": 11,
+              "fallRemaining": 1.4,
+              "ground": {
+                "height": 2105.4888039459443,
+                "normal": {
+                  "x": 0.05667442297945047,
+                  "y": 0.9493249685313976,
+                  "z": 0.30914416362403974
+                }
+              },
+              "collisions": {
+                "boundary": false,
+                "strikes": 1,
+                "obstacle": 13,
+                "boundaryContacts": 0
+              },
+              "gates": null,
+              "score": null,
+              "falls": 1,
+              "events": [
+                {
+                  "serial": 23,
+                  "type": "impact",
+                  "tick": 8465,
+                  "time": 70.54166666666887
+                },
+                {
+                  "serial": 24,
+                  "type": "fall",
+                  "tick": 8465,
+                  "time": 70.54166666666887
+                }
+              ],
+              "terminationReason": null,
+              "phase": "skiing",
+              "seed": 100041,
+              "x": -36.46653375370842,
+              "y": 2105.4888039459443,
+              "z": 1011.207707121013,
+              "speed": 0,
+              "heading": -0.017875196488061677,
+              "time": 70.55000000000221,
+              "remaining": 788.792292878987,
+              "automation": {
+                "enabled": false
+              },
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          }
+        ],
+        "replay": {
+          "schemaVersion": 1,
+          "seed": 100041,
+          "model": "sidecut",
+          "assistance": "beginner",
+          "maxTicks": 8466,
+          "events": [
+            {
+              "at": 0,
+              "action": "start"
+            },
+            {
+              "at": 0,
+              "action": "input",
+              "input": {
+                "steer": 0.29110542545095086,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 105,
+              "action": "input",
+              "input": {
+                "steer": 0.7304346896708012,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 210,
+              "action": "input",
+              "input": {
+                "steer": -0.7260397640056908,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 315,
+              "action": "input",
+              "input": {
+                "steer": -0.8660456268116832,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 396,
+              "action": "input",
+              "input": {
+                "steer": -0.8660456268116832,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 397,
+              "action": "input",
+              "input": {
+                "steer": -0.8660456268116832,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 420,
+              "action": "input",
+              "input": {
+                "steer": -0.12483277125284076,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 525,
+              "action": "input",
+              "input": {
+                "steer": -0.7964336890727282,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 630,
+              "action": "input",
+              "input": {
+                "steer": 0.6858321628533304,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 735,
+              "action": "input",
+              "input": {
+                "steer": -0.7469906145706773,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 840,
+              "action": "input",
+              "input": {
+                "steer": -0.080582310911268,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 945,
+              "action": "input",
+              "input": {
+                "steer": -0.798933632671833,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1050,
+              "action": "input",
+              "input": {
+                "steer": -0.5327871371991932,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1155,
+              "action": "input",
+              "input": {
+                "steer": 0.9625894585624337,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1193,
+              "action": "input",
+              "input": {
+                "steer": 0.9625894585624337,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 1194,
+              "action": "input",
+              "input": {
+                "steer": 0.9625894585624337,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1241,
+              "action": "input",
+              "input": {
+                "steer": 0.9625894585624337,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 1260,
+              "action": "input",
+              "input": {
+                "steer": 0.6906495806761086,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 1300,
+              "action": "input",
+              "input": {
+                "steer": 0.6906495806761086,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1365,
+              "action": "input",
+              "input": {
+                "steer": -0.03458915464580059,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1470,
+              "action": "input",
+              "input": {
+                "steer": -0.040500855538994074,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1575,
+              "action": "input",
+              "input": {
+                "steer": -0.21443009842187166,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1680,
+              "action": "input",
+              "input": {
+                "steer": 0.21256027976050973,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1785,
+              "action": "input",
+              "input": {
+                "steer": 0.3718043081462383,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1890,
+              "action": "input",
+              "input": {
+                "steer": 0.0381530630402267,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1990,
+              "action": "input",
+              "input": {
+                "steer": 0.0381530630402267,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 1991,
+              "action": "input",
+              "input": {
+                "steer": 0.0381530630402267,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 1995,
+              "action": "input",
+              "input": {
+                "steer": -0.8006070209667087,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2100,
+              "action": "input",
+              "input": {
+                "steer": 0.07056133495643735,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2205,
+              "action": "input",
+              "input": {
+                "steer": -0.4217956904321909,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2310,
+              "action": "input",
+              "input": {
+                "steer": -0.9994806968607008,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2415,
+              "action": "input",
+              "input": {
+                "steer": -0.13480611238628626,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2520,
+              "action": "input",
+              "input": {
+                "steer": 0.32791616255417466,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2541,
+              "action": "input",
+              "input": {
+                "steer": 0.32791616255417466,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 2600,
+              "action": "input",
+              "input": {
+                "steer": 0.32791616255417466,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2625,
+              "action": "input",
+              "input": {
+                "steer": -0.8773885667324066,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2730,
+              "action": "input",
+              "input": {
+                "steer": -0.7319043134339154,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2787,
+              "action": "input",
+              "input": {
+                "steer": -0.7319043134339154,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 2788,
+              "action": "input",
+              "input": {
+                "steer": -0.7319043134339154,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2835,
+              "action": "input",
+              "input": {
+                "steer": -0.5551826423034072,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 2940,
+              "action": "input",
+              "input": {
+                "steer": -0.9155441331677139,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3045,
+              "action": "input",
+              "input": {
+                "steer": 0.37387495674192905,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3150,
+              "action": "input",
+              "input": {
+                "steer": 0.6845068051479757,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3255,
+              "action": "input",
+              "input": {
+                "steer": -0.838025120086968,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3360,
+              "action": "input",
+              "input": {
+                "steer": 0.7091231853701174,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3465,
+              "action": "input",
+              "input": {
+                "steer": -0.25773585960268974,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3570,
+              "action": "input",
+              "input": {
+                "steer": 0.6904307785443962,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3584,
+              "action": "input",
+              "input": {
+                "steer": 0.6904307785443962,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 3585,
+              "action": "input",
+              "input": {
+                "steer": 0.6904307785443962,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3675,
+              "action": "input",
+              "input": {
+                "steer": -0.23620744328945875,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3780,
+              "action": "input",
+              "input": {
+                "steer": -0.7224054406397045,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3841,
+              "action": "input",
+              "input": {
+                "steer": -0.7224054406397045,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 3885,
+              "action": "input",
+              "input": {
+                "steer": 0.5560551416128874,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 3900,
+              "action": "input",
+              "input": {
+                "steer": 0.5560551416128874,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 3990,
+              "action": "input",
+              "input": {
+                "steer": 0.15672913705930114,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4095,
+              "action": "input",
+              "input": {
+                "steer": 0.038999578915536404,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4200,
+              "action": "input",
+              "input": {
+                "steer": 0.24623032892122865,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4305,
+              "action": "input",
+              "input": {
+                "steer": -0.9896164461970329,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4381,
+              "action": "input",
+              "input": {
+                "steer": -0.9896164461970329,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 4382,
+              "action": "input",
+              "input": {
+                "steer": -0.9896164461970329,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4410,
+              "action": "input",
+              "input": {
+                "steer": -0.8429701705463231,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4515,
+              "action": "input",
+              "input": {
+                "steer": -0.4509926727041602,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4620,
+              "action": "input",
+              "input": {
+                "steer": -0.10639694659039378,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4725,
+              "action": "input",
+              "input": {
+                "steer": 0.09461257047951221,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4830,
+              "action": "input",
+              "input": {
+                "steer": -0.5389866442419589,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 4935,
+              "action": "input",
+              "input": {
+                "steer": -0.2718709008768201,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5040,
+              "action": "input",
+              "input": {
+                "steer": 0.560853956732899,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5141,
+              "action": "input",
+              "input": {
+                "steer": 0.560853956732899,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 5145,
+              "action": "input",
+              "input": {
+                "steer": -0.09553322568535805,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 5178,
+              "action": "input",
+              "input": {
+                "steer": -0.09553322568535805,
+                "tuck": false,
+                "brake": true,
+                "jump": true
+              }
+            },
+            {
+              "at": 5179,
+              "action": "input",
+              "input": {
+                "steer": -0.09553322568535805,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 5200,
+              "action": "input",
+              "input": {
+                "steer": -0.09553322568535805,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5250,
+              "action": "input",
+              "input": {
+                "steer": -0.9703479749150574,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5355,
+              "action": "input",
+              "input": {
+                "steer": 0.009190459735691547,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5460,
+              "action": "input",
+              "input": {
+                "steer": 0.2221274976618588,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5565,
+              "action": "input",
+              "input": {
+                "steer": -0.7548184487968683,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5670,
+              "action": "input",
+              "input": {
+                "steer": 0.2936523384414613,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5775,
+              "action": "input",
+              "input": {
+                "steer": 0.1307802191004157,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5880,
+              "action": "input",
+              "input": {
+                "steer": -0.583665934856981,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5975,
+              "action": "input",
+              "input": {
+                "steer": -0.583665934856981,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 5976,
+              "action": "input",
+              "input": {
+                "steer": -0.583665934856981,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 5985,
+              "action": "input",
+              "input": {
+                "steer": -0.06808187067508698,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6090,
+              "action": "input",
+              "input": {
+                "steer": 0.4963504965417087,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6195,
+              "action": "input",
+              "input": {
+                "steer": 0.28239203337579966,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6300,
+              "action": "input",
+              "input": {
+                "steer": -0.9285092013888061,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6405,
+              "action": "input",
+              "input": {
+                "steer": -0.3063057567924261,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6441,
+              "action": "input",
+              "input": {
+                "steer": -0.3063057567924261,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 6500,
+              "action": "input",
+              "input": {
+                "steer": -0.3063057567924261,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6510,
+              "action": "input",
+              "input": {
+                "steer": 0.8823110326193273,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6615,
+              "action": "input",
+              "input": {
+                "steer": -0.7562933685258031,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6720,
+              "action": "input",
+              "input": {
+                "steer": -0.7471094666980207,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6772,
+              "action": "input",
+              "input": {
+                "steer": -0.7471094666980207,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 6773,
+              "action": "input",
+              "input": {
+                "steer": -0.7471094666980207,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6825,
+              "action": "input",
+              "input": {
+                "steer": 0.08708042278885841,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 6930,
+              "action": "input",
+              "input": {
+                "steer": 0.01287857023999095,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7035,
+              "action": "input",
+              "input": {
+                "steer": -0.8257353333756328,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7140,
+              "action": "input",
+              "input": {
+                "steer": -0.6336511294357479,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7245,
+              "action": "input",
+              "input": {
+                "steer": 0.325911907479167,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7350,
+              "action": "input",
+              "input": {
+                "steer": 0.9899327061139047,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7455,
+              "action": "input",
+              "input": {
+                "steer": 0.20978019293397665,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7560,
+              "action": "input",
+              "input": {
+                "steer": 0.8477793731726706,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7569,
+              "action": "input",
+              "input": {
+                "steer": 0.8477793731726706,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 7570,
+              "action": "input",
+              "input": {
+                "steer": 0.8477793731726706,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7665,
+              "action": "input",
+              "input": {
+                "steer": 0.43326618522405624,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7741,
+              "action": "input",
+              "input": {
+                "steer": 0.43326618522405624,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 7770,
+              "action": "input",
+              "input": {
+                "steer": 0.8690960179083049,
+                "tuck": false,
+                "brake": true,
+                "jump": false
+              }
+            },
+            {
+              "at": 7800,
+              "action": "input",
+              "input": {
+                "steer": 0.8690960179083049,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7875,
+              "action": "input",
+              "input": {
+                "steer": 0.5213447669520974,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 7980,
+              "action": "input",
+              "input": {
+                "steer": -0.12965311435982585,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 8085,
+              "action": "input",
+              "input": {
+                "steer": -0.3780438434332609,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 8190,
+              "action": "input",
+              "input": {
+                "steer": -0.9563548029400408,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 8295,
+              "action": "input",
+              "input": {
+                "steer": -0.00622782576829195,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 8366,
+              "action": "input",
+              "input": {
+                "steer": -0.00622782576829195,
+                "tuck": false,
+                "brake": false,
+                "jump": true
+              }
+            },
+            {
+              "at": 8367,
+              "action": "input",
+              "input": {
+                "steer": -0.00622782576829195,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            },
+            {
+              "at": 8400,
+              "action": "input",
+              "input": {
+                "steer": 0.10044897953048348,
+                "tuck": false,
+                "brake": false,
+                "jump": false
+              }
+            }
+          ]
+        }
+      },
+      "replay": {
+        "schemaVersion": 1,
+        "seed": 100041,
+        "model": "sidecut",
+        "assistance": "beginner",
+        "maxTicks": 8466,
+        "events": [
+          {
+            "at": 0,
+            "action": "start"
+          },
+          {
+            "at": 0,
+            "action": "input",
+            "input": {
+              "steer": 0.29110542545095086,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 105,
+            "action": "input",
+            "input": {
+              "steer": 0.7304346896708012,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 210,
+            "action": "input",
+            "input": {
+              "steer": -0.7260397640056908,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 315,
+            "action": "input",
+            "input": {
+              "steer": -0.8660456268116832,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 396,
+            "action": "input",
+            "input": {
+              "steer": -0.8660456268116832,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 397,
+            "action": "input",
+            "input": {
+              "steer": -0.8660456268116832,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 420,
+            "action": "input",
+            "input": {
+              "steer": -0.12483277125284076,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 525,
+            "action": "input",
+            "input": {
+              "steer": -0.7964336890727282,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 630,
+            "action": "input",
+            "input": {
+              "steer": 0.6858321628533304,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 735,
+            "action": "input",
+            "input": {
+              "steer": -0.7469906145706773,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 840,
+            "action": "input",
+            "input": {
+              "steer": -0.080582310911268,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 945,
+            "action": "input",
+            "input": {
+              "steer": -0.798933632671833,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1050,
+            "action": "input",
+            "input": {
+              "steer": -0.5327871371991932,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1155,
+            "action": "input",
+            "input": {
+              "steer": 0.9625894585624337,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1193,
+            "action": "input",
+            "input": {
+              "steer": 0.9625894585624337,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 1194,
+            "action": "input",
+            "input": {
+              "steer": 0.9625894585624337,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1241,
+            "action": "input",
+            "input": {
+              "steer": 0.9625894585624337,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 1260,
+            "action": "input",
+            "input": {
+              "steer": 0.6906495806761086,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 1300,
+            "action": "input",
+            "input": {
+              "steer": 0.6906495806761086,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1365,
+            "action": "input",
+            "input": {
+              "steer": -0.03458915464580059,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1470,
+            "action": "input",
+            "input": {
+              "steer": -0.040500855538994074,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1575,
+            "action": "input",
+            "input": {
+              "steer": -0.21443009842187166,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1680,
+            "action": "input",
+            "input": {
+              "steer": 0.21256027976050973,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1785,
+            "action": "input",
+            "input": {
+              "steer": 0.3718043081462383,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1890,
+            "action": "input",
+            "input": {
+              "steer": 0.0381530630402267,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1990,
+            "action": "input",
+            "input": {
+              "steer": 0.0381530630402267,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 1991,
+            "action": "input",
+            "input": {
+              "steer": 0.0381530630402267,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 1995,
+            "action": "input",
+            "input": {
+              "steer": -0.8006070209667087,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2100,
+            "action": "input",
+            "input": {
+              "steer": 0.07056133495643735,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2205,
+            "action": "input",
+            "input": {
+              "steer": -0.4217956904321909,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2310,
+            "action": "input",
+            "input": {
+              "steer": -0.9994806968607008,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2415,
+            "action": "input",
+            "input": {
+              "steer": -0.13480611238628626,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2520,
+            "action": "input",
+            "input": {
+              "steer": 0.32791616255417466,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2541,
+            "action": "input",
+            "input": {
+              "steer": 0.32791616255417466,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 2600,
+            "action": "input",
+            "input": {
+              "steer": 0.32791616255417466,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2625,
+            "action": "input",
+            "input": {
+              "steer": -0.8773885667324066,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2730,
+            "action": "input",
+            "input": {
+              "steer": -0.7319043134339154,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2787,
+            "action": "input",
+            "input": {
+              "steer": -0.7319043134339154,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 2788,
+            "action": "input",
+            "input": {
+              "steer": -0.7319043134339154,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2835,
+            "action": "input",
+            "input": {
+              "steer": -0.5551826423034072,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 2940,
+            "action": "input",
+            "input": {
+              "steer": -0.9155441331677139,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3045,
+            "action": "input",
+            "input": {
+              "steer": 0.37387495674192905,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3150,
+            "action": "input",
+            "input": {
+              "steer": 0.6845068051479757,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3255,
+            "action": "input",
+            "input": {
+              "steer": -0.838025120086968,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3360,
+            "action": "input",
+            "input": {
+              "steer": 0.7091231853701174,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3465,
+            "action": "input",
+            "input": {
+              "steer": -0.25773585960268974,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3570,
+            "action": "input",
+            "input": {
+              "steer": 0.6904307785443962,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3584,
+            "action": "input",
+            "input": {
+              "steer": 0.6904307785443962,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 3585,
+            "action": "input",
+            "input": {
+              "steer": 0.6904307785443962,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3675,
+            "action": "input",
+            "input": {
+              "steer": -0.23620744328945875,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3780,
+            "action": "input",
+            "input": {
+              "steer": -0.7224054406397045,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3841,
+            "action": "input",
+            "input": {
+              "steer": -0.7224054406397045,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 3885,
+            "action": "input",
+            "input": {
+              "steer": 0.5560551416128874,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 3900,
+            "action": "input",
+            "input": {
+              "steer": 0.5560551416128874,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 3990,
+            "action": "input",
+            "input": {
+              "steer": 0.15672913705930114,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4095,
+            "action": "input",
+            "input": {
+              "steer": 0.038999578915536404,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4200,
+            "action": "input",
+            "input": {
+              "steer": 0.24623032892122865,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4305,
+            "action": "input",
+            "input": {
+              "steer": -0.9896164461970329,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4381,
+            "action": "input",
+            "input": {
+              "steer": -0.9896164461970329,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 4382,
+            "action": "input",
+            "input": {
+              "steer": -0.9896164461970329,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4410,
+            "action": "input",
+            "input": {
+              "steer": -0.8429701705463231,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4515,
+            "action": "input",
+            "input": {
+              "steer": -0.4509926727041602,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4620,
+            "action": "input",
+            "input": {
+              "steer": -0.10639694659039378,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4725,
+            "action": "input",
+            "input": {
+              "steer": 0.09461257047951221,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4830,
+            "action": "input",
+            "input": {
+              "steer": -0.5389866442419589,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 4935,
+            "action": "input",
+            "input": {
+              "steer": -0.2718709008768201,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5040,
+            "action": "input",
+            "input": {
+              "steer": 0.560853956732899,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5141,
+            "action": "input",
+            "input": {
+              "steer": 0.560853956732899,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 5145,
+            "action": "input",
+            "input": {
+              "steer": -0.09553322568535805,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 5178,
+            "action": "input",
+            "input": {
+              "steer": -0.09553322568535805,
+              "tuck": false,
+              "brake": true,
+              "jump": true
+            }
+          },
+          {
+            "at": 5179,
+            "action": "input",
+            "input": {
+              "steer": -0.09553322568535805,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 5200,
+            "action": "input",
+            "input": {
+              "steer": -0.09553322568535805,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5250,
+            "action": "input",
+            "input": {
+              "steer": -0.9703479749150574,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5355,
+            "action": "input",
+            "input": {
+              "steer": 0.009190459735691547,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5460,
+            "action": "input",
+            "input": {
+              "steer": 0.2221274976618588,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5565,
+            "action": "input",
+            "input": {
+              "steer": -0.7548184487968683,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5670,
+            "action": "input",
+            "input": {
+              "steer": 0.2936523384414613,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5775,
+            "action": "input",
+            "input": {
+              "steer": 0.1307802191004157,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5880,
+            "action": "input",
+            "input": {
+              "steer": -0.583665934856981,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5975,
+            "action": "input",
+            "input": {
+              "steer": -0.583665934856981,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 5976,
+            "action": "input",
+            "input": {
+              "steer": -0.583665934856981,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 5985,
+            "action": "input",
+            "input": {
+              "steer": -0.06808187067508698,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6090,
+            "action": "input",
+            "input": {
+              "steer": 0.4963504965417087,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6195,
+            "action": "input",
+            "input": {
+              "steer": 0.28239203337579966,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6300,
+            "action": "input",
+            "input": {
+              "steer": -0.9285092013888061,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6405,
+            "action": "input",
+            "input": {
+              "steer": -0.3063057567924261,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6441,
+            "action": "input",
+            "input": {
+              "steer": -0.3063057567924261,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 6500,
+            "action": "input",
+            "input": {
+              "steer": -0.3063057567924261,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6510,
+            "action": "input",
+            "input": {
+              "steer": 0.8823110326193273,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6615,
+            "action": "input",
+            "input": {
+              "steer": -0.7562933685258031,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6720,
+            "action": "input",
+            "input": {
+              "steer": -0.7471094666980207,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6772,
+            "action": "input",
+            "input": {
+              "steer": -0.7471094666980207,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 6773,
+            "action": "input",
+            "input": {
+              "steer": -0.7471094666980207,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6825,
+            "action": "input",
+            "input": {
+              "steer": 0.08708042278885841,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 6930,
+            "action": "input",
+            "input": {
+              "steer": 0.01287857023999095,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7035,
+            "action": "input",
+            "input": {
+              "steer": -0.8257353333756328,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7140,
+            "action": "input",
+            "input": {
+              "steer": -0.6336511294357479,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7245,
+            "action": "input",
+            "input": {
+              "steer": 0.325911907479167,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7350,
+            "action": "input",
+            "input": {
+              "steer": 0.9899327061139047,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7455,
+            "action": "input",
+            "input": {
+              "steer": 0.20978019293397665,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7560,
+            "action": "input",
+            "input": {
+              "steer": 0.8477793731726706,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7569,
+            "action": "input",
+            "input": {
+              "steer": 0.8477793731726706,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 7570,
+            "action": "input",
+            "input": {
+              "steer": 0.8477793731726706,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7665,
+            "action": "input",
+            "input": {
+              "steer": 0.43326618522405624,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7741,
+            "action": "input",
+            "input": {
+              "steer": 0.43326618522405624,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 7770,
+            "action": "input",
+            "input": {
+              "steer": 0.8690960179083049,
+              "tuck": false,
+              "brake": true,
+              "jump": false
+            }
+          },
+          {
+            "at": 7800,
+            "action": "input",
+            "input": {
+              "steer": 0.8690960179083049,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7875,
+            "action": "input",
+            "input": {
+              "steer": 0.5213447669520974,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 7980,
+            "action": "input",
+            "input": {
+              "steer": -0.12965311435982585,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 8085,
+            "action": "input",
+            "input": {
+              "steer": -0.3780438434332609,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 8190,
+            "action": "input",
+            "input": {
+              "steer": -0.9563548029400408,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 8295,
+            "action": "input",
+            "input": {
+              "steer": -0.00622782576829195,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 8366,
+            "action": "input",
+            "input": {
+              "steer": -0.00622782576829195,
+              "tuck": false,
+              "brake": false,
+              "jump": true
+            }
+          },
+          {
+            "at": 8367,
+            "action": "input",
+            "input": {
+              "steer": -0.00622782576829195,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          },
+          {
+            "at": 8400,
+            "action": "input",
+            "input": {
+              "steer": 0.10044897953048348,
+              "tuck": false,
+              "brake": false,
+              "jump": false
+            }
+          }
+        ]
+      },
+      "id": "ski-2026-12-16T23-47-08-914Z-15551-0000",
+      "set": "requested",
+      "expectedTimeout": false,
+      "replayCommand": "npm run ski:simulate -- --fixture /workspace/react-laboratory/validation-artifacts/ski-2026-12-16T23-47-08-914Z-15551-0000.fixture.json --out <new-output.json>"
+    }
+  ]
+}

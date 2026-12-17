@@ -1,0 +1,2 @@
+# Collapse machine-generated trial records in the pull request.
+*.json linguist-generated=true
