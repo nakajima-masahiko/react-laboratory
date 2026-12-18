@@ -1,3 +1,5 @@
+import { adventure } from "./adventure";
+import { ravine } from "./trial";
 import { skyBand, type Sky } from "./sky";
 import { backdrop } from "./ridge";
 import { effects, trialSnow } from "./trial";
@@ -58,6 +60,14 @@ export function mountDescent(
   const color = new T.Color();
   for (let z = -100; z < length + 300; z += CELL)
     for (let x = -400; x < 400; x += CELL) {
+      if (
+        race.playful &&
+        z >= ravine.start &&
+        z < ravine.end &&
+        x >= -ravine.half &&
+        x < ravine.half
+      )
+        continue;
       for (const [dx, dz] of [
         [0, 0],
         [0, CELL],
@@ -168,7 +178,30 @@ export function mountDescent(
   for (const o of race.obstacles) {
     const parent = race.trial ? new T.Group() : scene;
     if (race.trial) outcrops.push({ parent, z: o.z });
-    if (o.type === "rock") {
+    if (race.playful) {
+      mesh(
+        new T.CylinderGeometry(1, 1, 1, 10),
+        bark,
+        parent,
+        o.x,
+        o.base + o.height * 0.45,
+        o.z,
+        o.radius,
+        o.height * 1.1,
+        o.radius,
+      );
+      mesh(
+        sphere,
+        snow,
+        parent,
+        o.x,
+        o.base + o.height * 0.91,
+        o.z,
+        o.radius * 0.98,
+        o.height * 0.09,
+        o.radius * 0.98,
+      );
+    } else if (o.type === "rock") {
       mesh(
         sphere,
         bark,
@@ -231,6 +264,10 @@ export function mountDescent(
       0.1,
     );
   if (race.trial) finish.scale.x = 2;
+  if (race.playful) {
+    for (let i = -32; i <= 32; i += 4)
+      mesh(box, i % 8 ? jacket : white, finish, i, 7, 0, 4, 1.8, 0.23);
+  }
   scene.add(finish);
   // Batch immutable scenery by material: hundreds of trees cost only a few draw calls.
   scene.updateMatrixWorld(true);
@@ -265,6 +302,7 @@ export function mountDescent(
     scene.add(ridge);
     materials.push(ridge.material);
   }
+  const animatePlay = race.playful ? adventure(scene, race, materials) : null;
   const skier = new T.Group();
   scene.add(skier);
   const body = new T.Group();
@@ -317,7 +355,17 @@ export function mountDescent(
   mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
   mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
   mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
-  mesh(box, dark, body, 0, 0.86, 0.22, 0.49, 0.143, 0.19);
+  mesh(
+    box,
+    dark,
+    body,
+    0,
+    0.86,
+    race.playful ? 0.286 : 0.22,
+    0.49,
+    0.143,
+    0.19,
+  );
   const dust = fx.powder
     ? new T.MeshBasicMaterial({
         color: p.white,
@@ -529,6 +577,13 @@ export function mountDescent(
     }
     // Retire passed outcrops before they can sit between the chase camera and the skier.
     for (const { parent, z } of outcrops) parent.visible = z >= race.z - 0.7;
+    animatePlay?.(dt, skier, body, camera, shadow);
+    if (animatePlay) {
+      // The skis turn uphill while the torso stays upright. Follow the local slope.
+      for (const { ski } of legs)
+        ski.rotation.x =
+          race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
+    }
     renderer.render(scene, camera);
     if (now - hud > 100) {
       if (

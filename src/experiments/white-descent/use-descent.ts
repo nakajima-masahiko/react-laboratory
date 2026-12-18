@@ -26,6 +26,7 @@ export function useDescent(
   lowMotion = false,
   muted = false,
   edition?: Edition,
+  play = false,
 ) {
   const audio = useRef<ReturnType<typeof skiAudio> | null>(null);
   const [audioFailed, setAudioFailed] = useState(false);
@@ -54,7 +55,7 @@ export function useDescent(
     const seed = requested === null ? 147 : Number(requested);
     const session = new SkiSession(
       Number.isSafeInteger(seed) ? seed : 147,
-      variant ? { variant, layout: "grove" } : undefined,
+      variant ? { variant, layout: play ? "play" : "grove" } : undefined,
     );
     if (variant) session.race.configure({ lowMotion });
     if (edition?.expert) session.race.configure({ assistance: "expert" });
@@ -74,6 +75,7 @@ export function useDescent(
     if (enhanced && race.phase === "finished") session.release();
     if (race.phase === "skiing")
       audio.current?.update(race, session.input.brake);
+    else if (race.playful && race.phase === "finished") audio.current?.finish();
     else if (audio.current) audio.current.pause();
     setView(race.snapshot());
   }, [race, session, enhanced]);
@@ -83,10 +85,11 @@ export function useDescent(
   }, [session, sync]);
   const interrupt = useCallback(
     (why: Interruption) => {
+      if (race.playful && race.phase === "finished") audio.current?.pause();
       session.dispatch(why);
       sync();
     },
-    [session, sync],
+    [session, sync, race],
   );
   const start = useCallback(() => {
     if (!muted) enable();

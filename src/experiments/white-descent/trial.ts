@@ -1,12 +1,31 @@
 import { clamp, courseObstacles, snowAt } from "./carving";
+export const ravine = { start: 100, end: 110, half: 10 };
+export function overGap(x: number, z: number) {
+  return z >= ravine.start && z < ravine.end && Math.abs(x) < ravine.half;
+}
 export const trialLength = 360;
 export type Variant = "B0" | "A" | "B" | "spray" | "sound" | "camera" | "C";
-export type Trial = { variant: Variant; layout: "open" | "grove" };
+export type Trial = { variant: Variant; layout: "open" | "grove" | "play" };
 export function trialSnow(x: number, z: number, course?: Trial) {
+  if (course?.layout === "play" && Math.abs(x) >= 10 && z >= 60 && z < 160)
+    return "powder";
   if (course?.layout === "grove" && Math.abs(x) > 19) return "powder";
   return snowAt(x, z);
 }
 export function obstacles(seed: number, course?: Trial) {
+  if (course?.layout === "play")
+    return [
+      [0, 195, 0.65, 0.85],
+      [-25, 155, 3.2, 2],
+      [26, 228, 3.2, 2],
+    ].map(([x, z, height, radius], id) => ({
+      x,
+      z,
+      height,
+      radius,
+      id,
+      type: "rock" as const,
+    }));
   if (course?.layout !== "grove") return courseObstacles(seed);
   // Three staggered outcrops. Leave both flanks open.
   return [94, 192, 290].flatMap((z, i) => {
