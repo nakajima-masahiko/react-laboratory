@@ -49,13 +49,19 @@ export function skiAudio(effectsEnabled = true) {
   let enabled = false;
   let played = false;
   let chord: AudioBufferSourceNode | undefined;
+  // Resolves once the audio thread has processed the stop. Suspending before
+  // that leaves the cancelled source alive in the suspended graph.
   const stopChord = () => {
-    if (chord) {
-      chord.onended = null;
-      chord.stop();
-      chord.disconnect();
-      chord = undefined;
-    }
+    const node = chord;
+    if (!node) return Promise.resolve();
+    chord = undefined;
+    node.onended = null;
+    const ended = new Promise<void>((done) =>
+      node.addEventListener("ended", () => done(), { once: true }),
+    );
+    node.stop();
+    node.disconnect();
+    return context.state === "running" ? ended : Promise.resolve();
   };
 
   return {
@@ -95,7 +101,7 @@ export function skiAudio(effectsEnabled = true) {
     },
     resume(volume = 0) {
       played = false;
-      stopChord();
+      void stopChord();
       enabled = true;
       const ready = context.resume();
       if (volume > 0) playMusic();
@@ -104,13 +110,15 @@ export function skiAudio(effectsEnabled = true) {
     },
     pause() {
       if (!enabled) return;
-      stopChord();
+      const stopped = stopChord();
       enabled = false;
       for (const node of [wash, edge, music]) {
         node.gain.cancelScheduledValues(context.currentTime);
         node.gain.value = 0;
       }
-      void context.suspend().catch(() => {});
+      void stopped
+        .then(() => (enabled ? undefined : context.suspend()))
+        .catch(() => {});
     },
     update(r: Descent, brake: boolean) {
       if (!effectsEnabled || !enabled || context.state !== "running") return;
@@ -127,7 +135,7 @@ export function skiAudio(effectsEnabled = true) {
       fade(edge.gain, 0.35 * speed * bite);
     },
     close() {
-      stopChord();
+      void stopChord();
       if (effectsEnabled) loop.stop();
       track?.stop();
       void context.close().catch(() => {});

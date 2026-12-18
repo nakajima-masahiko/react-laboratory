@@ -75,7 +75,22 @@ try {
         stats.starts++;
         for (const v of this.buffer.getChannelData(0))
           stats.peak = Math.max(stats.peak, Math.abs(v));
-        this.addEventListener("ended", () => stats.ends++);
+        // Audio clock per fanfare: start, stop (cancel) and ended are kept apart.
+        const ctx = this.context,
+          rec = { start: ctx.currentTime, wall: performance.now() };
+        (stats.fanfares ??= []).push(rec);
+        const stop = this.stop;
+        this.stop = (...a) => {
+          rec.stop = ctx.currentTime;
+          return stop.apply(this, a);
+        };
+        this.addEventListener("ended", () => {
+          stats.ends++;
+          rec.ended = ctx.currentTime;
+          rec.endedWall = performance.now() - rec.wall;
+          rec.state = ctx.state;
+        });
+        window.wdContext = ctx;
       }
       return start.apply(this, args);
     };
@@ -99,6 +114,7 @@ try {
     await button("ミュート").tap();
     await p.getByLabel("低モーション").check();
   }
+  let stats0;
   for (let i = 0; i < (repeat ? 10 : 1); i++) {
     const go = button(i ? /もう一本/ : /滑走をはじめる/);
     if (pc) await go.click();
@@ -178,7 +194,23 @@ try {
       await capture("win");
       await p.waitForTimeout(1000);
     }
-    if (repeat && i === 9) await p.waitForTimeout(2300);
+    if (repeat && i === 9) {
+      // Judge the last fanfare on the audio clock, not wall time: wait until
+      // the context has rendered past its 2 s buffer, then require ended.
+      await p.waitForFunction(
+        () => {
+          const f = window.probe.fanfares.at(-1);
+          return f.ended !== undefined || window.wdContext.currentTime > f.start + 2.5;
+        },
+        null,
+        { timeout: 60000 },
+      );
+      await p.waitForTimeout(200);
+      stats0 = await p.evaluate(() => ({
+        state: window.wdContext.state,
+        time: window.wdContext.currentTime,
+      }));
+    }
     const s = await snap();
     const stats = await p.evaluate(() => {
       const { frames, ...stats } = window.probe;
@@ -192,7 +224,7 @@ try {
       frames.length = 0;
       return perf;
     });
-    rides.push({ log, s, stats });
+    rides.push({ log, s, stats, ...(stats0 ? { context: stats0 } : {}) });
     console.log(s.time, s.adventure, s.collisions, stats);
     writeFileSync(
       out + "/" + mode + ".json",
@@ -211,6 +243,10 @@ try {
     if (!tablet && !pc && !repeat) assert.equal(s.jumps, 2);
     if (repeat && i === 9) {
       assert.equal(stats.ends, 10);
+      const f = stats.fanfares;
+      assert.ok(f.slice(0, 9).every((x) => x.stop !== undefined && x.ended >= x.stop));
+      assert.ok(f[9].stop === undefined && f[9].ended - f[9].start >= 1.99);
+      assert.equal(stats0.state, "suspended");
       assert.equal(stats.live, rides[1].stats.live);
     }
     assert.deepEqual(errors, []);
