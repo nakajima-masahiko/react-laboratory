@@ -4,8 +4,11 @@ import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { LENGTH } from "./engine";
 import { alpine } from "./palette";
-import type { CSSProperties } from "react";
+import { pickSky, skies, skyChoices, type Sky } from "./sky";
+import type { Edition } from "./edition";
+import { useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
+import "./cross.css";
 export default function WhiteDescent() {
   const { pathname } = useLocation();
   if (pathname.endsWith("/play")) return <BlindTrial key="163" enhanced play />;
@@ -13,7 +16,20 @@ export default function WhiteDescent() {
     return <BlindTrial key="162" enhanced />;
   return pathname.endsWith("/trial") ? <BlindTrial /> : <FullCourse />;
 }
+// #162 adopted the cross pad, the sky gradient and the BGM. The full course
+// defaults to them; the horizontal handle stays selectable.
 function FullCourse() {
+  const [cross, setCross] = useState(true);
+  const [skyChoice, setSkyChoice] = useState<Sky | "auto">("sunrise");
+  // おまかせ is drawn once per visit from a seed, so retries keep the sky.
+  const [skySeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
+  const [music, setMusic] = useState(0.1);
+  const [muted, setMuted] = useState(false);
+  const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
+  const edition = useMemo<Edition>(
+    () => ({ cross, expert: false, sky, music }),
+    [cross, sky, music],
+  );
   const {
     host,
     view,
@@ -24,7 +40,9 @@ function FullCourse() {
     touch,
     interrupt,
     configure,
-  } = useDescent();
+    pad,
+    toggleMute,
+  } = useDescent(undefined, undefined, false, muted, edition);
   const playing = view.phase === "skiing";
   return (
     <main
@@ -46,6 +64,18 @@ function FullCourse() {
         <span className="wd-location">
           NORTH RIDGE <i /> 02
         </span>
+        <button
+          className="wd-mute"
+          aria-label="ミュート"
+          aria-pressed={muted}
+          onClick={() => {
+            toggleMute();
+            setMuted(!muted);
+          }}
+        >
+          {muted ? "消" : "♪"}
+          <span>{muted ? "消音中" : "音あり"}</span>
+        </button>
         {playing && (
           <button onClick={pause} aria-label="一時停止">
             Ⅱ <span>PAUSE</span>
@@ -113,6 +143,7 @@ function FullCourse() {
       )}
       {playing && (
         <Controls
+          pad={cross ? pad : undefined}
           expert={view.options.assistance === "expert"}
           touch={touch}
           interrupt={() => interrupt("pointercancel")}
@@ -166,7 +197,9 @@ function FullCourse() {
                   </span>
                 </div>
                 <p className="wd-help">
-                  左で旋回、右で前傾・制動・ジャンプ。
+                  {cross
+                    ? "左の十字で旋回・前傾・制動、右でジャンプ。"
+                    : "左で旋回、右で前傾・制動・ジャンプ。"}
                   <br />
                   矢印 / WASD · Space ジャンプ · Shift エッジ
                   <br />
@@ -214,6 +247,48 @@ function FullCourse() {
                     <option value={0.75}>穏やか</option>
                     <option value={1}>標準</option>
                     <option value={1.2}>俊敏</option>
+                  </select>
+                </label>
+                <label>
+                  ハンドル
+                  <select
+                    aria-label="ハンドル"
+                    value={cross ? "cross" : "horizontal"}
+                    onChange={(e) => setCross(e.target.value === "cross")}
+                  >
+                    <option value="cross">十字</option>
+                    <option value="horizontal">横＋ボタン</option>
+                  </select>
+                </label>
+                <label>
+                  空
+                  <select
+                    aria-label="空"
+                    value={skyChoice}
+                    onChange={(e) =>
+                      setSkyChoice(e.target.value as Sky | "auto")
+                    }
+                  >
+                    {skyChoices.map((k) => (
+                      <option key={k} value={k}>
+                        {skies[k].label}
+                      </option>
+                    ))}
+                    <option value="auto">
+                      おまかせ（{skies[pickSky(skySeed)].label}）
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  BGM
+                  <select
+                    aria-label="BGM"
+                    value={music}
+                    onChange={(e) => setMusic(Number(e.target.value))}
+                  >
+                    <option value={0}>オフ</option>
+                    <option value={0.1}>小さめ</option>
+                    <option value={0.18}>標準</option>
                   </select>
                 </label>
               </fieldset>

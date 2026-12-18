@@ -1,3 +1,4 @@
+import { skies, skyChoices } from "./sky";
 import type { Edition } from "./edition";
 export function TrialOptions({
   edition,
@@ -26,9 +27,11 @@ export function TrialOptions({
       <label>
         空
         <select name="sky" defaultValue={edition.sky}>
-          <option value="classic">従来の空</option>
-          <option value="blue">青のグラデーション</option>
-          <option value="sunrise">朝の光とすじ雲</option>
+          {(["classic", ...skyChoices] as const).map((k) => (
+            <option key={k} value={k}>
+              {skies[k].label}
+            </option>
+          ))}
         </select>
       </label>
       <label>
