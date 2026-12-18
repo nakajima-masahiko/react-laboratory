@@ -1,0 +1,1671 @@
+{
+  "mode": "repeat",
+  "viewport": {
+    "width": 480,
+    "height": 320
+  },
+  "version": "156.0.8078.79",
+  "errors": [],
+  "rides": [
+    {
+      "log": [
+        [
+          "input",
+          200,
+          31.48942815228376,
+          1.3351245639641143,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 72.61866666666667,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.133333333333333
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2813,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38691703262106,
+          "y": 2295.8654446935066,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.005933439489645371,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.00027514727693482343,
+        "slipAngle": 0.006208586766580194,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.8654446935066,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2813,
+            "time": 23.441666666665977
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38691703262106,
+        "y": 2295.8654446935066,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.005933439489645371,
+        "time": 23.441666666665977,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ]
+        ],
+        "starts": 1,
+        "ends": 0,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 400,
+        "p50": 66.69999999999709,
+        "p95": 100.09999999999991
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          195,
+          30.598664697976833,
+          1.7271202907944372,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 72.1205,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.075
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2801,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38735268348101,
+          "y": 2295.865547400363,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.00590865467687047,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.00027857817172140633,
+        "slipAngle": 0.006187232848591876,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.865547400363,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2801,
+            "time": 23.341666666665983
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38735268348101,
+        "y": 2295.865547400363,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.00590865467687047,
+        "time": 23.341666666665983,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ]
+        ],
+        "starts": 2,
+        "ends": 1,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 365,
+        "p50": 66.70000000000437,
+        "p95": 100
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          193,
+          30.434616800835098,
+          0.4036586903020129,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 73.188,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.2
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2828,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38638537843487,
+          "y": 2295.8653193533887,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.005963678636991781,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.0002709685339836164,
+        "slipAngle": 0.006234647170975398,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.8653193533887,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2828,
+            "time": 23.56666666666597
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38638537843487,
+        "y": 2295.8653193533887,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.005963678636991781,
+        "time": 23.56666666666597,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ]
+        ],
+        "starts": 3,
+        "ends": 2,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 319,
+        "p50": 83.30000000000291,
+        "p95": 133.29999999999563
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          246,
+          39.274455865380006,
+          0.3186910548802705,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 75.46533333333335,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.466666666666667
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2884,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38461679817535,
+          "y": 2295.8649024017986,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.0060643480201740905,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.00025629602014362016,
+        "slipAngle": 0.00632064404031771,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.8649024017986,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2884,
+            "time": 24.03333333333261
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38461679817535,
+        "y": 2295.8649024017986,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.0060643480201740905,
+        "time": 24.03333333333261,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ]
+        ],
+        "starts": 4,
+        "ends": 3,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 319,
+        "p50": 99.89999999999418,
+        "p95": 199.89999999999418
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          203,
+          32.09536900271957,
+          0.16653949581956762,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 73.97083333333335,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.291666666666666
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2847,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38573291360557,
+          "y": 2295.865165531561,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.006000814447986423,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.0002656284423124539,
+        "slipAngle": 0.006266442890298877,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.865165531561,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2847,
+            "time": 23.724999999999294
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38573291360557,
+        "y": 2295.865165531561,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.006000814447986423,
+        "time": 23.724999999999294,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ]
+        ],
+        "starts": 5,
+        "ends": 4,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 303,
+        "p50": 83.40000000000873,
+        "p95": 199.90000000002328
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          217,
+          34.417677740564955,
+          0.286051122135236,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 74.32666666666668,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.333333333333334
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2856,
+        "finishCount": 1,
+        "position": {
+          "x": 62.385448069839775,
+          "y": 2295.865098378227,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.00601698905117872,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.0002635198705687848,
+        "slipAngle": 0.0062805089217475045,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.865098378227,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2856,
+            "time": 23.79999999999929
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.385448069839775,
+        "y": 2295.865098378227,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.00601698905117872,
+        "time": 23.79999999999929,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ],
+          [
+            2847,
+            360
+          ],
+          [
+            188,
+            29.614258921940394
+          ]
+        ],
+        "starts": 6,
+        "ends": 5,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 271,
+        "p50": 116.59999999997672,
+        "p95": 199.89999999999418
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          227,
+          36.07712168774223,
+          0.47408236122703035,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 74.39783333333335,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.341666666666667
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2858,
+        "finishCount": 1,
+        "position": {
+          "x": 62.3853851502513,
+          "y": 2295.865083544621,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.00602061325871788,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.000262720592794066,
+        "slipAngle": 0.0062833338515119455,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.865083544621,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2858,
+            "time": 23.816666666665956
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.3853851502513,
+        "y": 2295.865083544621,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.00602061325871788,
+        "time": 23.816666666665956,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ],
+          [
+            2847,
+            360
+          ],
+          [
+            188,
+            29.614258921940394
+          ],
+          [
+            2856,
+            360
+          ],
+          [
+            191,
+            30.108135182344387
+          ]
+        ],
+        "starts": 7,
+        "ends": 6,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 271,
+        "p50": 116.70000000001164,
+        "p95": 216.70000000001164
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          246,
+          39.26615699634308,
+          0.48073344450382,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 75.18066666666668,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.433333333333334
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2878,
+        "finishCount": 1,
+        "position": {
+          "x": 62.38478427653065,
+          "y": 2295.864941885654,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.006054781056533577,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.00025793009653552785,
+        "slipAngle": 0.006312711153069105,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.864941885654,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2878,
+            "time": 23.983333333332613
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.38478427653065,
+        "y": 2295.864941885654,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.006054781056533577,
+        "time": 23.983333333332613,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ],
+          [
+            2847,
+            360
+          ],
+          [
+            188,
+            29.614258921940394
+          ],
+          [
+            2856,
+            360
+          ],
+          [
+            191,
+            30.108135182344387
+          ],
+          [
+            2858,
+            360
+          ],
+          [
+            210,
+            33.250564821523554
+          ]
+        ],
+        "starts": 8,
+        "ends": 7,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 288,
+        "p50": 100,
+        "p95": 183.30000000001746
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          240,
+          38.256532548441875,
+          0.4786400501271062,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 74.89600000000002,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.4
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2871,
+        "finishCount": 1,
+        "position": {
+          "x": 62.384988846927726,
+          "y": 2295.864990114142,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.006043173431606145,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.0002594070893393672,
+        "slipAngle": 0.006302580520945512,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.864990114142,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2871,
+            "time": 23.924999999999283
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.384988846927726,
+        "y": 2295.864990114142,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.006043173431606145,
+        "time": 23.924999999999283,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ],
+          [
+            2847,
+            360
+          ],
+          [
+            188,
+            29.614258921940394
+          ],
+          [
+            2856,
+            360
+          ],
+          [
+            191,
+            30.108135182344387
+          ],
+          [
+            2858,
+            360
+          ],
+          [
+            210,
+            33.250564821523554
+          ],
+          [
+            2878,
+            360
+          ],
+          [
+            204,
+            32.25551944649359
+          ]
+        ],
+        "starts": 9,
+        "ends": 8,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 262,
+        "p50": 116.69999999998254,
+        "p95": 183.30000000001746
+      }
+    },
+    {
+      "log": [
+        [
+          "input",
+          241,
+          38.42464026182685,
+          0.47898937659865604,
+          0,
+          {
+            "steer": 1,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 75.03833333333334,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 12.416666666666666
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2873,
+        "finishCount": 1,
+        "position": {
+          "x": 62.384935300107145,
+          "y": 2295.864977490213,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": 0.006046226389362232,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": false,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 0.9563999999999985,
+        "travelHeading": -0.0002589079061526167,
+        "slipAngle": 0.006305134295514848,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2295.864977490213,
+          "normal": {
+            "x": -0.22258055856364212,
+            "y": 0.9441181936854064,
+            "z": 0.24310230624513313
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2873,
+            "time": 23.94166666666595
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 62.384935300107145,
+        "y": 2295.864977490213,
+        "z": 360,
+        "speed": 0,
+        "heading": 0.006046226389362232,
+        "time": 23.94166666666595,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            143,
+            22.28216808317325
+          ],
+          [
+            2813,
+            360
+          ],
+          [
+            131,
+            20.351720367951383
+          ],
+          [
+            2801,
+            360
+          ],
+          [
+            159,
+            24.87254737089072
+          ],
+          [
+            2828,
+            360
+          ],
+          [
+            216,
+            34.248071961686755
+          ],
+          [
+            2884,
+            360
+          ],
+          [
+            180,
+            28.300299695984705
+          ],
+          [
+            2847,
+            360
+          ],
+          [
+            188,
+            29.614258921940394
+          ],
+          [
+            2856,
+            360
+          ],
+          [
+            191,
+            30.108135182344387
+          ],
+          [
+            2858,
+            360
+          ],
+          [
+            210,
+            33.250564821523554
+          ],
+          [
+            2878,
+            360
+          ],
+          [
+            204,
+            32.25551944649359
+          ],
+          [
+            2871,
+            360
+          ],
+          [
+            205,
+            32.42118847971359
+          ]
+        ],
+        "starts": 10,
+        "ends": 9,
+        "peak": 0.12867781519889832,
+        "maxLive": 101,
+        "live": 101,
+        "n": 302,
+        "p50": 100,
+        "p95": 150
+      }
+    }
+  ]
+}

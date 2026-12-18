@@ -1,0 +1,145 @@
+{
+  "mode": "tablet",
+  "viewport": {
+    "width": 820,
+    "height": 640
+  },
+  "version": "156.0.8078.79",
+  "errors": [],
+  "rides": [
+    {
+      "log": [
+        [
+          "input",
+          252,
+          40.28189852478473,
+          0.45442540247424096,
+          0,
+          {
+            "steer": 0.8730157759794145,
+            "tuck": true,
+            "brake": false
+          }
+        ]
+      ],
+      "s": {
+        "adventure": {
+          "supported": true,
+          "fox": {
+            "x": 66.28483333333334,
+            "z": 270,
+            "sign": 1,
+            "elapsed": 11.391666666666666
+          },
+          "startled": false,
+          "drops": 0,
+          "plungeTicks": 0
+        },
+        "schemaVersion": 2,
+        "engineVersion": "white-descent-2.0",
+        "tick": 2633,
+        "finishCount": 1,
+        "position": {
+          "x": 46.023976088876154,
+          "y": 2292.5674819042783,
+          "z": 360
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardHeading": -2.260953694197459e-37,
+        "grounded": true,
+        "jumpQueued": false,
+        "options": {
+          "model": "sidecut",
+          "assistance": "beginner",
+          "snow": "auto",
+          "lowMotion": true,
+          "sensitivity": 1
+        },
+        "snow": "powder",
+        "edgeAngle": 3.575151218260054e-50,
+        "travelHeading": -0.013924070626469935,
+        "slipAngle": 0.013924070626469935,
+        "airPitch": 0,
+        "verticalSpeed": 0,
+        "airTime": 0,
+        "lastLandingAngle": 0,
+        "lastImpactSpeed": 0,
+        "jumps": 0,
+        "crests": 0,
+        "landings": 0,
+        "fallRemaining": 0,
+        "ground": {
+          "height": 2292.5674819042783,
+          "normal": {
+            "x": -0.16469422057402094,
+            "y": 0.9547629155586866,
+            "z": 0.24759561543652597
+          }
+        },
+        "collisions": {
+          "boundary": false,
+          "strikes": 0,
+          "obstacle": null,
+          "boundaryContacts": 0
+        },
+        "gates": null,
+        "score": null,
+        "falls": 0,
+        "events": [
+          {
+            "serial": 2,
+            "type": "finish",
+            "tick": 2633,
+            "time": 21.941666666666062
+          }
+        ],
+        "terminationReason": "finished",
+        "phase": "finished",
+        "seed": 147,
+        "x": 46.023976088876154,
+        "y": 2292.5674819042783,
+        "z": 360,
+        "speed": 0,
+        "heading": -2.260953694197459e-37,
+        "time": 21.941666666666062,
+        "remaining": 0,
+        "automation": {
+          "enabled": false
+        },
+        "input": {
+          "steer": 0,
+          "tuck": false,
+          "brake": false
+        }
+      },
+      "stats": {
+        "presses": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            216,
+            34.248071961686755
+          ]
+        ],
+        "starts": 0,
+        "ends": 0,
+        "peak": 0,
+        "maxLive": 93,
+        "live": 93,
+        "n": 310,
+        "p50": 116.70000000000073,
+        "p95": 199.90000000000146
+      }
+    }
+  ]
+}
