@@ -70,7 +70,10 @@ export function useDescent(
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
   const [error, setError] = useState("");
-  const enhanced = !!edition;
+  // Trial pages (a variant with settings) release held input at the finish.
+  // The full course also takes settings since #150 but keeps its original
+  // finish behaviour, which the Node/browser parity fixture pins.
+  const enhanced = !!edition && !!variant;
   const sync = useCallback(() => {
     if (enhanced && race.phase === "finished") session.release();
     if (race.phase === "skiing")

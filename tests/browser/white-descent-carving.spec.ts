@@ -48,6 +48,8 @@ for (const [width, height] of [
       await page.goto("./#/experiments/white-descent");
       const expert = width !== 390;
       if (expert) await page.getByLabel("操作方式").selectOption("expert");
+      // This test drives the stick and separate pedals.
+      if (touch) await page.getByLabel("ハンドル").selectOption("horizontal");
       const start = page.getByRole("button", { name: "滑走をはじめる" });
       if (touch) await start.tap();
       else await start.click();

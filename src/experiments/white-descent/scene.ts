@@ -1,6 +1,6 @@
 import { adventure } from "./adventure";
 import { ravine } from "./trial";
-import { skyBand, type Sky } from "./sky";
+import { skies, skyBand, type Sky } from "./sky";
 import { backdrop } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
@@ -32,11 +32,13 @@ export function mountDescent(
   );
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
-  scene.fog = new T.Fog(p.fog, 100, race.trial ? 1130 : 680);
+  // Each sky brings its own light and fog colour. Physics is untouched.
+  const light = skies[sky ?? "classic"].light;
+  scene.fog = new T.Fog(light.fog, 100, race.trial ? 1130 : 680);
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
-  scene.add(new T.HemisphereLight(p.white, p.shadow, 2.2));
-  const sun = new T.DirectionalLight(p.gold, 2.7);
-  sun.position.set(-180, 300, 150);
+  scene.add(new T.HemisphereLight(...light.hemi));
+  const sun = new T.DirectionalLight(...light.sun);
+  sun.position.set(-180, light.elevation, 150);
   scene.add(sun);
   const materials: T.Material[] = [];
   const mat = (color: string) => {
@@ -293,7 +295,7 @@ export function mountDescent(
   // batching above reconstructs world meshes and loses those flags.
   const band = sky && skyBand(sky);
   if (band) {
-    renderer.setClearColor(p.fog);
+    renderer.setClearColor(light.fog);
     scene.add(band.mesh);
   }
   for (const { parent } of outcrops) scene.add(parent);

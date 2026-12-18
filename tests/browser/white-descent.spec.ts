@@ -15,12 +15,18 @@ test.beforeAll(async () => {
 const game = (page: Page) => page.getByTestId("white-descent");
 const snap = (page: Page) =>
   page.evaluate(() => window.__WHITE_DESCENT__!.snapshot());
-const start = async (page: Page, touchMode = false) => {
+const start = async (
+  page: Page,
+  touchMode = false,
+  handle?: "cross" | "horizontal",
+) => {
   await page.goto("./");
   const entry = page.getByRole("link", { name: /WHITE DESCENT/ });
   if (touchMode) await entry.tap();
   else await entry.click();
   await expect(game(page).locator("canvas")).toBeVisible();
+  // #162 made the cross pad the default; the stick stays selectable.
+  if (handle) await page.getByLabel("ハンドル").selectOption(handle);
   const begin = page.getByRole("button", { name: "滑走をはじめる" });
   if (touchMode) await begin.tap();
   else await begin.click();
@@ -52,18 +58,24 @@ for (const [width, height] of sizes)
       });
       page.on("requestfailed", (r) => errors.push(r.url()));
       await page.goto("./#/experiments/white-descent");
+      // The whole start button, not a sliver, must be reachable (#150 added
+      // a settings row to the start card).
       await expect(
         page.getByRole("button", { name: "滑走をはじめる" }),
-      ).toBeInViewport();
+      ).toBeInViewport({ ratio: 1 });
       await page.screenshot({
         path: `${artifactRoot}/${width}x${height}-${colorScheme}-ready.png`,
       });
       await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+      // Default full-course controls since #162: cross pad and jump.
+      await expect(
+        page.getByRole("button", { name: "ブレーキ", exact: true }),
+      ).toHaveCount(0);
       for (const loc of [
         page.getByLabel("滑走情報"),
-        page.getByTestId("steering-stick"),
-        page.getByRole("button", { name: "ブレーキ", exact: true }),
-        page.getByRole("button", { name: "前傾", exact: true }),
+        page.getByTestId("cross-pad"),
+        page.getByRole("button", { name: "ジャンプ", exact: true }),
+        page.getByRole("button", { name: "ミュート", exact: true }),
         page.getByRole("button", { name: "一時停止", exact: true }),
       ]) {
         await expect(loc).toBeVisible();
@@ -83,6 +95,19 @@ for (const [width, height] of sizes)
       const hud = (await page.getByLabel("滑走情報").boundingBox())!,
         controls = (await page.getByTestId("touch-controls").boundingBox())!;
       expect(hud.y + hud.height).toBeLessThan(controls.y);
+      // Header controls never sit under the snow/edge indicator.
+      const feel = (await page.locator(".wd-feel").boundingBox())!;
+      for (const name of ["ミュート", "一時停止"]) {
+        const b = (await page
+          .getByRole("button", { name, exact: true })
+          .boundingBox())!;
+        expect(
+          b.x >= feel.x + feel.width ||
+            feel.x >= b.x + b.width ||
+            b.y >= feel.y + feel.height ||
+            feel.y >= b.y + b.height,
+        ).toBe(true);
+      }
       await expect.poll(async () => (await snap(page)).z).toBeGreaterThan(10);
       await page.screenshot({
         path: `${artifactRoot}/${width}x${height}-${colorScheme}-skiing.png`,
@@ -158,7 +183,7 @@ for (const viewport of [
       baseURL: info.project.use.baseURL,
     });
     const page = await context.newPage();
-    await start(page, true);
+    await start(page, true, "horizontal");
     const telemetry = [];
     const cdp = await context.newCDPSession(page);
     const stick = (await page.getByTestId("steering-stick").boundingBox())!;
@@ -330,4 +355,56 @@ test("diagnostic API is isolated from UI play and supports seeded checks", async
   await expect
     .poll(async () => (await snap(page)).input)
     .toEqual({ steer: 0, tuck: false, brake: false });
+});
+test("full course sky presets, seeded おまかせ across retries, BGM and mute", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") errors.push(e.text());
+  });
+  await page.goto("./#/experiments/white-descent");
+  const sky = page.getByLabel("空", { exact: true });
+  await expect(sky).toBeVisible();
+  const values = await sky
+    .locator("option")
+    .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
+  expect(values).toEqual([
+    "blue",
+    "sunrise",
+    "dawn",
+    "cloudsea",
+    "sunset",
+    "overcast",
+    "auto",
+  ]);
+  // Every preset mounts one scene and renders without errors.
+  for (const v of values) {
+    await sky.selectOption(v);
+    await expect(game(page).locator("canvas")).toHaveCount(1);
+  }
+  const auto = await sky.locator("option[value=auto]").textContent();
+  expect(auto).toMatch(/^おまかせ（.+）$/);
+  // A sky never changes the course: same seed, same physics.
+  await page.getByLabel("BGM").selectOption("0.18");
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const mute = page.getByRole("button", { name: "ミュート", exact: true });
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole("button", { name: "一時停止", exact: true }).click();
+    await page.getByRole("button", { name: "リトライ", exact: true }).click();
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  }
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  // The seeded pick and the chosen settings survive retries.
+  await expect(sky).toHaveValue("auto");
+  expect(await sky.locator("option[value=auto]").textContent()).toBe(auto);
+  await expect(page.getByLabel("BGM")).toHaveValue("0.18");
+  await expect(game(page).locator("canvas")).toHaveCount(1);
+  expect(errors).toEqual([]);
 });

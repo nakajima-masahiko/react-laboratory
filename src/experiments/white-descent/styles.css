@@ -711,3 +711,30 @@
     margin: 8px 0;
   }
 }
+/* Mute and pause sit together at the right edge; only the first takes the
+   slack on screens where the location label is hidden. */
+.wd-header .wd-mute ~ button {
+  margin-left: 0;
+}
+/* Narrow portrait: the header keeps brand, indicator, mute and pause on one
+   row. The indicator moves beside the brand instead of the centre. */
+@media (max-width: 500px) {
+  .wd-header .wd-mute {
+    min-width: 44px;
+  }
+  .wd-feel {
+    left: 84px;
+    transform: none;
+  }
+}
+/* Short desktop windows: the two settings rows (#150) must leave the start
+   button above the fold, so the title gives up some height. */
+@media (min-width: 900px) and (max-height: 780px) {
+  .wd-card h1 {
+    font-size: clamp(40px, 7.6vh, 58px);
+    margin: 12px 0;
+  }
+  .wd-card .wd-settings {
+    margin: 6px 0;
+  }
+}
