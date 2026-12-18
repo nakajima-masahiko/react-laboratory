@@ -165,7 +165,11 @@ export function mountDescent(
   }
   const box = new T.BoxGeometry(1, 1, 1),
     cone = new T.ConeGeometry(1, 1, 7),
-    sphere = new T.SphereGeometry(1, 12, 8);
+    sphere = new T.SphereGeometry(1, 12, 8),
+    // Faceted rock with the same unit extent as the sphere it replaces, so
+    // the drawn size still matches the collision radius and height.
+    crag = new T.IcosahedronGeometry(1, 1);
+  const granite = mat("#5f6c72");
   function mesh(
     g: T.BufferGeometry,
     m: T.Material,
@@ -196,8 +200,32 @@ export function mountDescent(
     const tree = new T.Group();
     tree.position.set(x, height(x, z, race.seed), z);
     mesh(box, bark, tree, 0, h * 0.3, 0, 0.6, h * 0.6, 0.6);
-    mesh(cone, pine, tree, 0, h * 0.65, 0, h * 0.3, h, h * 0.3);
-    mesh(cone, snow, tree, 0, h * 0.79, 0, h * 0.24, h * 0.78, h * 0.24);
+    if (race.trial) {
+      mesh(cone, pine, tree, 0, h * 0.65, 0, h * 0.3, h, h * 0.3);
+      mesh(cone, snow, tree, 0, h * 0.79, 0, h * 0.24, h * 0.78, h * 0.24);
+    } else {
+      // Full course (#150): a fir of three snow-laden tiers. The width ratio
+      // comes from the existing draw, so later seeded scenery is unchanged.
+      const slim = 0.26 + ((h * 7.3) % 1) * 0.08;
+      for (const [y, w, t] of [
+        [0.38, 1, 0.48],
+        [0.62, 0.74, 0.42],
+        [0.84, 0.46, 0.36],
+      ]) {
+        mesh(cone, pine, tree, 0, h * y, 0, h * slim * w, h * t, h * slim * w);
+        mesh(
+          cone,
+          snow,
+          tree,
+          0,
+          h * (y + t * 0.16),
+          0,
+          h * slim * w * 0.82,
+          h * t * 0.55,
+          h * slim * w * 0.82,
+        );
+      }
+    }
     scene.add(tree);
   }
   for (let i = 0; i < 18; i++) {
@@ -255,8 +283,8 @@ export function mountDescent(
       );
     } else if (o.type === "rock") {
       mesh(
-        sphere,
-        bark,
+        race.trial ? sphere : crag,
+        race.trial ? bark : granite,
         parent,
         o.x,
         o.base,
@@ -441,7 +469,10 @@ export function mountDescent(
       })
     : white;
   if (fx.powder) materials.push(dust);
-  const spray = new T.InstancedMesh(sphere, dust, fx.powder ? 172 : 44);
+  // Full course: spray follows the snow type (#150). Trial pages keep their
+  // fixed counts, which the blind-trial records rely on.
+  const sprayMax = fx.powder ? 172 : race.trial ? 44 : 72;
+  const spray = new T.InstancedMesh(sphere, dust, sprayMax);
   spray.frustumCulled = false;
   skier.add(spray);
   // Keep the skier visible above the snow in flight.
@@ -557,12 +588,30 @@ export function mountDescent(
     const plume =
       (input.brake ? 1 : Math.abs(lean) * 0.68 + Math.abs(race.slipAngle)) *
       Math.min(1, race.speed / 13);
+    const snowKind = race.trial
+      ? 1
+      : race.snow === "powder"
+        ? 1.6
+        : race.snow === "ice"
+          ? 0.45
+          : 1;
+    const grain = race.trial
+      ? 1
+      : race.snow === "powder"
+        ? 1.25
+        : race.snow === "ice"
+          ? 0.6
+          : 1;
     spray.count =
       low || !race.grounded
         ? 0
-        : Math.floor(
-            Math.min(1, plume * (fx.powder ? 1.45 : 1)) *
-              (fx.powder ? 172 : 44),
+        : Math.min(
+            sprayMax,
+            Math.floor(
+              Math.min(1, plume * (fx.powder ? 1.45 : 1)) *
+                (fx.powder ? 172 : 44) *
+                snowKind,
+            ),
           );
     for (let i = 0; i < spray.count; i++) {
       const u = (race.time * 1.9 + i * 0.618) % 1;
@@ -575,7 +624,7 @@ export function mountDescent(
         -0.65 - u * (fx.powder ? 3 + race.speed * 0.092 : 3.5),
       );
       dummy.scale.setScalar(
-        (1 - u) * (0.055 + 0.024 * (i % 4)) * (fx.powder ? 0.74 : 1),
+        (1 - u) * (0.055 + 0.024 * (i % 4)) * (fx.powder ? 0.74 : 1) * grain,
       );
       dummy.updateMatrix();
       spray.setMatrixAt(i, dummy.matrix);
@@ -689,6 +738,7 @@ export function mountDescent(
     cone.dispose();
     box.dispose();
     sphere.dispose();
+    crag.dispose();
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();
