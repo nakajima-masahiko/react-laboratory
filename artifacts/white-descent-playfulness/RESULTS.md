@@ -43,6 +43,10 @@ provenance の commit 欄は d14ec6a だが、sourceHashes は修正後の ski-a
 - browser-ui-parity: 20 件合格、3 件が環境要因で失敗。失敗したのは carving の real multi-input carved jump 1280/390/820。この Playwright 1.64.1 は録画に ffmpeg-1013 を要求するが、コンテナには 1011 しかない。ダウンロード先の cdn.playwright.dev はネットワーク方針で拒否された。3 件ともテスト本体の最終手順である real-*.json の書き出しまで到達しており、失敗したのは finally 内の video.saveAs だけ。visibility interruption, resource cleanup and repeated mount/retry は合格。
 - demo: 同じ ffmpeg-1013 不足で録画を開始できず未検証。ffmpeg-1013 を取得できる環境での再実行が必要。
 
+### ffmpeg-1013 取得後の再試験（full6.json、head 2902035）
+
+環境のネットワーク設定で cdn.playwright.dev を許可し、ffmpeg-1013 を取得した。build-instrumented、browser-ui-parity（23/23）、build-release、release-guard、demo を再実行し、すべて合格した。これで full の全段階が合格となった。
+
 ### 引き続き人の確認待ち
 
 実機、Safari、聴感、面白さ、達成感。
