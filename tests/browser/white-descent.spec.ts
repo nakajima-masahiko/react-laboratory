@@ -95,12 +95,15 @@ for (const [width, height] of sizes)
       const hud = (await page.getByLabel("滑走情報").boundingBox())!,
         controls = (await page.getByTestId("touch-controls").boundingBox())!;
       expect(hud.y + hud.height).toBeLessThan(controls.y);
-      // Header controls never sit under the snow/edge indicator.
+      // The brand and header controls never sit under the snow/edge
+      // indicator.
       const feel = (await page.locator(".wd-feel").boundingBox())!;
-      for (const name of ["ミュート", "一時停止"]) {
-        const b = (await page
-          .getByRole("button", { name, exact: true })
-          .boundingBox())!;
+      for (const loc of [
+        page.locator(".wd-brand"),
+        page.getByRole("button", { name: "ミュート", exact: true }),
+        page.getByRole("button", { name: "一時停止", exact: true }),
+      ]) {
+        const b = (await loc.boundingBox())!;
         expect(
           b.x >= feel.x + feel.width ||
             feel.x >= b.x + b.width ||
