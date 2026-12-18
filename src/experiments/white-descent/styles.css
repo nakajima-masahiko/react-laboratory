@@ -244,6 +244,16 @@
 .wd-secondary {
   margin-top: 12px;
 }
+.wd-adventure-link {
+  display: block;
+  margin-top: 14px;
+  color: var(--wd-ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.wd-adventure-link span {
+  color: var(--wd-coral);
+}
 .wd-controls {
   position: absolute;
   left: max(var(--wd-gap), env(safe-area-inset-left));
