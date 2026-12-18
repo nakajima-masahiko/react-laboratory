@@ -1,0 +1,138 @@
+{
+ "label": "after",
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "perf": {
+    "p50": 18,
+    "p95": 22.699999999953434
+   },
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "perf": {
+    "p50": 17.899999999965075,
+    "p95": 23.29999999998836
+   },
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "perf": {
+    "p50": 35.800000000046566,
+    "p95": 40.09999999997672
+   },
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "perf": {
+    "p50": 34.20000000001164,
+    "p95": 40.90000000002328
+   },
+   "errors": []
+  }
+ ]
+}

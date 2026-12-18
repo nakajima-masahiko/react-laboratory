@@ -1,7 +1,7 @@
 import { adventure } from "./adventure";
 import { ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
-import { backdrop } from "./ridge";
+import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -92,6 +92,11 @@ export function mountDescent(
                 : p.snow,
         );
         color.lerp(new T.Color(p.snow), Math.abs(xx) > 100 ? 0.52 : 0.15);
+        if (!race.trial) {
+          // Cooler snow toward the forest edge. Colour only.
+          const edge = Math.min(1, Math.max(0, (Math.abs(xx) - 55) / 45));
+          color.lerp(new T.Color(p.shadow), edge * 0.22);
+        }
         if (race.trial && Math.abs(xx) < 100) {
           const bank =
             surface === "powder" ? 0.3 : surface === "ice" ? 0.18 : 0.09;
@@ -113,6 +118,51 @@ export function mountDescent(
   });
   materials.push(terrainMat);
   scene.add(new T.Mesh(terrain, terrainMat));
+  // Full course: groomed corduroy on the run. An overlay on the very same
+  // grid triangles (polygon offset, no depth write) carries a repeating
+  // stripe texture; the terrain and its height field are untouched.
+  let corduroy: T.CanvasTexture | undefined;
+  if (!race.trial) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d")!;
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = `rgba(110,150,175,${i % 4 === 0 ? 0.075 : i % 4 === 1 ? 0.03 : 0})`;
+      ctx.fillRect(i, 0, 1, 1);
+    }
+    corduroy = new T.CanvasTexture(canvas);
+    corduroy.wrapS = corduroy.wrapT = T.RepeatWrapping;
+    corduroy.magFilter = T.LinearFilter;
+    corduroy.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const strip: number[] = [],
+      uv: number[] = [];
+    const count = positions.length / 3;
+    for (let i = 0; i < count; i += 3) {
+      const xs = [positions[i * 3], positions[i * 3 + 3], positions[i * 3 + 6]];
+      if (Math.max(...xs.map(Math.abs)) > 60) continue;
+      for (let k = 0; k < 3; k++) {
+        const j = (i + k) * 3;
+        strip.push(positions[j], positions[j + 1], positions[j + 2]);
+        uv.push(positions[j] / 2.4, positions[j + 2] / 40);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(strip, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    const m = new T.MeshBasicMaterial({
+      map: corduroy,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    materials.push(m);
+    const overlay = new T.Mesh(g, m);
+    overlay.userData.keep = true;
+    scene.add(overlay);
+  }
   const box = new T.BoxGeometry(1, 1, 1),
     cone = new T.ConeGeometry(1, 1, 7),
     sphere = new T.SphereGeometry(1, 12, 8);
@@ -276,7 +326,8 @@ export function mountDescent(
   const batches = new Map<T.Material, T.BufferGeometry[]>();
   const staticMeshes: T.Mesh[] = [];
   scene.traverse((o) => {
-    if (o instanceof T.Mesh && o.geometry !== terrain) staticMeshes.push(o);
+    if (o instanceof T.Mesh && o.geometry !== terrain && !o.userData.keep)
+      staticMeshes.push(o);
   });
   for (const m of staticMeshes) {
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
@@ -303,6 +354,19 @@ export function mountDescent(
     const ridge = backdrop(race, random);
     scene.add(ridge);
     materials.push(ridge.material);
+  }
+  // Full course: a distant skyline that travels with the skier. Its own
+  // seeded generator keeps the course scenery above unchanged.
+  let skylineSeed = race.seed ^ 0x5f3759df;
+  const far = race.trial
+    ? null
+    : skyline(() => {
+        skylineSeed = (Math.imul(skylineSeed, 1664525) + 1013904223) >>> 0;
+        return skylineSeed / 4294967296;
+      }, light.fog);
+  if (far) {
+    scene.add(far);
+    materials.push(far.material);
   }
   const animatePlay = race.playful ? adventure(scene, race, materials) : null;
   const skier = new T.Group();
@@ -459,6 +523,9 @@ export function mountDescent(
       (race.grounded ? 0 : 0.22);
     const fallen = race.fallRemaining > 0;
     skier.position.set(race.x, race.y + 0.065, race.z);
+    // The run falls away ahead; anchor the skyline to the snow about 900 m
+    // down the fall line so it stays a low band on the horizon.
+    far?.position.set(0, height(0, race.z, race.seed) - 260, race.z);
     skier.rotation.set(
       race.grounded ? pitch : 0.28 + race.airPitch,
       race.heading,
@@ -625,6 +692,7 @@ export function mountDescent(
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();
+    corduroy?.dispose();
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();

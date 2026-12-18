@@ -70,7 +70,7 @@ export const skies: Record<Sky, Preset> = {
       [0.8, "#ffd6a0"],
       [1, "#f4e9e1"],
     ],
-    sun: { x: 300, y: 196, portrait: [470, 196], glow: "#ffd08a" },
+    sun: { x: 300, y: 150, portrait: [470, 172], glow: "#ffd08a" },
     cirrus: {
       strokes: [
         [60, 70, 260, 30],
@@ -117,7 +117,7 @@ export const skies: Record<Sky, Preset> = {
       [0.82, "#f6a25e"],
       [1, "#f1e0d6"],
     ],
-    sun: { x: 250, y: 206, portrait: [440, 206], glow: "#ffb070" },
+    sun: { x: 250, y: 156, portrait: [440, 176], glow: "#ffb070" },
     cirrus: {
       strokes: [
         [40, 96, 280, 22],
