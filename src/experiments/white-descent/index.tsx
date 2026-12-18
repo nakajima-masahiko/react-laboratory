@@ -127,7 +127,8 @@ function FullCourse() {
       {playing && (
         <div className="wd-feel" role="status">
           <i style={{ transform: `rotate(${view.edgeAngle}rad)` }} />
-          {view.fallRemaining > 0
+          <span>
+            {view.fallRemaining > 0
             ? "転倒 · 自動復帰中"
             : !view.grounded
               ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
@@ -139,6 +140,7 @@ function FullCourse() {
                 "  /  " +
                 Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
                 "°"}
+          </span>
         </div>
       )}
       {playing && (

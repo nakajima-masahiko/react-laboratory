@@ -722,9 +722,24 @@
   .wd-header .wd-mute {
     min-width: 44px;
   }
+  /* Between the brand (ends at 98px) and mute + pause (122px with the
+     right gap); long states end in an ellipsis instead of overlapping. */
   .wd-feel {
-    left: 84px;
+    left: 106px;
     transform: none;
+    max-width: calc(100% - 228px);
+    padding: 10px 10px;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .wd-header .wd-mute ~ button {
+    margin-left: -4px;
+  }
+  .wd-feel span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 /* Short desktop windows: the two settings rows (#150) must leave the start
