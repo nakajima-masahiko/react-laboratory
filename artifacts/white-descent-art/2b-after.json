@@ -1,0 +1,170 @@
+{
+ "label": "after",
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "name": "rock",
+   "tick": 2184,
+   "z": 206,
+   "x": -17
+  },
+  {
+   "device": "phone",
+   "sky": "sunrise",
+   "perf": {
+    "p50": 17.5,
+    "p95": 18.400000000023283
+   },
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "name": "rock",
+   "tick": 2184,
+   "z": 206,
+   "x": -17
+  },
+  {
+   "device": "phone",
+   "sky": "sunset",
+   "perf": {
+    "p50": 18.399999999965075,
+    "p95": 19.5
+   },
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "name": "rock",
+   "tick": 2184,
+   "z": 206,
+   "x": -17
+  },
+  {
+   "device": "pc",
+   "sky": "sunrise",
+   "perf": {
+    "p50": 28.800000000046566,
+    "p95": 30
+   },
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "top",
+   "tick": 480,
+   "z": 20,
+   "x": 4
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "mid",
+   "tick": 2400,
+   "z": 309,
+   "x": -59
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "low",
+   "tick": 3600,
+   "z": 540,
+   "x": -2
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "name": "rock",
+   "tick": 2184,
+   "z": 206,
+   "x": -17
+  },
+  {
+   "device": "pc",
+   "sky": "sunset",
+   "perf": {
+    "p50": 31.29999999998836,
+    "p95": 35.40000000002328
+   },
+   "errors": []
+  }
+ ]
+}

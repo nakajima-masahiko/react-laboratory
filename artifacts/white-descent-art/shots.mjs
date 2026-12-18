@@ -45,6 +45,22 @@ for (const [device, viewport, touch] of [
       await p.screenshot({ path: `${out}/${label}-${device}-${sky}-${name}.jpg`, quality: 82 });
       report.shots.push({ device, sky, name, tick: s.tick, z: Math.round(s.z), x: Math.round(s.x) });
     }
+    // Close look at the first rock (seed 147: x -22, z 221). Retry, then
+    // steer toward it with small fixed steps and stop about 15 m short.
+    await p.evaluate(() => window.__WHITE_DESCENT__.restart());
+    const rock = await p.evaluate(() => {
+      const api = window.__WHITE_DESCENT__;
+      api.clock("manual");
+      for (let i = 0; i < 2000 && api.snapshot().z < 206; i++) {
+        const s = api.snapshot();
+        api.setInput({ steer: Math.max(-1, Math.min(1, (-17 - s.x) / 8)), tuck: false, brake: s.speed > 16 });
+        api.stepTicks(6);
+      }
+      return api.snapshot();
+    });
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: `${out}/${label}-${device}-${sky}-rock.jpg`, quality: 82 });
+    report.shots.push({ device, sky, name: "rock", tick: rock.tick, z: Math.round(rock.z), x: Math.round(rock.x) });
     const perf = await p.evaluate(async () => {
       const times = [];
       let last = performance.now();
