@@ -1,0 +1,130 @@
+[
+ {
+  "name": "before-pc-ice1-fast",
+  "z": 234.5,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-pc-ice1-safe",
+  "z": 234.1,
+  "x": -44,
+  "speed": 20.9
+ },
+ {
+  "name": "before-pc-ice1-on-fast",
+  "z": 304.3,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-pc-ice1-on-safe",
+  "z": 304.7,
+  "x": -43.9,
+  "speed": 21.3
+ },
+ {
+  "name": "before-pc-packed-fast",
+  "z": 640.6,
+  "x": 0,
+  "speed": 19.3
+ },
+ {
+  "name": "before-pc-packed-safe",
+  "z": 640.4,
+  "x": -44,
+  "speed": 19.9
+ },
+ {
+  "name": "before-pc-ice2-fast",
+  "z": 834.5,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-pc-ice2-safe",
+  "z": 834.6,
+  "x": -44.1,
+  "speed": 21.5
+ },
+ {
+  "name": "before-pc-ice3-fast",
+  "z": 1434.6,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-pc-ice3-safe",
+  "z": 1434.2,
+  "x": -43.9,
+  "speed": 20.9
+ },
+ {
+  "device": "pc",
+  "errors": []
+ },
+ {
+  "name": "before-phone-ice1-fast",
+  "z": 234.5,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-phone-ice1-safe",
+  "z": 234.1,
+  "x": -44,
+  "speed": 20.9
+ },
+ {
+  "name": "before-phone-ice1-on-fast",
+  "z": 304.3,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-phone-ice1-on-safe",
+  "z": 304.7,
+  "x": -43.9,
+  "speed": 21.3
+ },
+ {
+  "name": "before-phone-packed-fast",
+  "z": 640.6,
+  "x": 0,
+  "speed": 19.3
+ },
+ {
+  "name": "before-phone-packed-safe",
+  "z": 640.4,
+  "x": -44,
+  "speed": 19.9
+ },
+ {
+  "name": "before-phone-ice2-fast",
+  "z": 834.5,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-phone-ice2-safe",
+  "z": 834.6,
+  "x": -44.1,
+  "speed": 21.5
+ },
+ {
+  "name": "before-phone-ice3-fast",
+  "z": 1434.6,
+  "x": 0,
+  "speed": 23
+ },
+ {
+  "name": "before-phone-ice3-safe",
+  "z": 1434.2,
+  "x": -43.9,
+  "speed": 20.9
+ },
+ {
+  "device": "phone",
+  "errors": []
+ }
+]
