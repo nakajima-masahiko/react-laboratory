@@ -6,7 +6,8 @@ import { LENGTH } from "./engine";
 import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
-import { useMemo, useState, type CSSProperties } from "react";
+import { cameraModes, cameraOrder, type CameraMode } from "./camera";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
 import "./cross.css";
 export default function WhiteDescent() {
@@ -25,11 +26,29 @@ function FullCourse() {
   const [skySeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [music, setMusic] = useState(0.1);
   const [muted, setMuted] = useState(false);
+  const [camera, setCamera] = useState<CameraMode>("chase");
+  const [sfx, setSfx] = useState(0.6);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
-    () => ({ cross, expert: false, sky, music }),
-    [cross, sky, music],
+    () => ({ cross, expert: false, sky, music, camera, effects: sfx }),
+    [cross, sky, music, camera, sfx],
   );
+  // V cycles the view, also mid-run; the scene reads it every frame.
+  useEffect(() => {
+    const cycle = (e: KeyboardEvent) => {
+      if (e.code !== "KeyV" || e.repeat) return;
+      if (
+        e.target instanceof HTMLElement &&
+        ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)
+      )
+        return;
+      setCamera(
+        (c) => cameraOrder[(cameraOrder.indexOf(c) + 1) % cameraOrder.length],
+      );
+    };
+    window.addEventListener("keydown", cycle);
+    return () => window.removeEventListener("keydown", cycle);
+  }, []);
   const {
     host,
     view,
@@ -202,17 +221,19 @@ function FullCourse() {
                   {cross
                     ? "左の十字で旋回・前傾・制動、右でジャンプ。"
                     : "左で旋回、右で前傾・制動・ジャンプ。"}
-                  <br />
-                  矢印 / WASD · Space ジャンプ · Shift エッジ
-                  <br />
-                  {view.options.assistance === "expert"
-                    ? "旋回中はエッジを長押し。着地前に姿勢を戻そう。"
-                    : "エッジと回避を補助します。Esc で停止・R で再挑戦。"}
+                  <span className="wd-keys">
+                    <br />
+                    矢印 / WASD · Space ジャンプ · Shift エッジ · V 視点
+                    <br />
+                    {view.options.assistance === "expert"
+                      ? "旋回中はエッジを長押し。着地前に姿勢を戻そう。"
+                      : "エッジと回避を補助します。Esc で停止・R で再挑戦。"}
+                  </span>
                 </p>
               </>
             )}
             {view.phase !== "finished" && (
-              <fieldset className="wd-settings">
+              <fieldset className="wd-settings wd-settings-full">
                 <legend>滑走設定</legend>
                 <label>
                   操作{" "}
@@ -291,6 +312,32 @@ function FullCourse() {
                     <option value={0}>オフ</option>
                     <option value={0.1}>小さめ</option>
                     <option value={0.18}>標準</option>
+                  </select>
+                </label>
+                <label>
+                  効果音
+                  <select
+                    aria-label="効果音"
+                    value={sfx}
+                    onChange={(e) => setSfx(Number(e.target.value))}
+                  >
+                    <option value={0}>オフ</option>
+                    <option value={0.6}>小さめ</option>
+                    <option value={1}>標準</option>
+                  </select>
+                </label>
+                <label>
+                  視点
+                  <select
+                    aria-label="視点"
+                    value={camera}
+                    onChange={(e) => setCamera(e.target.value as CameraMode)}
+                  >
+                    {cameraOrder.map((k) => (
+                      <option key={k} value={k}>
+                        {cameraModes[k]}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </fieldset>

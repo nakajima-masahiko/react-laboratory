@@ -753,3 +753,23 @@
     margin: 6px 0;
   }
 }
+/* #150 phase 3 added sound and view settings. Landscape phones drop the
+   keyboard lines of the help; short desktop windows drop the stats row, so
+   the start button stays above the fold. */
+@media (max-height: 500px) {
+  .wd-card .wd-keys {
+    display: none;
+  }
+  /* Full course: the settings run under both columns instead of squeezing
+     into the right one. */
+  .wd-card .wd-settings-full {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin-top: 4px;
+  }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .wd-card .wd-stats {
+    display: none;
+  }
+}

@@ -29,13 +29,19 @@ export function useDescent(
   play = false,
 ) {
   const audio = useRef<ReturnType<typeof skiAudio> | null>(null);
+  // The full course has its own effects bus and camera views (#150).
+  const full = !variant && !!edition;
+  const camera = useRef(edition?.camera ?? "chase");
+  camera.current = edition?.camera ?? "chase";
   const [audioFailed, setAudioFailed] = useState(false);
   const enable = useCallback(
     (music = edition?.music ?? 0) => {
-      const sound = effects(variant).sound;
+      const level = full ? (edition?.effects ?? 0) : 0;
+      const sound = effects(variant).sound || level > 0;
       if (!sound && !music && !audio.current) return;
       try {
-        audio.current ??= skiAudio(sound);
+        audio.current ??= skiAudio(sound, full, level);
+        audio.current.effects(level);
         void audio.current.resume(music).then(
           () => setAudioFailed(false),
           () => setAudioFailed(true),
@@ -44,7 +50,7 @@ export function useDescent(
         setAudioFailed(true);
       }
     },
-    [variant, edition?.music],
+    [variant, edition?.music, edition?.effects, full],
   );
   const [session] = useState(() => {
     const testing =
@@ -76,12 +82,14 @@ export function useDescent(
   const enhanced = !!edition && !!variant;
   const sync = useCallback(() => {
     if (enhanced && race.phase === "finished") session.release();
-    if (race.phase === "skiing")
-      audio.current?.update(race, session.input.brake);
+    if (race.phase === "skiing") {
+      // The full course updates its effects every frame (see onFrame).
+      if (!full) audio.current?.update(race, session.input.brake);
+    }
     else if (race.playful && race.phase === "finished") audio.current?.finish();
     else if (audio.current) audio.current.pause();
     setView(race.snapshot());
-  }, [race, session, enhanced]);
+  }, [race, session, enhanced, full]);
   const pause = useCallback(() => {
     session.dispatch("pause");
     sync();
@@ -126,6 +134,15 @@ export function useDescent(
           setError,
           () => !session.manualClock,
           edition?.sky,
+          full
+            ? {
+                camera: () => camera.current,
+                onFrame: () => {
+                  if (race.phase === "skiing")
+                    audio.current?.update(race, session.input.brake);
+                },
+              }
+            : {},
         );
       } catch {
         setError(
@@ -138,7 +155,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky]);
+  }, [race, session, sync, edition?.sky, full]);
   useEffect(() => {
     const movement = [
       "Space",

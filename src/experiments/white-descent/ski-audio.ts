@@ -3,7 +3,9 @@ import type { Descent } from "./engine";
 
 // A friction bed and a narrower blade resonance from the same seeded noise.
 // No audio context is constructed outside a start, resume or unmute gesture.
-export function skiAudio(effectsEnabled = true) {
+// The full course (#150) adds wind, a mountain ambience and landing thumps on
+// a separate effects bus. Trial pages build the original graph only.
+export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
   const context = new AudioContext();
   const buffer = context.createBuffer(
     1,
@@ -29,7 +31,56 @@ export function skiAudio(effectsEnabled = true) {
   wash.gain.value = edge.gain.value = 0;
   loop.connect(bed).connect(wash).connect(context.destination);
   loop.connect(blade).connect(edge).connect(context.destination);
-  if (effectsEnabled) loop.start();
+  // Effects bus. Trial pages connect straight to the output as before.
+  const bus = context.createGain();
+  bus.gain.value = volume;
+  if (full) bus.connect(context.destination);
+  const out = full ? bus : context.destination;
+  if (full) {
+    wash.disconnect();
+    edge.disconnect();
+    wash.connect(bus);
+    edge.connect(bus);
+  }
+  const gust = context.createBiquadFilter(),
+    hum = context.createBiquadFilter(),
+    thud = context.createBiquadFilter();
+  gust.type = "bandpass";
+  gust.Q.value = 0.7;
+  gust.frequency.value = 700;
+  hum.type = "lowpass";
+  hum.frequency.value = 190;
+  thud.type = "lowpass";
+  thud.frequency.value = 420;
+  const wind = context.createGain(),
+    ambience = context.createGain(),
+    thump = context.createGain(),
+    boom = context.createGain();
+  wind.gain.value = ambience.gain.value = thump.gain.value = boom.gain.value = 0;
+  // A low sine under the filtered noise gives the landing its weight.
+  const body = context.createOscillator();
+  body.frequency.value = 64;
+  if (full) {
+    loop.connect(gust).connect(wind).connect(out);
+    loop.connect(hum).connect(ambience).connect(out);
+    loop.connect(thud).connect(thump).connect(out);
+    body.connect(boom).connect(out);
+    body.start();
+  }
+  const gains = full
+    ? [wash, edge, wind, ambience, thump, boom]
+    : [wash, edge];
+  let landings = 0,
+    falls = 0;
+  // Persistent nodes with gain envelopes: nothing to stop on pause or close.
+  const hit = (gain: AudioParam, peak: number, decay: number) => {
+    const t = context.currentTime;
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(Math.max(gain.value, 0.0001), t);
+    gain.linearRampToValueAtTime(peak, t + 0.008);
+    gain.setTargetAtTime(0, t + 0.012, decay);
+  };
+  if (effectsEnabled || full) loop.start();
   const music = context.createGain();
   music.gain.value = 0;
   let track: AudioBufferSourceNode | undefined;
@@ -68,7 +119,7 @@ export function skiAudio(effectsEnabled = true) {
     finish() {
       if (!enabled || played) return;
       played = true;
-      for (const node of [wash, edge, music]) fade(node.gain, 0);
+      for (const node of [...gains, music]) fade(node.gain, 0);
       const score = context.createBuffer(1, 48000, 24000);
       const samples = score.getChannelData(0);
       for (const [at, hz] of [
@@ -112,7 +163,7 @@ export function skiAudio(effectsEnabled = true) {
       if (!enabled) return;
       const stopped = stopChord();
       enabled = false;
-      for (const node of [wash, edge, music]) {
+      for (const node of [...gains, music]) {
         node.gain.cancelScheduledValues(context.currentTime);
         node.gain.value = 0;
       }
@@ -120,8 +171,13 @@ export function skiAudio(effectsEnabled = true) {
         .then(() => (enabled ? undefined : context.suspend()))
         .catch(() => {});
     },
+    effects(level: number) {
+      if (full) fade(bus.gain, level);
+    },
     update(r: Descent, brake: boolean) {
-      if (!effectsEnabled || !enabled || context.state !== "running") return;
+      if (!(effectsEnabled || full) || !enabled || context.state !== "running")
+        return;
+      if (r.landings < landings || r.falls < falls) landings = falls = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -129,14 +185,35 @@ export function skiAudio(effectsEnabled = true) {
           Math.abs(r.slipAngle) +
           (brake ? 0.55 : 0),
       );
-      fade(bed.frequency, 270 + speed * 680);
+      // Full course: powder hushes and darkens the bed, ice thins it.
+      const soft = !full ? 1 : r.snow === "powder" ? 0.62 : r.snow === "ice" ? 1.25 : 1;
+      fade(bed.frequency, (270 + speed * 680) * soft);
       fade(blade.frequency, (r.snow === "ice" ? 2750 : 1410) + speed * 1240);
-      fade(wash.gain, 0.22 * speed);
+      fade(wash.gain, 0.22 * speed * (full && r.snow === "powder" ? 1.2 : 1));
       fade(edge.gain, 0.35 * speed * bite);
+      if (!full) return;
+      // Wind rises with the square of speed and opens up in the air.
+      const rush = r.phase === "skiing" ? Math.min(1, r.speed / 28) : 0;
+      const gusting = 0.85 + 0.15 * Math.sin(r.time * 0.9) * Math.sin(r.time * 2.3);
+      fade(gust.frequency, 520 + rush * 1500 + (r.grounded ? 0 : 380));
+      fade(wind.gain, 0.2 * rush * rush * gusting * (r.grounded ? 1 : 1.45));
+      fade(ambience.gain, r.phase === "skiing" ? 0.05 : 0);
+      if (r.landings > landings) {
+        const impact = Math.min(1, 0.3 + r.lastImpactSpeed / 9);
+        hit(thump.gain, 0.32 * impact, 0.07);
+        hit(boom.gain, 0.2 * impact, 0.09);
+      }
+      if (r.falls > falls) {
+        hit(thump.gain, 0.42, 0.16);
+        hit(boom.gain, 0.26, 0.2);
+      }
+      landings = r.landings;
+      falls = r.falls;
     },
     close() {
       void stopChord();
-      if (effectsEnabled) loop.stop();
+      if (effectsEnabled || full) loop.stop();
+      if (full) body.stop();
       track?.stop();
       void context.close().catch(() => {});
     },

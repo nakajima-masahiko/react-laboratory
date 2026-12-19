@@ -1,0 +1,619 @@
+{
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "phone",
+   "mode": "chase",
+   "name": "top",
+   "shown": "chase",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "chase",
+   "name": "turn",
+   "shown": "chase",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "chase",
+   "name": "jump",
+   "shown": "chase",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "chase",
+   "name": "goal",
+   "shown": "chase",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "action",
+   "name": "top",
+   "shown": "action",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "action",
+   "name": "turn",
+   "shown": "action",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "action",
+   "name": "jump",
+   "shown": "action",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "action",
+   "name": "goal",
+   "shown": "action",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "first",
+   "name": "top",
+   "shown": "first",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "first",
+   "name": "turn",
+   "shown": "first",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "first",
+   "name": "jump",
+   "shown": "first",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "first",
+   "name": "goal",
+   "shown": "first",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "drone",
+   "name": "top",
+   "shown": "drone",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "drone",
+   "name": "turn",
+   "shown": "drone",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "drone",
+   "name": "jump",
+   "shown": "drone",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "phone",
+   "mode": "drone",
+   "name": "goal",
+   "shown": "drone",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "chase",
+   "name": "top",
+   "shown": "chase",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "chase",
+   "name": "turn",
+   "shown": "chase",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "chase",
+   "name": "jump",
+   "shown": "chase",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "chase",
+   "name": "goal",
+   "shown": "chase",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "action",
+   "name": "top",
+   "shown": "action",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "action",
+   "name": "turn",
+   "shown": "action",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "action",
+   "name": "jump",
+   "shown": "action",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "action",
+   "name": "goal",
+   "shown": "action",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "first",
+   "name": "top",
+   "shown": "first",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "first",
+   "name": "turn",
+   "shown": "first",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "first",
+   "name": "jump",
+   "shown": "first",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "first",
+   "name": "goal",
+   "shown": "first",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "drone",
+   "name": "top",
+   "shown": "drone",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "drone",
+   "name": "turn",
+   "shown": "drone",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "drone",
+   "name": "jump",
+   "shown": "drone",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "tablet",
+   "mode": "drone",
+   "name": "goal",
+   "shown": "drone",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "chase",
+   "name": "top",
+   "shown": "chase",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "chase",
+   "name": "turn",
+   "shown": "chase",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "chase",
+   "name": "jump",
+   "shown": "chase",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "chase",
+   "name": "goal",
+   "shown": "chase",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "action",
+   "name": "top",
+   "shown": "action",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "action",
+   "name": "turn",
+   "shown": "action",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "action",
+   "name": "jump",
+   "shown": "action",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "action",
+   "name": "goal",
+   "shown": "action",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "first",
+   "name": "top",
+   "shown": "first",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "first",
+   "name": "turn",
+   "shown": "first",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "first",
+   "name": "jump",
+   "shown": "first",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "first",
+   "name": "goal",
+   "shown": "first",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "drone",
+   "name": "top",
+   "shown": "drone",
+   "tick": 480,
+   "z": 20,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "drone",
+   "name": "turn",
+   "shown": "drone",
+   "tick": 2400,
+   "z": 297,
+   "grounded": true,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "drone",
+   "name": "jump",
+   "shown": "drone",
+   "tick": 2409,
+   "z": 299,
+   "grounded": false,
+   "phase": "skiing"
+  },
+  {
+   "device": "pc",
+   "mode": "drone",
+   "name": "goal",
+   "shown": "drone",
+   "tick": 9261,
+   "z": 1782,
+   "grounded": true,
+   "phase": "skiing"
+  }
+ ],
+ "perf": [
+  {
+   "device": "phone",
+   "mode": "chase",
+   "p50": 16.7,
+   "p95": 16.9,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "mode": "action",
+   "p50": 16.7,
+   "p95": 17,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "mode": "first",
+   "p50": 16.7,
+   "p95": 16.9,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "18",
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "mode": "drone",
+   "p50": 16.5,
+   "p95": 17.6,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "tablet",
+   "mode": "chase",
+   "p50": 21.5,
+   "p95": 22.6,
+   "dpr": 1,
+   "resolution": "0.75",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "tablet",
+   "mode": "action",
+   "p50": 30.3,
+   "p95": 31.6,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "tablet",
+   "mode": "first",
+   "p50": 35.6,
+   "p95": 38.2,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "18",
+   "errors": []
+  },
+  {
+   "device": "tablet",
+   "mode": "drone",
+   "p50": 24.4,
+   "p95": 25.9,
+   "dpr": 1,
+   "resolution": "0.75",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "mode": "chase",
+   "p50": 24.7,
+   "p95": 28.3,
+   "dpr": 1,
+   "resolution": "0.75",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "mode": "action",
+   "p50": 36.7,
+   "p95": 38.5,
+   "dpr": 1,
+   "resolution": "1.00",
+   "draws": "32",
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "mode": "first",
+   "p50": 24.7,
+   "p95": 25.8,
+   "dpr": 1,
+   "resolution": "0.75",
+   "draws": "18",
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "mode": "drone",
+   "p50": 27.5,
+   "p95": 28.7,
+   "dpr": 1,
+   "resolution": "0.75",
+   "draws": "32",
+   "errors": []
+  }
+ ],
+ "switching": {
+  "seen": [
+   "chase",
+   "action",
+   "first",
+   "drone",
+   "chase"
+  ],
+  "paused": "drone",
+  "resumed": "drone",
+  "retried": "drone"
+ }
+}
