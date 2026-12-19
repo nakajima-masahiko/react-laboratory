@@ -244,16 +244,6 @@
 .wd-secondary {
   margin-top: 12px;
 }
-.wd-adventure-link {
-  display: block;
-  margin-top: 14px;
-  color: var(--wd-ink);
-  font-weight: 700;
-  text-decoration: underline;
-}
-.wd-adventure-link span {
-  color: var(--wd-coral);
-}
 .wd-controls {
   position: absolute;
   left: max(var(--wd-gap), env(safe-area-inset-left));
@@ -784,5 +774,17 @@
       color-mix(in srgb, var(--wd-snow) 80%, transparent) 38%,
       transparent 60%
     );
+  }
+}
+/* Short landscape screens: at the finish the card stacks into a narrow
+   column on the left, so the celebrating skier in the middle stays clear. */
+@media (max-height: 500px) {
+  .white-descent[data-phase="finished"] .wd-card {
+    display: block;
+    max-width: min(300px, 36vw);
+    background: none;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    font-size: 34px;
   }
 }

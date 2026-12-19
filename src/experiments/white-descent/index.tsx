@@ -381,14 +381,6 @@ function FullCourse() {
                 <span aria-hidden="true">↗</span>
               </button>
             )}
-            {view.phase !== "paused" && (
-              <a
-                className="wd-adventure-link"
-                href="#/experiments/white-descent/play"
-              >
-                02.7 雪の冒険へ（十字操作・キツネ） <span aria-hidden="true">↗</span>
-              </a>
-            )}
           </section>
         </div>
       )}
