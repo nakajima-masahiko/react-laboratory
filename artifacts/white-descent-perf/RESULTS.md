@@ -50,7 +50,7 @@
   - フレーム数、p50 ≤ p95、描画回数・三角形・解像度が記録されること
   - ヘッドレス環境では「SwiftShader」と `software: true`、表示に「ソフトウェア描画」が出ること
   - 「リセット」で計測が最初からになること
-- **full verify**（run `perf1`）：結果は `verify.json` にあります。
+- **full verify**（run `perf1`）：21 段すべてが通過しました（`verify.json`）。
 
 ## 未確認
 
