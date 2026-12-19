@@ -333,3 +333,78 @@ test("Free Ride and the lesson score no gates and run the same physics; lesson s
   // Done stays done.
   assert.equal(advanceLesson(l, { ...idle, steer: 1 }, 1, true), l);
 });
+
+test("auto quality steps down on slow frames, back up only after a long fast window, and backs off from flapping (#152)", () => {
+  const { AutoQuality, AUTO, levels, levelSettings, migrateQuality } = core;
+  assert.deepEqual(levels, ["ultra", "high", "balanced", "lite"]);
+  assert.deepEqual(levelSettings.balanced, { dpr: 1.5, fog: 680, spray: 1, lite: false }, "balanced is the former standard");
+  assert.equal(levelSettings.lite.lite, true);
+  assert.deepEqual(["standard", "light", "high", "lite", "auto", "bogus"].map(migrateQuality), ["auto", "lite", "high", "lite", "auto", undefined]);
+  let now = 0;
+  const run = (q, ms, frames) => {
+    let changes = 0;
+    for (let i = 0; i < frames; i++) {
+      now += ms;
+      if (q.frame(ms, now)) changes++;
+    }
+    return changes;
+  };
+  // Steady 30 fps (33 ms) sits between the thresholds: nothing moves.
+  const steady = new AutoQuality("balanced");
+  assert.equal(run(steady, 33, 3000), 0);
+  assert.equal(steady.level, "balanced");
+  // Slow frames: one level per window, then resolution below lite, to a floor.
+  const slow = new AutoQuality("ultra");
+  run(slow, 60, AUTO.DOWN_WINDOW + Math.ceil(AUTO.SETTLE_MS / 60));
+  assert.equal(slow.level, "high");
+  run(slow, 60, 2000);
+  assert.equal(slow.level, "lite");
+  assert.equal(slow.scale, AUTO.MIN_SCALE);
+  // A single hitch never moves it.
+  const hitch = new AutoQuality("balanced");
+  for (let i = 0; i < 400; i++) {
+    now += 16;
+    hitch.frame(i === 200 ? 400 : 16, now);
+  }
+  assert.ok(["balanced", "high"].includes(hitch.level));
+  assert.notEqual(hitch.level, "lite");
+  // Fast frames climb, but no sooner than the up window and the back-off.
+  const fast = new AutoQuality("lite");
+  run(fast, 16, AUTO.UP_WINDOW - 1);
+  assert.equal(fast.level, "lite", "no step up before a full window");
+  run(fast, 16, 1);
+  assert.equal(fast.level, "balanced");
+  // The next step up waits for the back-off after that change.
+  const changed = now;
+  let next = 0;
+  while (fast.level === "balanced") {
+    now += 16;
+    fast.frame(16, now);
+    next = now;
+  }
+  assert.equal(fast.level, "high");
+  assert.ok(next - changed >= AUTO.BACKOFF_MS, String(next - changed));
+  // Flapping: a step up that is too much comes straight back down, and the
+  // next try waits twice as long.
+  const flap = new AutoQuality("balanced");
+  // Frames of `ms` until the level changes; returns the time it did.
+  const until = (q, ms) => {
+    const from = q.level;
+    for (let i = 0; i < 100000 && q.level === from; i++) {
+      now += ms;
+      q.frame(ms, now);
+    }
+    return now;
+  };
+  until(flap, 16);
+  assert.equal(flap.level, "high");
+  const down = until(flap, 60);
+  assert.equal(flap.level, "balanced");
+  const again = until(flap, 16);
+  assert.equal(flap.level, "high");
+  // It climbed again only after the doubled back-off.
+  assert.ok(again - down >= AUTO.BACKOFF_MS * 2, String(again - down));
+  // Gaps over a second (a hidden tab) are not frames.
+  const gap = new AutoQuality("balanced");
+  assert.equal(run(gap, 5000, 50), 0);
+});
