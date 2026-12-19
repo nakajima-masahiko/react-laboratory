@@ -1,10 +1,14 @@
 import type { Sky } from "./sky";
+import type { CameraMode } from "./camera";
 
 export type Edition = {
   cross: boolean;
   expert: boolean;
   sky: Sky;
   music: number;
+  // Full course only (#150). Trial pages leave these unset.
+  camera?: CameraMode;
+  effects?: number;
 };
 
 export const initialEdition: Edition = {

@@ -7,6 +7,12 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { CELL, Descent, vertexHeight, height, type Input } from "./engine";
 import { alpine as p } from "./palette";
+import type { CameraMode } from "./camera";
+export type SceneHooks = {
+  // Read every frame, so a change applies without rebuilding the scene.
+  camera?: () => CameraMode;
+  onFrame?: () => void;
+};
 export function mountDescent(
   host: HTMLDivElement,
   race: Descent,
@@ -15,6 +21,7 @@ export function mountDescent(
   fail: (message: string) => void,
   shouldAdvance: () => boolean = () => true,
   sky?: Sky,
+  hooks: SceneHooks = {},
 ) {
   const length = race.length;
   const fx = effects(race.trial?.variant);
@@ -649,10 +656,32 @@ export function mountDescent(
       tracks.count = Math.min(1400, trackIndex);
       tracks.instanceMatrix.needsUpdate = true;
     }
-    const blend = shouldAdvance() ? 1 - Math.exp(-Math.min(dt, 0.1) * 6) : 1;
-    followYaw += ((low ? 0 : race.travelHeading * 0.76) - followYaw) * blend;
-    const rush = fx.camera && !low ? Math.pow(race.speed / 28, 2) : 0;
-    const fov = low ? 62 : 55 + race.speed * 0.56 + 7 * rush;
+    const mode: CameraMode = race.trial ? "chase" : (hooks.camera?.() ?? "chase");
+    const blend = shouldAdvance()
+      ? 1 - Math.exp(-Math.min(dt, 0.1) * (mode === "first" ? 10 : 6))
+      : 1;
+    // How closely each view turns with the skis. First person always follows.
+    const follow =
+      mode === "first"
+        ? 1
+        : low
+          ? 0
+          : { chase: 0.76, action: 0.92, drone: 0.4 }[mode];
+    followYaw += (race.travelHeading * follow - followYaw) * blend;
+    const rush =
+      (fx.camera || mode === "action") && !low
+        ? Math.pow(race.speed / 28, 2)
+        : 0;
+    const fov =
+      mode === "first"
+        ? low
+          ? 68
+          : 70 + race.speed * 0.36
+        : mode === "drone"
+          ? 50
+          : low
+            ? 62
+            : 55 + race.speed * 0.56 + 7 * rush;
     if (Math.abs(camera.fov - fov) > 0.025) {
       camera.fov += blend * (fov - camera.fov);
       camera.updateProjectionMatrix();
@@ -663,14 +692,41 @@ export function mountDescent(
     const portraitStart = race.phase === "ready" && camera.aspect < 0.84;
     // A lower eye line keeps the skier above the portrait ticket.
     const drop = sky && portraitStart ? 1.38 : 0;
-    cameraGoal.set(
-      race.x - dx * (8.2 - rush * 0.86),
-      base + 4.9 - drop - rush * 0.78 + (race.y - base) * 0.38,
-      race.z - dz * (8.2 - rush * 0.86),
-    );
+    body.visible = mode !== "first";
+    if (mode === "first") {
+      // Eye height over the boots; the skis stay in the lower frame.
+      cameraGoal.set(
+        race.x + dx * 0.32,
+        race.y + 1.66 - flex * 0.5,
+        race.z + dz * 0.32,
+      );
+      const ax = race.x + dx * 20,
+        az = race.z + dz * 20;
+      target.set(ax, height(ax, az, race.seed) + 0.4, az);
+    } else if (mode === "action") {
+      // Portrait screens are narrow, so stand a little further back there.
+      const back = (camera.aspect < 0.84 ? 6.6 : 5.4) - rush * 0.6;
+      cameraGoal.set(
+        race.x - dx * back,
+        base + 2.45 - rush * 0.4 + (race.y - base) * 0.62,
+        race.z - dz * back,
+      );
+      target.set(race.x + dx * 15, base - 0.5, race.z + dz * 15);
+    } else if (mode === "drone") {
+      cameraGoal.set(race.x - dx * 15, base + 10, race.z - dz * 15);
+      target.set(race.x + dx * 9, base - 2, race.z + dz * 9);
+    } else {
+      cameraGoal.set(
+        race.x - dx * (8.2 - rush * 0.86),
+        base + 4.9 - drop - rush * 0.78 + (race.y - base) * 0.38,
+        race.z - dz * (8.2 - rush * 0.86),
+      );
+      target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
+    }
     camera.position.copy(cameraGoal);
-    target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
     camera.lookAt(target);
+    // A slight bank with the edge, off in low motion.
+    if (mode === "action" && !low) camera.rotateZ(-lean * 0.14);
     if (race.trial) {
       const shift = portraitStart;
       band?.align(followYaw, shift);
@@ -694,7 +750,9 @@ export function mountDescent(
       );
     }
     // Retire passed outcrops before they can sit between the chase camera and the skier.
-    for (const { parent, z } of outcrops) parent.visible = z >= race.z - 0.7;
+    // The drone sits high and far back, so it keeps them until they pass it.
+    const retire = mode === "drone" ? 17 : 0.7;
+    for (const { parent, z } of outcrops) parent.visible = z >= race.z - retire;
     animatePlay?.(dt, skier, body, camera, shadow);
     if (animatePlay) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.
@@ -703,6 +761,7 @@ export function mountDescent(
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
     renderer.render(scene, camera);
+    hooks.onFrame?.();
     if (now - hud > 100) {
       if (
         import.meta.env.DEV ||
@@ -719,6 +778,7 @@ export function mountDescent(
       );
       renderer.domElement.dataset.resolution = resolution.toFixed(2);
       renderer.domElement.dataset.fov = camera.fov.toFixed(2);
+      renderer.domElement.dataset.camera = mode;
       update();
       hud = now;
     }

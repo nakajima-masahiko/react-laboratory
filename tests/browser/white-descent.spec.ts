@@ -411,3 +411,46 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
   await expect(game(page).locator("canvas")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("full course camera views switch live and effects volume persists", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") errors.push(e.text());
+  });
+  await page.goto("./#/experiments/white-descent");
+  const view = page.getByLabel("視点");
+  const canvas = game(page).locator("canvas");
+  await expect(view).toBeVisible();
+  expect(
+    await view
+      .locator("option")
+      .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
+  ).toEqual(["chase", "action", "first", "drone"]);
+  await expect(page.getByLabel("効果音")).toHaveValue("0.6");
+  await page.getByLabel("効果音").selectOption("1");
+  await view.selectOption("first");
+  await expect(canvas).toHaveAttribute("data-camera", "first");
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  // V cycles the view mid-run without remounting the scene.
+  await page.keyboard.press("KeyV");
+  await expect(canvas).toHaveAttribute("data-camera", "drone");
+  await page.keyboard.press("KeyV");
+  await expect(canvas).toHaveAttribute("data-camera", "chase");
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await view.selectOption("action");
+  await expect(canvas).toHaveAttribute("data-camera", "action");
+  await page.getByRole("button", { name: "滑走を再開" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await page.getByRole("button", { name: "リトライ", exact: true }).click();
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await expect(view).toHaveValue("action");
+  await expect(page.getByLabel("効果音")).toHaveValue("1");
+  await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveAttribute("data-camera", "action");
+  expect(errors).toEqual([]);
+});
