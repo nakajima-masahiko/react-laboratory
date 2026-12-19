@@ -16,6 +16,7 @@ import {
 } from "./engine";
 import { alpine as p } from "./palette";
 import type { CameraMode } from "./camera";
+import { gpuName, type PerfProbe } from "./perf";
 export type SceneHooks = {
   // Read every frame, so a change applies without rebuilding the scene.
   camera?: () => CameraMode;
@@ -23,6 +24,8 @@ export type SceneHooks = {
   // Whether the gates show (Free Ride and the lesson hide them).
   gates?: () => boolean;
   onFrame?: () => void;
+  // Frame times and renderer counters for the performance probe (#152).
+  probe?: PerfProbe;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -40,6 +43,7 @@ export function mountDescent(
     antialias: false,
     powerPreference: "high-performance",
   });
+  if (hooks.probe) hooks.probe.renderer = gpuName(renderer.getContext());
   let resolution = Math.min(devicePixelRatio, race.trial ? 1 : 1.5);
   renderer.setPixelRatio(resolution);
   renderer.setClearColor(p.sky);
@@ -751,6 +755,7 @@ export function mountDescent(
     if (disposed) return;
     const dt = Math.max(0, (now - previous) / 1000);
     previous = now;
+    hooks.probe?.push(dt * 1000);
     if (!race.trial) {
       const q = hooks.quality?.() ?? "standard";
       if (q !== quality) applyQuality(q);
@@ -1044,6 +1049,15 @@ export function mountDescent(
       renderer.domElement.dataset.fov = camera.fov.toFixed(2);
       renderer.domElement.dataset.camera = mode;
       if (quality) renderer.domElement.dataset.quality = quality;
+      if (hooks.probe)
+        Object.assign(hooks.probe.info, {
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          resolution,
+          quality: quality ?? "",
+        });
       update();
       hud = now;
     }

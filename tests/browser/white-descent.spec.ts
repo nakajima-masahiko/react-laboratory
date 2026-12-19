@@ -923,3 +923,39 @@ test("double taps and stray input never break the flow and it always recovers (#
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("performance probe: frame times, renderer counters and the ?wdPerf=1 readout (#152)", async ({
+  page,
+}) => {
+  // Off by default: no readout.
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await expect(page.getByRole("button", { name: "滑走をはじめる" })).toBeVisible();
+  await expect(page.getByTestId("wd-perf")).toHaveCount(0);
+  await page.goto("./?wdSeed=147&wdPerf=1#/experiments/white-descent");
+  const panel = page.getByTestId("wd-perf");
+  await expect(panel).toBeVisible();
+  // The readout never blocks the start button.
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.evaluate(() => window.__WHITE_DESCENT__!.perfReset());
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__WHITE_DESCENT__!.perf())).frames)
+    .toBeGreaterThan(30);
+  const perf = await page.evaluate(() => window.__WHITE_DESCENT__!.perf());
+  expect(perf.p50).toBeGreaterThan(0);
+  expect(perf.p95).toBeGreaterThanOrEqual(perf.p50);
+  expect(perf.drawCalls).toBeGreaterThan(0);
+  expect(perf.triangles).toBeGreaterThan(0);
+  expect(perf.resolution).toBeGreaterThan(0);
+  expect(perf.quality).toBe("standard");
+  // Headless Chromium draws in software and must say so.
+  expect(perf.renderer).toMatch(/SwiftShader/i);
+  expect(perf.software).toBe(true);
+  await expect(panel).toContainText("ソフトウェア描画");
+  await expect(panel).toContainText(`描画 ${perf.drawCalls} 回`);
+  // Reset from the readout starts the count again.
+  await panel.getByRole("button", { name: "リセット" }).click();
+  expect(
+    (await page.evaluate(() => window.__WHITE_DESCENT__!.perf())).frames,
+  ).toBeLessThan(perf.frames);
+});

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
+import { PerfProbe, type PerfSummary } from "./perf";
 import {
   lessonDone,
   loadBest,
@@ -30,6 +31,9 @@ export type TestAPI = {
   clock: (mode: "manual" | "realtime") => void;
   restart: () => void;
   auto: (enabled: boolean) => void;
+  // Full course (#152): frame-time and renderer summary since the last reset.
+  perf: () => PerfSummary;
+  perfReset: () => void;
 };
 declare global {
   interface Window {
@@ -130,6 +134,7 @@ export function useDescent(
     return session;
   });
   const race = session.race;
+  const [probe] = useState(() => new PerfProbe());
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
   const [error, setError] = useState("");
@@ -297,6 +302,7 @@ export function useDescent(
                 camera: () => camera.current,
                 quality: () => quality.current,
                 gates: () => modeRef.current === "race",
+                probe,
                 onFrame: () => {
                   trackLesson();
                   if (race.phase === "skiing")
@@ -316,7 +322,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky, full, trackLesson]);
+  }, [race, session, sync, edition?.sky, full, trackLesson, probe]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -411,13 +417,15 @@ export function useDescent(
         session.auto = enabled;
         if (!enabled) session.release();
       },
+      perf: () => probe.summary(),
+      perfReset: () => probe.reset(),
     };
     window.__WHITE_DESCENT__ = api;
     return () => {
       cancelAnimationFrame(frame);
       if (window.__WHITE_DESCENT__ === api) delete window.__WHITE_DESCENT__;
     };
-  }, [session, race, start, sync]);
+  }, [session, race, start, sync, probe]);
   const configure = (options: Parameters<typeof race.configure>[0]) => {
     race.configure(options);
     sync();
@@ -446,6 +454,7 @@ export function useDescent(
     home,
     lesson,
     learnt,
+    probe,
     pause,
     resume,
     touch,
