@@ -573,17 +573,19 @@ test("result, personal best and settings survive a reload", async ({
       api.setInput({ steer: 0, tuck: false, brake: false });
       return api.snapshot().time;
     }, tuck);
-  const fast = await finish(true);
+  // Straight down the middle misses all 13 gates: +3 s each.
+  const fast = (await finish(true)) + 39;
   await expect(game(page)).toHaveAttribute("data-phase", "finished");
-  await expect(page.getByTestId("wd-result-time")).toContainText(
+  await expect(page.getByTestId("wd-result-gates")).toContainText("0/13");
+  await expect(page.getByTestId("wd-result-score")).toContainText(
     fast.toFixed(2),
   );
   await expect(page.getByText("自己ベスト更新")).toBeVisible();
   await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
   // A slower run keeps the old best.
-  const slow = await finish(false);
+  const slow = (await finish(false)) + 39;
   expect(slow).toBeGreaterThan(fast);
-  await expect(page.getByTestId("wd-result-time")).toContainText(
+  await expect(page.getByTestId("wd-result-score")).toContainText(
     slow.toFixed(2),
   );
   await expect(page.getByText("自己ベスト更新")).toHaveCount(0);

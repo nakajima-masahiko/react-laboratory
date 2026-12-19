@@ -5,10 +5,20 @@ import { cameraOrder, type CameraMode } from "./camera";
 import { qualityOrder, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
 
-const BEST = "white-descent.best.v1";
+// v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
+const BEST = "white-descent.best.v2";
 const SETTINGS = "white-descent.settings.v1";
 
-export type Best = { time: number; topSpeed: number; falls: number };
+export type Best = {
+  // Score = time + missed gates x GATE_PENALTY, the ranking value.
+  score: number;
+  time: number;
+  missed: number;
+  topSpeed: number;
+  falls: number;
+  // Run time at each gate, for split comparison.
+  splits: number[];
+};
 export type Saved = {
   cross: boolean;
   sky: Sky | "auto";
@@ -52,16 +62,28 @@ const finite = (v: unknown, min: number, max: number) =>
 export function loadBest(): Best | null {
   const v = read(BEST) as Partial<Best> | null;
   return v &&
+    finite(v.score, 1, 3600) &&
     finite(v.time, 1, 3600) &&
+    finite(v.missed, 0, 99) &&
     finite(v.topSpeed, 0, 200) &&
-    finite(v.falls, 0, 999)
-    ? { time: v.time!, topSpeed: v.topSpeed!, falls: v.falls! }
+    finite(v.falls, 0, 999) &&
+    Array.isArray(v.splits) &&
+    v.splits.length <= 99 &&
+    v.splits.every((t) => finite(t, 0, 3600))
+    ? {
+        score: v.score!,
+        time: v.time!,
+        missed: v.missed!,
+        topSpeed: v.topSpeed!,
+        falls: v.falls!,
+        splits: v.splits,
+      }
     : null;
 }
-// Saves and returns true when the run beats the stored best.
+// Saves and returns true when the run beats the stored best score.
 export function recordRun(run: Best): boolean {
   const best = loadBest();
-  if (best && best.time <= run.time) return false;
+  if (best && best.score <= run.score) return false;
   write(BEST, run);
   return true;
 }

@@ -94,3 +94,43 @@ export const boulders = [
   radius,
   type: "rock" as const,
 }));
+
+// Full course gates (#151). Pass each one in order between its poles; a
+// missed gate adds GATE_PENALTY seconds to the score. Scoring only: the
+// gates never touch the physics. They alternate across the fall line and
+// sit clear of the cracks, boulders and the seeded outcrops; a route
+// around the first crack reads faster than the drop through it.
+export type Gate = { x: number; z: number; half: number };
+export const gates: Gate[] = [
+  [-14, 188],
+  [14, 320],
+  [-14, 452],
+  [14, 584],
+  [-12, 716],
+  [14, 848],
+  [10, 940],
+  [-14, 1060],
+  [12, 1192],
+  [-14, 1324],
+  [14, 1456],
+  [-14, 1588],
+  [8, 1720],
+].map(([x, z]) => ({ x, z, half: 5 }));
+export const GATE_PENALTY = 3;
+export type Medal = "gold" | "silver" | "bronze";
+// Score limits (s) per medal, set from the clean gate lines in
+// artifacts/white-descent-gates (about 81 s fast, 92 s careful).
+export const medalLimits: [Medal, number][] = [
+  ["gold", 84],
+  ["silver", 92],
+  ["bronze", 105],
+];
+export function medal(score: number): Medal | null {
+  return medalLimits.find(([, limit]) => score <= limit)?.[0] ?? null;
+}
+// Which gate a straight move from (x0, z0) to (x1, z1) crosses, and whether
+// it went between the poles.
+export function crossGate(g: Gate, x0: number, z0: number, x1: number, z1: number) {
+  const f = z1 > z0 ? (g.z - z0) / (z1 - z0) : 1;
+  return Math.abs(x0 + (x1 - x0) * f - g.x) <= g.half;
+}

@@ -1,7 +1,7 @@
 import type { Edition } from "./edition";
 import type { PadInput } from "./CrossPad";
 import { skiAudio } from "./ski-audio";
-import { effects, type Variant } from "./trial";
+import { effects, GATE_PENALTY, type Variant } from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
@@ -47,11 +47,18 @@ export function useDescent(
     best: Best | null;
     improved: boolean;
   }>(() => ({
-    run: { time: 0, topSpeed: 0, falls: 0 },
+    run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest() : null,
     improved: false,
   }));
   const recorded = useRef(false);
+  // Gate progress for the HUD: next gate, misses, the last split.
+  const [course, setCourse] = useState({
+    gate: 0,
+    missed: 0,
+    split: 0,
+    lastMissed: false,
+  });
   const stopCount = useCallback(() => {
     if (counting.current) clearInterval(counting.current);
     counting.current = null;
@@ -113,13 +120,27 @@ export function useDescent(
       audio.current?.finish();
     // The countdown keeps the sound that its tap started running.
     else if (audio.current && !counting.current) audio.current.pause();
+    if (full)
+      setCourse((c) =>
+        c.gate === race.gate && c.missed === race.missed.length
+          ? c
+          : {
+              gate: race.gate,
+              missed: race.missed.length,
+              split: race.splits.at(-1) ?? 0,
+              lastMissed: race.missed.at(-1) === race.gate - 1,
+            },
+      );
     if (race.phase !== "finished") recorded.current = false;
     else if (full && !recorded.current) {
       recorded.current = true;
       const run = {
+        score: race.time + race.missed.length * GATE_PENALTY,
         time: race.time,
+        missed: race.missed.length,
         topSpeed: race.topSpeed * 3.6,
         falls: race.falls,
+        splits: [...race.splits],
       };
       const improved = recordRun(run);
       setResult({ run, improved, best: improved ? run : loadBest() });
@@ -344,6 +365,7 @@ export function useDescent(
     begin,
     count,
     result,
+    course,
     pause,
     resume,
     touch,

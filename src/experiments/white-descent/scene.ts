@@ -1,5 +1,5 @@
 import { adventure } from "./adventure";
-import { cracks, ravine } from "./trial";
+import { cracks, gates, ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
@@ -517,6 +517,21 @@ export function mountDescent(
       mesh(box, dark, scene, x, y + 1.2, z, 0.12, 2.4, 0.12);
       mesh(box, jacket, scene, x, y + 2.1, z, 0.65, 0.45, 0.08);
     }
+  // Full-course gates (#151): a pole on each side with its panel turned
+  // inward, alternating coral and deep blue like giant-slalom gates. The
+  // gap between the panels is exactly the scored opening.
+  if (!race.trial) {
+    const blue = mat(p.zenith);
+    gates.forEach((g, i) => {
+      const flag = i % 2 ? blue : jacket;
+      for (const side of [-1, 1]) {
+        const x = g.x + side * g.half,
+          y = height(x, g.z, race.seed);
+        mesh(box, dark, scene, x, y + 1.3, g.z, 0.1, 2.6, 0.1);
+        mesh(box, flag, scene, x - side * 0.7, y + 1.95, g.z, 1.3, 1.05, 0.05);
+      }
+    });
+  }
   const finish = new T.Group();
   finish.position.set(0, height(0, length, race.seed), length);
   for (const x of [-34, 34]) mesh(box, jacket, finish, x, 6, 0, 0.7, 12, 0.7);

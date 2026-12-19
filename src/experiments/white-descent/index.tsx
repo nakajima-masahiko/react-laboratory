@@ -9,6 +9,7 @@ import type { Edition } from "./edition";
 import { cameraModes, cameraOrder, type CameraMode } from "./camera";
 import { qualityModes, qualityOrder, type Quality } from "./quality";
 import { loadSettings, saveSettings } from "./records";
+import { GATE_PENALTY, gates } from "./trial";
 import { RunResult } from "./RunResult";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
@@ -70,6 +71,7 @@ function FullCourse() {
     begin,
     count,
     result,
+    course,
     pause,
     resume,
     touch,
@@ -79,6 +81,9 @@ function FullCourse() {
     toggleMute,
   } = useDescent(undefined, undefined, false, muted, edition);
   const playing = view.phase === "skiing";
+  // Run time at the last gate against the best run's time there.
+  const bestSplit = result.best?.splits[course.gate - 1];
+  const delta = bestSplit === undefined ? undefined : course.split - bestSplit;
   const { assistance, sensitivity, lowMotion } = view.options;
   // The engine options were built before the saved ones were read.
   useEffect(() => {
@@ -154,9 +159,13 @@ function FullCourse() {
             <span>KM/H</span>
           </div>
           <div>
-            <span>ALTITUDE</span>
-            <b>
-              {Math.round(view.y)} <small>m</small>
+            <span>GATES</span>
+            <b data-testid="wd-gates">
+              {course.gate}
+              <small>/{gates.length}</small>
+              {course.missed > 0 && (
+                <small className="wd-miss"> · MISS {course.missed}</small>
+              )}
             </b>
           </div>
           <div>
@@ -222,6 +231,25 @@ function FullCourse() {
           <span>GO</span>
         </div>
       )}
+      {playing && course.gate > 0 && view.time - course.split < 1.6 && (
+        <div
+          className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
+          role="status"
+          data-testid="wd-split"
+        >
+          GATE {course.gate}
+          {course.lastMissed ? (
+            <b> MISS +{GATE_PENALTY}s</b>
+          ) : (
+            delta !== undefined && (
+              <b>
+                {" "}
+                {(delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(2)}
+              </b>
+            )
+          )}
+        </div>
+      )}
       {view.phase !== "skiing" && !count && (
         <div className="wd-overlay">
           <section className="wd-card" aria-labelledby="wd-title">
@@ -253,7 +281,7 @@ function FullCourse() {
               {view.phase === "ready" ? (
                 result.best ? (
                   <span data-testid="wd-best">
-                    自己ベスト {result.best.time.toFixed(2)} 秒。もう一度、白い斜面へ。
+                    自己ベスト {result.best.score.toFixed(2)} 秒。もう一度、白い斜面へ。
                   </span>
                 ) : (
                   "深呼吸して、白い斜面へ。"
