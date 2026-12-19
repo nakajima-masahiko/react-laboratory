@@ -132,50 +132,138 @@ export function mountDescent(
   });
   materials.push(terrainMat);
   scene.add(new T.Mesh(terrain, terrainMat));
-  // Full course: groomed corduroy on the run. An overlay on the very same
-  // grid triangles (polygon offset, no depth write) carries a repeating
-  // stripe texture; the terrain and its height field are untouched.
-  let corduroy: T.CanvasTexture | undefined;
+  // Full course: each snow type gets its own surface texture, so the line
+  // reads from the snow itself rather than from colour alone: groomed
+  // corduroy on packed snow, long glossy streaks on ice and soft mottled
+  // pillows in the powder. Overlays sit on the very same grid triangles
+  // (polygon offset, no depth write) with a per-vertex alpha that fades
+  // across the cell where the snow type changes; the terrain and its
+  // height field are untouched.
+  const surfaceTextures: T.CanvasTexture[] = [];
   if (!race.trial) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 16;
-    canvas.height = 1;
-    const ctx = canvas.getContext("2d")!;
-    for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = `rgba(110,150,175,${i % 4 === 0 ? 0.075 : i % 4 === 1 ? 0.03 : 0})`;
-      ctx.fillRect(i, 0, 1, 1);
-    }
-    corduroy = new T.CanvasTexture(canvas);
-    corduroy.wrapS = corduroy.wrapT = T.RepeatWrapping;
-    corduroy.magFilter = T.LinearFilter;
-    corduroy.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    const strip: number[] = [],
-      uv: number[] = [];
-    const count = positions.length / 3;
-    for (let i = 0; i < count; i += 3) {
-      const xs = [positions[i * 3], positions[i * 3 + 3], positions[i * 3 + 6]];
-      if (Math.max(...xs.map(Math.abs)) > 60) continue;
-      for (let k = 0; k < 3; k++) {
-        const j = (i + k) * 3;
-        strip.push(positions[j], positions[j + 1], positions[j + 2]);
-        uv.push(positions[j] / 2.4, positions[j + 2] / 40);
+    const texture = (
+      w: number,
+      h: number,
+      draw: (ctx: CanvasRenderingContext2D) => void,
+    ) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      draw(canvas.getContext("2d")!);
+      const t = new T.CanvasTexture(canvas);
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.magFilter = T.LinearFilter;
+      t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      surfaceTextures.push(t);
+      return t;
+    };
+    // Deterministic noise so every load draws the same snow.
+    let state = 0x9e3779b9 ^ race.seed;
+    const rand = () => {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+    const corduroy = texture(16, 1, (ctx) => {
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = `rgba(110,150,175,${i % 4 === 0 ? 0.09 : i % 4 === 1 ? 0.035 : 0})`;
+        ctx.fillRect(i, 0, 1, 1);
       }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(strip, 3));
-    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-    const m = new T.MeshBasicMaterial({
-      map: corduroy,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
     });
-    materials.push(m);
-    const overlay = new T.Mesh(g, m);
-    overlay.userData.keep = true;
-    scene.add(overlay);
+    const sheen = texture(64, 64, (ctx) => {
+      // A pale glaze over the whole sheet, so the ice still reads far off
+      // once the streaks blur together.
+      ctx.fillStyle = "rgba(196,232,248,0.2)";
+      ctx.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 40; i++) {
+        const x = rand() * 64,
+          w = 1 + rand() * 3.5,
+          y = rand() * 64,
+          h = 18 + rand() * 46;
+        const bright = rand() < 0.62;
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        const c = bright ? "255,255,255" : "40,92,128";
+        const a = bright ? 0.32 + rand() * 0.34 : 0.12 + rand() * 0.1;
+        g.addColorStop(0, `rgba(${c},0)`);
+        g.addColorStop(0.5, `rgba(${c},${a})`);
+        g.addColorStop(1, `rgba(${c},0)`);
+        ctx.fillStyle = g;
+        // Wrap vertically so the streaks tile without a seam.
+        for (const dy of [-64, 0]) ctx.fillRect(x, y + dy, w, h);
+      }
+    });
+    const pillows = texture(64, 64, (ctx) => {
+      for (let i = 0; i < 34; i++) {
+        const x = rand() * 64,
+          y = rand() * 64,
+          r = 5 + rand() * 9;
+        for (const dx of [-64, 0, 64])
+          for (const dy of [-64, 0, 64]) {
+            // Lit top, shaded lower lip: a pillow of soft snow.
+            const g = ctx.createRadialGradient(
+              x + dx,
+              y + dy - r * 0.3,
+              r * 0.1,
+              x + dx,
+              y + dy,
+              r,
+            );
+            g.addColorStop(0, "rgba(255,255,255,0.2)");
+            g.addColorStop(0.62, "rgba(255,255,255,0)");
+            g.addColorStop(0.82, "rgba(84,116,150,0.11)");
+            g.addColorStop(1, "rgba(84,116,150,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+          }
+      }
+    });
+    const layers: [string, T.Texture, number, number, number][] = [
+      // surface, texture, metres per tile across, down, opacity
+      ["packed", corduroy, 2.4, 40, 1],
+      ["ice", sheen, 9, 30, 1],
+      ["powder", pillows, 8, 8, 1],
+    ];
+    const count = positions.length / 3;
+    for (const [kind, map, across, down, opacity] of layers) {
+      const strip: number[] = [],
+        uv: number[] = [],
+        tint: number[] = [];
+      for (let i = 0; i < count; i += 3) {
+        const alpha = [0, 1, 2].map((k) => {
+          const j = (i + k) * 3;
+          return Math.abs(positions[j]) > 100
+            ? 0
+            : trialSnow(positions[j], positions[j + 2]) === kind
+              ? 1
+              : 0;
+        });
+        if (!alpha.some(Boolean)) continue;
+        for (let k = 0; k < 3; k++) {
+          const j = (i + k) * 3;
+          strip.push(positions[j], positions[j + 1], positions[j + 2]);
+          uv.push(positions[j] / across, positions[j + 2] / down);
+          tint.push(1, 1, 1, alpha[k]);
+        }
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(strip, 3));
+      g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      g.setAttribute("color", new T.Float32BufferAttribute(tint, 4));
+      const m = new T.MeshBasicMaterial({
+        map,
+        opacity,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      materials.push(m);
+      const overlay = new T.Mesh(g, m);
+      overlay.userData.keep = true;
+      overlay.userData.surface = kind;
+      scene.add(overlay);
+    }
   }
   const box = new T.BoxGeometry(1, 1, 1),
     cone = new T.ConeGeometry(1, 1, 7),
@@ -939,7 +1027,7 @@ export function mountDescent(
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();
-    corduroy?.dispose();
+    surfaceTextures.forEach((t) => t.dispose());
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();
