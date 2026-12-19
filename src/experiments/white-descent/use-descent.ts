@@ -33,6 +33,8 @@ export function useDescent(
   const full = !variant && !!edition;
   const camera = useRef(edition?.camera ?? "chase");
   camera.current = edition?.camera ?? "chase";
+  const quality = useRef(edition?.quality ?? "standard");
+  quality.current = edition?.quality ?? "standard";
   const [audioFailed, setAudioFailed] = useState(false);
   const enable = useCallback(
     (music = edition?.music ?? 0) => {
@@ -139,6 +141,7 @@ export function useDescent(
           full
             ? {
                 camera: () => camera.current,
+                quality: () => quality.current,
                 onFrame: () => {
                   if (race.phase === "skiing")
                     audio.current?.update(race, session.input.brake);

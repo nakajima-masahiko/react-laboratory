@@ -4,6 +4,7 @@ import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
+import { qualitySettings, type Quality } from "./quality";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   CELL,
@@ -18,6 +19,7 @@ import type { CameraMode } from "./camera";
 export type SceneHooks = {
   // Read every frame, so a change applies without rebuilding the scene.
   camera?: () => CameraMode;
+  quality?: () => Quality;
   onFrame?: () => void;
 };
 export function mountDescent(
@@ -713,10 +715,27 @@ export function mountDescent(
   let followYaw = 0;
   let slowFrames = 0,
     qualityCheck = 0;
+  // Full course: the chosen graphics quality, applied live (#150).
+  let quality: Quality | undefined;
+  let sprayShare = 1;
+  function applyQuality(q: Quality) {
+    const set = qualitySettings[q];
+    quality = q;
+    resolution = Math.min(devicePixelRatio, set.dpr);
+    renderer.setPixelRatio(resolution);
+    resize();
+    (scene.fog as T.Fog).far = set.fog;
+    sprayShare = set.spray;
+    slowFrames = 0;
+  }
   function animate(now: number) {
     if (disposed) return;
     const dt = Math.max(0, (now - previous) / 1000);
     previous = now;
+    if (!race.trial) {
+      const q = hooks.quality?.() ?? "standard";
+      if (q !== quality) applyQuality(q);
+    }
     if (dt > 0.045) slowFrames++;
     else slowFrames = Math.max(0, slowFrames - 1);
     if (
@@ -834,7 +853,7 @@ export function mountDescent(
       low || !race.grounded
         ? 0
         : Math.min(
-            sprayMax,
+            Math.floor(sprayMax * sprayShare),
             Math.floor(
               Math.min(1, plume * (fx.powder ? 1.45 : 1)) *
                 (fx.powder ? 172 : 44) *
@@ -1004,6 +1023,7 @@ export function mountDescent(
       renderer.domElement.dataset.resolution = resolution.toFixed(2);
       renderer.domElement.dataset.fov = camera.fov.toFixed(2);
       renderer.domElement.dataset.camera = mode;
+      if (quality) renderer.domElement.dataset.quality = quality;
       update();
       hud = now;
     }

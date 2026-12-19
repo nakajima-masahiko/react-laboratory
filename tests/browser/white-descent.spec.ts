@@ -454,3 +454,44 @@ test("full course camera views switch live and effects volume persists", async (
   await expect(canvas).toHaveAttribute("data-camera", "action");
   expect(errors).toEqual([]);
 });
+
+test("full course graphics quality applies live and persists over pause and retry", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") errors.push(e.text());
+  });
+  await page.goto("./#/experiments/white-descent");
+  const quality = page.getByLabel("画質");
+  const canvas = game(page).locator("canvas");
+  await expect(quality).toBeVisible();
+  expect(
+    await quality
+      .locator("option")
+      .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
+  ).toEqual(["high", "standard", "light"]);
+  await expect(quality).toHaveValue("standard");
+  await expect(canvas).toHaveAttribute("data-quality", "standard");
+  const resolution = async () =>
+    Number(await canvas.getAttribute("data-resolution"));
+  expect(await resolution()).toBeLessThanOrEqual(1.5);
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await quality.selectOption("light");
+  await expect(canvas).toHaveAttribute("data-quality", "light");
+  expect(await resolution()).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "滑走を再開" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await quality.selectOption("high");
+  await expect(canvas).toHaveAttribute("data-quality", "high");
+  await page.getByRole("button", { name: "リトライ", exact: true }).click();
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await expect(quality).toHaveValue("high");
+  await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveAttribute("data-quality", "high");
+  expect(errors).toEqual([]);
+});
