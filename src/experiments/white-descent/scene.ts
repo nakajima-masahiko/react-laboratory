@@ -1,5 +1,5 @@
 import { adventure } from "./adventure";
-import { ravine } from "./trial";
+import { cracks, ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
@@ -325,6 +325,92 @@ export function mountDescent(
       );
       mesh(cone, pine, parent, o.x, o.base + 4.3, o.z, 1.8, 5.4, 1.8);
       mesh(cone, snow, parent, o.x, o.base + 5.1, o.z, 1.45, 4.2, 1.45);
+    }
+  }
+  // A low boulder dead ahead hides behind the skier in the chase view, so
+  // each carries a stake whose flag shows above the head. It stands inside
+  // the rock's footprint, so nothing visible is passable.
+  if (!race.trial)
+    for (const o of race.obstacles)
+      if (o.id >= 100 && o.height < 1) {
+        mesh(
+          box,
+          dark,
+          scene,
+          o.x,
+          o.base + o.height + 1.2,
+          o.z + 0.3,
+          0.1,
+          2.4,
+          0.1,
+        );
+        mesh(
+          box,
+          jacket,
+          scene,
+          o.x + 0.38,
+          o.base + o.height + 2.2,
+          o.z + 0.3,
+          0.7,
+          0.42,
+          0.06,
+        );
+      }
+  // Full-course cracks (#150 phase 4a). The dark band covers exactly the
+  // area that trips the skis; its blue rim and snow lips read as depth, and
+  // tall poles at both ends show over the crest just before each one.
+  if (!race.trial) {
+    const rift = new T.MeshBasicMaterial({
+      vertexColors: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    materials.push(rift);
+    const deep = new T.Color("#10314a"),
+      rim = new T.Color("#79bfdc");
+    for (const c of cracks) {
+      const across = Math.round((c.right - c.left) / 1),
+        rows = 6;
+      const at: number[] = [],
+        tint: number[] = [],
+        index: number[] = [];
+      for (let j = 0; j <= rows; j++)
+        for (let i = 0; i <= across; i++) {
+          const x = c.left + ((c.right - c.left) * i) / across,
+            z = c.start + ((c.end - c.start) * j) / rows;
+          at.push(x, height(x, z, race.seed) + 0.03, z);
+          // Ice blue at the lips, darkest in the middle.
+          const v = 1 - Math.abs(j / rows - 0.5) * 2;
+          const k = Math.min(1, v * 1.6) * (0.85 + 0.15 * Math.sin(i * 2.7));
+          color.copy(rim).lerp(deep, k);
+          tint.push(color.r, color.g, color.b);
+        }
+      for (let j = 0; j < rows; j++)
+        for (let i = 0; i < across; i++) {
+          const a = j * (across + 1) + i,
+            b = a + 1,
+            d = a + across + 1,
+            e = d + 1;
+          index.push(a, d, b, b, d, e);
+        }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+      g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
+      g.setIndex(index);
+      scene.add(new T.Mesh(g, rift));
+      // Tall poles at both ends, and a matching pair on the crest before
+      // it: the gap between them is the crack's width.
+      for (const x of [c.left - 0.7, c.right + 0.7])
+        for (const [z, tall] of [
+          [(c.start + c.end) / 2, 3.6],
+          [c.start - 16, 2.6],
+        ]) {
+          const y = height(x, z, race.seed);
+          mesh(box, dark, scene, x, y + tall / 2, z, 0.14, tall, 0.14);
+          mesh(box, jacket, scene, x, y + tall - 0.3, z, 1.1, 0.55, 0.08);
+          mesh(box, white, scene, x, y + tall - 0.75, z, 1.1, 0.35, 0.08);
+        }
     }
   }
   // Piste markers remain outside the safe, unobstructed corridor.
@@ -656,7 +742,9 @@ export function mountDescent(
       tracks.count = Math.min(1400, trackIndex);
       tracks.instanceMatrix.needsUpdate = true;
     }
-    const mode: CameraMode = race.trial ? "chase" : (hooks.camera?.() ?? "chase");
+    const mode: CameraMode = race.trial
+      ? "chase"
+      : (hooks.camera?.() ?? "chase");
     const blend = shouldAdvance()
       ? 1 - Math.exp(-Math.min(dt, 0.1) * (mode === "first" ? 10 : 6))
       : 1;

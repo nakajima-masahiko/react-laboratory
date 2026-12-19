@@ -1,0 +1,159 @@
+{
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "pc",
+   "name": "crack1-50m",
+   "z": 440.1,
+   "x": 0,
+   "speed": 14.9
+  },
+  {
+   "device": "pc",
+   "name": "crack1-20m",
+   "z": 470.4,
+   "x": 0,
+   "speed": 14.7
+  },
+  {
+   "device": "pc",
+   "name": "crack1-12m",
+   "z": 478.2,
+   "x": 0,
+   "speed": 14.7
+  },
+  {
+   "device": "pc",
+   "name": "crack2-50m",
+   "z": 940.2,
+   "x": -10,
+   "speed": 14.9
+  },
+  {
+   "device": "pc",
+   "name": "crack2-14m",
+   "z": 976.1,
+   "x": -10,
+   "speed": 14.7
+  },
+  {
+   "device": "pc",
+   "name": "boulders1-35m",
+   "z": 725.2,
+   "x": -7.1,
+   "speed": 14.9
+  },
+  {
+   "device": "pc",
+   "name": "boulders2-35m",
+   "z": 1205.1,
+   "x": 8,
+   "speed": 15
+  },
+  {
+   "device": "pc",
+   "name": "boulders1-15m",
+   "z": 745.1,
+   "x": -7,
+   "speed": 14.7
+  },
+  {
+   "device": "pc",
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "name": "crack1-50m",
+   "z": 440.1,
+   "x": 0,
+   "speed": 14.9
+  },
+  {
+   "device": "phone",
+   "name": "crack1-20m",
+   "z": 470.4,
+   "x": 0,
+   "speed": 14.7
+  },
+  {
+   "device": "phone",
+   "name": "crack1-12m",
+   "z": 478.2,
+   "x": 0,
+   "speed": 14.7
+  },
+  {
+   "device": "phone",
+   "name": "crack2-50m",
+   "z": 940.2,
+   "x": -10,
+   "speed": 14.9
+  },
+  {
+   "device": "phone",
+   "name": "crack2-14m",
+   "z": 976.1,
+   "x": -10,
+   "speed": 14.7
+  },
+  {
+   "device": "phone",
+   "name": "boulders1-35m",
+   "z": 725.2,
+   "x": -7.1,
+   "speed": 14.9
+  },
+  {
+   "device": "phone",
+   "name": "boulders2-35m",
+   "z": 1205.1,
+   "x": 8,
+   "speed": 15
+  },
+  {
+   "device": "phone",
+   "name": "boulders1-15m",
+   "z": 745.1,
+   "x": -7,
+   "speed": 14.7
+  },
+  {
+   "device": "phone",
+   "errors": []
+  }
+ ],
+ "lines": [
+  {
+   "line": "glide-straight",
+   "z": 530,
+   "x": 0,
+   "speed": 13.2,
+   "time": 30.67,
+   "falls": 0
+  },
+  {
+   "line": "glide-jump-at-lip",
+   "z": 530.1,
+   "x": 0,
+   "speed": 21.8,
+   "time": 28.5,
+   "falls": 0
+  },
+  {
+   "line": "tuck-straight",
+   "z": 530.2,
+   "x": 0,
+   "speed": 26.2,
+   "time": 25.39,
+   "falls": 0
+  },
+  {
+   "line": "glide-around",
+   "z": 530.2,
+   "x": 14.9,
+   "speed": 21.9,
+   "time": 28.87,
+   "falls": 0
+  }
+ ]
+}
