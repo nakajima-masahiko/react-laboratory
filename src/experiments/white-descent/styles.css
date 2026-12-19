@@ -773,3 +773,16 @@
     display: none;
   }
 }
+/* Full course finish on narrow portrait screens (#150 phase 4b): the card
+   sits at the bottom so the celebration above it stays visible. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .white-descent[data-phase="finished"] .wd-overlay {
+    align-items: flex-end;
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--wd-snow) 92%, transparent) 0%,
+      color-mix(in srgb, var(--wd-snow) 80%, transparent) 38%,
+      transparent 60%
+    );
+  }
+}

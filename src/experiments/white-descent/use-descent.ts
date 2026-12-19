@@ -86,7 +86,8 @@ export function useDescent(
       // The full course updates its effects every frame (see onFrame).
       if (!full) audio.current?.update(race, session.input.brake);
     }
-    else if (race.playful && race.phase === "finished") audio.current?.finish();
+    else if ((race.playful || full) && race.phase === "finished")
+      audio.current?.finish();
     else if (audio.current) audio.current.pause();
     setView(race.snapshot());
   }, [race, session, enhanced, full]);
@@ -96,11 +97,12 @@ export function useDescent(
   }, [session, sync]);
   const interrupt = useCallback(
     (why: Interruption) => {
-      if (race.playful && race.phase === "finished") audio.current?.pause();
+      if ((race.playful || full) && race.phase === "finished")
+        audio.current?.pause();
       session.dispatch(why);
       sync();
     },
-    [session, sync, race],
+    [session, sync, race, full],
   );
   const start = useCallback(() => {
     if (!muted) enable();

@@ -489,7 +489,12 @@ export function mountDescent(
     scene.add(far);
     materials.push(far.material);
   }
-  const animatePlay = race.playful ? adventure(scene, race, materials) : null;
+  // The full course shares the fox and the finish celebration (#150).
+  const animatePlay = race.playful
+    ? adventure(scene, race, materials)
+    : race.trial
+      ? null
+      : adventure(scene, race, materials, true);
   const skier = new T.Group();
   scene.add(skier);
   const body = new T.Group();
@@ -841,6 +846,8 @@ export function mountDescent(
     // The drone sits high and far back, so it keeps them until they pass it.
     const retire = mode === "drone" ? 17 : 0.7;
     for (const { parent, z } of outcrops) parent.visible = z >= race.z - retire;
+    // The celebration turns the skier to face the camera, even in first person.
+    if (race.phase === "finished") body.visible = true;
     animatePlay?.(dt, skier, body, camera, shadow);
     if (animatePlay) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.

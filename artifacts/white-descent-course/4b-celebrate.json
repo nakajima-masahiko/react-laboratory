@@ -1,0 +1,82 @@
+{
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "pc",
+   "name": "fox-575",
+   "z": 575.1,
+   "x": 3.9
+  },
+  {
+   "device": "pc",
+   "name": "fox-600",
+   "z": 600.2,
+   "x": 3.9
+  },
+  {
+   "device": "pc",
+   "name": "fox-625",
+   "z": 625.1,
+   "x": 3.9
+  },
+  {
+   "device": "pc",
+   "name": "fox-633",
+   "z": 633.1,
+   "x": 3.9
+  },
+  {
+   "device": "pc",
+   "low": false,
+   "phase": "finished",
+   "z": 1800,
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "low": true,
+   "phase": "finished",
+   "z": 1800,
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "name": "fox-575",
+   "z": 575.1,
+   "x": 3.9
+  },
+  {
+   "device": "phone",
+   "name": "fox-600",
+   "z": 600.2,
+   "x": 3.9
+  },
+  {
+   "device": "phone",
+   "name": "fox-625",
+   "z": 625.1,
+   "x": 3.9
+  },
+  {
+   "device": "phone",
+   "name": "fox-633",
+   "z": 633.1,
+   "x": 3.9
+  },
+  {
+   "device": "phone",
+   "low": false,
+   "phase": "finished",
+   "z": 1800,
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "low": true,
+   "phase": "finished",
+   "z": 1800,
+   "errors": []
+  }
+ ],
+ "fox": []
+}
