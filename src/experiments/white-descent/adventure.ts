@@ -2,7 +2,20 @@ import * as T from "three";
 import { height, type Descent } from "./engine";
 import { ravine, overGap } from "./trial";
 
-export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
+// The full course (#150 phase 4b) reuses the fox and the finish
+// celebration. There the fox is scenery only: physics stays as the locked
+// verification contract pins it, and the fox bolts before it could touch
+// the skier.
+const crossings = [
+  { z: 640, sign: 1 },
+  { z: 1420, sign: -1 },
+];
+export function adventure(
+  scene: T.Scene,
+  r: Descent,
+  materials: T.Material[],
+  full = false,
+) {
   const { start, end, half } = ravine;
   const ice = new T.MeshBasicMaterial({
     color: 0x3697c7,
@@ -10,38 +23,7 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
     vertexColors: true,
   });
   materials.push(ice);
-  const edges = [
-    [-half, start],
-    [0, start],
-    [half, start],
-    [half, end],
-    [0, end],
-    [-half, end],
-    [-half, start],
-  ];
-  for (let i = 1; i < edges.length; i++) {
-    const [x, z] = edges[i - 1],
-      [u, v] = edges[i];
-    const y = height(x, z, r.seed),
-      w = height(u, v, r.seed);
-    const geo = new T.BufferGeometry();
-    geo.setAttribute(
-      "position",
-      new T.Float32BufferAttribute(
-        [x, y, z, u, w, v, x, y - 12, z, u, w - 12, v],
-        3,
-      ),
-    );
-    geo.setAttribute(
-      "color",
-      new T.Float32BufferAttribute(
-        [1, 1, 1, 1, 1, 1, 0.06, 0.13, 0.25, 0.06, 0.13, 0.25],
-        3,
-      ),
-    );
-    geo.setIndex([0, 1, 2, 2, 1, 3]);
-    scene.add(new T.Mesh(geo, ice));
-  }
+  if (!full) drawRavine();
   const cube = new T.BoxGeometry(),
     ball = new T.SphereGeometry(1, 12, 8);
   const palette = [
@@ -73,21 +55,7 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
     parent.add(o);
     return o;
   }
-  part(scene, 2, 0, height(0, start, r.seed) - 12, 105, 20, 0.1, 10);
-  for (const side of [-1, 1]) {
-    for (const z of [start, end]) {
-      const x = side * half,
-        y = height(x, z, r.seed);
-      part(scene, 2, x, y + 1, z, 0.11, 2, 0.11);
-      part(scene, 4, x + side * 0.65, y + 1.6, z, 1.3, 0.65, 0.1);
-      part(scene, 1, x + side * 0.65, y + 1.6, z, 1.3, 0.1, 0.12);
-    }
-    for (let i = 0; i < 10; i++) {
-      const x = side * (i + 0.5);
-      part(scene, 5, x, height(x, start, r.seed), start, 0.99, 0.22, 0.42);
-      part(scene, 1, x, height(x, end, r.seed), end, 1, 0.19, 0.33);
-    }
-  }
+  if (!full) markRavine();
   const fox = new T.Group();
   fox.scale.setScalar(0.78);
   scene.add(fox);
@@ -132,6 +100,84 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
   const paper = Array.from({ length: 56 }, (_, i) =>
     part(reward, i % 6, 0, 0, 0, 0.055, i % 4 === 0 ? 0.43 : 0.13, 0.025),
   );
+  function drawRavine() {
+    const edges = [
+      [-half, start],
+      [0, start],
+      [half, start],
+      [half, end],
+      [0, end],
+      [-half, end],
+      [-half, start],
+    ];
+    for (let i = 1; i < edges.length; i++) {
+      const [x, z] = edges[i - 1],
+        [u, v] = edges[i];
+      const y = height(x, z, r.seed),
+        w = height(u, v, r.seed);
+      const geo = new T.BufferGeometry();
+      geo.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(
+          [x, y, z, u, w, v, x, y - 12, z, u, w - 12, v],
+          3,
+        ),
+      );
+      geo.setAttribute(
+        "color",
+        new T.Float32BufferAttribute(
+          [1, 1, 1, 1, 1, 1, 0.06, 0.13, 0.25, 0.06, 0.13, 0.25],
+          3,
+        ),
+      );
+      geo.setIndex([0, 1, 2, 2, 1, 3]);
+      scene.add(new T.Mesh(geo, ice));
+    }
+  }
+  function markRavine() {
+    part(scene, 2, 0, height(0, start, r.seed) - 12, 105, 20, 0.1, 10);
+    for (const side of [-1, 1]) {
+      for (const z of [start, end]) {
+        const x = side * half,
+          y = height(x, z, r.seed);
+        part(scene, 2, x, y + 1, z, 0.11, 2, 0.11);
+        part(scene, 4, x + side * 0.65, y + 1.6, z, 1.3, 0.65, 0.1);
+        part(scene, 1, x + side * 0.65, y + 1.6, z, 1.3, 0.1, 0.12);
+      }
+      for (let i = 0; i < 10; i++) {
+        const x = side * (i + 0.5);
+        part(scene, 5, x, height(x, start, r.seed), start, 0.99, 0.22, 0.42);
+        part(scene, 1, x, height(x, end, r.seed), end, 1, 0.19, 0.33);
+      }
+    }
+  }
+  // Full course: the fox starts across when the skier is 95 m short of its
+  // line and bolts away at 11 m. It runs on the race clock, so pausing
+  // freezes it and a retry starts it over.
+  const runs = crossings.map((c) => ({
+    ...c,
+    from: -1,
+    escape: undefined as { x: number; at: number; sign: number } | undefined,
+  }));
+  let clock = 0;
+  function scenery() {
+    if (r.time < clock)
+      for (const run of runs) {
+        run.from = -1;
+        run.escape = undefined;
+      }
+    clock = r.time;
+    const run = runs.find((c) => r.z < c.z + 9 && c.z - r.z < 125) ?? runs[0];
+    if (run.from < 0 && r.z >= run.z - 95) run.from = r.time;
+    const elapsed = run.from < 0 ? 0 : r.time - run.from;
+    let x = run.escape
+      ? run.escape.x + run.escape.sign * (r.time - run.escape.at) * 23
+      : run.sign * (-31 + elapsed * 8.6);
+    x = Math.max(-78, Math.min(78, x));
+    if (!run.escape && elapsed > 0 && Math.hypot(r.x - x, r.z - run.z) < 11)
+      run.escape = { x, at: r.time, sign: Math.sign(x - r.x) || run.sign };
+    return { x, z: run.z, sign: run.escape?.sign ?? run.sign, elapsed };
+  }
   let elapsed = 0;
   let resetPose: (() => void) | undefined;
   return (
@@ -141,8 +187,10 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
     camera: T.PerspectiveCamera,
     shadow: T.Object3D,
   ) => {
-    const f = r.fox;
-    fox.visible = Math.abs(f.z - r.z) < 125 && r.z < 278;
+    const f = full ? scenery() : r.fox;
+    fox.visible = full
+      ? f.elapsed > 0 && Math.abs(f.z - r.z) < 125 && r.z < f.z + 9
+      : Math.abs(f.z - r.z) < 125 && r.z < 278;
     fox.position.set(
       f.x,
       height(f.x, f.z, r.seed) + 0.26 * Math.abs(Math.sin(f.elapsed * 10)),
@@ -154,7 +202,7 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
       (foot, i) =>
         (foot.rotation.z = Math.sin(f.elapsed * 10 + i * Math.PI) * 0.65),
     );
-    shadow.visible = !overGap(r.x, r.z);
+    if (!full) shadow.visible = !overGap(r.x, r.z);
     const won = r.phase === "finished";
     reward.visible = won;
     elapsed = won ? elapsed + dt : 0;
@@ -206,8 +254,12 @@ export function adventure(scene: T.Scene, r: Descent, materials: T.Material[]) {
       pole.rotation.set(0.43, 0, side * 0.44);
     }
     camera.clearViewOffset();
-    camera.position.set(r.x, y + 3.8, r.z - 8 + ease * 3.3);
-    camera.lookAt(r.x, y + 1.03, r.z);
+    // Full course on a portrait screen: stand further back and aim below the
+    // skier, so skier and kusudama sit between the HUD and the finish card.
+    const portrait = full && camera.aspect < 0.84;
+    const back = portrait ? 2.1 : 1;
+    camera.position.set(r.x, y + 3.8 * back, r.z + (-8 + ease * 3.3) * back);
+    camera.lookAt(r.x, y + 1.03 - (portrait ? 2.3 : 0), r.z);
     reward.position.set(r.x, y + 3.15, r.z + 0.4);
     const split = Math.min(1, t * 2);
     halves.forEach((o, i) => {
