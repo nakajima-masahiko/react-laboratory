@@ -26,7 +26,8 @@ export function obstacles(seed: number, course?: Trial) {
       id,
       type: "rock" as const,
     }));
-  if (course?.layout !== "grove") return courseObstacles(seed);
+  if (!course) return [...courseObstacles(seed), ...boulders];
+  if (course.layout !== "grove") return courseObstacles(seed);
   // Three staggered outcrops. Leave both flanks open.
   return [94, 192, 290].flatMap((z, i) => {
     const side = i === 1 ? 1 : -1;
@@ -58,3 +59,38 @@ export function effects(variant?: Variant) {
     camera: variant === "C" || variant === "camera",
   };
 }
+// Full-course features (#150 phase 4a, from the #163 adventure): cracks to
+// jump or ski around, and low rocks to jump between tall ones. Trial pages
+// never use these.
+export type Crack = { start: number; end: number; left: number; right: number };
+// Each sits just past a crest (z 480, 980): a tucked skier at full speed
+// flies over it, a slower one has to jump or go around. The straight line
+// down the middle stays clear of falls, which the verification fixtures pin.
+export const cracks: Crack[] = [
+  // Across the centre: fly it at speed, or go around either side.
+  { start: 488, end: 492.5, left: -11, right: 11 },
+  // Left of centre: the right side is the safe way round.
+  { start: 988, end: 992.5, left: -26, right: 3 },
+];
+export function crackAt(x: number, z: number) {
+  return (
+    cracks.find(
+      (c) => z >= c.start && z < c.end && x >= c.left && x < c.right,
+    ) ?? null
+  );
+}
+// Low rocks clear with a jump (top 0.6 m; a jump peaks near 1.25 m). The
+// tall rocks beside them do not. Both stay off the straight centre line.
+export const boulders = [
+  [-7, 760, 0.6, 0.9],
+  [-17, 768, 3.2, 2.2],
+  [8, 1240, 0.6, 0.9],
+  [18, 1250, 3.2, 2.2],
+].map(([x, z, height, radius], i) => ({
+  id: 100 + i,
+  x,
+  z,
+  height,
+  radius,
+  type: "rock" as const,
+}));

@@ -196,3 +196,58 @@ test("assistance never steers across the hazard and preserves linked turns", () 
   assert.equal(r.phase, "finished");
   assert.equal(r.strikes, 0);
 });
+
+test("full-course cracks trip grounded skis and a jump clears them (#150)", () => {
+  const { Descent, cracks, crackAt } = core;
+  assert.equal(crackAt(0, cracks[0].start), cracks[0]);
+  assert.equal(crackAt(cracks[0].right, cracks[0].start), null);
+  // Gliding straight on: one stumble at the lip, no fall, most speed lost.
+  const glide = new Descent(147);
+  glide.start();
+  let before = 0;
+  while (glide.z < cracks[0].start - 0.5) {
+    before = glide.speed;
+    glide.step(idle);
+  }
+  assert.ok(glide.grounded);
+  while (glide.z < cracks[0].end + 2) glide.step(idle);
+  assert.equal(glide.drops, 1);
+  assert.equal(glide.falls, 0);
+  assert.ok(glide.speed < before * 0.5);
+  // The same line with a jump at the lip lands past it without a stumble.
+  const jump = new Descent(147);
+  jump.start();
+  while (jump.z < cracks[0].start - 6) jump.step(idle);
+  jump.step({ ...idle, jump: true });
+  while (jump.z < cracks[0].end + 2) jump.step(idle);
+  assert.equal(jump.drops, 0);
+  assert.equal(jump.falls, 0);
+  // Trial layouts never have cracks.
+  const trial = new Descent(147, {}, { variant: "B0", layout: "open" });
+  trial.start();
+  trial.z = cracks[0].start + 1;
+  trial.x = 0;
+  trial.step(idle);
+  assert.equal(trial.drops, 0);
+});
+
+test("low boulders clear with a jump; the tall ones beside them do not (#150)", () => {
+  const { Descent, boulders } = core;
+  const [low, tall] = boulders;
+  assert.ok(low.height < 1.2 && tall.height > 3);
+  for (const [o, expectStrike] of [
+    [low, 0],
+    [tall, 1],
+  ]) {
+    const r = new Descent(147, { assistance: "expert" });
+    r.start();
+    r.x = o.x;
+    r.z = o.z - 7;
+    r.y = core.height(r.x, r.z, 147);
+    // Jump about half a flight before the rock, so it passes under the apex.
+    r.speed = 14;
+    r.step({ ...idle, jump: true });
+    for (let i = 0; i < 240 && r.z < o.z + 4; i++) r.step(idle);
+    assert.equal(r.strikes, expectStrike, `${o.height} m boulder`);
+  }
+});

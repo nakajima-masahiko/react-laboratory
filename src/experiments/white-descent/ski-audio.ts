@@ -71,7 +71,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     ? [wash, edge, wind, ambience, thump, boom]
     : [wash, edge];
   let landings = 0,
-    falls = 0;
+    falls = 0,
+    drops = 0;
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
     const t = context.currentTime;
@@ -98,6 +99,9 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
   const fade = (param: AudioParam, value: number) =>
     param.setTargetAtTime(value, context.currentTime, 0.045);
   let enabled = false;
+  // A suspend issued while a resume is still pending can leave the context
+  // running, so a pause waits for the last resume to settle first.
+  let resuming: Promise<void> = Promise.resolve();
   let played = false;
   let chord: AudioBufferSourceNode | undefined;
   // Resolves once the audio thread has processed the stop. Suspending before
@@ -155,6 +159,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       void stopChord();
       enabled = true;
       const ready = context.resume();
+      resuming = ready.catch(() => {});
       if (volume > 0) playMusic();
       fade(music.gain, volume);
       return ready;
@@ -167,7 +172,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         node.gain.cancelScheduledValues(context.currentTime);
         node.gain.value = 0;
       }
-      void stopped
+      void Promise.all([stopped, resuming])
         .then(() => (enabled ? undefined : context.suspend()))
         .catch(() => {});
     },
@@ -177,7 +182,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls) landings = falls = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops)
+        landings = falls = drops = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -207,8 +213,14 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         hit(thump.gain, 0.42, 0.16);
         hit(boom.gain, 0.26, 0.2);
       }
+      // A stumble over a crack: a short, dull knock.
+      if (r.drops > drops) {
+        hit(thump.gain, 0.34, 0.1);
+        hit(boom.gain, 0.16, 0.12);
+      }
       landings = r.landings;
       falls = r.falls;
+      drops = r.drops;
     },
     close() {
       void stopChord();

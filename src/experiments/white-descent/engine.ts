@@ -5,6 +5,8 @@ import {
   trialSnow,
   obstacles,
   carveEfficiency,
+  crackAt,
+  type Crack,
 } from "./trial";
 import {
   defaults,
@@ -155,6 +157,7 @@ export class Descent {
     return { x: clamp(x, -78, 78), z: 270, sign, elapsed };
   }
   private obstacle: Obstacle | null = null;
+  private crack: Crack | null = null;
   private heldJump = false;
   private jumpQueued = false;
   // Keyboard and pointer taps can begin and end between two rendered frames.
@@ -209,6 +212,7 @@ export class Descent {
     this.grounded = true;
     this.clearJump();
     this.obstacle = null;
+    this.crack = null;
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -531,6 +535,19 @@ export class Descent {
         else this.speed *= 1 - 0.08 * this.lastLandingAngle;
       }
     }
+    // Full course: skis that run over a crack on the snow catch its lips and
+    // lose most of their speed (a stumble, not a fall). A jump clears it.
+    if (!this.trial && this.grounded && !this.fallRemaining) {
+      const c = crackAt(this.x, this.z);
+      if (c !== this.crack) {
+        if (c) {
+          this.speed *= 0.3;
+          this.drops++;
+          this.emit("plunge");
+        }
+        this.crack = c;
+      }
+    } else if (!this.grounded) this.crack = null;
   }
   snapshot() {
     return {
