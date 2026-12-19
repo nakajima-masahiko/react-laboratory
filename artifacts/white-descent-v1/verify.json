@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "runId": "game4",
+  "level": "full",
+  "selection": null,
+  "provenance": {
+    "commit": "30e9f10d3b13d7d4653cc34d8d112ead21480a9c",
+    "command": "/home/user/react-laboratory/harness/white-descent/verify.mjs --level full --run-id game4 --out /tmp/claude-0/s/842024134861/scratchpad/v/game4",
+    "node": "v22.23.5",
+    "v8": "12.4.254.21-node.57",
+    "os": "linux",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logicalCPUs": 4,
+    "sourceHashes": {
+      "src/experiments/white-descent/BlindTrial.tsx": "f4bd1494e39e93a54b085a199127b41668882b16c2fa6fa68e66e6edd570ecd4",
+      "src/experiments/white-descent/Controls.tsx": "f5592b873f59b64ac76a81c5e00e618bc781512d1c3ad96ef000720af454928f",
+      "src/experiments/white-descent/CrossPad.tsx": "6d95c0c38600189f35a385e4564f0c348b7cfb1625b8162b1d37dcaf44bcf086",
+      "src/experiments/white-descent/RatingPanel.tsx": "d680b9987f15076933dc7f7b62ad4798b75f193871b7f525364748c0436d3285",
+      "src/experiments/white-descent/RunResult.tsx": "abfa2ac66c83eebea67da1093c1d5541c6ac1b815e74aacf83b70f47051fb28c",
+      "src/experiments/white-descent/TrialOptions.tsx": "90642ee9a237bc4f559efff6c50f4a23062696613ed80bf933330488ec9dd0e6",
+      "src/experiments/white-descent/adventure.ts": "698ce33788eae1042a90ccb2da19b7b2e82f62aaecbbf51985918804930a002a",
+      "src/experiments/white-descent/camera.ts": "99561b12face12f29dcac421e700ebe39c1c47a4bf10bb278e01f0b76bc5e0f7",
+      "src/experiments/white-descent/carving.ts": "29cc02d54a079510cbb03af9e003ac2cd94e851074d63070b048b07a05cab1e6",
+      "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
+      "src/experiments/white-descent/cross.css": "e1d81c8a422d9fa9f7c5dd53a002c07b9f496f3f8984166054dd797933b3e629",
+      "src/experiments/white-descent/cross.ts": "d6dc05e7c4c5e03bd6db2eb372edff335c4c0289a7f561c71e52d656d85387fd",
+      "src/experiments/white-descent/edition.ts": "30ad5861f3f6a13424e644fb340ce04666ccf43c7387b876e1d45f2414b1c238",
+      "src/experiments/white-descent/engine.ts": "99f3ca1cb42ee5925146465230c420a74cdc2498065284ef2c9906777f2f0753",
+      "src/experiments/white-descent/index.tsx": "4ec84aa5cdfc5316e2665f1cf915b92e8e9a2341c54f7cfb633261183415076f",
+      "src/experiments/white-descent/music.ts": "8be40925b05e64416d443cdd559d08ce7975e9003c1e11a78638ae21c27fea40",
+      "src/experiments/white-descent/order.ts": "d5053eaee24f768727cb9fc679c1353a0fe42518868880d16ad8b3dafe0e122f",
+      "src/experiments/white-descent/palette.ts": "f3fc5622df2d1b18f60963831368bb677ec12d539d8137220eee1c22b9956465",
+      "src/experiments/white-descent/quality.ts": "c99cd55e6f88032381390198f8372b563b2587f81ae7997ddebd8c443a14b5a4",
+      "src/experiments/white-descent/records.ts": "9ddd209b2dbb8d3dc11ac6fef48dec3244f2697b0929d61e151517e2d8ea0fd9",
+      "src/experiments/white-descent/ridge.ts": "2840cda598bb65e61d943a965ca577179760e53d0d05b91548dfe3e27d33cfa8",
+      "src/experiments/white-descent/scene.ts": "d8006093113db27206419955eb3b433b60aebdc57014a62d1b0a52f8281a88f9",
+      "src/experiments/white-descent/session.ts": "ea1b88df0fc53b776266baa62538f489519791ab15fc69ad26ade071f088cdd0",
+      "src/experiments/white-descent/ski-audio.ts": "f0511a99e7bb5016d6b251b5c47a38a9dad6c2570ad459a9ad4d546cf136b3f6",
+      "src/experiments/white-descent/sky.ts": "49fc739be9871f3c010648b1e4a9ccaa78733050c5047868a15199d34c504414",
+      "src/experiments/white-descent/styles.css": "f1a9e571ff2c84bed9bdb7584601c8a8c8137db9b255e0d312e3bfb7da2cea9c",
+      "src/experiments/white-descent/trial.css": "a158c83371522796484ccdfb118421baa5386759736dc43e4187a6bcb3dc6f70",
+      "src/experiments/white-descent/trial.ts": "c15729f5f40293a8c8f4a44498449c102014e87b927a67bd07bb17a3e96c287b",
+      "src/experiments/white-descent/use-descent.ts": "889637c4e19f31ebb9a8d9c999054ae65d7172d9bf5a10348d694b7fec972137",
+      "harness/white-descent/carving-compare.mjs": "70004b77639bb17c535c400a8271f078bc9daf35324cc7f5b3b8d593c4a9c349",
+      "harness/white-descent/carving-tests.mjs": "02f085d18dc069a906e109e24714313061512b1d2f45d35817395114ed353eec",
+      "harness/white-descent/cli.mjs": "fe470125abc776a99e373b585b893db0a03aef600dd87b42be269082ddc371c9",
+      "harness/white-descent/demo.mjs": "ca46be40f726ea195a0be5c98aed163f7daa2133dac528338533799bcdbbe78b",
+      "harness/white-descent/feedback.mjs": "e6f32bbe1795ba03b53acea52545059908227bec35d6d2738a5d6ae828650c16",
+      "harness/white-descent/load-core.mjs": "01ae484af65f0a8474353d61195f67efd640ef8b3f77009efeb7cb2051a55242",
+      "harness/white-descent/oracle.mjs": "8b2c4929d88ba91d35a6054205528e6938b6420bf236d19cbdfcc0d67520cb66",
+      "harness/white-descent/play.mjs": "cc17a5c65c351fe964d78f5548a9f92dbe2079efc74d98a3cb75f11b65077890",
+      "harness/white-descent/provenance.mjs": "d906a5fa0936c3b16d533604c9438560400ef1f5acb58239155d94c561122fab",
+      "harness/white-descent/runner.mjs": "a906e81ff6fc6131ea6c60b5a40fd2b3001033a1d5159970030b71f851ebf976",
+      "harness/white-descent/tests.mjs": "f8491563c865216a58f123daa60cc9648a14aaf137c750a751ff94f6c4d93776",
+      "harness/white-descent/trial-inputs.mjs": "83e3e51bf535daf983c1dcf6e6dd9fd45706edce68709974495196644cc6c914",
+      "harness/white-descent/trial-reference.mjs": "94abc98a28c5f11606617a8409adfee36c00e9aee4853268734e2476d42e1890",
+      "harness/white-descent/trial-runner.mjs": "5f1802d4e07806ab62acbf4682809f770eed890605b024b9ea11e9b22bc6700a",
+      "harness/white-descent/trial-tests.mjs": "442e3ae5941d98d763b8bcbff1cf16ce0d54ab8080cf542a5fea8f0815fb041e",
+      "harness/white-descent/verify.mjs": "e35b2bc5d196902b8eb917cdcf6bbc8446d1a50b2a4c404648b3d6554c0024ac"
+    },
+    "verificationHashes": {
+      ".agents/skills/white-descent-verify/SKILL.md": "6dc7cf559f7835ba7f24f05b0963f4fbdebeaf88c1801625e014fedf7547f765",
+      ".github/workflows/white-descent-verify.yml": "0ca4de57fe2dc16104eaf145d65bd3eea22f88722064994005c3ee28feb8fc0a",
+      "AGENTS.md": "9f2f8fbc81c1a32f7adcd50fb6aacf11c6152ec7cf9355cba09264ea50aa55eb",
+      "docs/ai-rules.md": "fdbd625b9198ed50ec54b9d2df57e2a8e8ee02a54d861397fe4167a01ab63ebb",
+      "docs/white-descent-feedback/CONTRACT.md": "dd4b169eea7fd935d8c006b0cf9d34f1322055b9d70641887887a4b62cdc028d",
+      "docs/white-descent-trial/CONTRACT.md": "8655ebf0f01bceeef7fa8aee410aaaef071417715cce3d86aaf3c1a24098bd14",
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "eslint.config.js": "5b1e334224abadc2d1fa11d66ef525aa79335f5d7c741179c923fe91347d7c13",
+      "harness/white-descent/contract-lock.json": "c3cecd0e760cfd7755df38beba64433090f4f5069e0f74ec9890e6c425cd4467",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/air-impact.json": "8823f7e49bd227805f34b36f02d445b8b25ea89d047f19f96e63524b948e15a9",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/grove-trap.json": "8ce419b90b8a564332353411157aee5c7b30f5354e0a1ddc533d33e72d4228f6",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2",
+      "package-lock.json": "2f2a681e9e121c0d6a1ddd2667989ea94e26ca37fcbfc1b0179759dd8768d9d5",
+      "package.json": "dab7dfd1ecb229ad930364c547c71be724f2f70ef6b51f294b1b879f9710d3b9",
+      "playwright.config.ts": "9aecd437e68f94b11618d4e69e7984f82a6233411e1f9f2b8279cf0138d70f43",
+      "playwright.white-descent.config.ts": "a38fd9104c65439720c6d1ed748d1e34e476d84eb23ec5fe1b777fd22d75567c",
+      "scripts/test-white-descent.mjs": "ca02ccda674cbae28694615766064f355c23525db4f527bc2047390580ba9419",
+      "tests/browser/html-in-canvas.spec.ts": "0a8e4a9b39ff64cb8f8eb908ccedf25c0a31bf33d5f31eee1d4a23cb363ef66f",
+      "tests/browser/kart-rush.spec.ts": "440a0e5244c7338909f921770235815eff7c4e72b23238c96124599884b6b251",
+      "tests/browser/white-descent-carving.spec.ts": "c73702fd4e417e4196411c4853ad8ba3c234cd756bf4d4e26963261f344b4fb8",
+      "tests/browser/white-descent-feedback.spec.ts": "098b93d5835d6fced4cbfef2f16147a33c406eb200e234d6191b2410a0ca1c09",
+      "tests/browser/white-descent-parity.spec.ts": "117d75d1d4c3c2064d9c8751472feae6739493a8493e8db9fcd03791570820a3",
+      "tests/browser/white-descent-production.spec.ts": "56566939ba9e2bbe82e94fdf1216029df6b2e80f684cc49f914d29cda42505ba",
+      "tests/browser/white-descent-regression.spec.ts": "545686ae4a6d789e8f42b5059f55346feb434ad1824631817cf65956d332ab16",
+      "tests/browser/white-descent-trial.spec.ts": "ec4b1033df3442861f8b908a835f460513f7f7c4902882ef200313a744eab719",
+      "tests/browser/white-descent.spec.ts": "b5682b3cd81ce62ce5eb0dc11782f3d545c8db9b5fb170363e45eb0129380adb",
+      "vite.config.ts": "192111a6ff0d60814bb3a3f3f6fc1e9bf911277045f86f40b95f4fbca050b68c"
+    },
+    "builtCandleCoreHash": "b2694a2d3c177bfe2b0cb1bf097f651961195b280ab0b35faf79842d3e91c4c1"
+  },
+  "status": "passed",
+  "startedAt": "2026-12-19T16:42:50.798Z",
+  "stages": [
+    {
+      "name": "type-core",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "node_modules/typescript/bin/tsc",
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--target",
+        "ES2022",
+        "--module",
+        "ESNext",
+        "--moduleResolution",
+        "bundler",
+        "--lib",
+        "ES2022,DOM",
+        "--skipLibCheck",
+        "src/experiments/white-descent/engine.ts",
+        "src/experiments/white-descent/session.ts",
+        "src/experiments/white-descent/controllers.ts"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 537.854409,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/type-core.log"
+    },
+    {
+      "name": "lint",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 10601.566662000001,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/lint.log"
+    },
+    {
+      "name": "legacy-physics",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:white-descent"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1000.9173719999999,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/legacy-physics.log"
+    },
+    {
+      "name": "harness-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:ski-harness"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 3419.1270729999997,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/harness-tests.log"
+    },
+    {
+      "name": "carving-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "--test",
+        "harness/white-descent/carving-tests.mjs"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 1053.6756000000005,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/carving-tests.log"
+    },
+    {
+      "name": "feedback",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "harness/white-descent/feedback.mjs",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/feedback"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 2441.8945429999985,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/feedback.log"
+    },
+    {
+      "name": "play",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "harness/white-descent/play.mjs",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/play"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 4117.196736999998,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/play.log"
+    },
+    {
+      "name": "trial-tests",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "--test",
+        "harness/white-descent/trial-tests.mjs"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 767.8555039999992,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/trial-tests.log"
+    },
+    {
+      "name": "trial-matrix",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "harness/white-descent/cli.mjs",
+        "--trial",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/short"
+      ],
+      "timeoutMs": 300000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 31355.625966,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/trial-matrix.log"
+    },
+    {
+      "name": "comparison",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "harness/white-descent/carving-compare.mjs",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/trials"
+      ],
+      "timeoutMs": 240000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 19735.211168999995,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/comparison.log"
+    },
+    {
+      "name": "fixed-36",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "ski:simulate",
+        "--",
+        "--matrix",
+        "fixed",
+        "--run-id",
+        "game4",
+        "--out",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/fixed.json"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 2545.651878000004,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/fixed-36.log"
+    },
+    {
+      "name": "exploration-100",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "ski:simulate",
+        "--",
+        "--matrix",
+        "exploration",
+        "--run-id",
+        "game4-exploration",
+        "--out",
+        "/tmp/claude-0/s/842024134861/scratchpad/v/game4/exploration.json"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 6012.190768999993,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/exploration-100.log"
+    },
+    {
+      "name": "build-instrumented",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 9553.149306000007,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/build-instrumented.log"
+    },
+    {
+      "name": "browser-feedback",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 900000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 254299.02788699997,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/browser-feedback.log"
+    },
+    {
+      "name": "browser-trial",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 1000000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 250644.06136400002,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/browser-trial.log"
+    },
+    {
+      "name": "browser-ui-parity",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 1200000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 773463.6171980001,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/browser-ui-parity.log"
+    },
+    {
+      "name": "build-release",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 9601.012189999921,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/build-release.log"
+    },
+    {
+      "name": "release-guard",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 13200.835878999904,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/release-guard.log"
+    },
+    {
+      "name": "existing-physics",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:kart-rush"
+      ],
+      "timeoutMs": 120000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 789.4265339998528,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/existing-physics.log"
+    },
+    {
+      "name": "existing-browser",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "npm",
+        "run",
+        "test:browser:white-descent",
+        "--",
+        "--grep",
+        "abyss race (1440x900|390x844) / light|DOM fallback|lint boundary regression"
+      ],
+      "timeoutMs": 600000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 36552.89465599996,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/existing-browser.log"
+    },
+    {
+      "name": "demo",
+      "selected": true,
+      "status": "passed",
+      "command": [
+        "/opt/node22/bin/node",
+        "harness/white-descent/demo.mjs"
+      ],
+      "timeoutMs": 240000,
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 98692.81208400009,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/game4/demo.log"
+    }
+  ],
+  "contract": {
+    "schemaVersion": 1,
+    "files": {
+      "docs/white-descent-verification/CONTRACT.md": "b95a34c0188cd2cb3b60933a36f2a26b75d3a9927cbe8240a6e25b68aeb281cf",
+      "harness/white-descent/fixtures/acceptance.json": "515c9ff8bd4b3295c1c839009d2475286f12568939048c510e2f705ae4bd5ed4",
+      "harness/white-descent/fixtures/faults.json": "cbf1753c29b5826a00c6b07517cf8b334e17ab9ac43cdaff5638194384c71d87",
+      "harness/white-descent/fixtures/parity.json": "647c246d771238584a51ef78670276d6354a48d11204327f4b91c2a219bf6dd8",
+      "docs/white-descent-carving/EXPLORATION.md": "52a1a82be743ef519d7e6b23c902df2425797753eedf29c226678ded688bd6d4",
+      "docs/white-descent-trial/CONTRACT.md": "8655ebf0f01bceeef7fa8aee410aaaef071417715cce3d86aaf3c1a24098bd14",
+      "harness/white-descent/fixtures/rolling-reference.json": "94f3ecd294348e34f43e9949d6082d32577fd0e9ccc64c12709788ae90836db2",
+      "docs/white-descent-feedback/CONTRACT.md": "dd4b169eea7fd935d8c006b0cf9d34f1322055b9d70641887887a4b62cdc028d"
+    },
+    "baselineContractCommit": "dfa2fb1"
+  },
+  "finishedAt": "2026-12-19T17:08:21.208Z",
+  "unverified": [
+    "physical iPhone/iPad/Android",
+    "Safari/WebKit",
+    "human fun/art evaluation"
+  ]
+}
