@@ -17,7 +17,14 @@ import {
   type RunMode,
 } from "./trial";
 import { RunResult } from "./RunResult";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import "./styles.css";
 import "./cross.css";
 export default function WhiteDescent() {
@@ -102,6 +109,23 @@ function FullCourse() {
     choose(pick);
   };
   const lessonStep: LessonStep | undefined = lessonSteps[lesson.step];
+  // Card buttons (#151): the second tap of a double tap lands on whatever
+  // the first one brought up in the same place (タイトルへ, then 滑走を
+  // はじめる under the finger). A tap at the same spot within 0.45 s of an
+  // accepted one is dropped; keyboard clicks (detail 0) always go through.
+  const lastTap = useRef({ x: 0, y: 0, t: -Infinity });
+  const card = (act: () => void) => (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail > 0) {
+      const last = lastTap.current;
+      if (
+        e.timeStamp - last.t < 450 &&
+        Math.hypot(e.clientX - last.x, e.clientY - last.y) < 40
+      )
+        return;
+      lastTap.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    }
+    act();
+  };
   // Run time at the last gate against the best run's time there.
   const bestSplit = result.best?.splits[course.gate - 1];
   const delta = bestSplit === undefined ? undefined : course.split - bestSplit;
@@ -369,10 +393,10 @@ function FullCourse() {
                       key={m}
                       aria-pressed={pick === m}
                       data-testid={`wd-mode-${m}`}
-                      onClick={() => {
+                      onClick={card(() => {
                         setPick(m);
                         choose(m);
-                      }}
+                      })}
                     >
                       <b>{name}</b>
                       <small>
@@ -533,14 +557,14 @@ function FullCourse() {
             )}
             {view.phase === "paused" ? (
               <>
-                <button className="wd-primary" onClick={resume}>
+                <button className="wd-primary" onClick={card(resume)}>
                   滑走を再開 <span aria-hidden="true">↗</span>
                 </button>
                 <div className="wd-actions">
-                  <button className="wd-secondary" onClick={begin}>
+                  <button className="wd-secondary" onClick={card(begin)}>
                     リトライ
                   </button>
-                  <button className="wd-secondary" onClick={toTitle}>
+                  <button className="wd-secondary" onClick={card(toTitle)}>
                     タイトルへ
                   </button>
                 </div>
@@ -550,27 +574,27 @@ function FullCourse() {
                 {result.mode === "lesson" ? (
                   <button
                     className="wd-primary"
-                    onClick={() => {
+                    onClick={card(() => {
                       setPick("race");
                       choose("race");
                       begin();
-                    }}
+                    })}
                   >
                     レースに挑戦 <span aria-hidden="true">↗</span>
                   </button>
                 ) : (
-                  <button className="wd-primary" onClick={begin}>
+                  <button className="wd-primary" onClick={card(begin)}>
                     リトライ <span aria-hidden="true">↗</span>
                   </button>
                 )}
                 <div className="wd-actions">
-                  <button className="wd-secondary" onClick={toTitle}>
+                  <button className="wd-secondary" onClick={card(toTitle)}>
                     タイトルへ
                   </button>
                 </div>
               </>
             ) : (
-              <button className="wd-primary" onClick={begin}>
+              <button className="wd-primary" onClick={card(begin)}>
                 {pick === "race"
                   ? "滑走をはじめる"
                   : pick === "free"
