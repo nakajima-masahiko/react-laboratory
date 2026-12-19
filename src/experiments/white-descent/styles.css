@@ -947,3 +947,123 @@
     display: none;
   }
 }
+/* #151 phase 3: the mode picker, title actions and the lesson prompt. */
+.wd-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 6px 0 0;
+}
+.white-descent .wd-modes button {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  padding: 5px 10px;
+}
+.wd-modes b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wd-modes small {
+  font-size: 10px;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.white-descent .wd-modes button[aria-pressed="true"] {
+  background: var(--wd-ink);
+  border-color: var(--wd-ink);
+  color: var(--wd-white);
+}
+.wd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.wd-actions .wd-secondary {
+  margin: 0;
+}
+.wd-lesson {
+  position: absolute;
+  /* Where the gate splits show in a race: below the HUD, above the skier. */
+  top: 21vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--wd-gap));
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--wd-snow) 86%, transparent);
+  color: var(--wd-ink);
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.wd-lesson ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wd-lesson li {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wd-ink) 20%, transparent);
+}
+.wd-lesson li[data-done="true"] {
+  background: var(--wd-coral);
+}
+.wd-lesson li[aria-current="true"] {
+  background: var(--wd-ink);
+}
+.wd-lesson b {
+  font-size: 18px;
+}
+.wd-lesson span {
+  font-size: 12px;
+}
+.wd-lesson-sides {
+  display: flex;
+  gap: 14px;
+}
+.wd-lesson-sides i {
+  font-style: normal;
+  opacity: 0.45;
+}
+.wd-lesson-sides i[data-done="true"] {
+  opacity: 1;
+  color: var(--wd-coral);
+  font-weight: 700;
+}
+.wd-lesson-done b {
+  color: var(--wd-coral);
+}
+@media (max-height: 500px) {
+  .wd-modes {
+    grid-column: 1;
+    margin: 4px 0;
+  }
+  .white-descent .wd-modes button {
+    min-height: 38px;
+    padding: 4px 6px;
+  }
+  .wd-modes b {
+    font-size: 12px;
+  }
+  .wd-actions {
+    grid-column: 2;
+    margin: 0;
+  }
+  .wd-lesson {
+    top: 25vh;
+    padding: 6px 14px;
+  }
+  .wd-lesson b {
+    font-size: 15px;
+  }
+}

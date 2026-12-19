@@ -9,7 +9,13 @@ import type { Edition } from "./edition";
 import { cameraModes, cameraOrder, type CameraMode } from "./camera";
 import { qualityModes, qualityOrder, type Quality } from "./quality";
 import { loadSettings, saveSettings } from "./records";
-import { GATE_PENALTY, gates } from "./trial";
+import {
+  GATE_PENALTY,
+  gates,
+  lessonSteps,
+  type LessonStep,
+  type RunMode,
+} from "./trial";
 import { RunResult } from "./RunResult";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
@@ -35,6 +41,9 @@ function FullCourse() {
   const [camera, setCamera] = useState<CameraMode>(saved.camera);
   const [sfx, setSfx] = useState(saved.sfx);
   const [quality, setQuality] = useState<Quality>(saved.quality);
+  // The title's mode (#151): a scored race, a Free Ride or the lesson.
+  // Only race and Free Ride are remembered between visits.
+  const [pick, setPick] = useState<RunMode>(saved.mode);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
     () => ({
@@ -72,6 +81,11 @@ function FullCourse() {
     count,
     result,
     course,
+    mode,
+    choose,
+    home,
+    lesson,
+    learnt,
     pause,
     resume,
     touch,
@@ -81,6 +95,13 @@ function FullCourse() {
     toggleMute,
   } = useDescent(undefined, undefined, false, muted, edition);
   const playing = view.phase === "skiing";
+  const race = mode === "race";
+  const finished = view.phase === "finished";
+  const toTitle = () => {
+    home();
+    choose(pick);
+  };
+  const lessonStep: LessonStep | undefined = lessonSteps[lesson.step];
   // Run time at the last gate against the best run's time there.
   const bestSplit = result.best?.splits[course.gate - 1];
   const delta = bestSplit === undefined ? undefined : course.split - bestSplit;
@@ -92,6 +113,7 @@ function FullCourse() {
       sensitivity: saved.sensitivity,
       lowMotion: saved.lowMotion,
     });
+    choose(saved.mode);
     // Once, on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -106,13 +128,15 @@ function FullCourse() {
       assistance,
       sensitivity,
       lowMotion,
+      mode: pick === "free" ? "free" : "race",
     });
-  }, [cross, skyChoice, music, sfx, camera, quality, assistance, sensitivity, lowMotion]);
+  }, [cross, skyChoice, music, sfx, camera, quality, assistance, sensitivity, lowMotion, pick]);
   return (
     <main
       className="white-descent"
       data-testid="white-descent"
       data-phase={view.phase}
+      data-mode={mode}
       style={
         Object.fromEntries(
           Object.entries(alpine).map(([k, v]) => [`--wd-${k}`, v]),
@@ -158,16 +182,35 @@ function FullCourse() {
             </strong>
             <span>KM/H</span>
           </div>
-          <div>
-            <span>GATES</span>
-            <b data-testid="wd-gates">
-              {course.gate}
-              <small>/{gates.length}</small>
-              {course.missed > 0 && (
-                <small className="wd-miss"> · MISS {course.missed}</small>
-              )}
-            </b>
-          </div>
+          {race ? (
+            <div>
+              <span>GATES</span>
+              <b data-testid="wd-gates">
+                {course.gate}
+                <small>/{gates.length}</small>
+                {course.missed > 0 && (
+                  <small className="wd-miss"> · MISS {course.missed}</small>
+                )}
+              </b>
+            </div>
+          ) : (
+            <div>
+              <span>MODE</span>
+              <b data-testid="wd-mode">
+                {mode === "free" ? (
+                  "FREE RIDE"
+                ) : (
+                  <>
+                    LESSON{" "}
+                    <small>
+                      {Math.min(lesson.step + 1, lessonSteps.length)}/
+                      {lessonSteps.length}
+                    </small>
+                  </>
+                )}
+              </b>
+            </div>
+          )}
           <div>
             <span>TO FINISH</span>
             <b data-testid="wd-remaining">
@@ -231,7 +274,13 @@ function FullCourse() {
           <span>GO</span>
         </div>
       )}
-      {playing && course.gate > 0 && view.time - course.split < 1.6 && (
+      {playing &&
+        mode === "lesson" &&
+        view.time >= 0.7 &&
+        (lessonStep || view.time - lesson.doneAt < 4) && (
+        <LessonPrompt step={lessonStep} lesson={lesson} cross={cross} />
+      )}
+      {playing && race && course.gate > 0 && view.time - course.split < 1.6 && (
         <div
           className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
           role="status"
@@ -254,8 +303,12 @@ function FullCourse() {
         <div className="wd-overlay">
           <section className="wd-card" aria-labelledby="wd-title">
             <span className="wd-eyebrow">
-              {view.phase === "finished"
-                ? "DESCENT COMPLETE"
+              {finished
+                ? result.mode === "race"
+                  ? "DESCENT COMPLETE"
+                  : result.mode === "free"
+                    ? "FREE RIDE COMPLETE"
+                    : "LESSON COMPLETE"
                 : view.phase === "paused"
                   ? "TAKE A BREATH"
                   : "AN ALPINE ESCAPE / 02"}
@@ -286,21 +339,48 @@ function FullCourse() {
                 ) : (
                   "深呼吸して、白い斜面へ。"
                 )
-              ) : view.phase === "finished" ? (
-                "1,800 m の滑降を完走"
+              ) : finished ? (
+                result.mode === "race" ? (
+                  "1,800 m の滑降を完走"
+                ) : result.mode === "free" ? (
+                  "1,800 m を自由に滑り降りました"
+                ) : lesson.doneAt >= 0 ? (
+                  "練習完了。次はゲートに挑戦しよう。"
+                ) : (
+                  "麓に着きました。練習はいつでもやり直せます。"
+                )
               ) : (
                 "入力を解放して一時停止しました。"
               )}
             </p>
-            {view.phase === "finished" && (
+            {finished && (
               <RunResult
                 run={result.run}
                 best={result.best}
                 improved={result.improved}
+                scored={result.mode === "race"}
               />
             )}
             {view.phase === "ready" && (
               <>
+                <div className="wd-modes" role="group" aria-label="モード">
+                  {modes.map(([m, name, note]) => (
+                    <button
+                      key={m}
+                      aria-pressed={pick === m}
+                      data-testid={`wd-mode-${m}`}
+                      onClick={() => {
+                        setPick(m);
+                        choose(m);
+                      }}
+                    >
+                      <b>{name}</b>
+                      <small>
+                        {m === "lesson" && !learnt ? "はじめての方へ" : note}
+                      </small>
+                    </button>
+                  ))}
+                </div>
                 <div className="wd-stats">
                   <span>
                     <b>1.8</b> KM
@@ -456,13 +536,46 @@ function FullCourse() {
                 <button className="wd-primary" onClick={resume}>
                   滑走を再開 <span aria-hidden="true">↗</span>
                 </button>
-                <button className="wd-secondary" onClick={begin}>
-                  リトライ
-                </button>
+                <div className="wd-actions">
+                  <button className="wd-secondary" onClick={begin}>
+                    リトライ
+                  </button>
+                  <button className="wd-secondary" onClick={toTitle}>
+                    タイトルへ
+                  </button>
+                </div>
+              </>
+            ) : finished ? (
+              <>
+                {result.mode === "lesson" ? (
+                  <button
+                    className="wd-primary"
+                    onClick={() => {
+                      setPick("race");
+                      choose("race");
+                      begin();
+                    }}
+                  >
+                    レースに挑戦 <span aria-hidden="true">↗</span>
+                  </button>
+                ) : (
+                  <button className="wd-primary" onClick={begin}>
+                    リトライ <span aria-hidden="true">↗</span>
+                  </button>
+                )}
+                <div className="wd-actions">
+                  <button className="wd-secondary" onClick={toTitle}>
+                    タイトルへ
+                  </button>
+                </div>
               </>
             ) : (
               <button className="wd-primary" onClick={begin}>
-                {view.phase === "finished" ? "リトライ" : "滑走をはじめる"}{" "}
+                {pick === "race"
+                  ? "滑走をはじめる"
+                  : pick === "free"
+                    ? "フリーライドへ"
+                    : "練習をはじめる"}{" "}
                 <span aria-hidden="true">↗</span>
               </button>
             )}
@@ -482,5 +595,56 @@ function FullCourse() {
         </div>
       )}
     </main>
+  );
+}
+
+const modes: [RunMode, string, string][] = [
+  ["race", "レース", "13ゲート・メダル"],
+  ["free", "フリーライド", "ゲートなし"],
+  ["lesson", "練習", "操作を覚える"],
+];
+const lessonText: Record<LessonStep, [string, string, string, string]> = {
+  steer: ["左右に曲がってみよう", "十字の ◀ と ▶", "左のスティックを左右に", "← → / A D"],
+  tuck: ["前傾で加速しよう", "十字の ▲ を押し続ける", "「前傾」を押し続ける", "↑ / W"],
+  brake: ["制動で減速しよう", "十字の ▼ を押し続ける", "「ブレーキ」を押し続ける", "↓ / S"],
+  jump: ["ジャンプしてみよう", "「ジャンプ」をタップ", "「ジャンプ」をタップ", "Space"],
+};
+// The lesson's current step (#151), or its completion for a moment.
+function LessonPrompt({
+  step,
+  lesson,
+  cross,
+}: {
+  step: LessonStep | undefined;
+  lesson: { step: number; left: boolean; right: boolean };
+  cross: boolean;
+}) {
+  const [title, padHint, stickHint, keys] = step
+    ? lessonText[step]
+    : ["練習完了！", "麓まで自由に滑ろう", "麓まで自由に滑ろう", ""];
+  return (
+    <div
+      className={"wd-lesson" + (step ? "" : " wd-lesson-done")}
+      role="status"
+      data-testid="wd-lesson"
+      data-step={step ?? "done"}
+    >
+      <ol aria-label="練習の進み具合">
+        {lessonSteps.map((s, i) => (
+          <li key={s} data-done={i < lesson.step} aria-current={s === step} />
+        ))}
+      </ol>
+      <b>{title}</b>
+      <span>
+        {cross ? padHint : stickHint}
+        {keys && <small> · キー {keys}</small>}
+      </span>
+      {step === "steer" && (
+        <span className="wd-lesson-sides" aria-label="曲がった向き">
+          <i data-done={lesson.left}>◀ 左</i>
+          <i data-done={lesson.right}>右 ▶</i>
+        </span>
+      )}
+    </div>
   );
 }

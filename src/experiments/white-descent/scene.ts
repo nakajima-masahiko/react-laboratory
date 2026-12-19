@@ -20,6 +20,8 @@ export type SceneHooks = {
   // Read every frame, so a change applies without rebuilding the scene.
   camera?: () => CameraMode;
   quality?: () => Quality;
+  // Whether the gates show (Free Ride and the lesson hide them).
+  gates?: () => boolean;
   onFrame?: () => void;
 };
 export function mountDescent(
@@ -520,6 +522,8 @@ export function mountDescent(
   // Full-course gates (#151): a pole on each side with its panel turned
   // inward, alternating coral and deep blue like giant-slalom gates. The
   // gap between the panels is exactly the scored opening.
+  const gateGroup = new T.Group();
+  scene.add(gateGroup);
   if (!race.trial) {
     const blue = mat(p.zenith);
     gates.forEach((g, i) => {
@@ -527,8 +531,8 @@ export function mountDescent(
       for (const side of [-1, 1]) {
         const x = g.x + side * g.half,
           y = height(x, g.z, race.seed);
-        mesh(box, dark, scene, x, y + 1.3, g.z, 0.1, 2.6, 0.1);
-        mesh(box, flag, scene, x - side * 0.7, y + 1.95, g.z, 1.3, 1.05, 0.05);
+        mesh(box, dark, gateGroup, x, y + 1.3, g.z, 0.1, 2.6, 0.1);
+        mesh(box, flag, gateGroup, x - side * 0.7, y + 1.95, g.z, 1.3, 1.05, 0.05);
       }
     });
   }
@@ -1019,6 +1023,7 @@ export function mountDescent(
         ski.rotation.x =
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
+    gateGroup.visible = hooks.gates?.() ?? true;
     renderer.render(scene, camera);
     hooks.onFrame?.();
     if (now - hud > 100) {

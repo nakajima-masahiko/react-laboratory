@@ -8,6 +8,7 @@ import { skyChoices, type Sky } from "./sky";
 // v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
 const BEST = "white-descent.best.v2";
 const SETTINGS = "white-descent.settings.v1";
+const LESSON = "white-descent.lesson.v1";
 
 export type Best = {
   // Score = time + missed gates x GATE_PENALTY, the ranking value.
@@ -29,6 +30,8 @@ export type Saved = {
   assistance: "beginner" | "expert";
   sensitivity: number;
   lowMotion: boolean;
+  // The mode the title starts with; the lesson is always picked explicitly.
+  mode: "race" | "free";
 };
 export const defaults: Saved = {
   cross: true,
@@ -40,6 +43,7 @@ export const defaults: Saved = {
   assistance: "beginner",
   sensitivity: 1,
   lowMotion: false,
+  mode: "race",
 };
 
 function read(key: string): unknown {
@@ -106,8 +110,13 @@ export function loadSettings(): Saved {
     ),
     sensitivity: pick(v.sensitivity, [0.75, 1, 1.2], defaults.sensitivity),
     lowMotion: pick(v.lowMotion, [true, false], defaults.lowMotion),
+    mode: pick(v.mode, ["race", "free"] as const, defaults.mode),
   };
 }
 export function saveSettings(s: Saved) {
   write(SETTINGS, s);
 }
+
+// Whether the lesson has been completed once, to stop suggesting it.
+export const lessonDone = () => read(LESSON) === true;
+export const markLessonDone = () => write(LESSON, true);

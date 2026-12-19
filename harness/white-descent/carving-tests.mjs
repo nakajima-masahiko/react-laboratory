@@ -292,3 +292,44 @@ test("full-course gates score in order, add no physics and skip trial layouts (#
   while (trial.phase === "skiing" && trial.z < 400) trial.step({ steer: 0, tuck: true, brake: false });
   assert.equal(trial.gate, 0);
 });
+
+test("Free Ride and the lesson score no gates and run the same physics; lesson steps advance only on their input (#151)", () => {
+  const { Descent, advanceLesson, startLesson, lessonSteps, LESSON_HOLD } = core;
+  // The same straight tuck with scoring off: no gate bookkeeping, same run.
+  const free = new Descent(147);
+  free.scoring = false;
+  free.start();
+  while (free.phase === "skiing") free.step({ steer: 0, tuck: true, brake: false });
+  assert.deepEqual([free.gate, free.missed.length, free.splits.length], [0, 0, 0]);
+  assert.ok(Math.abs(free.time - 71.4) < 1e-6, String(free.time));
+  assert.equal(free.tick, 8568);
+  // The lesson: steer both ways, hold tuck, hold brake, jump.
+  const idle = { steer: 0, tuck: false, brake: false };
+  let l = startLesson();
+  assert.deepEqual(lessonSteps, ["steer", "tuck", "brake", "jump"]);
+  // Nothing advances without input, and the wrong input does not count.
+  for (const input of [idle, { ...idle, tuck: true }, { ...idle, brake: true }]) l = advanceLesson(l, input, 5, true);
+  assert.equal(l.step, 0);
+  l = advanceLesson(l, { ...idle, steer: -1 }, 0.1, false);
+  assert.deepEqual([l.step, l.left, l.right], [0, true, false]);
+  l = advanceLesson(l, { ...idle, steer: 0.4 }, 0.1, false);
+  assert.equal(l.step, 0, "a light touch is not a turn");
+  l = advanceLesson(l, { ...idle, steer: 1 }, 0.1, false);
+  assert.equal(l.step, 1);
+  // Tuck must be held without a break; tuck with brake does not count.
+  l = advanceLesson(l, { ...idle, tuck: true }, LESSON_HOLD.tuck - 0.1, false);
+  l = advanceLesson(l, idle, 0.1, false);
+  assert.deepEqual([l.step, l.held], [1, 0]);
+  l = advanceLesson(l, { ...idle, tuck: true, brake: true }, 9, false);
+  assert.equal(l.step, 1);
+  l = advanceLesson(l, { ...idle, tuck: true }, LESSON_HOLD.tuck, false);
+  assert.equal(l.step, 2);
+  l = advanceLesson(l, { ...idle, brake: true }, LESSON_HOLD.brake, false);
+  assert.equal(l.step, 3);
+  l = advanceLesson(l, { ...idle, tuck: true }, 1, false);
+  assert.equal(l.step, 3);
+  l = advanceLesson(l, idle, 0, true);
+  assert.equal(l.step, lessonSteps.length);
+  // Done stays done.
+  assert.equal(advanceLesson(l, { ...idle, steer: 1 }, 1, true), l);
+});

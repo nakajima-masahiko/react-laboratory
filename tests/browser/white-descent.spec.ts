@@ -605,3 +605,80 @@ test("result, personal best and settings survive a reload", async ({
     "light",
   );
 });
+
+test("lesson follows real key input, Free Ride keeps the best and the mode survives a reload", async ({
+  page,
+}) => {
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const lesson = page.getByTestId("wd-lesson");
+  // First visit: the lesson is offered to newcomers.
+  await expect(page.getByTestId("wd-mode-lesson")).toContainText("はじめての方へ");
+  await page.getByTestId("wd-mode-lesson").click();
+  await expect(page.getByTestId("wd-mode-lesson")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "練習をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await expect(game(page)).toHaveAttribute("data-mode", "lesson");
+  await expect(page.getByTestId("wd-gates")).toHaveCount(0);
+  await expect(page.getByTestId("wd-mode")).toContainText("LESSON");
+  await expect(lesson).toHaveAttribute("data-step", "steer");
+  // Each step waits for its own input from the keyboard.
+  const holdUntil = async (key: string, next: string) => {
+    await page.keyboard.down(key);
+    await expect(lesson).toHaveAttribute("data-step", next, { timeout: 5000 });
+    await page.keyboard.up(key);
+  };
+  await page.keyboard.down("ArrowLeft");
+  await expect(lesson.getByText("◀ 左")).toHaveAttribute("data-done", "true");
+  await page.keyboard.up("ArrowLeft");
+  await expect(lesson).toHaveAttribute("data-step", "steer");
+  await holdUntil("ArrowRight", "tuck");
+  await holdUntil("ArrowUp", "brake");
+  await holdUntil("ArrowDown", "jump");
+  await page.keyboard.press("Space");
+  await expect(lesson).toHaveAttribute("data-step", "done");
+  await expect(lesson).toContainText("練習完了");
+  // Finish quickly on the manual clock: an unscored result, no best saved.
+  const finish = () =>
+    page.evaluate(() => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      if (api.snapshot().phase !== "skiing") api.restart();
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+        api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      api.clock("realtime");
+    });
+  await finish();
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByText("LESSON COMPLETE")).toBeVisible();
+  await expect(page.getByTestId("wd-result")).toHaveAttribute("data-scored", "false");
+  await expect(page.getByTestId("wd-result-gates")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /レースに挑戦/ })).toBeVisible();
+  await page.getByRole("button", { name: "タイトルへ" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await expect(page.getByTestId("wd-mode-lesson")).toContainText("操作を覚える");
+  // Free Ride: no gates, an unscored result, the best stays unset.
+  await page.getByTestId("wd-mode-free").click();
+  await expect(game(page)).toHaveAttribute("data-mode", "free");
+  await finish();
+  await expect(page.getByText("FREE RIDE COMPLETE")).toBeVisible();
+  await expect(page.getByTestId("wd-result-time")).toBeVisible();
+  await expect(page.getByText("自己ベスト更新")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem("white-descent.best.v2")),
+  ).toBeNull();
+  // The mode and the finished lesson come back after a reload.
+  await page.reload();
+  await expect(page.getByTestId("wd-mode-free")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("wd-mode-lesson")).toContainText("操作を覚える");
+  // Pause offers a way back to the title, which keeps the mode.
+  await page.getByRole("button", { name: "フリーライドへ" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.keyboard.press("Escape");
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await page.getByRole("button", { name: "タイトルへ" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await expect(game(page)).toHaveAttribute("data-mode", "free");
+  await expect(page.getByTestId("wd-countdown")).toHaveCount(0);
+});

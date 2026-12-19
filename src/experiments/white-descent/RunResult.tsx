@@ -14,11 +14,39 @@ export function RunResult({
   run,
   best,
   improved,
+  scored = true,
 }: {
   run: Best;
   best: Best | null;
   improved: boolean;
+  // Free Ride and the lesson: time, speed and falls only, no gates.
+  scored?: boolean;
 }) {
+  if (!scored)
+    return (
+      <div className="wd-result" data-testid="wd-result" data-scored="false">
+        <dl>
+          <div>
+            <dt>タイム</dt>
+            <dd data-testid="wd-result-time">
+              {run.time.toFixed(2)} <small>秒</small>
+            </dd>
+          </div>
+          <div>
+            <dt>最高速</dt>
+            <dd>
+              {Math.round(run.topSpeed)} <small>km/h</small>
+            </dd>
+          </div>
+          <div>
+            <dt>転倒</dt>
+            <dd>
+              {run.falls} <small>回</small>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    );
   const won = medal(run.score);
   return (
     <div className="wd-result" data-testid="wd-result">

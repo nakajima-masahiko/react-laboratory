@@ -134,3 +134,51 @@ export function crossGate(g: Gate, x0: number, z0: number, x1: number, z1: numbe
   const f = z1 > z0 ? (g.z - z0) / (z1 - z0) : 1;
   return Math.abs(x0 + (x1 - x0) * f - g.x) <= g.half;
 }
+
+// Run modes of the full course (#151): a scored race through the gates,
+// a Free Ride with no gates to the bottom, and the lesson, a Free Ride that
+// walks through the controls first.
+export type RunMode = "race" | "free" | "lesson";
+// The lesson's steps, in order. Each finishes when the player has done it:
+// turned both ways, held a tuck, held the brake, then jumped.
+export const lessonSteps = ["steer", "tuck", "brake", "jump"] as const;
+export type LessonStep = (typeof lessonSteps)[number];
+export type Lesson = {
+  // Index into lessonSteps; lessonSteps.length when done.
+  step: number;
+  left: boolean;
+  right: boolean;
+  // Seconds the current step's input has been held.
+  held: number;
+};
+export const startLesson = (): Lesson => ({
+  step: 0,
+  left: false,
+  right: false,
+  held: 0,
+});
+export const LESSON_HOLD = { tuck: 1.2, brake: 0.8 };
+// One update from the input seen over dt seconds of run time. jumped says a
+// jump took off since the last update, so a tap shorter than a frame counts.
+export function advanceLesson(
+  l: Lesson,
+  input: { steer: number; tuck: boolean; brake: boolean },
+  dt: number,
+  jumped: boolean,
+): Lesson {
+  const step = lessonSteps[l.step];
+  const next = (): Lesson => ({ ...startLesson(), step: l.step + 1 });
+  if (step === "steer") {
+    const left = l.left || input.steer <= -0.5,
+      right = l.right || input.steer >= 0.5;
+    return left && right ? next() : left === l.left && right === l.right ? l : { ...l, left, right };
+  }
+  if (step === "tuck" || step === "brake") {
+    const on = step === "tuck" ? input.tuck && !input.brake : input.brake;
+    if (!on) return l.held ? { ...l, held: 0 } : l;
+    const held = l.held + dt;
+    return held >= LESSON_HOLD[step] ? next() : { ...l, held };
+  }
+  if (step === "jump") return jumped ? next() : l;
+  return l;
+}
