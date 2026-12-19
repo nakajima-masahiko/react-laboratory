@@ -53,6 +53,10 @@ for (const [width, height] of [
       const start = page.getByRole("button", { name: "滑走をはじめる" });
       if (touch) await start.tap();
       else await start.click();
+      // #151: the full course counts 3-2-1 before the run starts.
+      await expect
+        .poll(async () => (await snapshot()).phase)
+        .toBe("skiing");
       await expect
         .poll(async () => (await snapshot()).speed)
         .toBeGreaterThan(9);

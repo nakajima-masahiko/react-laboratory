@@ -91,6 +91,11 @@ test("interruption cancels automatic input until explicitly requested again", as
 }) => {
   await page.goto("./#/experiments/white-descent");
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  // #151: the UI start counts 3-2-1 first; starting releases all input.
+  await expect(page.getByTestId("white-descent")).toHaveAttribute(
+    "data-phase",
+    "skiing",
+  );
   await page.evaluate(() => window.__WHITE_DESCENT__!.auto(true));
   await expect
     .poll(() =>

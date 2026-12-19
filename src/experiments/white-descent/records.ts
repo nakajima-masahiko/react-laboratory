@@ -1,0 +1,91 @@
+// Full course (#151): the personal best and the chosen settings, kept in
+// localStorage. Every read is validated, so a stale or edited entry falls
+// back to the defaults instead of breaking the page.
+import { cameraOrder, type CameraMode } from "./camera";
+import { qualityOrder, type Quality } from "./quality";
+import { skyChoices, type Sky } from "./sky";
+
+const BEST = "white-descent.best.v1";
+const SETTINGS = "white-descent.settings.v1";
+
+export type Best = { time: number; topSpeed: number; falls: number };
+export type Saved = {
+  cross: boolean;
+  sky: Sky | "auto";
+  music: number;
+  sfx: number;
+  camera: CameraMode;
+  quality: Quality;
+  assistance: "beginner" | "expert";
+  sensitivity: number;
+  lowMotion: boolean;
+};
+export const defaults: Saved = {
+  cross: true,
+  sky: "sunrise",
+  music: 0.1,
+  sfx: 0.6,
+  camera: "chase",
+  quality: "standard",
+  assistance: "beginner",
+  sensitivity: 1,
+  lowMotion: false,
+};
+
+function read(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be full or blocked (private mode): play goes on unsaved.
+  }
+}
+const finite = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+export function loadBest(): Best | null {
+  const v = read(BEST) as Partial<Best> | null;
+  return v &&
+    finite(v.time, 1, 3600) &&
+    finite(v.topSpeed, 0, 200) &&
+    finite(v.falls, 0, 999)
+    ? { time: v.time!, topSpeed: v.topSpeed!, falls: v.falls! }
+    : null;
+}
+// Saves and returns true when the run beats the stored best.
+export function recordRun(run: Best): boolean {
+  const best = loadBest();
+  if (best && best.time <= run.time) return false;
+  write(BEST, run);
+  return true;
+}
+
+export function loadSettings(): Saved {
+  const v = (read(SETTINGS) ?? {}) as Partial<Record<keyof Saved, unknown>>;
+  const pick = <T>(value: unknown, allowed: readonly T[], fallback: T) =>
+    allowed.includes(value as T) ? (value as T) : fallback;
+  return {
+    cross: pick(v.cross, [true, false], defaults.cross),
+    sky: pick(v.sky, [...skyChoices, "auto" as const], defaults.sky),
+    music: pick(v.music, [0, 0.1, 0.18], defaults.music),
+    sfx: pick(v.sfx, [0, 0.6, 1], defaults.sfx),
+    camera: pick(v.camera, cameraOrder, defaults.camera),
+    quality: pick(v.quality, qualityOrder, defaults.quality),
+    assistance: pick(
+      v.assistance,
+      ["beginner", "expert"] as const,
+      defaults.assistance,
+    ),
+    sensitivity: pick(v.sensitivity, [0.75, 1, 1.2], defaults.sensitivity),
+    lowMotion: pick(v.lowMotion, [true, false], defaults.lowMotion),
+  };
+}
+export function saveSettings(s: Saved) {
+  write(SETTINGS, s);
+}

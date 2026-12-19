@@ -788,3 +788,94 @@
     font-size: 34px;
   }
 }
+/* #151: the start countdown and GO, over the start line. */
+.wd-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  /* Above the skier, below the header. */
+  padding-top: 24vh;
+  pointer-events: none;
+  z-index: 3;
+}
+.wd-countdown span {
+  font-size: clamp(96px, 22vmin, 180px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--wd-ink);
+  text-shadow: 0 2px 24px color-mix(in srgb, var(--wd-white) 80%, transparent);
+}
+.wd-go span {
+  color: var(--wd-coral);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wd-countdown span {
+    animation: wd-count 0.75s ease-out both;
+  }
+}
+@keyframes wd-count {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* #151: the confirmed result of a finished run. */
+.wd-result {
+  margin: 4px 0 12px;
+}
+.wd-result dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+}
+.wd-result dl div {
+  border-top: 1px solid color-mix(in srgb, var(--wd-ink) 18%, transparent);
+  padding-top: 4px;
+}
+.wd-result dt {
+  font-size: 10px;
+  letter-spacing: 1px;
+  opacity: 0.75;
+}
+.wd-result dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.wd-result dd small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.wd-record {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--wd-coral);
+  color: var(--wd-white);
+  font-size: 12px;
+}
+@media (max-height: 500px) {
+  .wd-countdown {
+    padding-top: 14vh;
+  }
+  .wd-result {
+    margin: 2px 0 6px;
+  }
+  .wd-result dl {
+    grid-template-columns: repeat(4, auto);
+  }
+  .wd-result dd {
+    font-size: 15px;
+  }
+  .white-descent[data-phase="finished"] .wd-card > p {
+    display: none;
+  }
+}

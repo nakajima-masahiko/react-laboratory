@@ -9,6 +9,11 @@ test("release build exposes no test controls and works through normal UI", async
   ).toBeVisible();
   expect(await page.evaluate(() => "__WHITE_DESCENT__" in window)).toBe(false);
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  // #151: the full course counts 3-2-1 before the run starts.
+  await expect(page.getByTestId("white-descent")).toHaveAttribute(
+    "data-phase",
+    "skiing",
+  );
   await expect
     .poll(async () => Number(await page.getByTestId("wd-speed").textContent()))
     .toBeGreaterThan(10);

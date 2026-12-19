@@ -8,6 +8,8 @@ import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
 import { cameraModes, cameraOrder, type CameraMode } from "./camera";
 import { qualityModes, qualityOrder, type Quality } from "./quality";
+import { loadSettings, saveSettings } from "./records";
+import { RunResult } from "./RunResult";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
 import "./cross.css";
@@ -21,15 +23,17 @@ export default function WhiteDescent() {
 // #162 adopted the cross pad, the sky gradient and the BGM. The full course
 // defaults to them; the horizontal handle stays selectable.
 function FullCourse() {
-  const [cross, setCross] = useState(true);
-  const [skyChoice, setSkyChoice] = useState<Sky | "auto">("sunrise");
+  // Settings come back from the last visit (#151).
+  const [saved] = useState(loadSettings);
+  const [cross, setCross] = useState(saved.cross);
+  const [skyChoice, setSkyChoice] = useState<Sky | "auto">(saved.sky);
   // おまかせ is drawn once per visit from a seed, so retries keep the sky.
   const [skySeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const [music, setMusic] = useState(0.1);
+  const [music, setMusic] = useState(saved.music);
   const [muted, setMuted] = useState(false);
-  const [camera, setCamera] = useState<CameraMode>("chase");
-  const [sfx, setSfx] = useState(0.6);
-  const [quality, setQuality] = useState<Quality>("standard");
+  const [camera, setCamera] = useState<CameraMode>(saved.camera);
+  const [sfx, setSfx] = useState(saved.sfx);
+  const [quality, setQuality] = useState<Quality>(saved.quality);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
     () => ({
@@ -63,7 +67,9 @@ function FullCourse() {
     host,
     view,
     error,
-    start,
+    begin,
+    count,
+    result,
     pause,
     resume,
     touch,
@@ -73,6 +79,30 @@ function FullCourse() {
     toggleMute,
   } = useDescent(undefined, undefined, false, muted, edition);
   const playing = view.phase === "skiing";
+  const { assistance, sensitivity, lowMotion } = view.options;
+  // The engine options were built before the saved ones were read.
+  useEffect(() => {
+    configure({
+      assistance: saved.assistance,
+      sensitivity: saved.sensitivity,
+      lowMotion: saved.lowMotion,
+    });
+    // Once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    saveSettings({
+      cross,
+      sky: skyChoice,
+      music,
+      sfx,
+      camera,
+      quality,
+      assistance,
+      sensitivity,
+      lowMotion,
+    });
+  }, [cross, skyChoice, music, sfx, camera, quality, assistance, sensitivity, lowMotion]);
   return (
     <main
       className="white-descent"
@@ -180,7 +210,19 @@ function FullCourse() {
           interrupt={() => interrupt("pointercancel")}
         />
       )}
-      {view.phase !== "skiing" && (
+      {count > 0 && (
+        <div className="wd-countdown" role="status" aria-live="assertive">
+          <span key={count} data-testid="wd-countdown">
+            {count}
+          </span>
+        </div>
+      )}
+      {playing && view.time < 0.7 && (
+        <div className="wd-countdown wd-go" aria-hidden="true">
+          <span>GO</span>
+        </div>
+      )}
+      {view.phase !== "skiing" && !count && (
         <div className="wd-overlay">
           <section className="wd-card" aria-labelledby="wd-title">
             <span className="wd-eyebrow">
@@ -208,12 +250,27 @@ function FullCourse() {
               )}
             </h1>
             <p>
-              {view.phase === "ready"
-                ? "深呼吸して、白い斜面へ。"
-                : view.phase === "finished"
-                  ? `${view.time.toFixed(1)}秒 / 1,800 m の滑降を完走`
-                  : "入力を解放して一時停止しました。"}
+              {view.phase === "ready" ? (
+                result.best ? (
+                  <span data-testid="wd-best">
+                    自己ベスト {result.best.time.toFixed(2)} 秒。もう一度、白い斜面へ。
+                  </span>
+                ) : (
+                  "深呼吸して、白い斜面へ。"
+                )
+              ) : view.phase === "finished" ? (
+                "1,800 m の滑降を完走"
+              ) : (
+                "入力を解放して一時停止しました。"
+              )}
             </p>
+            {view.phase === "finished" && (
+              <RunResult
+                run={result.run}
+                best={result.best}
+                improved={result.improved}
+              />
+            )}
             {view.phase === "ready" && (
               <>
                 <div className="wd-stats">
@@ -371,12 +428,12 @@ function FullCourse() {
                 <button className="wd-primary" onClick={resume}>
                   滑走を再開 <span aria-hidden="true">↗</span>
                 </button>
-                <button className="wd-secondary" onClick={start}>
+                <button className="wd-secondary" onClick={begin}>
                   リトライ
                 </button>
               </>
             ) : (
-              <button className="wd-primary" onClick={start}>
+              <button className="wd-primary" onClick={begin}>
                 {view.phase === "finished" ? "リトライ" : "滑走をはじめる"}{" "}
                 <span aria-hidden="true">↗</span>
               </button>
