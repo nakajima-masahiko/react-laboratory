@@ -1,0 +1,149 @@
+[
+ {
+  "device": "pc",
+  "name": "approach",
+  "z": 120.1,
+  "x": -6.4,
+  "time": 10.08,
+  "phase": "skiing",
+  "split": null
+ },
+ {
+  "device": "pc",
+  "name": "result-gold",
+  "z": 1800,
+  "x": 1.1,
+  "time": 81.11,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "pc",
+  "name": "split-slower",
+  "z": 455,
+  "x": -11.1,
+  "time": 25.08,
+  "phase": "skiing",
+  "split": "GATE 3 +0.77"
+ },
+ {
+  "device": "pc",
+  "name": "split-miss",
+  "z": 587.1,
+  "x": -25.1,
+  "time": 31.15,
+  "phase": "skiing",
+  "split": "GATE 4 MISS +3s"
+ },
+ {
+  "device": "pc",
+  "name": "result-miss",
+  "z": 1800,
+  "x": 1.1,
+  "time": 92.01,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "pc",
+  "errors": []
+ },
+ {
+  "device": "phone",
+  "name": "approach",
+  "z": 120.1,
+  "x": -6.4,
+  "time": 10.08,
+  "phase": "skiing",
+  "split": null
+ },
+ {
+  "device": "phone",
+  "name": "result-gold",
+  "z": 1800,
+  "x": 1.1,
+  "time": 81.11,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "phone",
+  "name": "split-slower",
+  "z": 455,
+  "x": -11.1,
+  "time": 25.08,
+  "phase": "skiing",
+  "split": "GATE 3 +0.77"
+ },
+ {
+  "device": "phone",
+  "name": "split-miss",
+  "z": 587.1,
+  "x": -25.1,
+  "time": 31.15,
+  "phase": "skiing",
+  "split": "GATE 4 MISS +3s"
+ },
+ {
+  "device": "phone",
+  "name": "result-miss",
+  "z": 1800,
+  "x": 1.1,
+  "time": 92.01,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "phone",
+  "errors": []
+ },
+ {
+  "device": "phone-landscape",
+  "name": "approach",
+  "z": 120.1,
+  "x": -6.4,
+  "time": 10.08,
+  "phase": "skiing",
+  "split": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "result-gold",
+  "z": 1800,
+  "x": 1.1,
+  "time": 81.11,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "split-slower",
+  "z": 455,
+  "x": -11.1,
+  "time": 25.08,
+  "phase": "skiing",
+  "split": "GATE 3 +0.77"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "split-miss",
+  "z": 587.1,
+  "x": -25.1,
+  "time": 31.15,
+  "phase": "skiing",
+  "split": "GATE 4 MISS +3s"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "result-miss",
+  "z": 1800,
+  "x": 1.1,
+  "time": 92.01,
+  "phase": "finished",
+  "split": null
+ },
+ {
+  "device": "phone-landscape",
+  "errors": []
+ }
+]

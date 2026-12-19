@@ -7,6 +7,8 @@ import {
   carveEfficiency,
   crackAt,
   type Crack,
+  gates,
+  crossGate,
 } from "./trial";
 import {
   defaults,
@@ -139,6 +141,11 @@ export class Descent {
   // Highest speed reached this run (m/s), for the result card (#151).
   // Read-only bookkeeping: it never feeds back into the physics.
   topSpeed = 0;
+  // Full-course gate scoring (#151), bookkeeping only. The snapshot keeps
+  // gates/score null (contract v1); the UI reads these fields directly.
+  gate = 0;
+  missed: number[] = [];
+  splits: number[] = [];
   strikes = 0;
   fallRemaining = 0;
   get playful() {
@@ -231,10 +238,13 @@ export class Descent {
       this.landings =
       this.falls =
       this.topSpeed =
+      this.gate =
       this.strikes =
       this.fallRemaining =
         0;
     this.velocity = { x: 0, y: 0, z: 0 };
+    this.missed = [];
+    this.splits = [];
     this.phase = "ready";
     this.x =
       this.z =
@@ -350,6 +360,14 @@ export class Descent {
     }
     this.atBoundary = boundary;
     if (this.speed > this.topSpeed) this.topSpeed = this.speed;
+    if (!this.trial)
+      while (this.gate < gates.length && this.z >= gates[this.gate].z) {
+        const g = gates[this.gate];
+        if (!crossGate(g, previous.x, previous.z, this.x, this.z))
+          this.missed.push(this.gate);
+        this.splits.push(this.time);
+        this.gate++;
+      }
     if (this.z >= this.length) {
       this.exitSpeed = this.speed;
       this.finishCount += 1;

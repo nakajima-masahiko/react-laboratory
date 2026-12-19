@@ -251,3 +251,44 @@ test("low boulders clear with a jump; the tall ones beside them do not (#150)", 
     assert.equal(r.strikes, expectStrike, `${o.height} m boulder`);
   }
 });
+
+test("full-course gates score in order, add no physics and skip trial layouts (#151)", () => {
+  const { Descent, gates, crossGate, medal, GATE_PENALTY } = core;
+  assert.equal(gates.length, 13);
+  assert.ok(gates.every((g, i) => i === 0 || g.z > gates[i - 1].z));
+  assert.equal(crossGate(gates[0], gates[0].x, gates[0].z - 1, gates[0].x + 5, gates[0].z + 1), true);
+  assert.equal(crossGate(gates[0], gates[0].x + 6, gates[0].z - 1, gates[0].x + 6, gates[0].z + 1), false);
+  assert.equal(GATE_PENALTY, 3);
+  assert.deepEqual([medal(80), medal(90), medal(100), medal(120)], ["gold", "silver", "bronze", null]);
+  const clamp = (v) => Math.max(-1, Math.min(1, v));
+  // Straight tuck: misses every gate, finishes exactly as before.
+  const straight = new Descent(147);
+  straight.start();
+  while (straight.phase === "skiing") straight.step({ steer: 0, tuck: true, brake: false });
+  assert.equal(straight.gate, 13);
+  assert.deepEqual(straight.missed, gates.map((_, i) => i));
+  assert.equal(straight.splits.length, 13);
+  assert.ok(Math.abs(straight.time - 71.4) < 1e-6, String(straight.time));
+  // Steering for each gate in turn (and round the first crack) passes all.
+  const route = [...gates, { x: -15, z: 495 }].sort((a, b) => a.z - b.z);
+  const r = new Descent(147);
+  r.start();
+  let w = 0;
+  while (r.phase === "skiing") {
+    while (w < route.length && r.z >= route[w].z) w++;
+    const t = route[w] ?? { x: 0, z: 1800 };
+    const err = Math.atan2(t.x - r.x, Math.max(14, t.z - r.z)) - r.heading;
+    r.step({ steer: clamp(err * 2.5), tuck: Math.abs(err) < 0.12, brake: false });
+  }
+  assert.deepEqual(r.missed, []);
+  assert.equal(r.falls + r.strikes + r.drops, 0);
+  assert.ok(r.splits.every((t, i) => i === 0 || t > r.splits[i - 1]));
+  assert.equal(medal(r.time), "gold");
+  // Retry clears the gate bookkeeping; trial layouts never score gates.
+  r.start();
+  assert.deepEqual([r.gate, r.missed.length, r.splits.length], [0, 0, 0]);
+  const trial = new Descent(147, {}, { variant: "B0", layout: "open" });
+  trial.start();
+  while (trial.phase === "skiing" && trial.z < 400) trial.step({ steer: 0, tuck: true, brake: false });
+  assert.equal(trial.gate, 0);
+});

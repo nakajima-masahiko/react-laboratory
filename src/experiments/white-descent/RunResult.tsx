@@ -1,4 +1,11 @@
 import type { Best } from "./records";
+import { GATE_PENALTY, gates, medal, type Medal } from "./trial";
+
+const medalNames: Record<Medal, string> = {
+  gold: "金メダル",
+  silver: "銀メダル",
+  bronze: "銅メダル",
+};
 
 // Full course (#151): the confirmed result of a finished run. It renders as
 // soon as the run ends; the celebration plays behind it and retry never
@@ -12,14 +19,31 @@ export function RunResult({
   best: Best | null;
   improved: boolean;
 }) {
+  const won = medal(run.score);
   return (
     <div className="wd-result" data-testid="wd-result">
-      {improved && <strong className="wd-record">自己ベスト更新</strong>}
+      <div className="wd-badges">
+        {won && (
+          <strong className={`wd-medal wd-medal-${won}`} data-medal={won}>
+            {medalNames[won]}
+          </strong>
+        )}
+        {improved && <strong className="wd-record">自己ベスト更新</strong>}
+      </div>
       <dl>
         <div>
-          <dt>タイム</dt>
-          <dd data-testid="wd-result-time">
-            {run.time.toFixed(2)} <small>秒</small>
+          <dt>記録</dt>
+          <dd data-testid="wd-result-score">
+            {run.score.toFixed(2)} <small>秒</small>
+          </dd>
+        </div>
+        <div>
+          <dt>ゲート</dt>
+          <dd data-testid="wd-result-gates">
+            {gates.length - run.missed}/{gates.length}
+            {run.missed > 0 && (
+              <small> +{(run.missed * GATE_PENALTY).toFixed(0)}秒</small>
+            )}
           </dd>
         </div>
         <div>
@@ -38,11 +62,16 @@ export function RunResult({
           <div>
             <dt>自己ベスト</dt>
             <dd data-testid="wd-best">
-              {best.time.toFixed(2)} <small>秒</small>
+              {best.score.toFixed(2)} <small>秒</small>
             </dd>
           </div>
         )}
       </dl>
+      <p className="wd-result-note">
+        滑走 {run.time.toFixed(2)} 秒
+        {run.missed > 0 &&
+          ` ＋ ゲート不通過 ${run.missed} × ${GATE_PENALTY} 秒`}
+      </p>
     </div>
   );
 }
