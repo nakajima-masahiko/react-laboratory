@@ -1,0 +1,22 @@
+[
+ {
+  "device": "pc",
+  "time": 71.40000000000289,
+  "errors": []
+ },
+ {
+  "device": "tablet",
+  "time": 71.40000000000289,
+  "errors": []
+ },
+ {
+  "device": "phone",
+  "time": 71.40000000000289,
+  "errors": []
+ },
+ {
+  "device": "phone-landscape",
+  "time": 71.40000000000289,
+  "errors": []
+ }
+]

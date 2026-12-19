@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
+import { loadBest, recordRun, type Best } from "./records";
 export type TestAPI = {
   snapshot: SkiSession["snapshot"];
   setInput: (input: Input) => void;
@@ -36,6 +37,26 @@ export function useDescent(
   const quality = useRef(edition?.quality ?? "standard");
   quality.current = edition?.quality ?? "standard";
   const [audioFailed, setAudioFailed] = useState(false);
+  // Full course (#151): the countdown before a run started from the UI, and
+  // the confirmed result of the run.
+  const [count, setCount] = useState(0);
+  const counting = useRef<ReturnType<typeof setInterval> | null>(null);
+  // The confirmed result, recorded once when a full-course run finishes.
+  const [result, setResult] = useState<{
+    run: Best;
+    best: Best | null;
+    improved: boolean;
+  }>(() => ({
+    run: { time: 0, topSpeed: 0, falls: 0 },
+    best: full ? loadBest() : null,
+    improved: false,
+  }));
+  const recorded = useRef(false);
+  const stopCount = useCallback(() => {
+    if (counting.current) clearInterval(counting.current);
+    counting.current = null;
+    setCount(0);
+  }, []);
   const enable = useCallback(
     (music = edition?.music ?? 0) => {
       const level = full ? (edition?.effects ?? 0) : 0;
@@ -90,28 +111,67 @@ export function useDescent(
     }
     else if ((race.playful || full) && race.phase === "finished")
       audio.current?.finish();
-    else if (audio.current) audio.current.pause();
+    // The countdown keeps the sound that its tap started running.
+    else if (audio.current && !counting.current) audio.current.pause();
+    if (race.phase !== "finished") recorded.current = false;
+    else if (full && !recorded.current) {
+      recorded.current = true;
+      const run = {
+        time: race.time,
+        topSpeed: race.topSpeed * 3.6,
+        falls: race.falls,
+      };
+      const improved = recordRun(run);
+      setResult({ run, improved, best: improved ? run : loadBest() });
+    }
     setView(race.snapshot());
   }, [race, session, enhanced, full]);
   const pause = useCallback(() => {
+    stopCount();
     session.dispatch("pause");
     sync();
-  }, [session, sync]);
+  }, [session, sync, stopCount]);
   const interrupt = useCallback(
     (why: Interruption) => {
+      if (counting.current) {
+        // Leaving mid-count goes back to the start card, silent.
+        stopCount();
+        audio.current?.pause();
+      }
       if ((race.playful || full) && race.phase === "finished")
         audio.current?.pause();
       session.dispatch(why);
       sync();
     },
-    [session, sync, race, full],
+    [session, sync, race, full, stopCount],
   );
   const start = useCallback(() => {
+    stopCount();
     if (!muted) enable();
     onStart?.();
     session.dispatch("start");
     sync();
-  }, [session, sync, onStart, muted, enable]);
+  }, [session, sync, onStart, muted, enable, stopCount]);
+  // A start from the full-course UI counts 3, 2, 1 at the start line first.
+  // Test drivers on the manual clock, the test API and the trial pages
+  // start at once, as before.
+  const begin = useCallback(() => {
+    if (!full || session.manualClock) return start();
+    if (counting.current) return;
+    if (!muted) enable();
+    session.dispatch("reset");
+    let n = 3;
+    setCount(n);
+    counting.current = setInterval(() => {
+      if (--n > 0) return setCount(n);
+      stopCount();
+      onStart?.();
+      session.dispatch("start");
+      sync();
+    }, 750);
+    sync();
+  }, [full, session, start, muted, enable, stopCount, onStart, sync]);
+  useEffect(() => stopCount, [stopCount]);
   const resume = useCallback(() => {
     if (!muted) enable();
     session.dispatch("resume");
@@ -183,7 +243,8 @@ export function useDescent(
         return;
       if (e.code === "Escape" && !e.repeat) {
         e.preventDefault();
-        if (race.phase === "paused") resume();
+        if (counting.current) interrupt("blur");
+        else if (race.phase === "paused") resume();
         else pause();
       }
       if (
@@ -192,7 +253,7 @@ export function useDescent(
         (!race.trial || race.phase !== "ready")
       ) {
         e.preventDefault();
-        start();
+        begin();
       }
       if (movement.includes(e.code) && race.phase === "skiing") {
         e.preventDefault();
@@ -217,7 +278,7 @@ export function useDescent(
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [race, session, pause, resume, start, interrupt, sync]);
+  }, [race, session, pause, resume, begin, interrupt, sync]);
   useEffect(() => {
     if (!(
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1"
@@ -280,6 +341,9 @@ export function useDescent(
     view,
     error,
     start,
+    begin,
+    count,
+    result,
     pause,
     resume,
     touch,

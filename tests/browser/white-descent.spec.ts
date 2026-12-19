@@ -338,6 +338,8 @@ test("diagnostic API is isolated from UI play and supports seeded checks", async
 }) => {
   await page.goto("./?wdSeed=23#/experiments/white-descent");
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  // #151: the UI start counts 3-2-1 first.
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   const before = await snap(page);
   expect(before.seed).toBe(23);
   await page.evaluate(() => {
@@ -494,4 +496,110 @@ test("full course graphics quality applies live and persists over pause and retr
   await expect(canvas).toHaveCount(1);
   await expect(canvas).toHaveAttribute("data-quality", "high");
   expect(errors).toEqual([]);
+});
+
+// #151 game flow on the full course.
+test("start counts down 3-2-1 and Escape mid-count returns to the start card", async ({
+  page,
+}) => {
+  // Record every AudioContext the page makes, to read its state.
+  await page.addInitScript(() => {
+    const seen: AudioContext[] = [];
+    Object.assign(window, { audioContexts: seen });
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        seen.push(this);
+      }
+    };
+  });
+  const audioStates = () =>
+    page.evaluate(() =>
+      (
+        (window as unknown as { audioContexts: AudioContext[] })
+          .audioContexts ?? []
+      ).map((c) => c.state),
+    );
+  await page.goto("./#/experiments/white-descent");
+  const begin = page.getByRole("button", { name: "滑走をはじめる" });
+  await begin.click();
+  const count = page.getByTestId("wd-countdown");
+  await expect(count).toHaveText("3");
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  // The tap starts the sound, and the count keeps it running.
+  await expect.poll(audioStates).toEqual(["running"]);
+  await expect(begin).toHaveCount(0);
+  // A second press during the count cannot start a second one.
+  await page.keyboard.press("KeyR");
+  await expect(count).toHaveText(/[12]/);
+  await page.keyboard.press("Escape");
+  await expect(count).toHaveCount(0);
+  await expect(begin).toBeVisible();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await expect.poll(audioStates).toEqual(["suspended"]);
+  await begin.click();
+  await expect(count).toHaveText("2");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  expect((await snap(page)).z).toBeLessThan(3);
+  // The run clock stands still while paused.
+  await expect.poll(audioStates).toEqual(["running"]);
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  // Pausing silences the full course too.
+  await expect.poll(audioStates).toEqual(["suspended"]);
+  const held = (await snap(page)).time;
+  await expect
+    .poll(async () => (await snap(page)).time, { intervals: [400, 400] })
+    .toBe(held);
+});
+
+test("result, personal best and settings survive a reload", async ({
+  page,
+}) => {
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await expect(page.getByTestId("wd-best")).toHaveCount(0);
+  await page.getByLabel("画質").selectOption("light");
+  await page.getByLabel("視点").selectOption("drone");
+  await page.getByLabel("操作方式").selectOption("expert");
+  // A quick deterministic finish on the manual clock (no countdown there).
+  const finish = (tuck: boolean) =>
+    page.evaluate((tuck) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.setInput({ steer: 0, tuck, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+        api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      return api.snapshot().time;
+    }, tuck);
+  const fast = await finish(true);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-result-time")).toContainText(
+    fast.toFixed(2),
+  );
+  await expect(page.getByText("自己ベスト更新")).toBeVisible();
+  await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
+  // A slower run keeps the old best.
+  const slow = await finish(false);
+  expect(slow).toBeGreaterThan(fast);
+  await expect(page.getByTestId("wd-result-time")).toContainText(
+    slow.toFixed(2),
+  );
+  await expect(page.getByText("自己ベスト更新")).toHaveCount(0);
+  await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
+  // Immediate retry from the result card.
+  await page.evaluate(() => window.__WHITE_DESCENT__!.clock("realtime"));
+  await page.getByRole("button", { name: "リトライ", exact: true }).click();
+  await expect(page.getByTestId("wd-countdown")).toBeVisible();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.reload();
+  await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
+  await expect(page.getByLabel("画質")).toHaveValue("light");
+  await expect(page.getByLabel("視点")).toHaveValue("drone");
+  await expect(page.getByLabel("操作方式")).toHaveValue("expert");
+  await expect(game(page).locator("canvas")).toHaveAttribute(
+    "data-quality",
+    "light",
+  );
 });

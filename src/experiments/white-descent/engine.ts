@@ -136,6 +136,9 @@ export class Descent {
   crests = 0;
   landings = 0;
   falls = 0;
+  // Highest speed reached this run (m/s), for the result card (#151).
+  // Read-only bookkeeping: it never feeds back into the physics.
+  topSpeed = 0;
   strikes = 0;
   fallRemaining = 0;
   get playful() {
@@ -227,6 +230,7 @@ export class Descent {
       this.crests =
       this.landings =
       this.falls =
+      this.topSpeed =
       this.strikes =
       this.fallRemaining =
         0;
@@ -345,6 +349,7 @@ export class Descent {
       this.emit("boundary");
     }
     this.atBoundary = boundary;
+    if (this.speed > this.topSpeed) this.topSpeed = this.speed;
     if (this.z >= this.length) {
       this.exitSpeed = this.speed;
       this.finishCount += 1;
