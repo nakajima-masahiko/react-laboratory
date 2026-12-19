@@ -17,6 +17,8 @@ import {
   type RunMode,
 } from "./trial";
 import { RunResult } from "./RunResult";
+import { PerfPanel } from "./PerfPanel";
+import { perfPanelOn } from "./perf";
 import {
   useEffect,
   useMemo,
@@ -51,6 +53,7 @@ function FullCourse() {
   // The title's mode (#151): a scored race, a Free Ride or the lesson.
   // Only race and Free Ride are remembered between visits.
   const [pick, setPick] = useState<RunMode>(saved.mode);
+  const [perfOn] = useState(perfPanelOn);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
     () => ({
@@ -93,6 +96,7 @@ function FullCourse() {
     home,
     lesson,
     learnt,
+    probe,
     pause,
     resume,
     touch,
@@ -612,6 +616,7 @@ function FullCourse() {
         </span>
         <span>CARVE YOUR OWN LINE</span>
       </footer>
+      {perfOn && <PerfPanel probe={probe} />}
       {error && (
         <div className="wd-error" role="alert">
           {error}

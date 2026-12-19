@@ -1067,3 +1067,36 @@
     font-size: 15px;
   }
 }
+/* #152: the performance readout (?wdPerf=1). */
+.wd-perf {
+  position: absolute;
+  /* Under the header, clear of the touch controls and the start button;
+     only its own buttons take taps. */
+  right: max(8px, env(safe-area-inset-right));
+  top: max(58px, calc(env(safe-area-inset-top) + 50px));
+  pointer-events: none;
+  z-index: 5;
+  display: grid;
+  gap: 1px;
+  max-width: min(340px, calc(100% - 16px));
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--wd-ink) 78%, transparent);
+  color: var(--wd-white);
+  font: 10px/1.35 ui-monospace, monospace;
+}
+.wd-perf b {
+  font-size: 11px;
+}
+.wd-perf-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+}
+.white-descent .wd-perf button {
+  pointer-events: auto;
+  min-height: 32px;
+  padding: 2px 8px;
+  font-size: 10px;
+  color: var(--wd-ink);
+}
