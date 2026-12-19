@@ -1,0 +1,285 @@
+{
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "blue",
+   "tick": 600,
+   "p50": 19.600000000093132,
+   "p95": 20.899999999906868
+  },
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "sunrise",
+   "tick": 600,
+   "p50": 19.899999999906868,
+   "p95": 20.800000000279397
+  },
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "dawn",
+   "tick": 600,
+   "p50": 19.700000000186265,
+   "p95": 21.600000000093132
+  },
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "cloudsea",
+   "tick": 600,
+   "p50": 20.100000000093132,
+   "p95": 25.799999999813735
+  },
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "sunset",
+   "tick": 600,
+   "p50": 19,
+   "p95": 20.799999999813735
+  },
+  {
+   "device": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "sky": "overcast",
+   "tick": 600,
+   "p50": 19.5,
+   "p95": 24.399999999906868
+  },
+  {
+   "device": "phone",
+   "errors": []
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "blue",
+   "tick": 600,
+   "p50": 23,
+   "p95": 25
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "sunrise",
+   "tick": 600,
+   "p50": 23.200000000186265,
+   "p95": 25.09999999962747
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "dawn",
+   "tick": 600,
+   "p50": 23,
+   "p95": 28.299999999813735
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "cloudsea",
+   "tick": 600,
+   "p50": 23.899999999906868,
+   "p95": 26.899999999906868
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "sunset",
+   "tick": 600,
+   "p50": 24,
+   "p95": 24.899999999906868
+  },
+  {
+   "device": "landscape",
+   "viewport": {
+    "width": 844,
+    "height": 390
+   },
+   "sky": "overcast",
+   "tick": 600,
+   "p50": 23.800000000279397,
+   "p95": 26.399999999906868
+  },
+  {
+   "device": "landscape",
+   "errors": []
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "blue",
+   "tick": 600,
+   "p50": 29.399999999906868,
+   "p95": 32.3000000002794
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "sunrise",
+   "tick": 600,
+   "p50": 28.200000000186265,
+   "p95": 31
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "dawn",
+   "tick": 600,
+   "p50": 28.100000000093132,
+   "p95": 30.100000000093132
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "cloudsea",
+   "tick": 600,
+   "p50": 28.5,
+   "p95": 30.399999999906868
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "sunset",
+   "tick": 600,
+   "p50": 29.90000000037253,
+   "p95": 35
+  },
+  {
+   "device": "tablet",
+   "viewport": {
+    "width": 820,
+    "height": 1180
+   },
+   "sky": "overcast",
+   "tick": 600,
+   "p50": 29.5,
+   "p95": 33.6999999997206
+  },
+  {
+   "device": "tablet",
+   "errors": []
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "blue",
+   "tick": 600,
+   "p50": 32.700000000186265,
+   "p95": 37.799999999813735
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "sunrise",
+   "tick": 600,
+   "p50": 31.600000000093132,
+   "p95": 34.39999999990687
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "dawn",
+   "tick": 600,
+   "p50": 32.10000000009313,
+   "p95": 34.89999999990687
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "cloudsea",
+   "tick": 600,
+   "p50": 31.899999999906868,
+   "p95": 41.39999999990687
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "sunset",
+   "tick": 600,
+   "p50": 32.60000000009313,
+   "p95": 42.799999999813735
+  },
+  {
+   "device": "pc",
+   "viewport": {
+    "width": 1280,
+    "height": 720
+   },
+   "sky": "overcast",
+   "tick": 600,
+   "p50": 31.5,
+   "p95": 33.1999999997206
+  },
+  {
+   "device": "pc",
+   "errors": []
+  }
+ ]
+}
