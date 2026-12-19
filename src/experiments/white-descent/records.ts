@@ -2,7 +2,7 @@
 // localStorage. Every read is validated, so a stale or edited entry falls
 // back to the defaults instead of breaking the page.
 import { cameraOrder, type CameraMode } from "./camera";
-import { qualityOrder, type Quality } from "./quality";
+import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
 
 // v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
@@ -39,7 +39,7 @@ export const defaults: Saved = {
   music: 0.1,
   sfx: 0.6,
   camera: "chase",
-  quality: "standard",
+  quality: "auto",
   assistance: "beginner",
   sensitivity: 1,
   lowMotion: false,
@@ -102,7 +102,8 @@ export function loadSettings(): Saved {
     music: pick(v.music, [0, 0.1, 0.18], defaults.music),
     sfx: pick(v.sfx, [0, 0.6, 1], defaults.sfx),
     camera: pick(v.camera, cameraOrder, defaults.camera),
-    quality: pick(v.quality, qualityOrder, defaults.quality),
+    // high / standard / light from before #152 map onto the new levels.
+    quality: migrateQuality(v.quality) ?? defaults.quality,
     assistance: pick(
       v.assistance,
       ["beginner", "expert"] as const,

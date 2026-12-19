@@ -1,5 +1,4 @@
 import { useLocation } from "react-router-dom";
-import { BlindTrial } from "./BlindTrial";
 import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { LENGTH } from "./engine";
@@ -20,6 +19,7 @@ import { RunResult } from "./RunResult";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
 import {
+  lazy,
   useEffect,
   useMemo,
   useRef,
@@ -27,8 +27,17 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
-import "./styles.css";
+// The cascade order before the trial pages became lazy (#152): trial.css,
+// cross.css, styles.css. Rules of equal specificity (.wd-trial .wd-shade,
+// .wd-plus .wd-shade) depend on it, so the CSS stays eager and in order.
+import "./trial.css";
 import "./cross.css";
+import "./styles.css";
+// The trial pages load on their own (#152): the full course does not
+// download their code.
+const BlindTrial = lazy(() =>
+  import("./BlindTrial").then((m) => ({ default: m.BlindTrial })),
+);
 export default function WhiteDescent() {
   const { pathname } = useLocation();
   if (pathname.endsWith("/play")) return <BlindTrial key="163" enhanced play />;

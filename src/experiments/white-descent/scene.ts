@@ -4,7 +4,12 @@ import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
-import { qualitySettings, type Quality } from "./quality";
+import {
+  AutoQuality,
+  levelSettings,
+  type Level,
+  type Quality,
+} from "./quality";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   CELL,
@@ -309,7 +314,7 @@ export function mountDescent(
       h = 5 + random() * 9;
     const tree = new T.Group();
     tree.position.set(x, height(x, z, race.seed), z);
-    mesh(box, bark, tree, 0, h * 0.3, 0, 0.6, h * 0.6, 0.6);
+    const trunk = mesh(box, bark, tree, 0, h * 0.3, 0, 0.6, h * 0.6, 0.6);
     if (race.trial) {
       mesh(cone, pine, tree, 0, h * 0.65, 0, h * 0.3, h, h * 0.3);
       mesh(cone, snow, tree, 0, h * 0.79, 0, h * 0.24, h * 0.78, h * 0.24);
@@ -317,12 +322,19 @@ export function mountDescent(
       // Full course (#150): a fir of three snow-laden tiers. The width ratio
       // comes from the existing draw, so later seeded scenery is unchanged.
       const slim = 0.26 + ((h * 7.3) % 1) * 0.08;
+      // Lite (#152): one tier and its cap, and only near the run.
+      const near = Math.abs(x) < 170;
+      if (!near) trunk.userData.detail = "full";
+      if (near) {
+        mesh(cone, pine, tree, 0, h * 0.55, 0, h * slim, h * 0.9, h * slim).userData.detail = "lite";
+        mesh(cone, snow, tree, 0, h * 0.75, 0, h * slim * 0.7, h * 0.5, h * slim * 0.7).userData.detail = "lite";
+      }
       for (const [y, w, t] of [
         [0.38, 1, 0.48],
         [0.62, 0.74, 0.42],
         [0.84, 0.46, 0.36],
       ]) {
-        mesh(cone, pine, tree, 0, h * y, 0, h * slim * w, h * t, h * slim * w);
+        mesh(cone, pine, tree, 0, h * y, 0, h * slim * w, h * t, h * slim * w).userData.detail = "full";
         mesh(
           cone,
           snow,
@@ -333,7 +345,7 @@ export function mountDescent(
           h * slim * w * 0.82,
           h * t * 0.55,
           h * slim * w * 0.82,
-        );
+        ).userData.detail = "full";
       }
     }
     scene.add(tree);
@@ -564,7 +576,10 @@ export function mountDescent(
   scene.add(finish);
   // Batch immutable scenery by material: hundreds of trees cost only a few draw calls.
   scene.updateMatrixWorld(true);
-  const batches = new Map<T.Material, T.BufferGeometry[]>();
+  // Full-course scenery tagged "full" or "lite" (#152) batches apart, so a
+  // quality level shows one set or the other.
+  const batches = new Map<string, { material: T.Material; detail: string; geometries: T.BufferGeometry[] }>();
+  const detailMeshes: { detail: string; mesh: T.Mesh }[] = [];
   const staticMeshes: T.Mesh[] = [];
   scene.traverse((o) => {
     if (o instanceof T.Mesh && o.geometry !== terrain && !o.userData.keep)
@@ -573,14 +588,23 @@ export function mountDescent(
   for (const m of staticMeshes) {
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
     const material = m.material as T.Material;
-    const batch = batches.get(material) ?? [];
-    batch.push(g);
-    batches.set(material, batch);
+    const detail = String(m.userData.detail ?? "");
+    const key = material.uuid + detail;
+    const batch = batches.get(key) ?? { material, detail, geometries: [] };
+    batch.geometries.push(g);
+    batches.set(key, batch);
     m.removeFromParent();
   }
-  for (const [material, geometries] of batches) {
+  for (const { material, detail, geometries } of batches.values()) {
     const merged = mergeGeometries(geometries, false);
-    if (merged) scene.add(new T.Mesh(merged, material));
+    if (merged) {
+      const batched = new T.Mesh(merged, material);
+      scene.add(batched);
+      if (detail) {
+        detailMeshes.push({ detail, mesh: batched });
+        batched.visible = detail === "full";
+      }
+    }
     geometries.forEach((g) => g.dispose());
   }
   // This clip-space mesh must keep its culling and depth order. Static
@@ -732,47 +756,64 @@ export function mountDescent(
   const lost = (e: Event) => {
     e.preventDefault();
     race.pause();
-    fail("WebGL描画が中断しました。ページを再読み込みしてください。");
+    // #152: wait for the browser to give the context back (it re-uploads
+    // every geometry and texture on the next render); the run stays
+    // paused until the player resumes it.
+    contextLost = true;
+    fail(
+      "描画が一時的に中断しました。復帰を待っています。戻らないときはページを再読み込みしてください。",
+    );
+    update();
   };
+  const restored = () => {
+    contextLost = false;
+    previous = performance.now();
+    fail("");
+    update();
+  };
+  let contextLost = false;
   renderer.domElement.addEventListener("webglcontextlost", lost);
+  renderer.domElement.addEventListener("webglcontextrestored", restored);
   let followYaw = 0;
-  let slowFrames = 0,
-    qualityCheck = 0;
-  // Full course: the chosen graphics quality, applied live (#150).
+  // Full course: the chosen graphics quality, applied live (#150). Auto
+  // (#152) moves along the levels on frame times; a fixed choice stays.
   let quality: Quality | undefined;
+  let level: Level | undefined;
+  let auto: AutoQuality | null = null;
   let sprayShare = 1;
-  function applyQuality(q: Quality) {
-    const set = qualitySettings[q];
-    quality = q;
-    resolution = Math.min(devicePixelRatio, set.dpr);
+  function applyLevel(next: Level, scale = 1) {
+    const set = levelSettings[next];
+    level = next;
+    resolution = Math.min(devicePixelRatio, set.dpr) * scale;
     renderer.setPixelRatio(resolution);
     resize();
     (scene.fog as T.Fog).far = set.fog;
     sprayShare = set.spray;
-    slowFrames = 0;
+    for (const { detail, mesh } of detailMeshes)
+      mesh.visible = (detail === "lite") === set.lite;
   }
+  // A hidden tab draws nothing (#152): the loop stops and starts again,
+  // without a time jump, when the tab is shown.
+  const visibility = () => {
+    if (disposed || document.hidden || frame) return;
+    previous = performance.now();
+    frame = requestAnimationFrame(animate);
+  };
+  document.addEventListener("visibilitychange", visibility);
   function animate(now: number) {
-    if (disposed) return;
+    frame = 0;
+    if (disposed || document.hidden) return;
     const dt = Math.max(0, (now - previous) / 1000);
     previous = now;
     hooks.probe?.push(dt * 1000);
     if (!race.trial) {
-      const q = hooks.quality?.() ?? "standard";
-      if (q !== quality) applyQuality(q);
-    }
-    if (dt > 0.045) slowFrames++;
-    else slowFrames = Math.max(0, slowFrames - 1);
-    if (
-      !race.trial &&
-      slowFrames > 8 &&
-      now - qualityCheck > 1500 &&
-      resolution > 0.5
-    ) {
-      resolution = Math.max(0.5, resolution * 0.75);
-      renderer.setPixelRatio(resolution);
-      resize();
-      slowFrames = 0;
-      qualityCheck = now;
+      const q = hooks.quality?.() ?? "auto";
+      if (q !== quality) {
+        quality = q;
+        // Auto starts from the level in use, so switching to it is calm.
+        auto = q === "auto" ? new AutoQuality(level ?? "balanced") : null;
+        applyLevel(auto ? auto.level : (q as Level), 1);
+      } else if (auto?.frame(dt * 1000, now)) applyLevel(auto.level, auto.scale);
     }
     if (shouldAdvance()) race.advance(dt, input);
     if (race.time < previousTime) {
@@ -1029,7 +1070,7 @@ export function mountDescent(
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
     gateGroup.visible = hooks.gates?.() ?? true;
-    renderer.render(scene, camera);
+    if (!contextLost) renderer.render(scene, camera);
     hooks.onFrame?.();
     if (now - hud > 100) {
       if (
@@ -1049,6 +1090,7 @@ export function mountDescent(
       renderer.domElement.dataset.fov = camera.fov.toFixed(2);
       renderer.domElement.dataset.camera = mode;
       if (quality) renderer.domElement.dataset.quality = quality;
+      if (level) renderer.domElement.dataset.level = level;
       if (hooks.probe)
         Object.assign(hooks.probe.info, {
           drawCalls: renderer.info.render.calls,
@@ -1056,7 +1098,7 @@ export function mountDescent(
           geometries: renderer.info.memory.geometries,
           textures: renderer.info.memory.textures,
           resolution,
-          quality: quality ?? "",
+          quality: quality === "auto" ? `auto:${level}` : (quality ?? ""),
         });
       update();
       hud = now;
@@ -1068,7 +1110,9 @@ export function mountDescent(
     disposed = true;
     cancelAnimationFrame(frame);
     observer.disconnect();
+    document.removeEventListener("visibilitychange", visibility);
     renderer.domElement.removeEventListener("webglcontextlost", lost);
+    renderer.domElement.removeEventListener("webglcontextrestored", restored);
     const geometries = new Set<T.BufferGeometry>();
     scene.traverse((o) => {
       if (o instanceof T.Mesh) geometries.add(o.geometry);

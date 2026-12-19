@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const [out = "artifacts/white-descent-perf", label = "baseline"] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const base = process.env.URL_BASE || "http://127.0.0.1:4197/react-laboratory/";
-const qualities = (process.env.QUALITIES || "high,standard,light").split(",");
+const qualities = (process.env.QUALITIES || "ultra,high,balanced,lite,auto").split(",");
 const WARM = 2000,
   MEASURE = Number(process.env.MEASURE_MS || 10000);
 // The device sizes #152 lists, at their usual pixel ratios.
@@ -60,7 +60,7 @@ for (const [name, width, height, dpr, touch] of devices) {
     await p.waitForTimeout(MEASURE);
     const perf = await p.evaluate(() => window.__WHITE_DESCENT__.perf());
     const z = await p.evaluate(() => window.__WHITE_DESCENT__.snapshot().z);
-    if (quality === "standard") await p.screenshot({ path: `${out}/${label}-${name}.jpg`, quality: 70 });
+    if (quality === "auto") await p.screenshot({ path: `${out}/${label}-${name}.jpg`, quality: 70 });
     rows.push({ device: name, size: `${width}x${height}`, dpr, quality, z: Math.round(z), ...perf, errors });
     console.error(name, quality, perf.fps, "fps p95", perf.p95, "calls", perf.drawCalls, "res", perf.resolution);
     await c.close();

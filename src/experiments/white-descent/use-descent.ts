@@ -16,6 +16,7 @@ import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 import { PerfProbe, type PerfSummary } from "./perf";
+import type { Quality } from "./quality";
 import {
   lessonDone,
   loadBest,
@@ -53,8 +54,8 @@ export function useDescent(
   const full = !variant && !!edition;
   const camera = useRef(edition?.camera ?? "chase");
   camera.current = edition?.camera ?? "chase";
-  const quality = useRef(edition?.quality ?? "standard");
-  quality.current = edition?.quality ?? "standard";
+  const quality = useRef<Quality>(edition?.quality ?? "auto");
+  quality.current = edition?.quality ?? "auto";
   const [audioFailed, setAudioFailed] = useState(false);
   // Full course (#151): the countdown before a run started from the UI, and
   // the confirmed result of the run.

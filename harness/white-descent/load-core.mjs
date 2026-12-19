@@ -12,6 +12,8 @@ const files = [
   "engine",
   "session",
   "controllers",
+  // Graphics quality levels and the auto-quality controller (#152).
+  "quality",
 ];
 export const mutations = {
   "paused-clock": {
@@ -90,6 +92,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "carving.js")),
       ...require(join(dir, "session.js")),
       ...require(join(dir, "controllers.js")),
+      ...require(join(dir, "quality.js")),
       compileMs: performance.now() - started,
     };
   } finally {

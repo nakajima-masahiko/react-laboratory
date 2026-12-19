@@ -473,18 +473,29 @@ test("full course graphics quality applies live and persists over pause and retr
     await quality
       .locator("option")
       .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
-  ).toEqual(["high", "standard", "light"]);
-  await expect(quality).toHaveValue("standard");
-  await expect(canvas).toHaveAttribute("data-quality", "standard");
+  ).toEqual(["auto", "ultra", "high", "balanced", "lite"]);
+  // #152: auto is the default and starts at balanced (the former standard).
+  await expect(quality).toHaveValue("auto");
+  await expect(canvas).toHaveAttribute("data-quality", "auto");
+  await expect(canvas).toHaveAttribute("data-level", "balanced");
   const resolution = async () =>
     Number(await canvas.getAttribute("data-resolution"));
   expect(await resolution()).toBeLessThanOrEqual(1.5);
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   await page.getByRole("button", { name: "一時停止", exact: true }).click();
-  await quality.selectOption("light");
-  await expect(canvas).toHaveAttribute("data-quality", "light");
+  // A fixed level draws what it says: Lite has fewer triangles.
+  await quality.selectOption("balanced");
+  await expect(canvas).toHaveAttribute("data-level", "balanced");
+  const triangles = () =>
+    page.evaluate(() => window.__WHITE_DESCENT__!.perf().triangles);
+  await expect.poll(triangles).toBeGreaterThan(0);
+  const full = await triangles();
+  await quality.selectOption("lite");
+  await expect(canvas).toHaveAttribute("data-quality", "lite");
+  await expect(canvas).toHaveAttribute("data-level", "lite");
   expect(await resolution()).toBeLessThanOrEqual(1);
+  await expect.poll(triangles).toBeLessThan(full * 0.8);
   await page.getByRole("button", { name: "滑走を再開" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   await page.getByRole("button", { name: "一時停止", exact: true }).click();
@@ -558,7 +569,7 @@ test("result, personal best and settings survive a reload", async ({
 }) => {
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await expect(page.getByTestId("wd-best")).toHaveCount(0);
-  await page.getByLabel("画質").selectOption("light");
+  await page.getByLabel("画質").selectOption("lite");
   await page.getByLabel("視点").selectOption("drone");
   await page.getByLabel("操作方式").selectOption("expert");
   // A quick deterministic finish on the manual clock (no countdown there).
@@ -597,12 +608,12 @@ test("result, personal best and settings survive a reload", async ({
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   await page.reload();
   await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
-  await expect(page.getByLabel("画質")).toHaveValue("light");
+  await expect(page.getByLabel("画質")).toHaveValue("lite");
   await expect(page.getByLabel("視点")).toHaveValue("drone");
   await expect(page.getByLabel("操作方式")).toHaveValue("expert");
   await expect(game(page).locator("canvas")).toHaveAttribute(
     "data-quality",
-    "light",
+    "lite",
   );
 });
 
@@ -947,7 +958,7 @@ test("performance probe: frame times, renderer counters and the ?wdPerf=1 readou
   expect(perf.drawCalls).toBeGreaterThan(0);
   expect(perf.triangles).toBeGreaterThan(0);
   expect(perf.resolution).toBeGreaterThan(0);
-  expect(perf.quality).toBe("standard");
+  expect(perf.quality).toMatch(/^auto:(ultra|high|balanced|lite)$/);
   // Headless Chromium draws in software and must say so.
   expect(perf.renderer).toMatch(/SwiftShader/i);
   expect(perf.software).toBe(true);
@@ -958,4 +969,63 @@ test("performance probe: frame times, renderer counters and the ?wdPerf=1 readou
   expect(
     (await page.evaluate(() => window.__WHITE_DESCENT__!.perf())).frames,
   ).toBeLessThan(perf.frames);
+});
+
+test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByRole("button", { name: "滑走をはじめる" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  // Frames drawn over half a second of wall time.
+  const framesIn = (ms: number) =>
+    page.evaluate(
+      (ms) =>
+        new Promise<number>((done) => {
+          const api = window.__WHITE_DESCENT__!;
+          api.perfReset();
+          setTimeout(() => done(api.perf().frames), ms);
+        }),
+      ms,
+    );
+  expect(await framesIn(500)).toBeGreaterThan(5);
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await setHidden(true);
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  expect(await framesIn(500)).toBeLessThanOrEqual(1);
+  await setHidden(false);
+  expect(await framesIn(500)).toBeGreaterThan(5);
+  await page.getByRole("button", { name: "滑走を再開" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  // Lose the context: the run pauses and says it is waiting; give it back:
+  // the message goes, the run resumes and draws again.
+  await page.evaluate(() => {
+    const canvas = document.querySelector("[data-testid=white-descent] canvas") as HTMLCanvasElement;
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl"))!;
+    (window as unknown as { lose: WEBGL_lose_context }).lose = gl.getExtension("WEBGL_lose_context")!;
+    (window as unknown as { lose: WEBGL_lose_context }).lose.loseContext();
+  });
+  await expect(page.getByRole("alert")).toContainText("復帰を待っています");
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await page.evaluate(() =>
+    (window as unknown as { lose: WEBGL_lose_context }).lose.restoreContext(),
+  );
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "滑走を再開" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  expect(await framesIn(500)).toBeGreaterThan(5);
+  await expect
+    .poll(() => page.evaluate(() => window.__WHITE_DESCENT__!.perf().triangles))
+    .toBeGreaterThan(0);
+  await page.screenshot({ path: `${artifactRoot}/context-restored.png` });
+  expect(errors).toEqual([]);
 });
