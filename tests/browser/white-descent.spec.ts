@@ -682,3 +682,244 @@ test("lesson follows real key input, Free Ride keeps the best and the mode survi
   await expect(game(page)).toHaveAttribute("data-mode", "free");
   await expect(page.getByTestId("wd-countdown")).toHaveCount(0);
 });
+
+// Waits n animation frames in the page and returns the run time then.
+const afterFrames = (page: Page, n: number) =>
+  page.evaluate(
+    (n) =>
+      new Promise<number>((done) => {
+        let i = 0;
+        const next = () =>
+          ++i < n
+            ? requestAnimationFrame(next)
+            : done(window.__WHITE_DESCENT__!.snapshot().time);
+        requestAnimationFrame(next);
+      }),
+    n,
+  );
+// Every visible button says what it does (#151: accessible names).
+const expectNamedButtons = async (page: Page) => {
+  for (const button of await page.getByRole("button").all()) {
+    if (!(await button.isVisible())) continue;
+    const name =
+      (await button.getAttribute("aria-label")) ?? (await button.innerText());
+    expect(name.trim(), await button.evaluate((e) => e.outerHTML)).not.toBe("");
+  }
+};
+const phone = async (
+  browser: import("@playwright/test").Browser,
+  baseURL: string | undefined,
+) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  return { context, page, errors };
+};
+
+test("touch only: lesson, title, race through the gates, result, retry, pause and the best after a reload (#151)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(240_000);
+  const { context, page, errors } = await phone(browser, info.project.use.baseURL);
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: string, points: { x: number; y: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map((p) => ({ id: 7, ...p })),
+    });
+  const lesson = page.getByTestId("wd-lesson");
+  await expectNamedButtons(page);
+  // The lesson, by taps and the cross pad only.
+  await page.getByTestId("wd-mode-lesson").tap();
+  await page.getByRole("button", { name: "練習をはじめる" }).tap();
+  await expect(page.getByTestId("wd-countdown")).toBeVisible();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const pad = (await page.getByTestId("cross-pad").boundingBox())!;
+  const at = (fx: number, fy: number) => ({
+    x: pad.x + pad.width * (0.5 + fx),
+    y: pad.y + pad.height * (0.5 + fy),
+  });
+  await expectNamedButtons(page);
+  await touch("touchStart", [at(-0.34, 0)]);
+  await expect(lesson.getByText("◀ 左")).toHaveAttribute("data-done", "true");
+  await touch("touchMove", [at(0.34, 0)]);
+  await expect(lesson).toHaveAttribute("data-step", "tuck");
+  await touch("touchMove", [at(0, -0.3)]);
+  await expect(lesson).toHaveAttribute("data-step", "brake", { timeout: 5000 });
+  await touch("touchMove", [at(0, 0.3)]);
+  await expect(lesson).toHaveAttribute("data-step", "jump", { timeout: 5000 });
+  await touch("touchEnd", []);
+  await page.getByRole("button", { name: "ジャンプ", exact: true }).tap();
+  await expect(lesson).toHaveAttribute("data-step", "done");
+  // Leave the lesson from the pause card and pick the race.
+  await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+  await page.getByRole("button", { name: "タイトルへ" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await page.getByTestId("wd-mode-race").tap();
+  await expect(page.getByTestId("wd-mode-race")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  // Tuck straight down on the pad, in real time, to the finish: the gates
+  // count as they pass and each miss costs GATE_PENALTY seconds.
+  await touch("touchStart", [at(0, -0.3)]);
+  await expect
+    .poll(async () => Number((await page.getByTestId("wd-gates").textContent())!.split("/")[0]), { timeout: 60_000 })
+    .toBeGreaterThan(0);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished", { timeout: 160_000 });
+  await touch("touchEnd", []);
+  const end = await snap(page);
+  const gatesText = (await page.getByTestId("wd-result-gates").textContent())!;
+  const passed = Number(gatesText.split("/")[0]);
+  const missed = 13 - passed;
+  expect(missed).toBeGreaterThan(0);
+  expect(gatesText).toContain(`+${missed * 3}秒`);
+  const score = (end.time + missed * 3).toFixed(2);
+  await expect(page.getByTestId("wd-result-score")).toContainText(score);
+  await expect(page.getByText("自己ベスト更新")).toBeVisible();
+  await page.screenshot({ path: `${artifactRoot}/touch-only-result.png` });
+  await expectNamedButtons(page);
+  // Retry counts down again; pause freezes the clock; back to the title.
+  await page.getByRole("button", { name: "リトライ", exact: true }).tap();
+  await expect(page.getByTestId("wd-countdown")).toBeVisible();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  const frozen = await afterFrames(page, 2);
+  expect(await afterFrames(page, 30)).toBe(frozen);
+  await page.getByRole("button", { name: "タイトルへ" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await page.reload();
+  await expect(page.getByTestId("wd-best")).toContainText(score);
+  await expect(page.getByTestId("wd-mode-lesson")).toContainText("操作を覚える");
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test("double taps and stray input never break the flow and it always recovers (#151)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(240_000);
+  const { context, page, errors } = await phone(browser, info.project.use.baseURL);
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const phase = () => game(page).getAttribute("data-phase");
+  const countdowns = page.getByTestId("wd-countdown");
+  const doubleTap = async (name: string | RegExp) => {
+    const box = (await page.getByRole("button", { name, exact: typeof name === "string" }).boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  };
+  const finish = () =>
+    page.evaluate(() => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++) api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      api.clock("realtime");
+    });
+  // Each double tap gives one transition and at most one countdown.
+  await doubleTap("滑走をはじめる");
+  await expect(countdowns).toHaveCount(1);
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  expect((await snap(page)).time).toBeLessThan(1.5);
+  await doubleTap("一時停止");
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await doubleTap("滑走を再開");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await doubleTap("一時停止");
+  await doubleTap("リトライ");
+  await expect(countdowns).toHaveCount(1);
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await finish();
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await doubleTap("リトライ");
+  await expect(countdowns).toHaveCount(1);
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await finish();
+  // The second tap lands where 滑走をはじめる appears: it must not start
+  // a countdown (checked at once, without retrying until it is over).
+  await doubleTap("タイトルへ");
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await afterFrames(page, 5);
+  expect(await countdowns.count()).toBe(0);
+  // Keys that mean nothing in a phase change nothing.
+  for (const key of ["Escape", "Space", "ArrowUp"]) {
+    await page.keyboard.press(key);
+    expect(await phase()).toBe("ready");
+  }
+  // A seeded random walk over every visible control, keys and finishes.
+  // After each step: a known phase, one countdown at most, a paused clock
+  // that stays put, a valid mode.
+  let seed = 151;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2 ** 31;
+    return seed / 2 ** 31;
+  };
+  const names = [
+    "滑走をはじめる",
+    "フリーライドへ",
+    "練習をはじめる",
+    "一時停止",
+    "滑走を再開",
+    "リトライ",
+    "タイトルへ",
+    "レースに挑戦",
+    "ジャンプ",
+  ];
+  const log: string[] = [];
+  for (let step = 0; step < 90; step++) {
+    const r = random();
+    if (r < 0.1) {
+      log.push("finish");
+      if ((await phase()) === "skiing") await finish();
+    } else if (r < 0.25) {
+      const key = ["Escape", "KeyR", "Space"][Math.floor(random() * 3)];
+      log.push(key);
+      await page.keyboard.press(key);
+    } else if (r < 0.35) {
+      const mode = ["race", "free", "lesson"][Math.floor(random() * 3)];
+      const button = page.getByTestId(`wd-mode-${mode}`);
+      log.push("mode " + mode);
+      if (await button.isVisible()) await button.tap();
+    } else {
+      const visible = [];
+      for (const name of names)
+        if (await page.getByRole("button", { name, exact: true }).isVisible()) visible.push(name);
+      if (!visible.length) continue;
+      const name = visible[Math.floor(random() * visible.length)];
+      const twice = random() < 0.5;
+      log.push((twice ? "double " : "tap ") + name);
+      if (twice) await doubleTap(name);
+      else await page.getByRole("button", { name, exact: true }).tap();
+    }
+    const where = `after ${log.join(" > ")}`;
+    expect(["ready", "skiing", "paused", "finished"], where).toContain(await phase());
+    expect(["race", "free", "lesson"], where).toContain(await game(page).getAttribute("data-mode"));
+    expect(await countdowns.count(), where).toBeLessThanOrEqual(1);
+    if ((await phase()) === "paused") {
+      const t = await afterFrames(page, 2);
+      expect(await afterFrames(page, 10), where).toBe(t);
+    }
+  }
+  // Whatever state the walk ended in, the UI gets back to skiing.
+  const state = await phase();
+  if (state === "paused") await page.getByRole("button", { name: "滑走を再開" }).tap();
+  else if (state === "finished") await page.getByRole("button", { name: /リトライ|レースに挑戦/ }).tap();
+  else if (state === "ready" && !(await countdowns.count()))
+    await page.locator(".wd-primary").tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  expect(errors).toEqual([]);
+  await context.close();
+});
