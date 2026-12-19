@@ -5,7 +5,14 @@ import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { CELL, Descent, vertexHeight, height, type Input } from "./engine";
+import {
+  CELL,
+  Descent,
+  vertexHeight,
+  height,
+  surfaceAt,
+  type Input,
+} from "./engine";
 import { alpine as p } from "./palette";
 import type { CameraMode } from "./camera";
 export type SceneHooks = {
@@ -531,7 +538,7 @@ export function mountDescent(
       0.37,
       0.19,
     ).rotation.x = -1.12;
-    mesh(
+    const pole = mesh(
       box,
       dark,
       body,
@@ -541,8 +548,12 @@ export function mountDescent(
       0.032,
       1.48,
       0.032,
-    ).rotation.x = 0.79;
-    return { ski, shin, thigh };
+    );
+    pole.rotation.x = 0.79;
+    // Full course: upturned ski tips (#150 phase 5).
+    if (!race.trial)
+      mesh(box, dark, ski, 0, 0.12, 1.1, 0.15, 0.05, 0.34).rotation.x = -0.5;
+    return { ski, shin, thigh, pole, side };
   });
   mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
   mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
@@ -661,10 +672,41 @@ export function mountDescent(
       fallen ? 1.42 : 0,
       "YXZ",
     );
+    // Full course: the skis lie flat on a side slope while the body stays
+    // upright, so the knees take the angle (#150 phase 5).
+    let camber = 0;
+    if (!race.trial && race.grounded && !fallen) {
+      const n = surfaceAt(race.x, race.z, race.seed).normal;
+      // Rise of the snow along the skier's local +x, from the exact normal.
+      camber = Math.atan2(
+        n.z * Math.sin(race.heading) - n.x * Math.cos(race.heading),
+        n.y,
+      );
+    }
     body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
     body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);
+    // Full course poles: tucked under the arms in a tuck, the inside pole
+    // planted through a turn, lifted in the air. The finish celebration
+    // poses them itself.
+    if (!race.trial && race.phase !== "finished")
+      for (const { pole, side } of legs) {
+        const inside = Math.sign(-lean) === side && Math.abs(lean) > 0.12;
+        const plant =
+          race.grounded && inside && race.speed > 4 && !low
+            ? Math.max(0, Math.sin(race.time * 2.6))
+            : 0;
+        const goal = fallen
+          ? 0.79
+          : !race.grounded
+            ? 1.05
+            : input.tuck
+              ? 1.42
+              : 0.79 - plant * 0.5;
+        pole.rotation.x += (goal - pole.rotation.x) * Math.min(1, dt * 12);
+        pole.position.y = input.tuck && race.grounded ? -0.08 : -0.22;
+      }
     for (const { ski, shin, thigh } of legs) {
-      ski.rotation.z = -lean * 0.66;
+      ski.rotation.z = -lean * 0.66 + camber;
       ski.rotation.y =
         input.brake && race.grounded ? -ski.position.x * 0.95 : 0;
       shin.rotation.x = 0.24 + flex * 0.8;

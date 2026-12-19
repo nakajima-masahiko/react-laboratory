@@ -1,0 +1,86 @@
+{
+ "label": "after",
+ "version": "158.0.8127.88",
+ "shots": [
+  {
+   "device": "pc",
+   "name": "tuck",
+   "tick": 901,
+   "x": 0.2,
+   "z": 70.3,
+   "grounded": true,
+   "edge": 0
+  },
+  {
+   "device": "pc",
+   "name": "turn",
+   "tick": 1590,
+   "x": 3.9,
+   "z": 183.1,
+   "grounded": true,
+   "edge": 0.75
+  },
+  {
+   "device": "pc",
+   "name": "air",
+   "tick": 1830,
+   "x": 0.3,
+   "z": 229.6,
+   "grounded": false,
+   "edge": 0
+  },
+  {
+   "device": "pc",
+   "name": "side-slope",
+   "tick": 3301,
+   "x": 41.8,
+   "z": 415.3,
+   "grounded": true,
+   "edge": 0.01
+  },
+  {
+   "device": "pc",
+   "errors": []
+  },
+  {
+   "device": "phone",
+   "name": "tuck",
+   "tick": 901,
+   "x": 0.2,
+   "z": 70.3,
+   "grounded": true,
+   "edge": 0
+  },
+  {
+   "device": "phone",
+   "name": "turn",
+   "tick": 1590,
+   "x": 3.9,
+   "z": 183.1,
+   "grounded": true,
+   "edge": 0.75
+  },
+  {
+   "device": "phone",
+   "name": "air",
+   "tick": 1830,
+   "x": 0.3,
+   "z": 229.6,
+   "grounded": false,
+   "edge": 0
+  },
+  {
+   "device": "phone",
+   "name": "side-slope",
+   "tick": 3301,
+   "x": 41.8,
+   "z": 415.3,
+   "grounded": true,
+   "edge": 0.01
+  },
+  {
+   "device": "phone",
+   "errors": []
+  }
+ ]
+}
