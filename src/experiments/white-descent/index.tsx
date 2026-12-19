@@ -7,6 +7,7 @@ import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
 import { cameraModes, cameraOrder, type CameraMode } from "./camera";
+import { qualityModes, qualityOrder, type Quality } from "./quality";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import "./styles.css";
 import "./cross.css";
@@ -28,10 +29,19 @@ function FullCourse() {
   const [muted, setMuted] = useState(false);
   const [camera, setCamera] = useState<CameraMode>("chase");
   const [sfx, setSfx] = useState(0.6);
+  const [quality, setQuality] = useState<Quality>("standard");
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
-    () => ({ cross, expert: false, sky, music, camera, effects: sfx }),
-    [cross, sky, music, camera, sfx],
+    () => ({
+      cross,
+      expert: false,
+      sky,
+      music,
+      camera,
+      effects: sfx,
+      quality,
+    }),
+    [cross, sky, music, camera, sfx, quality],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -336,6 +346,20 @@ function FullCourse() {
                     {cameraOrder.map((k) => (
                       <option key={k} value={k}>
                         {cameraModes[k]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  画質
+                  <select
+                    aria-label="画質"
+                    value={quality}
+                    onChange={(e) => setQuality(e.target.value as Quality)}
+                  >
+                    {qualityOrder.map((k) => (
+                      <option key={k} value={k}>
+                        {qualityModes[k]}
                       </option>
                     ))}
                   </select>

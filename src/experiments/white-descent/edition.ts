@@ -1,5 +1,6 @@
 import type { Sky } from "./sky";
 import type { CameraMode } from "./camera";
+import type { Quality } from "./quality";
 
 export type Edition = {
   cross: boolean;
@@ -9,6 +10,7 @@ export type Edition = {
   // Full course only (#150). Trial pages leave these unset.
   camera?: CameraMode;
   effects?: number;
+  quality?: Quality;
 };
 
 export const initialEdition: Edition = {
