@@ -952,13 +952,13 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin: 14px 0 4px;
+  margin: 6px 0 0;
 }
 .white-descent .wd-modes button {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   text-align: left;
-  padding: 8px 10px;
+  padding: 5px 10px;
 }
 .wd-modes b {
   font-size: 14px;
