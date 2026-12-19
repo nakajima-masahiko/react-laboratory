@@ -1,12 +1,27 @@
 import type { Edition } from "./edition";
 import type { PadInput } from "./CrossPad";
 import { skiAudio } from "./ski-audio";
-import { effects, GATE_PENALTY, type Variant } from "./trial";
+import {
+  advanceLesson,
+  effects,
+  GATE_PENALTY,
+  lessonSteps,
+  startLesson,
+  type Lesson,
+  type RunMode,
+  type Variant,
+} from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
-import { loadBest, recordRun, type Best } from "./records";
+import {
+  lessonDone,
+  loadBest,
+  markLessonDone,
+  recordRun,
+  type Best,
+} from "./records";
 export type TestAPI = {
   snapshot: SkiSession["snapshot"];
   setInput: (input: Input) => void;
@@ -46,11 +61,23 @@ export function useDescent(
     run: Best;
     best: Best | null;
     improved: boolean;
+    mode: RunMode;
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest() : null,
     improved: false,
+    mode: "race",
   }));
+  // The run mode: chosen on the title, kept by retries (#151).
+  const [mode, setMode] = useState<RunMode>("race");
+  const modeRef = useRef<RunMode>("race");
+  // Lesson progress, sampled every frame from the held input; doneAt is
+  // the run time it was completed (-1 until then).
+  const [lesson, setLesson] = useState({ ...startLesson(), doneAt: -1 });
+  const lessonRef = useRef<Lesson>(startLesson());
+  const lessonClock = useRef({ time: 0, jumps: 0 });
+  // Whether the lesson was ever completed (stored), past any reset.
+  const [learnt, setLearnt] = useState(lessonDone);
   const recorded = useRef(false);
   // Gate progress for the HUD: next gate, misses, the last split.
   const [course, setCourse] = useState({
@@ -110,7 +137,31 @@ export function useDescent(
   // The full course also takes settings since #150 but keeps its original
   // finish behaviour, which the Node/browser parity fixture pins.
   const enhanced = !!edition && !!variant;
+  const trackLesson = useCallback(() => {
+    if (modeRef.current !== "lesson" || race.phase !== "skiing") return;
+    const clock = lessonClock.current;
+    const dt = Math.max(0, race.time - clock.time);
+    const jumped = race.jumps > clock.jumps;
+    lessonClock.current = { time: race.time, jumps: race.jumps };
+    const before = lessonRef.current;
+    const after = advanceLesson(before, session.input, dt, jumped);
+    if (after === before) return;
+    lessonRef.current = after;
+    const done = after.step === lessonSteps.length;
+    if (done) {
+      markLessonDone();
+      setLearnt(true);
+    }
+    setLesson({ ...after, doneAt: done ? race.time : -1 });
+  }, [race, session]);
+  // Every run starts its lesson (and its clock) afresh.
+  const freshLesson = useCallback(() => {
+    lessonRef.current = startLesson();
+    lessonClock.current = { time: 0, jumps: 0 };
+    setLesson({ ...startLesson(), doneAt: -1 });
+  }, []);
   const sync = useCallback(() => {
+    trackLesson();
     if (enhanced && race.phase === "finished") session.release();
     if (race.phase === "skiing") {
       // The full course updates its effects every frame (see onFrame).
@@ -134,6 +185,7 @@ export function useDescent(
     if (race.phase !== "finished") recorded.current = false;
     else if (full && !recorded.current) {
       recorded.current = true;
+      const kind = modeRef.current;
       const run = {
         score: race.time + race.missed.length * GATE_PENALTY,
         time: race.time,
@@ -142,11 +194,12 @@ export function useDescent(
         falls: race.falls,
         splits: [...race.splits],
       };
-      const improved = recordRun(run);
-      setResult({ run, improved, best: improved ? run : loadBest() });
+      // Only a race is scored; Free Ride and the lesson keep the best.
+      const improved = kind === "race" && recordRun(run);
+      setResult({ run, improved, best: improved ? run : loadBest(), mode: kind });
     }
     setView(race.snapshot());
-  }, [race, session, enhanced, full]);
+  }, [race, session, enhanced, full, trackLesson]);
   const pause = useCallback(() => {
     stopCount();
     session.dispatch("pause");
@@ -168,11 +221,12 @@ export function useDescent(
   );
   const start = useCallback(() => {
     stopCount();
+    freshLesson();
     if (!muted) enable();
     onStart?.();
     session.dispatch("start");
     sync();
-  }, [session, sync, onStart, muted, enable, stopCount]);
+  }, [session, sync, onStart, muted, enable, stopCount, freshLesson]);
   // A start from the full-course UI counts 3, 2, 1 at the start line first.
   // Test drivers on the manual clock, the test API and the trial pages
   // start at once, as before.
@@ -181,6 +235,7 @@ export function useDescent(
     if (counting.current) return;
     if (!muted) enable();
     session.dispatch("reset");
+    freshLesson();
     let n = 3;
     setCount(n);
     counting.current = setInterval(() => {
@@ -191,8 +246,26 @@ export function useDescent(
       sync();
     }, 750);
     sync();
-  }, [full, session, start, muted, enable, stopCount, onStart, sync]);
+  }, [full, session, start, muted, enable, stopCount, onStart, sync, freshLesson]);
   useEffect(() => stopCount, [stopCount]);
+  // Picks the mode for the next run: on the title or the result card only.
+  const choose = useCallback(
+    (next: RunMode) => {
+      if (counting.current || race.phase === "skiing" || race.phase === "paused")
+        return;
+      modeRef.current = next;
+      race.scoring = next === "race";
+      setMode(next);
+    },
+    [race],
+  );
+  // Back to the title from the pause or result card.
+  const home = useCallback(() => {
+    stopCount();
+    session.dispatch("reset");
+    freshLesson();
+    sync();
+  }, [session, sync, stopCount, freshLesson]);
   const resume = useCallback(() => {
     if (!muted) enable();
     session.dispatch("resume");
@@ -223,7 +296,9 @@ export function useDescent(
             ? {
                 camera: () => camera.current,
                 quality: () => quality.current,
+                gates: () => modeRef.current === "race",
                 onFrame: () => {
+                  trackLesson();
                   if (race.phase === "skiing")
                     audio.current?.update(race, session.input.brake);
                 },
@@ -241,7 +316,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky, full]);
+  }, [race, session, sync, edition?.sky, full, trackLesson]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -366,6 +441,11 @@ export function useDescent(
     count,
     result,
     course,
+    mode,
+    choose,
+    home,
+    lesson,
+    learnt,
     pause,
     resume,
     touch,

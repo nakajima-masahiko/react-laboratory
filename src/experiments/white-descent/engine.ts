@@ -145,6 +145,8 @@ export class Descent {
   // gates/score null (contract v1); the UI reads these fields directly.
   gate = 0;
   missed: number[] = [];
+  // Free Ride and the lesson run the same course with no gates scored.
+  scoring = true;
   splits: number[] = [];
   strikes = 0;
   fallRemaining = 0;
@@ -360,7 +362,7 @@ export class Descent {
     }
     this.atBoundary = boundary;
     if (this.speed > this.topSpeed) this.topSpeed = this.speed;
-    if (!this.trial)
+    if (!this.trial && this.scoring)
       while (this.gate < gates.length && this.z >= gates[this.gate].z) {
         const g = gates[this.gate];
         if (!crossGate(g, previous.x, previous.z, this.x, this.z))

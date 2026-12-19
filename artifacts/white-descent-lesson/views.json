@@ -1,0 +1,224 @@
+[
+ {
+  "device": "pc",
+  "name": "title",
+  "phase": "ready",
+  "mode": "race",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "name": "title-lesson",
+  "phase": "ready",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "name": "lesson-steer",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "steer"
+ },
+ {
+  "device": "pc",
+  "name": "lesson-tuck",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "tuck"
+ },
+ {
+  "device": "pc",
+  "name": "lesson-jump",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "jump"
+ },
+ {
+  "device": "pc",
+  "name": "lesson-done",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "done"
+ },
+ {
+  "device": "pc",
+  "name": "lesson-result",
+  "phase": "finished",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "name": "title-free",
+  "phase": "ready",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "name": "free",
+  "phase": "skiing",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "name": "free-result",
+  "phase": "finished",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "pc",
+  "errors": []
+ },
+ {
+  "device": "phone",
+  "name": "title",
+  "phase": "ready",
+  "mode": "race",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "name": "title-lesson",
+  "phase": "ready",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "name": "lesson-steer",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "steer"
+ },
+ {
+  "device": "phone",
+  "name": "lesson-tuck",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "tuck"
+ },
+ {
+  "device": "phone",
+  "name": "lesson-jump",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "jump"
+ },
+ {
+  "device": "phone",
+  "name": "lesson-done",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "done"
+ },
+ {
+  "device": "phone",
+  "name": "lesson-result",
+  "phase": "finished",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "name": "title-free",
+  "phase": "ready",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "name": "free",
+  "phase": "skiing",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "name": "free-result",
+  "phase": "finished",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone",
+  "errors": []
+ },
+ {
+  "device": "phone-landscape",
+  "name": "title",
+  "phase": "ready",
+  "mode": "race",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "title-lesson",
+  "phase": "ready",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "lesson-steer",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "steer"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "lesson-tuck",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "tuck"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "lesson-jump",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "jump"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "lesson-done",
+  "phase": "skiing",
+  "mode": "lesson",
+  "step": "done"
+ },
+ {
+  "device": "phone-landscape",
+  "name": "lesson-result",
+  "phase": "finished",
+  "mode": "lesson",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "title-free",
+  "phase": "ready",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "free",
+  "phase": "skiing",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "name": "free-result",
+  "phase": "finished",
+  "mode": "free",
+  "step": null
+ },
+ {
+  "device": "phone-landscape",
+  "errors": []
+ }
+]
