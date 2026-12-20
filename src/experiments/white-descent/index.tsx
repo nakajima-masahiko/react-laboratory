@@ -477,11 +477,12 @@ function CourseGame({
                       key={c.id}
                       aria-pressed={c.id === layout.id}
                       data-testid={`wd-course-${c.id}`}
+                      title={c.note}
                       onClick={card(() => c.id !== layout.id && onCourse(c.id))}
                     >
                       <b>{c.name}</b>
                       <small>
-                        {c.difficulty} · {c.note}
+                        {c.difficulty} · {c.stats.km} km
                       </small>
                     </button>
                   ))}

@@ -446,7 +446,7 @@ export function mountDescent(
   // the rock's footprint, so nothing visible is passable.
   if (!race.trial)
     for (const o of race.obstacles)
-      if (o.id >= 100 && o.height < 1) {
+      if (o.height < 1) {
         mesh(
           box,
           dark,
@@ -542,6 +542,22 @@ export function mountDescent(
       mesh(box, dark, scene, x, y + 0.9, z, 0.1, 1.8, 0.1);
       mesh(box, jacket, scene, x - Math.sign(x) * 0.45, y + 1.6, z, 0.8, 0.32, 0.06);
     }
+  // Take-off marks (#153): a low blue stake each side of the rocks the fast
+  // line jumps, where the jump should start. Scenery only.
+  const takeoffs = race.course.routes?.jumps ?? [];
+  const blueMark = takeoffs.length ? mat(p.zenith) : dark;
+  for (const z of takeoffs) {
+    const low = race.obstacles.filter(
+      (o) => o.height < 1 && o.z > z && o.z < z + 20,
+    );
+    if (!low.length) continue;
+    const xs = low.map((o) => o.x);
+    for (const x of [Math.min(...xs) - 1.6, Math.max(...xs) + 1.6]) {
+      const y = race.ground(x, z);
+      mesh(box, dark, scene, x, y + 0.45, z, 0.08, 0.9, 0.08);
+      mesh(box, blueMark, scene, x, y + 0.85, z, 0.5, 0.22, 0.05);
+    }
+  }
   // Full-course gates (#151): a pole on each side with its panel turned
   // inward, alternating coral and deep blue like giant-slalom gates. The
   // gap between the panels is exactly the scored opening.

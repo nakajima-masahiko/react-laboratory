@@ -8,21 +8,52 @@ export { core };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const BUDGET = 120 * 240;
 // Steering toward a target point; lead aims at the gate's inside edge with
-// an eye on the next one (the fast line), vmax brakes above a speed.
-function follower(course, { vmax = 99, lead = 0, brake = true, assist = 2.5, tuck = 0.12 }) {
-  let wi = 0;
+// an eye on the next one (the fast line), vmax brakes above a speed. A
+// route adds the course's unscored waypoints (its safe or fast line through
+// the obstacles); jumps take off at those z.
+function follower(
+  course,
+  { vmax = 99, lead = 0, brake = true, assist = 2.5, tuck = 0.12, route = [], jumps = [] },
+) {
+  const points = [...course.gates.map((g) => ({ ...g, gate: true })), ...route].sort(
+    (a, b) => a.z - b.z,
+  );
+  let wi = 0,
+    ji = 0;
   return (r) => {
-    const g = course.gates;
-    while (wi < g.length && r.z >= g[wi].z) wi++;
-    const t = g[wi] ?? { x: 0, z: course.length };
-    const next = g[wi + 1];
-    const x = next ? t.x + clamp(next.x - t.x, -1, 1) * lead : t.x;
+    while (wi < points.length && r.z >= points[wi].z) wi++;
+    const t = points[wi] ?? { x: 0, z: course.length };
+    const next = points[wi + 1];
+    const x = next && t.gate ? t.x + clamp(next.x - t.x, -1, 1) * lead : t.x;
     const err = Math.atan2(x - r.x, Math.max(14, t.z - r.z)) - r.heading;
+    let jump = false;
+    while (ji < jumps.length && r.z >= jumps[ji]) {
+      jump = true;
+      ji++;
+    }
     return {
       steer: clamp(err * assist, -1, 1),
       tuck: Math.abs(err) < tuck && r.speed < vmax,
       brake: brake && r.speed > vmax + 3,
+      ...(jump ? { jump } : {}),
     };
+  };
+}
+const safeRoute = (c) => ({ route: c.routes?.safe ?? [] });
+const fastRoute = (c, jumping = true) => ({
+  route: c.routes?.fast ?? [],
+  jumps: jumping ? (c.routes?.jumps ?? []) : [],
+});
+// Into the nearest obstacle ahead, again and again: no strike may trap the
+// skier (a dead end) or keep it from the finish.
+function crash(course) {
+  return (r) => {
+    const o = r.obstacles
+      .filter((o) => o.z > r.z + 2 && o.z < r.z + 60 && o.height > 1)
+      .sort((a, b) => a.z - b.z || Math.abs(a.x - r.x) - Math.abs(b.x - r.x))[0];
+    const x = o ? o.x : 0;
+    const err = Math.atan2(x - r.x, Math.max(8, (o?.z ?? course.length) - r.z)) - r.heading;
+    return { steer: clamp(err * 3, -1, 1), tuck: true, brake: false };
   };
 }
 function random(seed) {
@@ -39,14 +70,17 @@ function random(seed) {
 export const lines = {
   straight: () => () => ({ steer: 0, tuck: false, brake: false }),
   tuck: () => () => ({ steer: 0, tuck: true, brake: false }),
-  "no-brake": (c) => follower(c, { brake: false, vmax: 99 }),
+  "no-brake": (c) => follower(c, { brake: false, vmax: 99, ...safeRoute(c) }),
   boundary: () => (r) => ({ steer: clamp((64 - r.x) * 0.05, -1, 1), tuck: true, brake: false }),
-  safe: (c) => follower(c, { vmax: 22 }),
-  // Tucked through the turns on the inside line.
-  fast: (c) => follower(c, { lead: 2, assist: 4, tuck: 1 }),
+  safe: (c) => follower(c, { vmax: 22, ...safeRoute(c) }),
+  // Tucked through the turns on the inside line (jumping where it jumps).
+  fast: (c) => follower(c, { lead: 2, assist: 4, tuck: 1, ...fastRoute(c) }),
   // The same, cutting closer to the inside pole than the gate allows.
-  "over-cut": (c) => follower(c, { lead: 3, tuck: 1 }),
+  "over-cut": (c) => follower(c, { lead: 3, tuck: 1, ...fastRoute(c) }),
+  // The fast line without its jumps.
+  "no-jump": (c) => follower(c, { lead: 2, assist: 4, tuck: 1, ...fastRoute(c, false) }),
   random: (_c, seed) => random(seed),
+  crash: (c) => crash(c),
 };
 export function ride(course, seed, name, options = {}) {
   const r = new Descent(seed, options, undefined, course);

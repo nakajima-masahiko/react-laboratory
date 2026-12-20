@@ -16,7 +16,7 @@ import {
 
 /** Height of the mesh vertex at (x, z): the course's terrain. */
 export type Terrain = (x: number, z: number, seed: number) => number;
-export type CourseId = "north-ridge" | "alpine-express";
+export type CourseId = "north-ridge" | "alpine-express" | "white-forest";
 export type Course = {
   id: CourseId;
   // Shown on the title, the header and the result.
@@ -42,6 +42,14 @@ export type Course = {
   kickers: number[];
   // Where the fox runs across ahead of the skier (scenery only).
   foxes: { z: number; sign: number }[];
+  // The intended lines through the obstacles, as waypoints (#153). Absent
+  // where steering for the gates is the line. jumps: where the fast line
+  // takes off (z).
+  routes?: {
+    safe: { x: number; z: number }[];
+    fast: { x: number; z: number }[];
+    jumps: number[];
+  };
   // The title's numbers: km, metres of drop, about how many seconds.
   stats: { km: string; drop: number; seconds: number };
 };
@@ -146,6 +154,110 @@ export const alpineExpress: Course = {
   foxes: [{ z: 1240, sign: 1 }],
   stats: { km: "2.2", drop: 950, seconds: 75 },
 };
-export const courses: Course[] = [northRidge, alpineExpress];
+// WHITE FOREST (#153 phase 2): bands of firs cross the piste and close
+// the fall line, so every band means a turn. Each band leaves a wide
+// lane on alternate sides (the safe line) and, near the centre on the
+// other side, a run of low rocks a jump clears (the fast line). Beyond the
+// band, deep powder along the edge is open but slow. The firs stand in two
+// staggered rows: no gap between two of them is wide enough to ski, and a
+// skier who hits one is set down beside it clear of the next, so no strike
+// can trap a skier.
+export const forestBands = [220, 420, 620, 820, 1020, 1220, 1420, 1620, 1820];
+const forestTerrain: Terrain = (x, z, seed) => {
+  const p = (seed % 1000) * 0.013;
+  return (
+    2500 -
+    z * 0.31 +
+    Math.sin(z * 0.011 + p) * 3 +
+    Math.cos(x * 0.02 + z * 0.006 + p) * 2 +
+    Math.pow(Math.abs(x) / 80, 2) * 9
+  );
+};
+// One band, laid out for a lane on the right (mirrored for the left):
+// fir spans per row, and the low rocks of each row (first, last). The rows
+// are 5 m apart and staggered, so each covers the other's gaps; within a
+// row every neighbour stands far enough off that a skier set down beside
+// one obstacle after a strike is clear of the next.
+const forestBand = {
+  firs: [
+    [-50, -14.8],
+    [-1.2, 14],
+    [38, 52],
+  ],
+  low: [
+    [-13.7, -3.8],
+    [-12.5, -2.6],
+  ],
+  lane: 26,
+};
+const forestObstacles = () => {
+  const list: ReturnType<typeof courseObstacles> = [];
+  const add = (type: "tree" | "rock", x: number, z: number, side: number) =>
+    list.push({
+      id: list.length,
+      type,
+      x: side * (Math.round(x * 100) / 100),
+      z,
+      radius: type === "tree" ? 0.48 : 0.9,
+      height: type === "tree" ? 7 : 0.6,
+    });
+  forestBands.forEach((z, k) => {
+    const side = k % 2 ? -1 : 1;
+    for (const row of [0, 1]) {
+      for (const [a, b] of forestBand.firs)
+        for (let x = a + row * 1.2; x <= b + 1e-9; x += 2.4)
+          add("tree", x, z + row * 5, side);
+      const [a, b] = forestBand.low[row];
+      for (let x = a; x <= b + 1e-9; x += 3.2) add("rock", x, z + row * 5, side);
+    }
+  });
+  return list;
+};
+const forestLayout = forestObstacles();
+export const whiteForest: Course = {
+  id: "white-forest",
+  name: "WHITE FOREST",
+  label: "ホワイトフォレスト",
+  note: "林を縫って曲がる技巧コース",
+  difficulty: "中級",
+  coords: "47° N / 10° E",
+  length: 2000,
+  terrain: forestTerrain,
+  obstacles: () => forestLayout,
+  cracks: [],
+  // Between the bands, where the lane and the jump lines cross.
+  gates: forestBands.slice(1).map((z) => ({ x: 0, z: z - 100, half: 7 })),
+  // From artifacts/white-descent-courses: about 80 s jumping the rocks,
+  // 93-95 s round the lanes.
+  medals: [
+    ["gold", 81],
+    ["silver", 96],
+    ["bronze", 105],
+  ],
+  cap: { tuck: 28, glide: 23 },
+  snow: (x) => (Math.abs(x) > 37 ? "powder" : "packed"),
+  kickers: [],
+  foxes: [{ z: 1120, sign: -1 }],
+  routes: {
+    safe: forestBands.flatMap((z, k) => {
+      const x = (k % 2 ? -1 : 1) * forestBand.lane;
+      return [
+        { x, z: z - 12 },
+        { x, z: z + 10 },
+      ];
+    }),
+    fast: forestBands.flatMap((z, k) => {
+      const x = (k % 2 ? 1 : -1) * 8.2;
+      return [
+        { x, z: z - 14 },
+        { x, z: z + 10 },
+      ];
+    }),
+    // A jump peaks about 14 m on at speed: take off 11 m short of the rocks.
+    jumps: forestBands.map((z) => z - 11),
+  },
+  stats: { km: "2.0", drop: 620, seconds: 90 },
+};
+export const courses: Course[] = [northRidge, alpineExpress, whiteForest];
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

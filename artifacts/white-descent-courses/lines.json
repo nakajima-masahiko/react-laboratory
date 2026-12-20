@@ -70,6 +70,16 @@
    "top": 101,
    "impact": 5.6
   },
+  "beginner no-jump": {
+   "finished": 40,
+   "time": 74.39,
+   "score": 74.39,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 5.6
+  },
   "beginner random": {
    "finished": 40,
    "time": 97.61,
@@ -78,6 +88,16 @@
    "falls": 22,
    "strikes": 22,
    "top": 98,
+   "impact": 0
+  },
+  "beginner crash": {
+   "finished": 40,
+   "time": 115.27,
+   "score": 149.17,
+   "missed": 11.3,
+   "falls": 98,
+   "strikes": 98,
+   "top": 99,
    "impact": 0
   },
   "expert straight": {
@@ -150,6 +170,16 @@
    "top": 101,
    "impact": 5.6
   },
+  "expert no-jump": {
+   "finished": 40,
+   "time": 75.32,
+   "score": 75.32,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 5.58
+  },
   "expert random": {
    "finished": 40,
    "time": 101.41,
@@ -158,6 +188,16 @@
    "falls": 38,
    "strikes": 38,
    "top": 97,
+   "impact": 0
+  },
+  "expert crash": {
+   "finished": 40,
+   "time": 117.47,
+   "score": 150.92,
+   "missed": 11.15,
+   "falls": 116,
+   "strikes": 116,
+   "top": 98,
    "impact": 0
   }
  },
@@ -232,6 +272,16 @@
    "top": 122,
    "impact": 7.24
   },
+  "beginner no-jump": {
+   "finished": 40,
+   "time": 75.07,
+   "score": 75.07,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 122,
+   "impact": 7.2
+  },
   "beginner random": {
    "finished": 40,
    "time": 95.59,
@@ -241,6 +291,16 @@
    "strikes": 13,
    "top": 115,
    "impact": 6.69
+  },
+  "beginner crash": {
+   "finished": 40,
+   "time": 93.35,
+   "score": 127.78,
+   "missed": 11.47,
+   "falls": 0,
+   "strikes": 0,
+   "top": 112,
+   "impact": 6.05
   },
   "expert straight": {
    "finished": 40,
@@ -312,6 +372,16 @@
    "top": 122,
    "impact": 7.15
   },
+  "expert no-jump": {
+   "finished": 40,
+   "time": 75.59,
+   "score": 75.59,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 122,
+   "impact": 7.15
+  },
   "expert random": {
    "finished": 40,
    "time": 96.09,
@@ -321,6 +391,218 @@
    "strikes": 12,
    "top": 115,
    "impact": 6.56
+  },
+  "expert crash": {
+   "finished": 40,
+   "time": 97.53,
+   "score": 135.48,
+   "missed": 12.65,
+   "falls": 35,
+   "strikes": 0,
+   "top": 111,
+   "impact": 6.66
+  }
+ },
+ "white-forest": {
+  "beginner straight": {
+   "finished": 40,
+   "time": 182.12,
+   "score": 182.12,
+   "missed": 0,
+   "falls": 690,
+   "strikes": 690,
+   "top": 83,
+   "impact": 0
+  },
+  "beginner tuck": {
+   "finished": 40,
+   "time": 175.48,
+   "score": 175.48,
+   "missed": 0,
+   "falls": 686,
+   "strikes": 686,
+   "top": 96,
+   "impact": 0
+  },
+  "beginner no-brake": {
+   "finished": 40,
+   "time": 93.35,
+   "score": 93.35,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 0
+  },
+  "beginner boundary": {
+   "finished": 40,
+   "time": 87.1,
+   "score": 111.1,
+   "missed": 8,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 0
+  },
+  "beginner safe": {
+   "finished": 40,
+   "time": 95.08,
+   "score": 95.08,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 83,
+   "impact": 0
+  },
+  "beginner fast": {
+   "finished": 40,
+   "time": 79.49,
+   "score": 79.49,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 4.9
+  },
+  "beginner over-cut": {
+   "finished": 40,
+   "time": 79.49,
+   "score": 79.49,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 4.9
+  },
+  "beginner no-jump": {
+   "finished": 40,
+   "time": 178.54,
+   "score": 178.54,
+   "missed": 0,
+   "falls": 720,
+   "strikes": 720,
+   "top": 95,
+   "impact": 0
+  },
+  "beginner random": {
+   "finished": 40,
+   "time": 165.83,
+   "score": 186.61,
+   "missed": 6.92,
+   "falls": 483,
+   "strikes": 483,
+   "top": 98,
+   "impact": 0
+  },
+  "beginner crash": {
+   "finished": 40,
+   "time": 174.14,
+   "score": 174.14,
+   "missed": 0,
+   "falls": 666,
+   "strikes": 666,
+   "top": 96,
+   "impact": 0
+  },
+  "expert straight": {
+   "finished": 40,
+   "time": 176.43,
+   "score": 176.43,
+   "missed": 0,
+   "falls": 618,
+   "strikes": 618,
+   "top": 83,
+   "impact": 0
+  },
+  "expert tuck": {
+   "finished": 40,
+   "time": 169.58,
+   "score": 169.58,
+   "missed": 0,
+   "falls": 612,
+   "strikes": 612,
+   "top": 96,
+   "impact": 0
+  },
+  "expert no-brake": {
+   "finished": 40,
+   "time": 93.99,
+   "score": 93.99,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 100,
+   "impact": 0
+  },
+  "expert boundary": {
+   "finished": 40,
+   "time": 86.27,
+   "score": 110.27,
+   "missed": 8,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 0
+  },
+  "expert safe": {
+   "finished": 40,
+   "time": 95.2,
+   "score": 95.2,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 83,
+   "impact": 0
+  },
+  "expert fast": {
+   "finished": 40,
+   "time": 79.64,
+   "score": 79.64,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 4.9
+  },
+  "expert over-cut": {
+   "finished": 40,
+   "time": 79.65,
+   "score": 79.65,
+   "missed": 0,
+   "falls": 0,
+   "strikes": 0,
+   "top": 101,
+   "impact": 4.9
+  },
+  "expert no-jump": {
+   "finished": 40,
+   "time": 178.78,
+   "score": 178.78,
+   "missed": 0,
+   "falls": 720,
+   "strikes": 720,
+   "top": 95,
+   "impact": 0
+  },
+  "expert random": {
+   "finished": 40,
+   "time": 163.24,
+   "score": 183.12,
+   "missed": 6.63,
+   "falls": 465,
+   "strikes": 465,
+   "top": 95,
+   "impact": 0
+  },
+  "expert crash": {
+   "finished": 40,
+   "time": 177.84,
+   "score": 177.84,
+   "missed": 0,
+   "falls": 711,
+   "strikes": 711,
+   "top": 96,
+   "impact": 0
   }
  }
 }

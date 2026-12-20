@@ -950,7 +950,7 @@
 /* #153: the course picker, above the modes and styled like them. */
 .wd-courses {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 6px 0 0;
 }
@@ -962,9 +962,9 @@
   padding: 5px 10px;
 }
 .wd-courses b {
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
 }
 .wd-courses small {
   font-size: 10px;
