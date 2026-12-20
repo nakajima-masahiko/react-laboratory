@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "runId": "garden1",
+  "runId": "animals1",
   "level": "full",
   "selection": null,
   "provenance": {
-    "commit": "f1af591637b3c27eaf54b7a170698174f75dbc66",
-    "command": "/home/user/react-laboratory/harness/white-descent/verify.mjs --level full --run-id garden1 --out /tmp/claude-0/s/842024134861/scratchpad/v/garden1",
+    "commit": "707e7dc5bf441b1fbf13bf376b3d02baf2294802",
+    "command": "/home/user/react-laboratory/harness/white-descent/verify.mjs --level full --run-id animals1 --out /tmp/claude-0/s/842024134861/scratchpad/v/animals1",
     "node": "v22.23.5",
     "v8": "12.4.254.21-node.57",
     "os": "linux",
@@ -21,11 +21,11 @@
       "src/experiments/white-descent/RatingPanel.tsx": "d680b9987f15076933dc7f7b62ad4798b75f193871b7f525364748c0436d3285",
       "src/experiments/white-descent/RunResult.tsx": "4484457e0c972242112bf60821b737133247ed02c875534f4ad68c5c6c8773e3",
       "src/experiments/white-descent/TrialOptions.tsx": "90642ee9a237bc4f559efff6c50f4a23062696613ed80bf933330488ec9dd0e6",
-      "src/experiments/white-descent/adventure.ts": "3d46a06c95441f16fee562e47100d2303451a6413ad0b7edc6ae629116f52555",
+      "src/experiments/white-descent/adventure.ts": "c3d82b072162dafe43f8cfb64c4ba53eb549041b3465d1f9e366132652b42fc8",
       "src/experiments/white-descent/camera.ts": "99561b12face12f29dcac421e700ebe39c1c47a4bf10bb278e01f0b76bc5e0f7",
       "src/experiments/white-descent/carving.ts": "29cc02d54a079510cbb03af9e003ac2cd94e851074d63070b048b07a05cab1e6",
       "src/experiments/white-descent/controllers.ts": "693d09c7cffd90ba5cd08fcae9f1fcfffe6194b78560b1da16ec100d627e08fb",
-      "src/experiments/white-descent/courses.ts": "47589ce69fcfcf4b9a24b69bdaacadb50d6c6f508f349b3e9e45c3e4d2a6b725",
+      "src/experiments/white-descent/courses.ts": "62c4351b136508efe4241abba407a96c80335e4944dcebad9dcab70352e15c5b",
       "src/experiments/white-descent/cross.css": "04d5090862be47c2ad6e205d645d1cd0f213d951bb597f649e6bca30519559a2",
       "src/experiments/white-descent/cross.ts": "2bc2eb7e1d1b03545554b98cc3d697d719a72d2aecd9cdbbaa54b6542a7a22a2",
       "src/experiments/white-descent/edition.ts": "0281ebfafe17c2a226547b7e8ca169f0ae89fe52e54fbcac3633eac6fb84a692",
@@ -50,7 +50,7 @@
       "harness/white-descent/carving-tests.mjs": "24925c4e5882bcf5dbc85831163e7ac5a7352cdc167553d426f165bc591f80ba",
       "harness/white-descent/cli.mjs": "fe470125abc776a99e373b585b893db0a03aef600dd87b42be269082ddc371c9",
       "harness/white-descent/course-lines.mjs": "12154039a4001923060d4d90346185cb8aa4b3a7e49c55aa3a1453d78c4082f4",
-      "harness/white-descent/course-tests.mjs": "3ba79681a5ca868902a416e5ff630c721c00ca9a74ac303b5b83af5764494365",
+      "harness/white-descent/course-tests.mjs": "9496386d2d3d15a6eea8705faa65a37a8e1b65fa6dfcf686563b168addd84c1a",
       "harness/white-descent/demo.mjs": "ca46be40f726ea195a0be5c98aed163f7daa2133dac528338533799bcdbbe78b",
       "harness/white-descent/feedback.mjs": "e6f32bbe1795ba03b53acea52545059908227bec35d6d2738a5d6ae828650c16",
       "harness/white-descent/load-core.mjs": "cfc39e3d7da7cfd8067ae472e5bf3a8c5df2db40db8dd38f54617b1ee2187e8a",
@@ -101,7 +101,7 @@
     "builtCandleCoreHash": "b2694a2d3c177bfe2b0cb1bf097f651961195b280ab0b35faf79842d3e91c4c1"
   },
   "status": "passed",
-  "startedAt": "2026-12-20T11:20:04.214Z",
+  "startedAt": "2026-12-20T12:51:31.309Z",
   "stages": [
     {
       "name": "type-core",
@@ -130,8 +130,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 481.46876799999995,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/type-core.log"
+      "durationMs": 500.826519,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/type-core.log"
     },
     {
       "name": "lint",
@@ -146,8 +146,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 10047.144670000001,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/lint.log"
+      "durationMs": 11204.272848,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/lint.log"
     },
     {
       "name": "legacy-physics",
@@ -162,8 +162,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 894.5470569999998,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/legacy-physics.log"
+      "durationMs": 1129.6543089999996,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/legacy-physics.log"
     },
     {
       "name": "harness-tests",
@@ -178,8 +178,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 4069.9674509999986,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/harness-tests.log"
+      "durationMs": 4213.376038000002,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/harness-tests.log"
     },
     {
       "name": "carving-tests",
@@ -195,8 +195,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 11768.910081999999,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/carving-tests.log"
+      "durationMs": 12200.196315999998,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/carving-tests.log"
     },
     {
       "name": "feedback",
@@ -205,14 +205,14 @@
       "command": [
         "/opt/node22/bin/node",
         "harness/white-descent/feedback.mjs",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/feedback"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/feedback"
       ],
       "timeoutMs": 120000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 2522.957169000001,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/feedback.log"
+      "durationMs": 2563.8418390000006,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/feedback.log"
     },
     {
       "name": "play",
@@ -221,14 +221,14 @@
       "command": [
         "/opt/node22/bin/node",
         "harness/white-descent/play.mjs",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/play"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/play"
       ],
       "timeoutMs": 120000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 4215.057504000004,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/play.log"
+      "durationMs": 4788.545433000003,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/play.log"
     },
     {
       "name": "trial-tests",
@@ -243,8 +243,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 842.7115720000002,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/trial-tests.log"
+      "durationMs": 961.9337630000009,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/trial-tests.log"
     },
     {
       "name": "trial-matrix",
@@ -254,14 +254,14 @@
         "/opt/node22/bin/node",
         "harness/white-descent/cli.mjs",
         "--trial",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/short"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/short"
       ],
       "timeoutMs": 300000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 34813.601761,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/trial-matrix.log"
+      "durationMs": 34689.309336,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/trial-matrix.log"
     },
     {
       "name": "comparison",
@@ -270,14 +270,14 @@
       "command": [
         "/opt/node22/bin/node",
         "harness/white-descent/carving-compare.mjs",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/trials"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/trials"
       ],
       "timeoutMs": 240000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 23498.360893000005,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/comparison.log"
+      "durationMs": 22049.446094999992,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/comparison.log"
     },
     {
       "name": "fixed-36",
@@ -291,16 +291,16 @@
         "--matrix",
         "fixed",
         "--run-id",
-        "garden1",
+        "animals1",
         "--out",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/fixed.json"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/fixed.json"
       ],
       "timeoutMs": 120000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 3246.7469150000106,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/fixed-36.log"
+      "durationMs": 2768.230250000008,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/fixed-36.log"
     },
     {
       "name": "exploration-100",
@@ -314,16 +314,16 @@
         "--matrix",
         "exploration",
         "--run-id",
-        "garden1-exploration",
+        "animals1-exploration",
         "--out",
-        "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/exploration.json"
+        "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/exploration.json"
       ],
       "timeoutMs": 120000,
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 6398.515068000008,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/exploration-100.log"
+      "durationMs": 5960.214147999999,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/exploration-100.log"
     },
     {
       "name": "build-instrumented",
@@ -338,8 +338,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 9343.783345999997,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/build-instrumented.log"
+      "durationMs": 9217.730840000004,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/build-instrumented.log"
     },
     {
       "name": "browser-feedback",
@@ -354,8 +354,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 254907.13377100002,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/browser-feedback.log"
+      "durationMs": 258025.61150800003,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/browser-feedback.log"
     },
     {
       "name": "browser-trial",
@@ -370,8 +370,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 248800.76420800004,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/browser-trial.log"
+      "durationMs": 252346.37948900007,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/browser-trial.log"
     },
     {
       "name": "browser-ui-parity",
@@ -386,8 +386,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 1263917.433245,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/browser-ui-parity.log"
+      "durationMs": 1269579.88358,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/browser-ui-parity.log"
     },
     {
       "name": "build-release",
@@ -402,8 +402,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 10386.530443000142,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/build-release.log"
+      "durationMs": 8293.134080000222,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/build-release.log"
     },
     {
       "name": "release-guard",
@@ -418,8 +418,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 14589.52618499985,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/release-guard.log"
+      "durationMs": 14247.291667999933,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/release-guard.log"
     },
     {
       "name": "existing-physics",
@@ -434,8 +434,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 819.9507440000307,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/existing-physics.log"
+      "durationMs": 861.5044670000207,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/existing-physics.log"
     },
     {
       "name": "existing-browser",
@@ -453,8 +453,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 27024.980614999775,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/existing-browser.log"
+      "durationMs": 28356.83990100003,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/existing-browser.log"
     },
     {
       "name": "demo",
@@ -468,8 +468,8 @@
       "exitCode": 0,
       "signal": null,
       "error": null,
-      "durationMs": 94903.57678100001,
-      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/garden1/demo.log"
+      "durationMs": 95361.38099900004,
+      "log": "/tmp/claude-0/s/842024134861/scratchpad/v/animals1/demo.log"
     }
   ],
   "contract": {
@@ -486,7 +486,7 @@
     },
     "baselineContractCommit": "dfa2fb1"
   },
-  "finishedAt": "2026-12-20T11:53:51.730Z",
+  "finishedAt": "2026-12-20T13:25:30.652Z",
   "unverified": [
     "physical iPhone/iPad/Android",
     "Safari/WebKit",

@@ -32,6 +32,8 @@ export function adventure(
     // Deer and rabbits (#153), added last so the indices above keep.
     "#8b5a3a",
     "#f4f6f8",
+    // A light tan rabbit, easier to spot on the snow than a white one.
+    "#d9c4a8",
   ].map((color) => {
     const m = new T.MeshLambertMaterial({ color });
     materials.push(m);
@@ -82,27 +84,33 @@ export function adventure(
       feet.push(part(fox, 2, x, 0.31, side * 0.18, 0.18, 0.53, 0.18));
   }
   // Rabbits and deer beside the piste (#153 SNOW GARDEN). Scenery only:
-  // they stand clear of every line and never touch the physics. A rabbit
-  // hops on the spot, a deer lifts its head now and then.
+  // they never touch the physics. Idle, a rabbit hops round a small ring
+  // and a deer ambles to and fro, grazing; when the skier comes close they
+  // run off outward, away from the piste.
   const animals = (full ? (r.course.animals ?? []) : []).map((a, i) => {
     const g = new T.Group();
     scene.add(g);
-    g.position.set(a.x, r.ground(a.x, a.z), a.z);
-    // Facing the piste.
-    g.rotation.y = a.x < 0 ? -0.4 : Math.PI + 0.4;
+    const legs: T.Object3D[] = [];
     let head: T.Object3D;
     if (a.kind === "rabbit") {
-      g.scale.setScalar(1.25);
-      part(g, 7, 0, 0.3, 0, 0.34, 0.28, 0.26, ball);
-      head = part(g, 7, 0.3, 0.55, 0, 0.19, 0.18, 0.17, ball);
+      g.scale.setScalar(1.7);
+      part(g, 8, 0, 0.3, 0, 0.34, 0.28, 0.26, ball);
+      head = part(g, 8, 0.3, 0.55, 0, 0.19, 0.18, 0.17, ball);
       for (const side of [-1, 1])
-        part(head, 7, 0.1, 1.3, side * 0.35, 0.22, 1.3, 0.3, ball);
+        part(head, 8, 0.1, 1.3, side * 0.35, 0.22, 1.3, 0.3, ball);
       part(head, 2, 0.95, 0.15, 0, 0.12, 0.12, 0.12, ball);
       part(g, 7, -0.35, 0.36, 0, 0.1, 0.1, 0.1, ball);
     } else {
       part(g, 6, 0, 1.15, 0, 1.25, 0.55, 0.5);
       for (const x of [-0.48, 0.48])
-        for (const side of [-1, 1]) part(g, 6, x, 0.45, side * 0.17, 0.11, 0.95, 0.11);
+        for (const side of [-1, 1]) {
+          // Each leg hangs from its hip so it can swing.
+          const hip = new T.Group();
+          hip.position.set(x, 0.92, side * 0.17);
+          g.add(hip);
+          part(hip, 6, 0, -0.47, 0, 0.11, 0.95, 0.11);
+          legs.push(hip);
+        }
       part(g, 6, 0.62, 1.55, 0, 0.22, 0.6, 0.22).rotation.z = -0.5;
       head = new T.Group();
       head.position.set(0.82, 1.85, 0);
@@ -115,18 +123,69 @@ export function adventure(
       }
       part(g, 7, -0.66, 1.25, 0, 0.1, 0.18, 0.16);
     }
-    return { ...a, g, head, phase: i * 1.7 };
+    const out = Math.sign(a.x);
+    // Standing, facing the piste.
+    const place = (x: number, z: number, y = 0) =>
+      g.position.set(x, r.ground(x, z) + y, z);
+    place(a.x, a.z);
+    g.rotation.y = out < 0 ? -0.4 : Math.PI + 0.4;
+    return { ...a, g, head, legs, out, place, phase: i * 1.7, fled: -1 };
   });
+  // Facing a direction of travel: the models look along local +x.
+  const face = (g: T.Object3D, dx: number, dz: number) =>
+    (g.rotation.y = Math.atan2(-dz, dx));
   function animate() {
     for (const a of animals) {
       const near = Math.abs(a.z - r.z) < 160;
       a.g.visible = near;
       if (!near || r.options.lowMotion) continue;
       const t = r.time + a.phase;
-      if (a.kind === "rabbit")
-        a.g.position.y =
-          r.ground(a.x, a.z) + Math.max(0, Math.sin(t * 5)) * 0.28 * (Math.sin(t * 0.7) > 0 ? 1 : 0);
-      else a.head.rotation.z = Math.sin(t * 0.6) > 0.6 ? 0.5 : 0;
+      // A restart rewinds the clock: the animal is back where it stood.
+      if (a.fled > r.time) a.fled = -1;
+      if (a.fled < 0 && Math.abs(a.z - r.z) < 32 && Math.abs(a.x - r.x) < 34)
+        a.fled = r.time;
+      const run = a.fled < 0 ? 0 : r.time - a.fled;
+      if (a.kind === "rabbit") {
+        if (run > 0) {
+          // Quick hops outward, 12 m in about 3 s, then still.
+          const k = Math.min(run / 3, 1),
+            hop = run < 3 ? Math.abs(Math.sin(run * 7)) * 0.45 : 0;
+          a.place(a.x + a.out * 12 * k, a.z + 4 * k, hop);
+          face(a.g, a.out, 0.35);
+        } else {
+          // Short hops round a 1.5 m ring, a pause between each.
+          const n = t / 1.4,
+            f = n % 1,
+            u = Math.min(f / 0.35, 1),
+            ang = (Math.floor(n) + u) * 0.7;
+          a.place(
+            a.x + Math.cos(ang) * 1.5 - 1.5,
+            a.z + Math.sin(ang) * 1.5,
+            f < 0.35 ? Math.sin(Math.PI * u) * 0.32 : 0,
+          );
+          face(a.g, -Math.sin(ang), Math.cos(ang));
+          a.head.rotation.z = f > 0.6 ? Math.sin(t * 9) * 0.12 : 0;
+        }
+      } else if (run > 0) {
+        // Bounding off outward, 20 m in about 4 s, legs galloping.
+        const k = Math.min(run / 4, 1),
+          s = run < 4 ? Math.sin(run * 11) : 0;
+        a.place(a.x + a.out * 20 * (1 - (1 - k) * (1 - k)), a.z + 6 * k, Math.abs(s) * 0.35);
+        face(a.g, a.out, 0.3);
+        a.head.rotation.z = 0.2;
+        a.legs.forEach((l, j) => (l.rotation.z = s * (j < 2 ? -0.6 : 0.6)));
+      } else {
+        // Ambling 3 m along the slope and back, stopping to graze.
+        const w = Math.sin(t * 0.22),
+          walking = Math.abs(Math.cos(t * 0.22)) > 0.35;
+        a.place(a.x, a.z + w * 3);
+        face(a.g, 0.15 * -a.out, Math.cos(t * 0.22) >= 0 ? 1 : -1);
+        a.legs.forEach(
+          (l, j) => (l.rotation.z = walking ? Math.sin(t * 4 + (j % 3 ? Math.PI : 0)) * 0.35 : 0),
+        );
+        // Head down to the snow while standing, up while walking.
+        a.head.rotation.z = walking ? 0.1 : -0.9 + Math.sin(t * 2) * 0.08;
+      }
     }
   }
   const reward = new T.Group();
