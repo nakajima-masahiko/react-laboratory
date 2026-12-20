@@ -1411,3 +1411,64 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("WHITE FOREST: the jump line through the bands for gold, the lane line clean, both by the shared engine (#153)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { whiteForest } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-white-forest").click();
+  await expect(game(page)).toHaveAttribute("data-course", "white-forest");
+  await expect(page.getByTestId("wd-mode-race")).toContainText("8ゲート");
+  const ride = (line: "fast" | "safe") =>
+    page.evaluate(
+      ({ points, jumps, vmax }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let w = 0,
+          j = 0;
+        for (let i = 0; i < 40000 && api.snapshot().phase === "skiing"; i++) {
+          const s = api.snapshot();
+          while (w < points.length && s.z >= points[w].z) w++;
+          const t = points[w] ?? { x: 0, z: 2000 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          let jump = false;
+          while (j < jumps.length && s.z >= jumps[j]) {
+            jump = true;
+            j++;
+          }
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 4)),
+            tuck: vmax > 90 || (Math.abs(err) < 0.12 && s.speed < vmax),
+            brake: s.speed > vmax + 3,
+            ...(jump ? { jump } : {}),
+          });
+          api.stepTicks(1);
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        const s = api.snapshot();
+        return { time: s.time, falls: s.falls, strikes: s.collisions.strikes, jumps: s.jumps };
+      },
+      {
+        points: [...whiteForest.gates, ...whiteForest.routes![line]].sort((a, b) => a.z - b.z),
+        jumps: line === "fast" ? whiteForest.routes!.jumps : [],
+        vmax: line === "fast" ? 99 : 22,
+      },
+    );
+  const fast = await ride("fast");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(fast).toMatchObject({ falls: 0, strikes: 0, jumps: 9 });
+  await expect(page.getByTestId("wd-result-gates")).toContainText("8/8");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  await expect(page.getByText("2,000 m の滑降を完走")).toBeVisible();
+  await page.screenshot({ path: `${artifactRoot}/course-forest-result.png` });
+  const safe = await ride("safe");
+  expect(safe).toMatchObject({ falls: 0, strikes: 0, jumps: 0 });
+  expect(safe.time - fast.time).toBeGreaterThan(10);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("8/8");
+  expect(errors).toEqual([]);
+});

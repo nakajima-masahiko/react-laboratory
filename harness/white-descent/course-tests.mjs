@@ -14,6 +14,8 @@ const {
   courseById,
   northRidge,
   alpineExpress,
+  whiteForest,
+  forestBands,
   gates,
   cracks,
   medalLimits,
@@ -37,7 +39,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express"],
+    ["north-ridge", "alpine-express", "white-forest"],
   );
 });
 
@@ -119,7 +121,8 @@ test("ALPINE EXPRESS: every line finishes on every seed; set lines never fall or
       for (const name of Object.keys(lines)) {
         const r = ride(alpineExpress, seed, name, { assistance });
         assert.ok(r.finished, `${assistance} ${seed} ${name} within ${BUDGET} ticks`);
-        if (name === "random") continue;
+        // Random input and steering into the trees may fall; they finish.
+        if (name === "random" || name === "crash") continue;
         assert.equal(r.falls, 0, `${assistance} ${seed} ${name} falls`);
         assert.equal(r.strikes, 0, `${assistance} ${seed} ${name} strikes`);
         // Kicker landings stay well under the fall threshold (9 m/s).
@@ -173,4 +176,123 @@ test("ALPINE EXPRESS is the faster course: higher speed limit and top speed (#15
   assert.ok(
     alpineExpress.length / express.time > northRidge.length / ridge.time + 4,
   );
+});
+
+// WHITE FOREST (#153 phase 2): bands of firs that close the fall line.
+const bandRows = (z) =>
+  whiteForest.obstacles(147).filter((o) => o.z >= z && o.z <= z + 5);
+// Straight passages through a band: [from, to, kind] where kind says what
+// stands in the way (open, low rocks only, or firs).
+function passages(z) {
+  const rows = bandRows(z),
+    out = [];
+  for (let x = -65; x <= 65.0001; x += 0.02) {
+    const hit = rows.filter((o) => Math.abs(x - o.x) < o.radius + 0.42);
+    const kind = !hit.length ? "open" : hit.every((o) => o.height < 1) ? "low" : "firs";
+    const last = out.at(-1);
+    if (last?.[2] === kind) last[1] = x;
+    else out.push([x, x, kind]);
+  }
+  return out.map(([a, b, kind]) => ({ a: +a.toFixed(2), b: +b.toFixed(2), kind, width: b - a }));
+}
+
+test("WHITE FOREST bands close the fall line: one lane, one jump, slow edges, no slots (#153)", () => {
+  assert.equal(whiteForest.length, 2000);
+  for (const [k, z] of forestBands.entries()) {
+    const s = k % 2 ? -1 : 1;
+    const open = passages(z).filter((p) => p.kind !== "firs");
+    const lanes = open.filter((p) => p.kind === "open" && Math.abs(p.a) < 50);
+    const edges = open.filter((p) => p.kind === "open" && Math.abs(p.a) >= 50);
+    const low = open.filter((p) => p.kind === "low");
+    // The safe lane: one, at least 20 m wide, on side s, on packed snow.
+    assert.equal(lanes.length, 1, `band ${z} lanes ${JSON.stringify(lanes)}`);
+    assert.ok(lanes[0].width >= 20 && Math.sign(lanes[0].a + lanes[0].b) === s);
+    assert.ok(Math.max(Math.abs(lanes[0].a), Math.abs(lanes[0].b)) < 37.5);
+    // The jump: one run of low rocks only, on the other side of centre.
+    assert.equal(low.length, 1, `band ${z} low`);
+    assert.ok(low[0].width >= 8 && Math.sign(low[0].a + low[0].b) === -s);
+    // The edges: open but deep powder, outside every fir.
+    assert.equal(edges.length, 2);
+    for (const e of edges) assert.ok(Math.min(Math.abs(e.a), Math.abs(e.b)) > 37);
+    // Straight down the middle meets firs.
+    assert.equal(passages(z).find((p) => p.a <= 0 && p.b >= 0).kind, "firs");
+    // Every way through is wide: no needle-threading slot between firs.
+    assert.ok(open.every((p) => p.width >= 8), `band ${z} slot`);
+  }
+});
+
+test("WHITE FOREST: a strike sets the skier down clear of every other obstacle (#153)", () => {
+  const all = whiteForest.obstacles(147);
+  for (const o of all)
+    for (const side of [-1, 1])
+      // Recovery moves the skier to radius + 0.8 beside the obstacle, at
+      // whatever depth of the contact circle the strike happened.
+      for (const dz of [-1, -0.5, 0, 0.5, 1]) {
+        const x = o.x + side * (o.radius + 0.8),
+          z = o.z + dz * (o.radius + 0.42);
+        const trap = all.find(
+          (p) => p !== o && Math.hypot(x - p.x, z - p.z) < p.radius + 0.42 + 0.05,
+        );
+        assert.equal(trap, undefined, `${o.id} ${side} ${dz} -> ${trap?.id}`);
+      }
+});
+
+test("WHITE FOREST: every line finishes; no dead end, and the set lines never fall (#153)", () => {
+  for (const assistance of ["beginner", "expert"])
+    for (const seed of seeds)
+      for (const name of Object.keys(lines)) {
+        const r = ride(whiteForest, seed, name, { assistance });
+        assert.ok(r.finished, `${assistance} ${seed} ${name} within ${BUDGET} ticks`);
+        // Whatever hits the trees falls at most once a row (two rows a
+        // band): no trap.
+        assert.ok(r.falls <= 2 * forestBands.length, `${assistance} ${seed} ${name} ${r.falls}`);
+        if (["safe", "no-brake", "fast", "over-cut", "boundary"].includes(name)) {
+          assert.equal(r.falls, 0, `${assistance} ${seed} ${name} falls`);
+          assert.equal(r.strikes, 0, `${assistance} ${seed} ${name} strikes`);
+        }
+      }
+});
+
+test("WHITE FOREST line comparison: turn or jump; straight, the edge and a skipped jump lose (#153)", () => {
+  for (const seed of seeds) {
+    const run = Object.fromEntries(
+      Object.keys(lines).map((name) => [name, ride(whiteForest, seed, name)]),
+    );
+    const { straight, tuck, boundary, safe, fast } = run;
+    for (const line of [safe, fast, run["no-brake"]]) assert.equal(line.missed, 0);
+    // The fast line jumps every band; the safe line is clearly slower.
+    assert.ok(fast.air > 0.9, `${seed} air`);
+    assert.ok(safe.score - fast.score > 10, `${seed} spread`);
+    assert.ok(fast.score < run["no-brake"].score);
+    // Straight down, tucked or not, runs into the firs in every band.
+    for (const line of [straight, tuck]) {
+      assert.ok(line.falls >= forestBands.length, `${seed} ${line.line} falls`);
+      assert.ok(line.score > safe.score + 30, `${seed} ${line.line}`);
+    }
+    // The powder edge goes round the bands but misses every gate and is
+    // slower than the fast line even on the clock: not a shortcut.
+    assert.equal(boundary.missed, whiteForest.gates.length);
+    assert.ok(boundary.time > fast.time && boundary.score > safe.score);
+    // The low line without its jumps strikes the rocks.
+    assert.ok(run["no-jump"].falls >= forestBands.length);
+    assert.ok(run["no-jump"].score > safe.score);
+    const best = Object.values(run).sort((a, b) => a.score - b.score)[0];
+    assert.ok(["fast", "over-cut"].includes(best.line), `${seed} best ${best.line}`);
+    assert.equal(medal(fast.score, whiteForest.medals), "gold");
+    assert.equal(medal(safe.score, whiteForest.medals), "silver");
+    assert.equal(medal(boundary.score, whiteForest.medals), null);
+  }
+});
+
+test("WHITE FOREST: the jump has a take-off window, too early or too late strikes (#153)", () => {
+  const at = (offset) => ({
+    ...whiteForest,
+    routes: { ...whiteForest.routes, jumps: forestBands.map((z) => z - offset) },
+  });
+  for (const seed of seeds) {
+    for (const offset of [9, 10, 11, 12])
+      assert.equal(ride(at(offset), seed, "fast").falls, 0, `${seed} ${offset}`);
+    for (const offset of [5, 19])
+      assert.ok(ride(at(offset), seed, "fast").falls > 0, `${seed} ${offset}`);
+  }
 });
