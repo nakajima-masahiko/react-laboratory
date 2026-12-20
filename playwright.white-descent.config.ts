@@ -15,7 +15,7 @@ export default defineConfig({
           ? /white-descent-production.spec.ts/
           : process.env.WD_REGRESSION
             ? /(kart-rush|html-in-canvas|white-descent-regression)\.spec\.ts/
-            : /white-descent(?:-parity|-carving)?.spec.ts/,
+            : /white-descent(?:-parity|-carving|-matrix)?.spec.ts/,
   retries: 0,
   metadata: { runId: process.env.WD_RUN_ID ?? "standalone" },
   ...(runRoot

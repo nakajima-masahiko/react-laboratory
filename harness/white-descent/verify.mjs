@@ -284,9 +284,11 @@ await stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
   timeout: 1000000,
   extraEnv: { WD_BROWSER_STAGE: "trial" },
 });
+// #152 phase 4 added the device matrix and the leak test (about 3.5 min):
+// the group ran 15-19 min before, so 20 min no longer left headroom.
 await stage("browser-ui-parity", "npm", ["run", "test:browser:white-descent"], {
   full: true,
-  timeout: 1200000,
+  timeout: 1800000,
 });
 // Always restore the public build after an instrumented run, even if E2E failed.
 const previousBlock = blocked;
