@@ -1298,3 +1298,16 @@
     display: none;
   }
 }
+/* #153: the course picker takes a row on the title. Wide but short
+   screens (landscape tablets, 720 px laptops) set the title on one line
+   so the start button stays whole on screen. */
+@media (min-width: 601px) and (max-height: 860px) and (min-height: 501px) {
+  .white-descent[data-phase="ready"] .wd-card h1 {
+    font-size: 58px;
+    margin: 12px 0 14px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="ready"] .wd-card h1 br {
+    display: none;
+  }
+}
