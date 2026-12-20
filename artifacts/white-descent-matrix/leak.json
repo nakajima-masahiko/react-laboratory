@@ -1,0 +1,28 @@
+{
+ "environment": "headless Chromium, software WebGL, 390x844 emulated touch",
+ "steps": "warm-up run and revisit, then 10 runs (pointercancel, rotation both ways, quality lite/auto, finish), then 5 revisits",
+ "before": {
+  "heapMB": 14.7,
+  "nodes": 518,
+  "listeners": 197,
+  "geometries": 21,
+  "textures": 4,
+  "canvases": 1,
+  "audio": [
+   "closed"
+  ]
+ },
+ "after": {
+  "heapMB": 16.7,
+  "nodes": 518,
+  "listeners": 210,
+  "geometries": 21,
+  "textures": 4,
+  "canvases": 1,
+  "audio": [
+   "closed",
+   "closed"
+  ]
+ },
+ "stuck": []
+}

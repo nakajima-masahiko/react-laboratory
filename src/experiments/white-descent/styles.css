@@ -1210,3 +1210,42 @@
     row-gap: 2px;
   }
 }
+/* #152 phase 4: on landscape phones the result card kept リトライ half
+   below the fold and タイトルへ out of sight. The two actions share a row
+   and the heading gives up a little height. */
+@media (max-height: 500px) {
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    font-size: 28px;
+    margin: 4px 0;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-primary {
+    display: inline-flex;
+    vertical-align: top;
+    min-width: 0;
+    gap: 18px;
+    margin-top: 6px;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-actions {
+    display: inline-flex;
+    vertical-align: top;
+    margin: 6px 0 0 8px;
+  }
+}
+@media (max-height: 500px) {
+  .white-descent[data-phase="finished"] .wd-card {
+    max-width: min(340px, 42vw);
+  }
+}
+/* The shortest landscape phones (360 px): one-line heading, no eyebrow. */
+@media (max-height: 380px) {
+  .white-descent[data-phase="finished"] .wd-card .wd-eyebrow {
+    display: none;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    font-size: 22px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 br {
+    display: none;
+  }
+}
