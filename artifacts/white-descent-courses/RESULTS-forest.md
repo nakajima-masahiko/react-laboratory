@@ -62,3 +62,7 @@ WHITE FOREST は中級、長さ 2.0 km、標高差約 620 m、斜度 0.31 のコ
 - `forest-approach.jpg`：林の帯と、ジャンプの岩・通路
 - `forest-takeoff.jpg`, `forest-air.jpg`：踏み切りと空中
 - `forest-lane-view.jpg`：帯の通過
+
+## フル検証
+
+- 21 段階すべて合格（run-id forest1、`verify-forest.json`）。NORTH RIDGE の固定フィクスチャーもそのまま通過。
