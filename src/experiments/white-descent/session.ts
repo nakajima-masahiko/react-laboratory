@@ -1,5 +1,6 @@
 import type { PadState } from "./cross";
 import type { Trial } from "./trial";
+import type { Course } from "./courses";
 import { Descent, emptyInput, type Input } from "./engine";
 export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
 export type SessionAction =
@@ -14,8 +15,8 @@ export class SkiSession {
   private touches = new Map<number, { action: TouchAction; value: number }>();
   auto = false;
   manualClock = false;
-  constructor(seed = 147, trial?: Trial) {
-    this.race = new Descent(seed, {}, trial);
+  constructor(seed = 147, trial?: Trial, course?: Course) {
+    this.race = new Descent(seed, {}, trial, course);
   }
   release() {
     this.pad = null;

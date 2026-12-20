@@ -213,6 +213,8 @@ await stage("harness-tests", "npm", ["run", "test:ski-harness"]);
 await stage("carving-tests", node, [
   "--test",
   "harness/white-descent/carving-tests.mjs",
+  // Course data and line comparison (#153).
+  "harness/white-descent/course-tests.mjs",
 ]);
 await stage("feedback", node, [
   "harness/white-descent/feedback.mjs",

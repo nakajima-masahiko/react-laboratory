@@ -7,9 +7,9 @@ import {
   carveEfficiency,
   crackAt,
   type Crack,
-  gates,
   crossGate,
 } from "./trial";
+import { northRidge, type Course, type Terrain } from "./courses";
 import {
   defaults,
   type Settings,
@@ -48,33 +48,43 @@ export function vertexHeight(x: number, z: number, seed = 147) {
     Math.pow(Math.abs(x) / 80, 2) * 9
   );
 }
-export function height(x: number, z: number, seed = 147) {
+export function height(
+  x: number,
+  z: number,
+  seed = 147,
+  terrain: Terrain = vertexHeight,
+) {
   const ix = Math.floor(x / CELL) * CELL,
     iz = Math.floor(z / CELL) * CELL;
   const u = (x - ix) / CELL,
     v = (z - iz) / CELL;
-  const a = vertexHeight(ix, iz, seed),
-    b = vertexHeight(ix + CELL, iz, seed);
-  const c = vertexHeight(ix, iz + CELL, seed),
-    d = vertexHeight(ix + CELL, iz + CELL, seed);
+  const a = terrain(ix, iz, seed),
+    b = terrain(ix + CELL, iz, seed);
+  const c = terrain(ix, iz + CELL, seed),
+    d = terrain(ix + CELL, iz + CELL, seed);
   return u + v <= 1
     ? a + (b - a) * u + (c - a) * v
     : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 /** Exact normal of the same grid triangle used by height() and the mesh. */
-export function surfaceAt(x: number, z: number, seed = 147) {
+export function surfaceAt(
+  x: number,
+  z: number,
+  seed = 147,
+  terrain: Terrain = vertexHeight,
+) {
   const ix = Math.floor(x / CELL) * CELL,
     iz = Math.floor(z / CELL) * CELL;
-  const a = vertexHeight(ix, iz, seed),
-    b = vertexHeight(ix + CELL, iz, seed);
-  const c = vertexHeight(ix, iz + CELL, seed),
-    d = vertexHeight(ix + CELL, iz + CELL, seed);
+  const a = terrain(ix, iz, seed),
+    b = terrain(ix + CELL, iz, seed);
+  const c = terrain(ix, iz + CELL, seed),
+    d = terrain(ix + CELL, iz + CELL, seed);
   const lower = (x - ix + z - iz) / CELL <= 1;
   const dx = (lower ? b - a : d - c) / CELL;
   const dz = (lower ? c - a : d - b) / CELL;
   const length = Math.hypot(dx, 1, dz);
   return {
-    height: height(x, z, seed),
+    height: height(x, z, seed, terrain),
     normal: { x: -dx / length, y: 1 / length, z: -dz / length },
   };
 }
@@ -122,6 +132,10 @@ export class Descent {
   readonly seed: number;
   readonly trial?: Trial;
   readonly length: number;
+  // The full course's layout (#153). Trial pages keep NORTH RIDGE's
+  // terrain and speed limits, and their own obstacles.
+  readonly course: Course;
+  readonly terrain: Terrain;
   exitSpeed = 0;
   options: Settings;
   readonly obstacles: Obstacle[];
@@ -182,9 +196,10 @@ export class Descent {
   }
   private steering = 0;
   get snow() {
-    return this.options.snow === "auto"
+    if (this.options.snow !== "auto") return this.options.snow;
+    return this.trial
       ? trialSnow(this.x, this.z, this.trial)
-      : this.options.snow;
+      : this.course.snow(this.x, this.z);
   }
   configure(options: Partial<Settings>) {
     if (this.phase === "skiing") return;
@@ -194,17 +209,30 @@ export class Descent {
       : 1;
     this.options = next;
   }
-  constructor(seed = 147, options: Partial<Settings> = {}, trial?: Trial) {
+  constructor(
+    seed = 147,
+    options: Partial<Settings> = {},
+    trial?: Trial,
+    course: Course = northRidge,
+  ) {
     this.trial = trial;
-    this.length = trial ? trialLength : LENGTH;
+    this.course = course;
+    this.terrain = course.terrain ?? vertexHeight;
+    this.length = trial ? trialLength : course.length;
     this.options = { ...defaults };
     this.configure(options);
-    this.obstacles = obstacles(seed, trial).map((o) => ({
-      ...o,
-      base: height(o.x, o.z, seed),
-    }));
     this.seed = seed;
-    this.y = height(0, 0, seed);
+    this.obstacles = (trial ? obstacles(seed, trial) : course.obstacles(seed)).map(
+      (o) => ({ ...o, base: this.ground(o.x, o.z) }),
+    );
+    this.y = this.ground(0, 0);
+  }
+  /** Terrain height and surface of this course. */
+  ground(x: number, z: number) {
+    return height(x, z, this.seed, this.terrain);
+  }
+  surface(x: number, z: number) {
+    return surfaceAt(x, z, this.seed, this.terrain);
   }
   start() {
     this.reset();
@@ -255,7 +283,7 @@ export class Descent {
       this.time =
       this.accumulator =
         0;
-    this.y = height(0, 0, this.seed);
+    this.y = this.ground(0, 0);
   }
   pause() {
     if (this.phase === "skiing") {
@@ -297,7 +325,7 @@ export class Descent {
         Math.sign(this.x - o.x) || -Math.sign(o.x) || (this.playful ? 1 : 0);
       const target = o.x + side * (o.radius + 0.8);
       this.x += clamp(target - this.x, -3 * STEP, 3 * STEP);
-      this.y = height(this.x, this.z, this.seed);
+      this.y = this.ground(this.x, this.z);
     }
     this.fallRemaining = Math.max(0, this.fallRemaining - STEP);
     this.heading =
@@ -326,7 +354,7 @@ export class Descent {
       if (!this.plungeTicks) {
         this.z = 66;
         this.x = this.x < 0 ? -15 : 15;
-        this.y = height(this.x, this.z, this.seed);
+        this.y = this.ground(this.x, this.z);
         this.grounded = true;
         this.verticalSpeed = this.airTime = this.airPitch = 0;
         if (this.jumps + this.crests > this.landings) this.landings++;
@@ -343,7 +371,7 @@ export class Descent {
           tick: this.tick,
           sign: Math.sign(f.x - this.x) || f.sign,
         };
-        if (this.y - height(this.x, this.z, this.seed) < 0.85) {
+        if (this.y - this.ground(this.x, this.z) < 0.85) {
           this.startled = true;
           this.speed *= 0.65;
           this.emit("fox");
@@ -363,8 +391,11 @@ export class Descent {
     this.atBoundary = boundary;
     if (this.speed > this.topSpeed) this.topSpeed = this.speed;
     if (!this.trial && this.scoring)
-      while (this.gate < gates.length && this.z >= gates[this.gate].z) {
-        const g = gates[this.gate];
+      while (
+        this.gate < this.course.gates.length &&
+        this.z >= this.course.gates[this.gate].z
+      ) {
+        const g = this.course.gates[this.gate];
         if (!crossGate(g, previous.x, previous.z, this.x, this.z))
           this.missed.push(this.gate);
         this.splits.push(this.time);
@@ -436,7 +467,7 @@ export class Descent {
       Math.sign(this.x) * guard * 0.14;
     this.heading +=
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
-    const n = surfaceAt(this.x, this.z, this.seed).normal;
+    const n = this.surface(this.x, this.z).normal;
     const pack = snowpack[this.snow];
     if (this.grounded) {
       const slip = this.heading - this.travelHeading;
@@ -478,13 +509,16 @@ export class Descent {
       const pitch = input.brake ? -0.72 : input.tuck ? 0.48 : 0;
       this.airPitch += (pitch - this.airPitch) * (1 - Math.exp(-STEP * 4));
     }
-    this.speed = Math.min(this.speed, input.tuck ? 28 : 23);
+    this.speed = Math.min(
+      this.speed,
+      input.tuck ? this.course.cap.tuck : this.course.cap.glide,
+    );
     this.slipAngle = this.heading - this.travelHeading;
     const vx = Math.sin(this.travelHeading) * this.speed,
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -65, 65);
     this.z = Math.min(this.length, this.z + vz * STEP);
-    let floor = surfaceAt(this.x, this.z, this.seed);
+    let floor = this.surface(this.x, this.z);
     if (this.grounded) {
       const tangentY = -(vx * n.x + vz * n.z) / n.y;
       const after = floor.normal;
@@ -523,7 +557,7 @@ export class Descent {
         this.x = previous.x + (this.x - previous.x) * fraction;
         this.z = previous.z + (this.z - previous.z) * fraction;
         this.speed = 0;
-        floor = surfaceAt(this.x, this.z, this.seed);
+        floor = this.surface(this.x, this.z);
         this.strikes++;
         this.obstacle = o;
         this.emit("impact");
@@ -563,7 +597,7 @@ export class Descent {
     // Full course: skis that run over a crack on the snow catch its lips and
     // lose most of their speed (a stumble, not a fall). A jump clears it.
     if (!this.trial && this.grounded && !this.fallRemaining) {
-      const c = crackAt(this.x, this.z);
+      const c = crackAt(this.x, this.z, this.course.cracks);
       if (c !== this.crack) {
         if (c) {
           this.speed *= 0.3;
@@ -611,7 +645,7 @@ export class Descent {
       crests: this.crests,
       landings: this.landings,
       fallRemaining: this.fallRemaining,
-      ground: surfaceAt(this.x, this.z, this.seed),
+      ground: this.surface(this.x, this.z),
       collisions: {
         boundary: this.atBoundary,
         strikes: this.strikes,

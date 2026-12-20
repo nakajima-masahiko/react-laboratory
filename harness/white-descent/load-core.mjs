@@ -9,6 +9,8 @@ const files = [
   "order",
   "trial",
   "carving",
+  // Course data (#153): NORTH RIDGE and the added courses.
+  "courses",
   "engine",
   "session",
   "controllers",
@@ -93,6 +95,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "session.js")),
       ...require(join(dir, "controllers.js")),
       ...require(join(dir, "quality.js")),
+      ...require(join(dir, "courses.js")),
       compileMs: performance.now() - started,
     };
   } finally {

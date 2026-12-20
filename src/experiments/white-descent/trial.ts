@@ -72,9 +72,9 @@ export const cracks: Crack[] = [
   // Left of centre: the right side is the safe way round.
   { start: 988, end: 992.5, left: -26, right: 3 },
 ];
-export function crackAt(x: number, z: number) {
+export function crackAt(x: number, z: number, list = cracks) {
   return (
-    cracks.find(
+    list.find(
       (c) => z >= c.start && z < c.end && x >= c.left && x < c.right,
     ) ?? null
   );
@@ -125,8 +125,8 @@ export const medalLimits: [Medal, number][] = [
   ["silver", 92],
   ["bronze", 105],
 ];
-export function medal(score: number): Medal | null {
-  return medalLimits.find(([, limit]) => score <= limit)?.[0] ?? null;
+export function medal(score: number, limits = medalLimits): Medal | null {
+  return limits.find(([, limit]) => score <= limit)?.[0] ?? null;
 }
 // Which gate a straight move from (x0, z0) to (x1, z1) crosses, and whether
 // it went between the poles.

@@ -947,6 +947,35 @@
     display: none;
   }
 }
+/* #153: the course picker, above the modes and styled like them. */
+.wd-courses {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 6px 0 0;
+}
+.white-descent .wd-courses button {
+  display: grid;
+  gap: 1px;
+  min-height: 44px;
+  text-align: left;
+  padding: 5px 10px;
+}
+.wd-courses b {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.wd-courses small {
+  font-size: 10px;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.white-descent .wd-courses button[aria-pressed="true"] {
+  background: var(--wd-coral);
+  border-color: var(--wd-coral);
+  color: var(--wd-white);
+}
 /* #151 phase 3: the mode picker, title actions and the lesson prompt. */
 .wd-modes {
   display: grid;
@@ -1044,6 +1073,26 @@
   color: var(--wd-coral);
 }
 @media (max-height: 500px) {
+  /* Beside the subtitle, under the help, so the modes keep their row
+     next to the start button. */
+  .wd-card .wd-help {
+    grid-row: 2;
+  }
+  .wd-courses {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 0;
+  }
+  .white-descent .wd-courses button {
+    padding: 3px 6px;
+  }
+  .wd-courses b {
+    font-size: 12px;
+  }
+  .wd-courses small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .wd-modes {
     grid-column: 1;
     margin: 4px 0;

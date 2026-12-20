@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
-import { LENGTH } from "./engine";
+import { courseById, courses, type Course, type CourseId } from "./courses";
 import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
@@ -18,7 +18,6 @@ import {
 } from "./cross";
 import {
   GATE_PENALTY,
-  gates,
   lessonSteps,
   type LessonStep,
   type RunMode,
@@ -67,9 +66,21 @@ export default function WhiteDescent() {
     return <BlindTrial key="162" enhanced />;
   return pathname.endsWith("/trial") ? <BlindTrial /> : <FullCourse />;
 }
+// The course picked on the title (#153). Picking another one builds the
+// game afresh for it: terrain, gates and the best run all change.
+function FullCourse() {
+  const [id, setId] = useState<CourseId>(() => loadSettings().course);
+  return <CourseGame key={id} course={courseById(id)} onCourse={setId} />;
+}
 // #162 adopted the cross pad, the sky gradient and the BGM. The full course
 // defaults to them; the horizontal handle stays selectable.
-function FullCourse() {
+function CourseGame({
+  course: layout,
+  onCourse,
+}: {
+  course: Course;
+  onCourse: (id: CourseId) => void;
+}) {
   // Settings come back from the last visit (#151).
   const [saved] = useState(loadSettings);
   const [cross, setCross] = useState(saved.cross);
@@ -110,8 +121,9 @@ function FullCourse() {
       camera,
       effects: sfx,
       quality,
+      course: layout,
     }),
-    [cross, sky, music, camera, sfx, quality],
+    [cross, sky, music, camera, sfx, quality, layout],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -206,6 +218,7 @@ function FullCourse() {
       padSize,
       padSide,
       padZone,
+      course: layout.id,
     });
   }, [
     cross,
@@ -221,6 +234,7 @@ function FullCourse() {
     padSize,
     padSide,
     padZone,
+    layout.id,
   ]);
   return (
     <main
@@ -228,6 +242,7 @@ function FullCourse() {
       data-testid="white-descent"
       data-phase={view.phase}
       data-mode={mode}
+      data-course={layout.id}
       style={
         Object.fromEntries(
           Object.entries(alpine).map(([k, v]) => [`--wd-${k}`, v]),
@@ -241,7 +256,7 @@ function FullCourse() {
           W<span>╱</span>D <small>WHITE DESCENT</small>
         </a>
         <span className="wd-location">
-          NORTH RIDGE <i /> 02
+          {layout.name} <i /> 02
         </span>
         <button
           className="wd-mute"
@@ -278,7 +293,7 @@ function FullCourse() {
               <span>GATES</span>
               <b data-testid="wd-gates">
                 {course.gate}
-                <small>/{gates.length}</small>
+                <small>/{layout.gates.length}</small>
                 {course.missed > 0 && (
                   <small className="wd-miss"> · MISS {course.missed}</small>
                 )}
@@ -318,11 +333,11 @@ function FullCourse() {
             className="wd-progress"
             role="progressbar"
             aria-label="コース進捗"
-            aria-valuenow={Math.round((view.z / LENGTH) * 100)}
+            aria-valuenow={Math.round((view.z / layout.length) * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <i style={{ width: `${(view.z / LENGTH) * 100}%` }} />
+            <i style={{ width: `${(view.z / layout.length) * 100}%` }} />
           </div>
         </section>
       )}
@@ -433,9 +448,9 @@ function FullCourse() {
                 )
               ) : finished ? (
                 result.mode === "race" ? (
-                  "1,800 m の滑降を完走"
+                  `${metres(layout.length)} m の滑降を完走`
                 ) : result.mode === "free" ? (
-                  "1,800 m を自由に滑り降りました"
+                  `${metres(layout.length)} m を自由に滑り降りました`
                 ) : lesson.doneAt >= 0 ? (
                   "練習完了。次はゲートに挑戦しよう。"
                 ) : (
@@ -451,12 +466,28 @@ function FullCourse() {
                 best={result.best}
                 improved={result.improved}
                 scored={result.mode === "race"}
+                course={layout}
               />
             )}
             {view.phase === "ready" && (
               <>
+                <div className="wd-courses" role="group" aria-label="コース">
+                  {courses.map((c) => (
+                    <button
+                      key={c.id}
+                      aria-pressed={c.id === layout.id}
+                      data-testid={`wd-course-${c.id}`}
+                      onClick={card(() => c.id !== layout.id && onCourse(c.id))}
+                    >
+                      <b>{c.name}</b>
+                      <small>
+                        {c.difficulty} · {c.note}
+                      </small>
+                    </button>
+                  ))}
+                </div>
                 <div className="wd-modes" role="group" aria-label="モード">
-                  {modes.map(([m, name, note]) => (
+                  {modes(layout).map(([m, name, note]) => (
                     <button
                       key={m}
                       aria-pressed={pick === m}
@@ -475,13 +506,13 @@ function FullCourse() {
                 </div>
                 <div className="wd-stats">
                   <span>
-                    <b>1.8</b> KM
+                    <b>{layout.stats.km}</b> KM
                   </span>
                   <span>
-                    <b>520</b> M DROP
+                    <b>{layout.stats.drop}</b> M DROP
                   </span>
                   <span>
-                    <b>~90</b> SEC
+                    <b>~{layout.stats.seconds}</b> SEC
                   </span>
                 </div>
                 <p className="wd-help">
@@ -734,7 +765,7 @@ function FullCourse() {
       )}
       <footer className="wd-footer">
         <span>
-          47° N / 08° E <i /> NORTH RIDGE
+          {layout.coords} <i /> {layout.name}
         </span>
         <span>CARVE YOUR OWN LINE</span>
       </footer>
@@ -749,11 +780,12 @@ function FullCourse() {
   );
 }
 
-const modes: [RunMode, string, string][] = [
-  ["race", "レース", "13ゲート・メダル"],
+const modes = (c: Course): [RunMode, string, string][] => [
+  ["race", "レース", `${c.gates.length}ゲート・メダル`],
   ["free", "フリーライド", "ゲートなし"],
   ["lesson", "練習", "操作を覚える"],
 ];
+const metres = (m: number) => m.toLocaleString("en-US");
 const lessonText: Record<LessonStep, [string, string, string, string]> = {
   steer: [
     "左右に曲がってみよう",
