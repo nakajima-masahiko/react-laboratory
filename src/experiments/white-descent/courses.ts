@@ -341,13 +341,16 @@ export const snowGarden: Course = {
   snow: (x) => (Math.abs(x) > 70 ? "powder" : "packed"),
   kickers: [],
   foxes: [{ z: 660, sign: 1 }],
+  // Close enough to the piste to be seen; deer in pairs.
   animals: [
-    { kind: "rabbit", x: -33, z: 150 },
-    { kind: "rabbit", x: 35, z: 470 },
-    { kind: "deer", x: -48, z: 840 },
-    { kind: "rabbit", x: 34, z: 1000 },
-    { kind: "deer", x: 50, z: 1230 },
-    { kind: "rabbit", x: -34, z: 1440 },
+    { kind: "rabbit", x: -20, z: 140 },
+    { kind: "rabbit", x: -24, z: 480 },
+    { kind: "deer", x: -22, z: 845 },
+    { kind: "deer", x: -27, z: 852 },
+    { kind: "rabbit", x: 20, z: 1010 },
+    { kind: "deer", x: 22, z: 1235 },
+    { kind: "deer", x: 27, z: 1228 },
+    { kind: "rabbit", x: -20, z: 1440 },
   ],
   routes: {
     safe: gardenGroves.flatMap((z, k) => {

@@ -447,7 +447,17 @@ test("SNOW GARDEN: the piste reaches 90 m; animals stay off the lines (#153)", (
   assert.equal(edge.phase, "finished");
   assert.ok(widest > 80, `${widest}`);
   for (const a of snowGarden.animals) {
-    assert.ok(Math.abs(a.x) >= 30 && Math.abs(a.x) < 90, `${a.kind} ${a.x}`);
+    // Near enough to be seen from the lines, with room to run off outward.
+    assert.ok(Math.abs(a.x) >= 18 && Math.abs(a.x) < 60, `${a.kind} ${a.x}`);
+    for (const o of snowGarden.obstacles())
+      assert.ok(Math.hypot(a.x - o.x, a.z - o.z) > 6, `${a.kind} tree ${o.x},${o.z}`);
+    if (a.kind === "deer")
+      assert.ok(
+        snowGarden.animals.some(
+          (b) => b !== a && b.kind === "deer" && Math.hypot(a.x - b.x, a.z - b.z) < 12,
+        ),
+        `deer ${a.z} alone`,
+      );
     for (const g of snowGarden.gates)
       assert.ok(Math.hypot(a.x - g.x, a.z - g.z) > 25, `${a.kind} gate ${g.z}`);
     for (const p of [...snowGarden.routes.safe, ...snowGarden.routes.fast])
