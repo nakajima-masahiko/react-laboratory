@@ -42,8 +42,13 @@
   touch-action: none;
 }
 .wd-cross {
-  width: var(--diameter);
-  height: var(--diameter);
+  /* --wd-pad-scale: the full course's pad size setting (#152). */
+  --wd-pad: min(
+    calc(var(--diameter) * var(--wd-pad-scale, 1)),
+    max(var(--diameter), 44svh)
+  );
+  width: var(--wd-pad);
+  height: var(--wd-pad);
   border-radius: 50%;
   touch-action: none;
   pointer-events: auto;

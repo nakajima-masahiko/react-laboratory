@@ -752,7 +752,7 @@
   }
   /* Full course: the settings run under both columns instead of squeezing
      into the right one. */
-  .wd-card .wd-settings-full {
+  .wd-card .wd-settings-box {
     grid-column: 1 / -1;
     grid-row: 5;
     margin-top: 4px;
@@ -1099,4 +1099,114 @@
   padding: 2px 8px;
   font-size: 10px;
   color: var(--wd-ink);
+}
+/* #152 phase 3: touch ergonomics of the full course. */
+.wd-brand {
+  min-height: 44px;
+}
+/* Closed, the summary ends the last row; open, the options take a row. */
+.wd-touch-setup[open] {
+  flex-basis: 100%;
+}
+.wd-touch-setup summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wd-touch-setup label {
+  display: inline-flex;
+  margin-right: 14px;
+}
+/* The horizontal stick follows the size setting too. */
+.wd-controls .wd-stick-wrap {
+  scale: var(--wd-pad-scale, 1);
+  transform-origin: bottom left;
+}
+.wd-controls[data-side="right"] {
+  flex-direction: row-reverse;
+}
+.wd-controls[data-side="right"] .wd-stick-wrap {
+  transform-origin: bottom right;
+}
+/* One hand: steering bottom right, the buttons right above it, in reach of
+   the same thumb. */
+.wd-controls[data-side="one"] {
+  left: auto;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.wd-controls[data-side="one"] .wd-pedals {
+  padding-bottom: 0;
+}
+.wd-controls[data-side="one"] .wd-stick-wrap {
+  transform-origin: bottom right;
+}
+.wd-controls[data-side="one"] .wd-cross-wrap output {
+  left: auto;
+  right: calc(100% + 8px);
+  bottom: 50%;
+  transform: translateY(50%);
+}
+/* Short landscape screens: no room above the pad under the HUD, so the
+   buttons sit beside it on the inner side. */
+@media (max-height: 500px) {
+  .wd-controls[data-side="one"] {
+    flex-direction: row-reverse;
+    align-items: end;
+  }
+  .wd-controls[data-side="one"] .wd-cross-wrap output {
+    right: auto;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+  }
+  /* Landscape phones: the settings keep 44 px targets (#152). */
+  .wd-settings label {
+    min-height: 44px;
+  }
+  .wd-settings select {
+    min-height: 44px;
+  }
+  /* The jump is the other thumb's whole job: a larger target. */
+  .white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-pedal {
+    min-width: 96px;
+    height: 72px;
+  }
+}
+/* The settings summary shows only where the settings fold (#152). */
+.wd-settings-box > summary {
+  display: none;
+}
+@media (max-height: 500px), (max-width: 600px) {
+  .wd-settings-box > summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+/* A mouse and keyboard have no use for the touch layout. */
+@media (hover: hover) and (pointer: fine) {
+  .wd-touch-setup {
+    display: none;
+  }
+}
+/* A select never shrinks below a thumb's width in a crowded row (#152). */
+.wd-settings select {
+  min-width: 56px;
+}
+/* Landscape tablets with touch-sized selects: tighter rows keep the start
+   button whole inside the card. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .wd-card .wd-settings {
+    row-gap: 2px;
+  }
 }

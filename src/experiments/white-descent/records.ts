@@ -2,6 +2,14 @@
 // localStorage. Every read is validated, so a stale or edited entry falls
 // back to the defaults instead of breaking the page.
 import { cameraOrder, type CameraMode } from "./camera";
+import {
+  padSides,
+  padSizes,
+  padZones,
+  type PadSide,
+  type PadSize,
+  type PadZone,
+} from "./cross";
 import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
 
@@ -32,6 +40,10 @@ export type Saved = {
   lowMotion: boolean;
   // The mode the title starts with; the lesson is always picked explicitly.
   mode: "race" | "free";
+  // Touch layout (#152): pad size, which hand steers, centre dead zone.
+  padSize: PadSize;
+  padSide: PadSide;
+  padZone: PadZone;
 };
 export const defaults: Saved = {
   cross: true,
@@ -44,6 +56,9 @@ export const defaults: Saved = {
   sensitivity: 1,
   lowMotion: false,
   mode: "race",
+  padSize: "standard",
+  padSide: "left",
+  padZone: "standard",
 };
 
 function read(key: string): unknown {
@@ -92,6 +107,7 @@ export function recordRun(run: Best): boolean {
   return true;
 }
 
+const keys = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];
 export function loadSettings(): Saved {
   const v = (read(SETTINGS) ?? {}) as Partial<Record<keyof Saved, unknown>>;
   const pick = <T>(value: unknown, allowed: readonly T[], fallback: T) =>
@@ -112,6 +128,9 @@ export function loadSettings(): Saved {
     sensitivity: pick(v.sensitivity, [0.75, 1, 1.2], defaults.sensitivity),
     lowMotion: pick(v.lowMotion, [true, false], defaults.lowMotion),
     mode: pick(v.mode, ["race", "free"] as const, defaults.mode),
+    padSize: pick(v.padSize, keys(padSizes), defaults.padSize),
+    padSide: pick(v.padSide, keys(padSides), defaults.padSide),
+    padZone: pick(v.padZone, keys(padZones), defaults.padZone),
   };
 }
 export function saveSettings(s: Saved) {
