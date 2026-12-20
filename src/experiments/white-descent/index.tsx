@@ -1,7 +1,8 @@
 import { useLocation } from "react-router-dom";
 import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
-import { courseById, courses, type Course, type CourseId } from "./courses";
+import { courseById, type Course, type CourseId } from "./courses";
+import { CourseMap } from "./CourseMap";
 import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
@@ -70,15 +71,30 @@ export default function WhiteDescent() {
 // game afresh for it: terrain, gates and the best run all change.
 function FullCourse() {
   const [id, setId] = useState<CourseId>(() => loadSettings().course);
-  return <CourseGame key={id} course={courseById(id)} onCourse={setId} />;
+  // After a pick from the map, focus returns to the course button of the
+  // new game (the old one is gone with the old game).
+  const [picked, setPicked] = useState(false);
+  return (
+    <CourseGame
+      key={id}
+      course={courseById(id)}
+      picked={picked}
+      onCourse={(next) => {
+        setPicked(true);
+        setId(next);
+      }}
+    />
+  );
 }
 // #162 adopted the cross pad, the sky gradient and the BGM. The full course
 // defaults to them; the horizontal handle stays selectable.
 function CourseGame({
   course: layout,
+  picked,
   onCourse,
 }: {
   course: Course;
+  picked: boolean;
   onCourse: (id: CourseId) => void;
 }) {
   // Settings come back from the last visit (#151).
@@ -111,6 +127,12 @@ function CourseGame({
     return () => query.removeEventListener("change", change);
   }, []);
   const [perfOn] = useState(perfPanelOn);
+  // The course map (#153 phase 3), opened from the title.
+  const [mapOpen, setMapOpen] = useState(false);
+  const coursePick = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (picked) coursePick.current?.focus();
+  }, [picked]);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
     () => ({
@@ -430,7 +452,7 @@ function CourseGame({
                 "雪山は、待っている。"
               ) : (
                 <>
-                  WHITE
+                  WHITE{" "}
                   <br />
                   <em>DESCENT</em>
                 </>
@@ -471,22 +493,19 @@ function CourseGame({
             )}
             {view.phase === "ready" && (
               <>
-                <div className="wd-courses" role="group" aria-label="コース">
-                  {courses.map((c) => (
-                    <button
-                      key={c.id}
-                      aria-pressed={c.id === layout.id}
-                      data-testid={`wd-course-${c.id}`}
-                      title={c.note}
-                      onClick={card(() => c.id !== layout.id && onCourse(c.id))}
-                    >
-                      <b>{c.name}</b>
-                      <small>
-                        {c.difficulty} · {c.stats.km} km
-                      </small>
-                    </button>
-                  ))}
-                </div>
+                <button
+                  ref={coursePick}
+                  className="wd-course-pick"
+                  data-testid="wd-course-open"
+                  aria-haspopup="dialog"
+                  onClick={card(() => setMapOpen(true))}
+                >
+                  <small>
+                    COURSE · {layout.difficulty} · {layout.stats.km} km
+                  </small>
+                  <b>{layout.name}</b>
+                  <span>コースマップ ›</span>
+                </button>
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
                     <button
@@ -770,6 +789,13 @@ function CourseGame({
         </span>
         <span>CARVE YOUR OWN LINE</span>
       </footer>
+      {mapOpen && view.phase === "ready" && (
+        <CourseMap
+          current={layout.id}
+          onPick={onCourse}
+          onClose={() => setMapOpen(false)}
+        />
+      )}
       {perfOn && <PerfPanel probe={probe} />}
       {error && (
         <div className="wd-error" role="alert">

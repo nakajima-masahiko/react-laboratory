@@ -136,6 +136,8 @@ export class Descent {
   // terrain and speed limits, and their own obstacles.
   readonly course: Course;
   readonly terrain: Terrain;
+  // Half the piste's width (m): the boundary the skier cannot pass.
+  readonly half: number;
   exitSpeed = 0;
   options: Settings;
   readonly obstacles: Obstacle[];
@@ -218,6 +220,7 @@ export class Descent {
     this.trial = trial;
     this.course = course;
     this.terrain = course.terrain ?? vertexHeight;
+    this.half = trial ? 65 : (course.half ?? 65);
     this.length = trial ? trialLength : course.length;
     this.options = { ...defaults };
     this.configure(options);
@@ -383,7 +386,7 @@ export class Descent {
       y: (this.y - previous.y) / STEP,
       z: (this.z - previous.z) / STEP,
     };
-    const boundary = Math.abs(this.x) === 65;
+    const boundary = Math.abs(this.x) === this.half;
     if (boundary && !this.atBoundary) {
       this.boundaryContacts++;
       this.emit("boundary");
@@ -460,7 +463,7 @@ export class Descent {
     this.edgeAngle += (tilt - this.edgeAngle) * (1 - Math.exp(-STEP * 9));
     // Progressively feather outward input in the last 17 m. At the berm
     // point the tips back downhill, without moving the skier or adding energy.
-    const guard = clamp((Math.abs(this.x) - 48) / 17, 0, 1);
+    const guard = clamp((Math.abs(this.x) - (this.half - 17)) / 17, 0, 1);
     const outward = this.x * this.steering > 0;
     const target =
       this.steering * (0.66 + pressure * 0.17) * (outward ? 1 - guard : 1) -
@@ -516,7 +519,7 @@ export class Descent {
     this.slipAngle = this.heading - this.travelHeading;
     const vx = Math.sin(this.travelHeading) * this.speed,
       vz = Math.cos(this.travelHeading) * this.speed;
-    this.x = clamp(this.x + vx * STEP, -65, 65);
+    this.x = clamp(this.x + vx * STEP, -this.half, this.half);
     this.z = Math.min(this.length, this.z + vz * STEP);
     let floor = this.surface(this.x, this.z);
     if (this.grounded) {

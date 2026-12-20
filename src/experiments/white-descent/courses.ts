@@ -16,7 +16,11 @@ import {
 
 /** Height of the mesh vertex at (x, z): the course's terrain. */
 export type Terrain = (x: number, z: number, seed: number) => number;
-export type CourseId = "north-ridge" | "alpine-express" | "white-forest";
+export type CourseId =
+  | "north-ridge"
+  | "alpine-express"
+  | "white-forest"
+  | "snow-garden";
 export type Course = {
   id: CourseId;
   // Shown on the title, the header and the result.
@@ -35,11 +39,15 @@ export type Course = {
   cracks: Crack[];
   gates: Gate[];
   medals: [Medal, number][];
+  // Half the piste's width (m); 65 when absent.
+  half?: number;
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
   // Rows of the jump kickers, marked with flags beside the line (scenery).
   kickers: number[];
+  // Rabbits and deer beside the piste (scenery only, never in the way).
+  animals?: { kind: "rabbit" | "deer"; x: number; z: number }[];
   // Where the fox runs across ahead of the skier (scenery only).
   foxes: { z: number; sign: number }[];
   // The intended lines through the obstacles, as waypoints (#153). Absent
@@ -258,6 +266,110 @@ export const whiteForest: Course = {
   },
   stats: { km: "2.0", drop: 620, seconds: 90 },
 };
-export const courses: Course[] = [northRidge, alpineExpress, whiteForest];
+// SNOW GARDEN (#153 phase 3): the beginners' course. Half again as wide
+// as the others and gentle (0.20), with three small groves of firs on the
+// way. Each grove has a narrow alley straight through it (the fast line,
+// to be threaded at speed) and wide open snow round it (the safe line).
+// Rabbits, a deer and the fox live along the sides (scenery only).
+export const gardenGroves = [380, 760, 1140];
+const gardenTerrain: Terrain = (x, z, seed) => {
+  const p = (seed % 1000) * 0.013;
+  return (
+    2300 -
+    z * 0.2 +
+    Math.sin(z * 0.008 + p) * 2.5 +
+    Math.cos(x * 0.012 + z * 0.004 + p) * 2 +
+    Math.pow(Math.abs(x) / 120, 2) * 10
+  );
+};
+// The alley's centre in grove k: off the fall line, alternating sides.
+const alley = (k: number) => (k % 2 ? -5 : 5);
+const gardenObstacles = () => {
+  const list: ReturnType<typeof courseObstacles> = [];
+  const tree = (x: number, z: number) =>
+    list.push({
+      id: list.length,
+      type: "tree",
+      x: Math.round(x * 100) / 100,
+      z,
+      radius: 0.48,
+      height: 7,
+    });
+  gardenGroves.forEach((z, k) => {
+    const c = alley(k);
+    // Two staggered rows; the alley is 4.8 m clear in the front row.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 6; i++) tree(c + side * (3.3 + 2.4 * i), z);
+      for (let i = 0; i < 5; i++) tree(c + side * (4.5 + 2.4 * i), z + 5);
+    }
+  });
+  // Lone firs out on the wide snow, well off every line.
+  [
+    [-62, 120],
+    [70, 300],
+    [-74, 560],
+    [58, 640],
+    [-60, 980],
+    [76, 1060],
+    [-70, 1300],
+    [64, 1400],
+  ].forEach(([x, z]) => tree(x, z));
+  return list;
+};
+const gardenLayout = gardenObstacles();
+export const snowGarden: Course = {
+  id: "snow-garden",
+  name: "SNOW GARDEN",
+  label: "スノーガーデン",
+  note: "広くてゆるやかな初心者コース",
+  difficulty: "初級",
+  coords: "46° N / 07° E",
+  length: 1500,
+  half: 90,
+  terrain: gardenTerrain,
+  obstacles: () => gardenLayout,
+  cracks: [],
+  gates: [190, 570, 950, 1330].map((z) => ({ x: 0, z, half: 9 })),
+  // From artifacts/white-descent-courses: about 71 s through the alleys,
+  // 76 s round the groves.
+  medals: [
+    ["gold", 74],
+    ["silver", 82],
+    ["bronze", 95],
+  ],
+  cap: { tuck: 28, glide: 23 },
+  snow: (x) => (Math.abs(x) > 70 ? "powder" : "packed"),
+  kickers: [],
+  foxes: [{ z: 660, sign: 1 }],
+  animals: [
+    { kind: "rabbit", x: -33, z: 150 },
+    { kind: "rabbit", x: 35, z: 470 },
+    { kind: "deer", x: -48, z: 840 },
+    { kind: "rabbit", x: 34, z: 1000 },
+    { kind: "deer", x: 50, z: 1230 },
+    { kind: "rabbit", x: -34, z: 1440 },
+  ],
+  routes: {
+    safe: gardenGroves.flatMap((z, k) => {
+      const x = -Math.sign(alley(k)) * 26;
+      return [
+        { x, z: z - 12 },
+        { x, z: z + 12 },
+      ];
+    }),
+    fast: gardenGroves.flatMap((z, k) => [
+      { x: alley(k), z: z - 24 },
+      { x: alley(k), z: z + 8 },
+    ]),
+    jumps: [],
+  },
+  stats: { km: "1.5", drop: 300, seconds: 75 },
+};
+export const courses: Course[] = [
+  northRidge,
+  alpineExpress,
+  whiteForest,
+  snowGarden,
+];
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

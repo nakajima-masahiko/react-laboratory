@@ -71,7 +71,7 @@ export const lines = {
   straight: () => () => ({ steer: 0, tuck: false, brake: false }),
   tuck: () => () => ({ steer: 0, tuck: true, brake: false }),
   "no-brake": (c) => follower(c, { brake: false, vmax: 99, ...safeRoute(c) }),
-  boundary: () => (r) => ({ steer: clamp((64 - r.x) * 0.05, -1, 1), tuck: true, brake: false }),
+  boundary: () => (r) => ({ steer: clamp((r.half - 1 - r.x) * 0.05, -1, 1), tuck: true, brake: false }),
   safe: (c) => follower(c, { vmax: 22, ...safeRoute(c) }),
   // Tucked through the turns on the inside line (jumping where it jumps).
   fast: (c) => follower(c, { lead: 2, assist: 4, tuck: 1, ...fastRoute(c) }),
