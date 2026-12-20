@@ -58,3 +58,4 @@
 
 - `pc-north.jpg`, `pc-alpine.jpg`, `phone-alpine.jpg`, `phone-land-alpine.jpg`：タイトル
 - `alpine-approach-kicker.jpg`（117 km/h）, `alpine-air.jpg`（ジャンプ台で空中）, `alpine-finish.jpg`（74.50 秒・13/13・金）
+- フル検証（21 段階、run-id course2）：すべて合格しました（`verify.json`）。
