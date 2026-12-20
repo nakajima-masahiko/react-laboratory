@@ -9,6 +9,14 @@ import { cameraModes, cameraOrder, type CameraMode } from "./camera";
 import { qualityModes, qualityOrder, type Quality } from "./quality";
 import { loadSettings, saveSettings } from "./records";
 import {
+  padSides,
+  padSizes,
+  padZones,
+  type PadSide,
+  type PadSize,
+  type PadZone,
+} from "./cross";
+import {
   GATE_PENALTY,
   gates,
   lessonSteps,
@@ -40,6 +48,20 @@ const BlindTrial = lazy(() =>
 );
 export default function WhiteDescent() {
   const { pathname } = useLocation();
+  // Notched screens (#152): draw under the notch and the home indicator
+  // while the game is open. The layout keeps clear with safe-area insets.
+  // The page's viewport tag is restored on leaving, for other experiments.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="viewport"]',
+    );
+    if (!meta || meta.content.includes("viewport-fit")) return;
+    const before = meta.content;
+    meta.content = before + ", viewport-fit=cover";
+    return () => {
+      meta.content = before;
+    };
+  }, []);
   if (pathname.endsWith("/play")) return <BlindTrial key="163" enhanced play />;
   if (pathname.endsWith("/trial-plus"))
     return <BlindTrial key="162" enhanced />;
@@ -62,6 +84,21 @@ function FullCourse() {
   // The title's mode (#151): a scored race, a Free Ride or the lesson.
   // Only race and Free Ride are remembered between visits.
   const [pick, setPick] = useState<RunMode>(saved.mode);
+  const [padSize, setPadSize] = useState<PadSize>(saved.padSize);
+  const [padSide, setPadSide] = useState<PadSide>(saved.padSide);
+  const [padZone, setPadZone] = useState<PadZone>(saved.padZone);
+  // Phones (#152) fold the settings under a summary: at 44 px targets
+  // they no longer fit above the fold with the start button. Larger
+  // screens keep them open (the summary is hidden there).
+  const [settingsOpen, setSettingsOpen] = useState(
+    () => !shortScreen().matches,
+  );
+  useEffect(() => {
+    const query = shortScreen();
+    const change = () => setSettingsOpen(!query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
   const [perfOn] = useState(perfPanelOn);
   const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
   const edition = useMemo<Edition>(
@@ -166,8 +203,25 @@ function FullCourse() {
       sensitivity,
       lowMotion,
       mode: pick === "free" ? "free" : "race",
+      padSize,
+      padSide,
+      padZone,
     });
-  }, [cross, skyChoice, music, sfx, camera, quality, assistance, sensitivity, lowMotion, pick]);
+  }, [
+    cross,
+    skyChoice,
+    music,
+    sfx,
+    camera,
+    quality,
+    assistance,
+    sensitivity,
+    lowMotion,
+    pick,
+    padSize,
+    padSide,
+    padZone,
+  ]);
   return (
     <main
       className="white-descent"
@@ -277,17 +331,17 @@ function FullCourse() {
           <i style={{ transform: `rotate(${view.edgeAngle}rad)` }} />
           <span>
             {view.fallRemaining > 0
-            ? "転倒 · 自動復帰中"
-            : !view.grounded
-              ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
-              : (view.snow === "ice"
-                  ? "氷雪"
-                  : view.snow === "powder"
-                    ? "粉雪"
-                    : "圧雪") +
-                "  /  " +
-                Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
-                "°"}
+              ? "転倒 · 自動復帰中"
+              : !view.grounded
+                ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
+                : (view.snow === "ice"
+                    ? "氷雪"
+                    : view.snow === "powder"
+                      ? "粉雪"
+                      : "圧雪") +
+                  "  /  " +
+                  Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
+                  "°"}
           </span>
         </div>
       )}
@@ -297,6 +351,9 @@ function FullCourse() {
           expert={view.options.assistance === "expert"}
           touch={touch}
           interrupt={() => interrupt("pointercancel")}
+          side={padSide}
+          scale={padSizes[padSize].scale}
+          zone={padZones[padZone].zone}
         />
       )}
       {count > 0 && (
@@ -315,8 +372,8 @@ function FullCourse() {
         mode === "lesson" &&
         view.time >= 0.7 &&
         (lessonStep || view.time - lesson.doneAt < 4) && (
-        <LessonPrompt step={lessonStep} lesson={lesson} cross={cross} />
-      )}
+          <LessonPrompt step={lessonStep} lesson={lesson} cross={cross} />
+        )}
       {playing && race && course.gate > 0 && view.time - course.split < 1.6 && (
         <div
           className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
@@ -328,10 +385,7 @@ function FullCourse() {
             <b> MISS +{GATE_PENALTY}s</b>
           ) : (
             delta !== undefined && (
-              <b>
-                {" "}
-                {(delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(2)}
-              </b>
+              <b> {(delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(2)}</b>
             )
           )}
         </div>
@@ -371,7 +425,8 @@ function FullCourse() {
               {view.phase === "ready" ? (
                 result.best ? (
                   <span data-testid="wd-best">
-                    自己ベスト {result.best.score.toFixed(2)} 秒。もう一度、白い斜面へ。
+                    自己ベスト {result.best.score.toFixed(2)}{" "}
+                    秒。もう一度、白い斜面へ。
                   </span>
                 ) : (
                   "深呼吸して、白い斜面へ。"
@@ -430,9 +485,7 @@ function FullCourse() {
                   </span>
                 </div>
                 <p className="wd-help">
-                  {cross
-                    ? "左の十字で旋回・前傾・制動、右でジャンプ。"
-                    : "左で旋回、右で前傾・制動・ジャンプ。"}
+                  {touchHelp(cross, padSide)}
                   <span className="wd-keys">
                     <br />
                     矢印 / WASD · Space ジャンプ · Shift エッジ · V 視点
@@ -445,128 +498,188 @@ function FullCourse() {
               </>
             )}
             {view.phase !== "finished" && (
-              <fieldset className="wd-settings wd-settings-full">
-                <legend>滑走設定</legend>
-                <label>
-                  操作{" "}
-                  <select
-                    aria-label="操作方式"
-                    value={view.options.assistance}
-                    onChange={(e) =>
-                      configure({
-                        assistance: e.target.value as "beginner" | "expert",
-                      })
-                    }
-                  >
-                    <option value="beginner">簡易 / 自動エッジ</option>
-                    <option value="expert">上級 / 手動エッジ</option>
-                  </select>
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={view.options.lowMotion}
-                    onChange={(e) => configure({ lowMotion: e.target.checked })}
-                  />
-                  低モーション
-                </label>
-                <label>
-                  感度
-                  <select
-                    aria-label="操作感度"
-                    value={view.options.sensitivity}
-                    onChange={(e) =>
-                      configure({ sensitivity: Number(e.target.value) })
-                    }
-                  >
-                    <option value={0.75}>穏やか</option>
-                    <option value={1}>標準</option>
-                    <option value={1.2}>俊敏</option>
-                  </select>
-                </label>
-                <label>
-                  ハンドル
-                  <select
-                    aria-label="ハンドル"
-                    value={cross ? "cross" : "horizontal"}
-                    onChange={(e) => setCross(e.target.value === "cross")}
-                  >
-                    <option value="cross">十字</option>
-                    <option value="horizontal">横＋ボタン</option>
-                  </select>
-                </label>
-                <label>
-                  空
-                  <select
-                    aria-label="空"
-                    value={skyChoice}
-                    onChange={(e) =>
-                      setSkyChoice(e.target.value as Sky | "auto")
-                    }
-                  >
-                    {skyChoices.map((k) => (
-                      <option key={k} value={k}>
-                        {skies[k].label}
+              <details
+                className="wd-settings-box"
+                open={settingsOpen}
+                onToggle={(e) => setSettingsOpen(e.currentTarget.open)}
+              >
+                <summary>滑走設定</summary>
+                <fieldset className="wd-settings wd-settings-full">
+                  <legend>滑走設定</legend>
+                  <label>
+                    操作{" "}
+                    <select
+                      aria-label="操作方式"
+                      value={view.options.assistance}
+                      onChange={(e) =>
+                        configure({
+                          assistance: e.target.value as "beginner" | "expert",
+                        })
+                      }
+                    >
+                      <option value="beginner">簡易 / 自動エッジ</option>
+                      <option value="expert">上級 / 手動エッジ</option>
+                    </select>
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={view.options.lowMotion}
+                      onChange={(e) =>
+                        configure({ lowMotion: e.target.checked })
+                      }
+                    />
+                    低モーション
+                  </label>
+                  <label>
+                    感度
+                    <select
+                      aria-label="操作感度"
+                      value={view.options.sensitivity}
+                      onChange={(e) =>
+                        configure({ sensitivity: Number(e.target.value) })
+                      }
+                    >
+                      <option value={0.75}>穏やか</option>
+                      <option value={1}>標準</option>
+                      <option value={1.2}>俊敏</option>
+                    </select>
+                  </label>
+                  <label>
+                    ハンドル
+                    <select
+                      aria-label="ハンドル"
+                      value={cross ? "cross" : "horizontal"}
+                      onChange={(e) => setCross(e.target.value === "cross")}
+                    >
+                      <option value="cross">十字</option>
+                      <option value="horizontal">横＋ボタン</option>
+                    </select>
+                  </label>
+                  <label>
+                    空
+                    <select
+                      aria-label="空"
+                      value={skyChoice}
+                      onChange={(e) =>
+                        setSkyChoice(e.target.value as Sky | "auto")
+                      }
+                    >
+                      {skyChoices.map((k) => (
+                        <option key={k} value={k}>
+                          {skies[k].label}
+                        </option>
+                      ))}
+                      <option value="auto">
+                        おまかせ（{skies[pickSky(skySeed)].label}）
                       </option>
-                    ))}
-                    <option value="auto">
-                      おまかせ（{skies[pickSky(skySeed)].label}）
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  BGM
-                  <select
-                    aria-label="BGM"
-                    value={music}
-                    onChange={(e) => setMusic(Number(e.target.value))}
-                  >
-                    <option value={0}>オフ</option>
-                    <option value={0.1}>小さめ</option>
-                    <option value={0.18}>標準</option>
-                  </select>
-                </label>
-                <label>
-                  効果音
-                  <select
-                    aria-label="効果音"
-                    value={sfx}
-                    onChange={(e) => setSfx(Number(e.target.value))}
-                  >
-                    <option value={0}>オフ</option>
-                    <option value={0.6}>小さめ</option>
-                    <option value={1}>標準</option>
-                  </select>
-                </label>
-                <label>
-                  視点
-                  <select
-                    aria-label="視点"
-                    value={camera}
-                    onChange={(e) => setCamera(e.target.value as CameraMode)}
-                  >
-                    {cameraOrder.map((k) => (
-                      <option key={k} value={k}>
-                        {cameraModes[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  画質
-                  <select
-                    aria-label="画質"
-                    value={quality}
-                    onChange={(e) => setQuality(e.target.value as Quality)}
-                  >
-                    {qualityOrder.map((k) => (
-                      <option key={k} value={k}>
-                        {qualityModes[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </fieldset>
+                    </select>
+                  </label>
+                  <label>
+                    BGM
+                    <select
+                      aria-label="BGM"
+                      value={music}
+                      onChange={(e) => setMusic(Number(e.target.value))}
+                    >
+                      <option value={0}>オフ</option>
+                      <option value={0.1}>小さめ</option>
+                      <option value={0.18}>標準</option>
+                    </select>
+                  </label>
+                  <label>
+                    効果音
+                    <select
+                      aria-label="効果音"
+                      value={sfx}
+                      onChange={(e) => setSfx(Number(e.target.value))}
+                    >
+                      <option value={0}>オフ</option>
+                      <option value={0.6}>小さめ</option>
+                      <option value={1}>標準</option>
+                    </select>
+                  </label>
+                  <label>
+                    視点
+                    <select
+                      aria-label="視点"
+                      value={camera}
+                      onChange={(e) => setCamera(e.target.value as CameraMode)}
+                    >
+                      {cameraOrder.map((k) => (
+                        <option key={k} value={k}>
+                          {cameraModes[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    画質
+                    <select
+                      aria-label="画質"
+                      value={quality}
+                      onChange={(e) => setQuality(e.target.value as Quality)}
+                    >
+                      {qualityOrder.map((k) => (
+                        <option key={k} value={k}>
+                          {qualityModes[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {/* #152: the touch layout folds away; most players never
+                    change it, and short landscape cards have no room. */}
+                  <details className="wd-touch-setup">
+                    <summary>タッチ操作の調整</summary>
+                    <label>
+                      配置
+                      <select
+                        aria-label="操作の配置"
+                        value={padSide}
+                        onChange={(e) => setPadSide(e.target.value as PadSide)}
+                      >
+                        {(Object.keys(padSides) as PadSide[]).map((k) => (
+                          <option key={k} value={k}>
+                            {padSides[k]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      大きさ
+                      <select
+                        aria-label="操作部の大きさ"
+                        value={padSize}
+                        onChange={(e) => setPadSize(e.target.value as PadSize)}
+                      >
+                        {(Object.keys(padSizes) as PadSize[]).map((k) => (
+                          <option key={k} value={k}>
+                            {padSizes[k].label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {cross && (
+                      <label>
+                        中央の遊び
+                        <select
+                          aria-label="十字の中央の遊び"
+                          value={padZone}
+                          onChange={(e) =>
+                            setPadZone(e.target.value as PadZone)
+                          }
+                        >
+                          {(Object.keys(padZones) as PadZone[]).map((k) => (
+                            <option key={k} value={k}>
+                              {padZones[k].label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </details>
+                </fieldset>
+              </details>
             )}
             {view.phase === "paused" ? (
               <>
@@ -642,10 +755,30 @@ const modes: [RunMode, string, string][] = [
   ["lesson", "練習", "操作を覚える"],
 ];
 const lessonText: Record<LessonStep, [string, string, string, string]> = {
-  steer: ["左右に曲がってみよう", "十字の ◀ と ▶", "左のスティックを左右に", "← → / A D"],
-  tuck: ["前傾で加速しよう", "十字の ▲ を押し続ける", "「前傾」を押し続ける", "↑ / W"],
-  brake: ["制動で減速しよう", "十字の ▼ を押し続ける", "「ブレーキ」を押し続ける", "↓ / S"],
-  jump: ["ジャンプしてみよう", "「ジャンプ」をタップ", "「ジャンプ」をタップ", "Space"],
+  steer: [
+    "左右に曲がってみよう",
+    "十字の ◀ と ▶",
+    "左のスティックを左右に",
+    "← → / A D",
+  ],
+  tuck: [
+    "前傾で加速しよう",
+    "十字の ▲ を押し続ける",
+    "「前傾」を押し続ける",
+    "↑ / W",
+  ],
+  brake: [
+    "制動で減速しよう",
+    "十字の ▼ を押し続ける",
+    "「ブレーキ」を押し続ける",
+    "↓ / S",
+  ],
+  jump: [
+    "ジャンプしてみよう",
+    "「ジャンプ」をタップ",
+    "「ジャンプ」をタップ",
+    "Space",
+  ],
 };
 // The lesson's current step (#151), or its completion for a moment.
 function LessonPrompt({
@@ -686,3 +819,19 @@ function LessonPrompt({
     </div>
   );
 }
+
+// The title's one-line touch help follows the chosen layout (#152).
+function touchHelp(cross: boolean, side: PadSide) {
+  if (side === "one")
+    return cross
+      ? "右下の十字で旋回・前傾・制動、そのすぐ上でジャンプ。"
+      : "右下で旋回、そのすぐ上で前傾・制動・ジャンプ。";
+  const [steer, rest] = side === "right" ? ["右", "左"] : ["左", "右"];
+  return cross
+    ? `${steer}の十字で旋回・前傾・制動、${rest}でジャンプ。`
+    : `${steer}で旋回、${rest}で前傾・制動・ジャンプ。`;
+}
+
+// Landscape phones and narrow portrait phones (#152 phase 3).
+const foldQuery = "(max-height: 500px), (max-width: 600px)";
+const shortScreen = () => matchMedia(foldQuery);

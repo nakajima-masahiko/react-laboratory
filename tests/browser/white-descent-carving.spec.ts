@@ -46,6 +46,10 @@ for (const [width, height] of [
     const frames = [];
     try {
       await page.goto("./#/experiments/white-descent");
+      // Phones fold the settings under 「滑走設定」 (#152).
+      const box = page.locator(".wd-settings-box");
+      if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open)))
+        await box.locator(":scope > summary").click();
       const expert = width !== 390;
       if (expert) await page.getByLabel("操作方式").selectOption("expert");
       // This test drives the stick and separate pedals.

@@ -5,9 +5,12 @@ export type PadInput = (id: number, state: PadState | null) => void;
 export function CrossPad({
   move,
   interrupt,
+  zone = 1,
 }: {
   move: PadInput;
   interrupt: () => void;
+  // Centre dead-zone scale (#152); 1 keeps the #162 tuning.
+  zone?: number;
 }) {
   const owner = useRef<number | null>(null);
   const current = useRef(neutralPad());
@@ -17,7 +20,7 @@ export function CrossPad({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width - 0.5) / 0.36;
     const y = ((e.clientY - rect.top) / rect.height - 0.5) / 0.36;
-    const value = resolvePad(x, y, current.current);
+    const value = resolvePad(x, y, current.current, zone);
     current.current = value;
     move(e.pointerId, value);
     show(value);

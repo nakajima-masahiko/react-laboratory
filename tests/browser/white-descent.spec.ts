@@ -26,11 +26,21 @@ const start = async (
   else await entry.click();
   await expect(game(page).locator("canvas")).toBeVisible();
   // #162 made the cross pad the default; the stick stays selectable.
-  if (handle) await page.getByLabel("ハンドル").selectOption(handle);
+  if (handle) {
+    await openSettings(page);
+    await page.getByLabel("ハンドル").selectOption(handle);
+  }
   const begin = page.getByRole("button", { name: "滑走をはじめる" });
   if (touchMode) await begin.tap();
   else await begin.click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+};
+// Phones fold the settings under 「滑走設定」 (#152); open them if folded.
+const openSettings = async (page: Page) => {
+  const box = page.locator(".wd-settings-box");
+  if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open)))
+    await box.locator(":scope > summary").click();
+  await expect(box).toHaveAttribute("open", "");
 };
 const sizes = [
   [390, 844],
@@ -1028,4 +1038,269 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
     .toBeGreaterThan(0);
   await page.screenshot({ path: `${artifactRoot}/context-restored.png` });
   expect(errors).toEqual([]);
+});
+
+// #152 phase 3: touch ergonomics on phones and tablets.
+const touchSizes = [
+  [390, 844],
+  [844, 390],
+  [360, 800],
+  [800, 360],
+  [820, 1180],
+  [1180, 820],
+  [800, 1280],
+  [1280, 800],
+];
+// Every visible, uncovered control: its name and box. A checkbox counts by
+// its label, which is the target.
+const targets = (page: Page) =>
+  page.evaluate(() => {
+    const found = [];
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "button, a, select, input, summary, [role=group]",
+    )) {
+      const b = el.getBoundingClientRect();
+      if (!b.width || getComputedStyle(el).pointerEvents === "none") continue;
+      const top = document.elementFromPoint(
+        b.left + b.width / 2,
+        b.top + b.height / 2,
+      );
+      if (!top || !(el === top || el.contains(top) || top.contains(el)))
+        continue;
+      if (el instanceof HTMLInputElement && el.closest("label")) continue;
+      const label = el.getAttribute("aria-label") || el.textContent || "";
+      found.push({
+        name: label.trim().slice(0, 20),
+        w: b.width,
+        h: b.height,
+        inside:
+          b.left >= 0 &&
+          b.top >= 0 &&
+          b.right <= innerWidth + 0.5 &&
+          b.bottom <= innerHeight + 0.5,
+      });
+    }
+    return found;
+  });
+test("touch targets are 44 px or more and on screen in eight sizes, title and ride (#152)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(240000);
+  for (const [width, height] of touchSizes) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+      baseURL: info.project.use.baseURL,
+    });
+    const page = await context.newPage();
+    await page.goto("./#/experiments/white-descent");
+    await expect(game(page).locator("canvas")).toBeVisible();
+    // Notched screens: the game draws under the notch while it is open.
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/,
+    );
+    const begin = page.getByRole("button", { name: "滑走をはじめる" });
+    await expect(begin, `${width}x${height} start`).toBeInViewport({
+      ratio: 1,
+    });
+    const title = await targets(page);
+    // With the settings and the touch options open, nothing shrinks either.
+    await openSettings(page);
+    const setup = page.locator(".wd-touch-setup");
+    await setup.locator("summary").tap();
+    await expect(setup).toHaveAttribute("open", "");
+    await expect(page.getByLabel("十字の中央の遊び")).toBeVisible();
+    const options = await targets(page);
+    await begin.scrollIntoViewIfNeeded();
+    await begin.tap();
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    const ride = await targets(page);
+    for (const [where, list] of [
+      ["title", title],
+      ["options", options],
+      ["ride", ride],
+    ] as const) {
+      const small = list.filter((t) => t.w < 44 || t.h < 44);
+      expect(small, `${width}x${height} ${where}`).toEqual([]);
+    }
+    expect(
+      ride.filter((t) => !t.inside),
+      `${width}x${height} ride on screen`,
+    ).toEqual([]);
+    expect(ride.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["十字ハンドル", "ジャンプ", "一時停止"]),
+    );
+    await page.screenshot({
+      path: `${artifactRoot}/touch-targets-${width}x${height}.png`,
+    });
+    // Leaving the game gives the page its viewport tag back.
+    await page.goto("./");
+    await expect(page.locator('meta[name="viewport"]')).not.toHaveAttribute(
+      "content",
+      /viewport-fit/,
+    );
+    await context.close();
+  }
+});
+test("touch layout: one hand, right hand, pad size and dead zone apply and persist; diagonal with a jump (#152)", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await openSettings(page);
+  await page.locator(".wd-touch-setup summary").tap();
+  await page.getByLabel("操作の配置").selectOption("one");
+  await page.getByLabel("操作部の大きさ").selectOption("large");
+  await page.getByLabel("十字の中央の遊び").selectOption("wide");
+  await expect(page.locator(".wd-help")).toContainText("右下の十字");
+  // Saved: a reload keeps all three.
+  await page.reload();
+  await openSettings(page);
+  await page.locator(".wd-touch-setup summary").tap();
+  await expect(page.getByLabel("操作の配置")).toHaveValue("one");
+  await expect(page.getByLabel("操作部の大きさ")).toHaveValue("large");
+  await expect(page.getByLabel("十字の中央の遊び")).toHaveValue("wide");
+  await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const pad = (await page.getByTestId("cross-pad").boundingBox())!;
+  const jump = (await page
+    .getByRole("button", { name: "ジャンプ", exact: true })
+    .boundingBox())!;
+  // One hand: the pad at the bottom right, the jump right above it.
+  expect(pad.x + pad.width).toBeGreaterThan(390 - 30);
+  expect(pad.width).toBeGreaterThan(148 * 1.1);
+  expect(jump.y + jump.height).toBeLessThanOrEqual(pad.y);
+  expect(jump.x + jump.width).toBeGreaterThan(390 - 30);
+  const cdp = await context.newCDPSession(page);
+  // Pad coordinates in thumb travel units, as CrossPad reads them.
+  const at = (id: number, x: number, y: number) => ({
+    id,
+    x: pad.x + pad.width * (0.5 + x * 0.36),
+    y: pad.y + pad.height * (0.5 + y * 0.36),
+  });
+  // 0.2 is past the standard dead zone (0.17) but inside the wide one.
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [at(1, 0.2, 0)],
+  });
+  await expect.poll(async () => (await snap(page)).input.steer).toBe(0);
+  // Up-right on the pad and the jump with a second finger, together.
+  const finger = {
+    id: 2,
+    x: jump.x + jump.width / 2,
+    y: jump.y + jump.height / 2,
+  };
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [at(1, 0.7, -0.7)],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [at(1, 0.7, -0.7), finger],
+  });
+  await expect
+    .poll(async () => (await snap(page)).input)
+    .toMatchObject({ tuck: true, brake: false, jump: true });
+  expect((await snap(page)).input.steer).toBeGreaterThan(0.5);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect
+    .poll(async () => (await snap(page)).input)
+    .toEqual({ steer: 0, tuck: false, brake: false });
+  // Right hand, small: the pad on the right, the jump on the left.
+  await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+  await openSettings(page);
+  await page.locator(".wd-touch-setup summary").tap();
+  await page.getByLabel("操作の配置").selectOption("right");
+  await page.getByLabel("操作部の大きさ").selectOption("small");
+  await page.getByRole("button", { name: "滑走を再開" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const right = (await page.getByTestId("cross-pad").boundingBox())!;
+  const left = (await page
+    .getByRole("button", { name: "ジャンプ", exact: true })
+    .boundingBox())!;
+  expect(right.x).toBeGreaterThan(195);
+  expect(right.width).toBeLessThan(148);
+  expect(left.x + left.width).toBeLessThan(195);
+  await page.screenshot({ path: `${artifactRoot}/touch-layout-right.png` });
+  await context.close();
+});
+test("switching apps mid-run pauses, drops a held pad and brings the sound back on resume (#152)", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const seen: AudioContext[] = [];
+    Object.assign(window, { audioContexts: seen });
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        seen.push(this);
+      }
+    };
+  });
+  const audioStates = () =>
+    page.evaluate(() =>
+      (
+        (window as unknown as { audioContexts: AudioContext[] })
+          .audioContexts ?? []
+      ).map((c) => c.state),
+    );
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await expect.poll(audioStates).toEqual(["running"]);
+  const pad = (await page.getByTestId("cross-pad").boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ id: 1, x: pad.x + pad.width * 0.85, y: pad.y + pad.height / 2 }],
+  });
+  await expect.poll(async () => (await snap(page)).input.steer).toBeGreaterThan(0);
+  // The app goes to the background with the thumb still down.
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => hidden,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await setHidden(true);
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  expect((await snap(page)).input).toEqual({ steer: 0, tuck: false, brake: false });
+  await expect.poll(audioStates).toEqual(["suspended"]);
+  // The stale contact ends while away; it must not steer after the return.
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await setHidden(false);
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await page.getByRole("button", { name: "滑走を再開" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await expect.poll(audioStates).toEqual(["running"]);
+  expect((await snap(page)).input).toEqual({ steer: 0, tuck: false, brake: false });
+  // A new contact steers as usual.
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ id: 3, x: pad.x + pad.width * 0.15, y: pad.y + pad.height / 2 }],
+  });
+  await expect.poll(async () => (await snap(page)).input.steer).toBeLessThan(0);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await context.close();
 });

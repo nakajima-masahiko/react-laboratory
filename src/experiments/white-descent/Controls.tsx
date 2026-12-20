@@ -1,5 +1,6 @@
 import { CrossPad, type PadInput } from "./CrossPad";
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import type { PadSide } from "./cross";
 type Action = "steer" | "tuck" | "brake" | "edge" | "jump";
 type Props = {
   touch: (id: number, action: Action, value: number | null) => void;
@@ -7,6 +8,11 @@ type Props = {
   expert?: boolean;
   pad?: PadInput;
   preventTapThrough?: boolean;
+  // Full-course touch layout (#152): which side steers, the pad's scale and
+  // its centre dead zone. Left, 1 and 1 are the layout before.
+  side?: PadSide;
+  scale?: number;
+  zone?: number;
 };
 // The finish sheet may replace the pressed control before touchend. Without
 // cancelling the compatibility click, lifting can activate a new button at
@@ -25,6 +31,9 @@ export function Controls({
   expert,
   pad,
   preventTapThrough,
+  side = "left",
+  scale = 1,
+  zone = 1,
 }: Props) {
   const owner = useRef<number | null>(null);
   const [stick, setStick] = useState(0);
@@ -78,9 +87,11 @@ export function Controls({
       ref={preventTapThrough ? captureRideTouch : undefined}
       className="wd-controls"
       data-testid="touch-controls"
+      data-side={side}
+      style={{ "--wd-pad-scale": scale } as CSSProperties}
     >
       {pad ? (
-        <CrossPad move={pad} interrupt={interrupt} />
+        <CrossPad move={pad} interrupt={interrupt} zone={zone} />
       ) : (
         <div className="wd-stick-wrap">
           <div

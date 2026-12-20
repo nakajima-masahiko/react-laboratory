@@ -408,3 +408,36 @@ test("auto quality steps down on slow frames, back up only after a long fast win
   const gap = new AutoQuality("balanced");
   assert.equal(run(gap, 5000, 50), 0);
 });
+test("the pad's dead-zone setting moves only the steering threshold; standard is the #162 tuning (#152)", () => {
+  const { resolvePad, neutralPad, padZones } = core;
+  const zero = neutralPad();
+  // Standard is exactly the old function, across a sweep with hysteresis.
+  const old = (x, y, p) => {
+    const brake = y >= (p.brake ? 0.4 : 0.62);
+    const tuck = y <= -(p.tuck ? 0.3 : 0.48);
+    const a = Math.abs(x);
+    const steer = a < (p.steer ? 0.11 : 0.17) ? 0 : Math.sign(x) * Math.min(1, (a - 0.1) / 0.84);
+    return { steer, tuck, brake };
+  };
+  let a = zero, b = zero;
+  for (let i = 0; i <= 400; i++) {
+    const x = Math.sin(i * 0.13) * 1.2, y = Math.cos(i * 0.07) * 1.1;
+    a = resolvePad(x, y, a, padZones.standard.zone);
+    b = old(x, y, b);
+    assert.deepEqual(a, b, `step ${i}`);
+  }
+  // 0.2 steers with a narrow or standard zone, not with a wide one.
+  assert.ok(resolvePad(0.2, 0, zero, padZones.narrow.zone).steer > 0);
+  assert.ok(resolvePad(0.2, 0, zero, padZones.standard.zone).steer > 0);
+  assert.equal(resolvePad(0.2, 0, zero, padZones.wide.zone).steer, 0);
+  // Every zone still reaches full lock and keeps tuck and brake where they were.
+  for (const { zone } of Object.values(padZones)) {
+    assert.equal(resolvePad(-0.94, 0, zero, zone).steer, -1);
+    assert.equal(resolvePad(1.3, 0, zero, zone).steer, 1);
+    assert.deepEqual(resolvePad(0, -0.5, zero, zone), { steer: 0, tuck: true, brake: false });
+    assert.deepEqual(resolvePad(0, 0.63, zero, zone), { steer: 0, tuck: false, brake: true });
+    // Diagonal: steering and tuck together.
+    const diagonal = resolvePad(0.7, -0.7, zero, zone);
+    assert.ok(diagonal.steer > 0.5 && diagonal.tuck && !diagonal.brake);
+  }
+});
