@@ -16,6 +16,8 @@ const {
   alpineExpress,
   whiteForest,
   forestBands,
+  snowGarden,
+  gardenGroves,
   gates,
   cracks,
   medalLimits,
@@ -39,7 +41,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express", "white-forest"],
+    ["north-ridge", "alpine-express", "white-forest", "snow-garden"],
   );
 });
 
@@ -294,5 +296,161 @@ test("WHITE FOREST: the jump has a take-off window, too early or too late strike
       assert.equal(ride(at(offset), seed, "fast").falls, 0, `${seed} ${offset}`);
     for (const offset of [5, 19])
       assert.ok(ride(at(offset), seed, "fast").falls > 0, `${seed} ${offset}`);
+  }
+});
+
+// SNOW GARDEN (#153 phase 3): the wide, gentle beginner course.
+test("SNOW GARDEN is wide and gentle, its terrain continuous; NORTH RIDGE keeps 65 m (#153)", () => {
+  const c = snowGarden;
+  assert.equal(c.length, 1500);
+  assert.equal(c.half, 90);
+  assert.equal(northRidge.half, undefined);
+  assert.equal(new Descent(147).half, 65);
+  assert.equal(new Descent(147, {}, undefined, c).half, 90);
+  for (const seed of seeds) {
+    const drop = height(0, 0, seed, c.terrain) - height(0, c.length, seed, c.terrain);
+    const ridge = height(0, 0, seed) - height(0, 1800, seed);
+    // About 0.2 down the fall line, gentler than every other course.
+    assert.ok(drop / c.length > 0.17 && drop / c.length < 0.23, `${seed} ${drop}`);
+    assert.ok(drop / c.length < ridge / 1800 - 0.05);
+    let steepest = 0,
+      across = 0;
+    for (let z = -100; z <= c.length + 300; z += 10)
+      for (let x = -400; x < 400; x += 10) {
+        const h = c.terrain(x, z, seed);
+        steepest = Math.max(steepest, Math.abs(c.terrain(x, z + 10, seed) - h) / 10);
+        if (Math.abs(x) <= 90)
+          across = Math.max(across, Math.abs(c.terrain(x + 10, z, seed) - h) / 10);
+      }
+    assert.ok(steepest < 0.4, `${seed} steepest ${steepest}`);
+    assert.ok(across < 0.2, `${seed} across ${across}`);
+  }
+});
+
+test("SNOW GARDEN groves block the fall line with one clear alley and a way round (#153)", () => {
+  const all = snowGarden.obstacles(147);
+  for (const [k, z] of gardenGroves.entries()) {
+    const rows = all.filter((o) => o.z >= z && o.z <= z + 5);
+    const blocked = (x) => rows.some((o) => Math.abs(x - o.x) < o.radius + 0.42);
+    // Straight down the middle meets a fir; the alley is clear for 4.5 m
+    // around its centre, off the fall line on alternating sides.
+    assert.ok(blocked(0), `grove ${z} centre`);
+    const c = k % 2 ? -5 : 5;
+    for (let x = c - 2.25; x <= c + 2.25; x += 0.05) assert.ok(!blocked(x), `grove ${z} alley ${x}`);
+    // The safe line goes round at 26 m on the other side, far from the firs.
+    const safe = snowGarden.routes.safe[2 * k].x;
+    assert.ok(Math.sign(safe) === -Math.sign(c));
+    assert.ok(rows.every((o) => Math.abs(o.x - safe) > 6), `grove ${z} way round`);
+  }
+  // Lone firs stand out on the wide snow, off every line and gate.
+  for (const o of all.filter((o) => !gardenGroves.some((z) => o.z >= z && o.z <= z + 5)))
+    assert.ok(Math.abs(o.x) >= 55 && Math.abs(o.x) + o.radius + 0.42 < 90, `${o.id}`);
+});
+
+test("every course: a strike sets the skier down clear of every other obstacle (#153)", () => {
+  for (const course of [alpineExpress, whiteForest, snowGarden])
+    for (const seed of [147, 23]) {
+      const all = course.obstacles(seed);
+      for (const o of all)
+        for (const side of [-1, 1])
+          for (const dz of [-1, -0.5, 0, 0.5, 1]) {
+            const x = o.x + side * (o.radius + 0.8),
+              z = o.z + dz * (o.radius + 0.42);
+            const trap = all.find(
+              (p) => p !== o && Math.hypot(x - p.x, z - p.z) < p.radius + 0.42 + 0.05,
+            );
+            assert.equal(trap, undefined, `${course.id} ${o.id} ${side} ${dz} -> ${trap?.id}`);
+          }
+    }
+});
+
+test("SNOW GARDEN: every line finishes; the set lines never fall or strike (#153)", () => {
+  for (const assistance of ["beginner", "expert"])
+    for (const seed of seeds)
+      for (const name of Object.keys(lines)) {
+        const r = ride(snowGarden, seed, name, { assistance });
+        assert.ok(r.finished, `${assistance} ${seed} ${name} within ${BUDGET} ticks`);
+        assert.ok(r.falls <= 2 * gardenGroves.length + 2, `${assistance} ${seed} ${name} ${r.falls}`);
+        if (["safe", "no-brake", "fast", "boundary"].includes(name)) {
+          assert.equal(r.falls, 0, `${assistance} ${seed} ${name} falls`);
+          assert.equal(r.strikes, 0, `${assistance} ${seed} ${name} strikes`);
+        }
+      }
+});
+
+test("SNOW GARDEN line comparison: the alley beats the way round; straight and the edge lose (#153)", () => {
+  for (const seed of seeds) {
+    const run = Object.fromEntries(
+      Object.keys(lines).map((name) => [name, ride(snowGarden, seed, name)]),
+    );
+    const { straight, tuck, boundary, safe, fast } = run;
+    for (const line of [safe, fast, run["no-brake"]]) assert.equal(line.missed, 0);
+    assert.ok(fast.score < run["no-brake"].score && run["no-brake"].score < safe.score, `${seed}`);
+    assert.ok(safe.score - fast.score > 3, `${seed} spread`);
+    // Straight down hits a fir in every grove and loses to the way round.
+    for (const line of [straight, tuck]) {
+      assert.ok(line.strikes >= gardenGroves.length, `${seed} ${line.line} strikes`);
+      assert.ok(line.score > safe.score + 20, `${seed} ${line.line}`);
+    }
+    // The wide edge misses every gate and is slower on the clock alone.
+    assert.equal(boundary.missed, snowGarden.gates.length);
+    assert.ok(boundary.time > fast.time && boundary.score > safe.score);
+    const best = Object.values(run).sort((a, b) => a.score - b.score)[0];
+    assert.ok(["fast", "over-cut"].includes(best.line), `${seed} best ${best.line}`);
+    assert.equal(medal(fast.score, snowGarden.medals), "gold");
+    assert.equal(medal(safe.score, snowGarden.medals), "silver");
+    assert.equal(medal(boundary.score, snowGarden.medals), null);
+    assert.equal(medal(straight.score, snowGarden.medals), null);
+  }
+});
+
+test("SNOW GARDEN: the alley must be aimed at, 2.5 m off strikes (#153)", () => {
+  const off = (d) => ({
+    ...snowGarden,
+    routes: {
+      ...snowGarden.routes,
+      fast: snowGarden.routes.fast.map((p) => ({ ...p, x: p.x + Math.sign(p.x) * d })),
+    },
+  });
+  for (const seed of seeds) {
+    assert.equal(ride(off(1.5), seed, "fast").strikes, 0, `${seed} 1.5`);
+    assert.ok(ride(off(2.5), seed, "fast").strikes > 0, `${seed} 2.5`);
+  }
+});
+
+test("SNOW GARDEN: the piste reaches 90 m; animals stay off the lines (#153)", () => {
+  // Holding a hard turn carries the skier as far out as on NORTH RIDGE,
+  // shifted by the 25 m of extra width: the guard and the edge move with
+  // the half-width and nothing else changes.
+  const reach = (course) => {
+    const r = new Descent(147, {}, undefined, course);
+    r.start();
+    let widest = 0;
+    for (let t = 0; t < 3000 && r.phase === "skiing"; t++) {
+      r.step({ steer: 1, tuck: true, brake: false });
+      widest = Math.max(widest, Math.abs(r.x));
+    }
+    return widest;
+  };
+  const wide = reach(snowGarden),
+    narrow = reach(northRidge);
+  assert.ok(Math.abs(wide - narrow - 25) < 1, `${wide} ${narrow}`);
+  assert.ok(wide < 90 && narrow < 65);
+  const edge = new Descent(147, {}, undefined, snowGarden);
+  const policy = lines.boundary(snowGarden, 147);
+  edge.start();
+  let widest = 0;
+  while (edge.phase === "skiing" && edge.tick < BUDGET) {
+    edge.step(policy(edge));
+    widest = Math.max(widest, Math.abs(edge.x));
+  }
+  assert.equal(edge.phase, "finished");
+  assert.ok(widest > 80, `${widest}`);
+  for (const a of snowGarden.animals) {
+    assert.ok(Math.abs(a.x) >= 30 && Math.abs(a.x) < 90, `${a.kind} ${a.x}`);
+    for (const g of snowGarden.gates)
+      assert.ok(Math.hypot(a.x - g.x, a.z - g.z) > 25, `${a.kind} gate ${g.z}`);
+    for (const p of [...snowGarden.routes.safe, ...snowGarden.routes.fast])
+      assert.ok(Math.hypot(a.x - p.x, a.z - p.z) > 8, `${a.kind} route ${p.z}`);
   }
 });

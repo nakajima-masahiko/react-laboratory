@@ -1320,16 +1320,21 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   const north = page.getByTestId("wd-course-north-ridge"),
-    alpine = page.getByTestId("wd-course-alpine-express");
+    alpine = page.getByTestId("wd-course-alpine-express"),
+    open = page.getByTestId("wd-course-open");
   // NORTH RIDGE stays the default, with its numbers.
   await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
-  await expect(north).toHaveAttribute("aria-pressed", "true");
+  await expect(open).toContainText("NORTH RIDGE");
   await expect(page.locator(".wd-stats")).toContainText("1.8 KM");
-  for (const b of [north, alpine]) {
+  await open.tap();
+  await expect(north).toHaveAttribute("aria-pressed", "true");
+  for (const b of [open, north, alpine]) {
     const box = (await b.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
   }
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("wd-map")).toHaveCount(0);
   // A NORTH RIDGE best first, straight down (all 13 gates missed).
   const finish = () =>
     page.evaluate(() => {
@@ -1347,10 +1352,18 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   await page.getByRole("button", { name: "タイトルへ" }).tap();
   await expect(page.getByTestId("wd-best")).toContainText(ridge.toFixed(2));
   // Pick ALPINE EXPRESS by touch: a new game, its own numbers, no best yet.
+  await open.tap();
   await alpine.tap();
   await expect(game(page)).toHaveAttribute("data-course", "alpine-express");
+  await expect(page.getByTestId("wd-map")).toHaveCount(0);
+  await open.tap();
   await expect(alpine).toHaveAttribute("aria-pressed", "true");
   await expect(north).toHaveAttribute("aria-pressed", "false");
+  await expect(north).toContainText(`自己ベスト ${ridge.toFixed(2)} 秒`);
+  await expect(alpine).toContainText("記録なし");
+  // Picking the course already chosen only closes the map.
+  await alpine.tap();
+  await expect(page.getByTestId("wd-map")).toHaveCount(0);
   await expect(page.locator(".wd-location")).toContainText("ALPINE EXPRESS");
   await expect(page.locator(".wd-stats")).toContainText("2.2 KM");
   await expect(page.getByTestId("wd-best")).toHaveCount(0);
@@ -1398,6 +1411,7 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   await expect(game(page)).toHaveAttribute("data-course", "alpine-express");
   await expect(page.getByTestId("wd-best")).toContainText(fast.time.toFixed(2));
   await page.screenshot({ path: `${artifactRoot}/course-alpine-title.png` });
+  await open.tap();
   await north.tap();
   await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
   await expect(page.getByTestId("wd-best")).toContainText(ridge.toFixed(2));
@@ -1420,6 +1434,7 @@ test("WHITE FOREST: the jump line through the bands for gold, the lane line clea
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
   await page.getByTestId("wd-course-white-forest").click();
   await expect(game(page)).toHaveAttribute("data-course", "white-forest");
   await expect(page.getByTestId("wd-mode-race")).toContainText("8ゲート");
@@ -1470,5 +1485,74 @@ test("WHITE FOREST: the jump line through the bands for gold, the lane line clea
   expect(safe).toMatchObject({ falls: 0, strikes: 0, jumps: 0 });
   expect(safe.time - fast.time).toBeGreaterThan(10);
   await expect(page.getByTestId("wd-result-gates")).toContainText("8/8");
+  expect(errors).toEqual([]);
+});
+
+test("SNOW GARDEN from the course map: the wide gentle course, its alley line for gold, the way round for silver (#153)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { snowGarden } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const map = page.getByTestId("wd-map");
+  await expect(map).toBeVisible();
+  await expect(map.getByRole("button", { name: /SNOW GARDEN/ })).toContainText("初級 · 1.5 km");
+  await expect(page.getByTestId("wd-course-north-ridge")).toBeFocused();
+  // A line on the drawing picks its course too.
+  await map.locator(".wd-map-line").nth(3).dispatchEvent("click");
+  await expect(game(page)).toHaveAttribute("data-course", "snow-garden");
+  await expect(map).toHaveCount(0);
+  await expect(page.getByTestId("wd-course-open")).toBeFocused();
+  await expect(page.getByTestId("wd-course-open")).toContainText("SNOW GARDEN");
+  await expect(page.getByTestId("wd-mode-race")).toContainText("4ゲート");
+  expect((await snap(page)).remaining).toBe(1500);
+  const ride = (line: "fast" | "safe") =>
+    page.evaluate(
+      ({ points, vmax }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let w = 0;
+        for (let i = 0; i < 40000 && api.snapshot().phase === "skiing"; i++) {
+          const s = api.snapshot();
+          while (w < points.length && s.z >= points[w].z) w++;
+          const t = points[w] ?? { x: 0, z: 1500 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 4)),
+            tuck: vmax > 90 || (Math.abs(err) < 0.12 && s.speed < vmax),
+            brake: s.speed > vmax + 3,
+          });
+          api.stepTicks(1);
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        const s = api.snapshot();
+        return { time: s.time, falls: s.falls, strikes: s.collisions.strikes };
+      },
+      {
+        points: [...snowGarden.gates, ...snowGarden.routes![line]].sort((a, b) => a.z - b.z),
+        vmax: line === "fast" ? 99 : 22,
+      },
+    );
+  const fast = await ride("fast");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(fast).toMatchObject({ falls: 0, strikes: 0 });
+  await expect(page.getByTestId("wd-result-gates")).toContainText("4/4");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  await expect(page.getByText("1,500 m の滑降を完走")).toBeVisible();
+  const safe = await ride("safe");
+  expect(safe).toMatchObject({ falls: 0, strikes: 0 });
+  expect(safe.time).toBeGreaterThan(fast.time);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("4/4");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "silver");
+  // The map card carries the best.
+  await page.getByRole("button", { name: "タイトルへ" }).click();
+  await page.getByTestId("wd-course-open").click();
+  await expect(page.getByTestId("wd-course-snow-garden")).toContainText(
+    `自己ベスト ${fast.time.toFixed(2)} 秒`,
+  );
   expect(errors).toEqual([]);
 });

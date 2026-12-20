@@ -109,7 +109,7 @@ export function mountDescent(
           ? trialSnow(xx, zz, race.trial)
           : race.course.snow(xx, zz);
         color.set(
-          Math.abs(xx) > 100
+          Math.abs(xx) > race.half + 35
             ? p.shadow
             : surface === "ice"
               ? p.sky
@@ -117,10 +117,10 @@ export function mountDescent(
                 ? p.white
                 : p.snow,
         );
-        color.lerp(new T.Color(p.snow), Math.abs(xx) > 100 ? 0.52 : 0.15);
+        color.lerp(new T.Color(p.snow), Math.abs(xx) > race.half + 35 ? 0.52 : 0.15);
         if (!race.trial) {
           // Cooler snow toward the forest edge. Colour only.
-          const edge = Math.min(1, Math.max(0, (Math.abs(xx) - 55) / 45));
+          const edge = Math.min(1, Math.max(0, (Math.abs(xx) - race.half + 10) / 45));
           color.lerp(new T.Color(p.shadow), edge * 0.22);
         }
         if (race.trial && Math.abs(xx) < 100) {
@@ -242,7 +242,7 @@ export function mountDescent(
       for (let i = 0; i < count; i += 3) {
         const alpha = [0, 1, 2].map((k) => {
           const j = (i + k) * 3;
-          return Math.abs(positions[j]) > 100
+          return Math.abs(positions[j]) > race.half + 35
             ? 0
             : race.course.snow(positions[j], positions[j + 2]) === kind
               ? 1
@@ -308,7 +308,7 @@ export function mountDescent(
     return seed / 4294967296;
   };
   for (let i = 0; i < 330; i++) {
-    const x = (random() < 0.5 ? -1 : 1) * (78 + random() * 180),
+    const x = (random() < 0.5 ? -1 : 1) * (race.half + 13 + random() * 180),
       z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
     const tree = new T.Group();
@@ -529,7 +529,7 @@ export function mountDescent(
   }
   // Piste markers remain outside the safe, unobstructed corridor.
   for (let z = 0; z <= length; z += 100)
-    for (const x of [-68, 68]) {
+    for (const x of [-race.half - 3, race.half + 3]) {
       const y = race.ground(x, z);
       mesh(box, dark, scene, x, y + 1.2, z, 0.12, 2.4, 0.12);
       mesh(box, jacket, scene, x, y + 2.1, z, 0.65, 0.45, 0.08);
