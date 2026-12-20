@@ -1,5 +1,6 @@
 import type { Best } from "./records";
-import { GATE_PENALTY, gates, medal, type Medal } from "./trial";
+import { GATE_PENALTY, medal, type Medal } from "./trial";
+import { northRidge, type Course } from "./courses";
 
 const medalNames: Record<Medal, string> = {
   gold: "金メダル",
@@ -15,12 +16,14 @@ export function RunResult({
   best,
   improved,
   scored = true,
+  course = northRidge,
 }: {
   run: Best;
   best: Best | null;
   improved: boolean;
   // Free Ride and the lesson: time, speed and falls only, no gates.
   scored?: boolean;
+  course?: Course;
 }) {
   if (!scored)
     return (
@@ -47,7 +50,7 @@ export function RunResult({
         </dl>
       </div>
     );
-  const won = medal(run.score);
+  const won = medal(run.score, course.medals);
   return (
     <div className="wd-result" data-testid="wd-result">
       <div className="wd-badges">
@@ -68,7 +71,7 @@ export function RunResult({
         <div>
           <dt>ゲート</dt>
           <dd data-testid="wd-result-gates">
-            {gates.length - run.missed}/{gates.length}
+            {course.gates.length - run.missed}/{course.gates.length}
             {run.missed > 0 && (
               <small> +{(run.missed * GATE_PENALTY).toFixed(0)}秒</small>
             )}

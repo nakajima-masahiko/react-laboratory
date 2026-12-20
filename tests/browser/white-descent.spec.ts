@@ -1304,3 +1304,110 @@ test("switching apps mid-run pauses, drops a held pad and brings the sound back 
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await context.close();
 });
+
+test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick survives a reload (#153)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const north = page.getByTestId("wd-course-north-ridge"),
+    alpine = page.getByTestId("wd-course-alpine-express");
+  // NORTH RIDGE stays the default, with its numbers.
+  await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
+  await expect(north).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".wd-stats")).toContainText("1.8 KM");
+  for (const b of [north, alpine]) {
+    const box = (await b.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  // A NORTH RIDGE best first, straight down (all 13 gates missed).
+  const finish = () =>
+    page.evaluate(() => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+        api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      return api.snapshot().time;
+    });
+  const ridge = (await finish()) + 39;
+  await expect(page.getByTestId("wd-result-gates")).toContainText("0/13");
+  await page.getByRole("button", { name: "タイトルへ" }).tap();
+  await expect(page.getByTestId("wd-best")).toContainText(ridge.toFixed(2));
+  // Pick ALPINE EXPRESS by touch: a new game, its own numbers, no best yet.
+  await alpine.tap();
+  await expect(game(page)).toHaveAttribute("data-course", "alpine-express");
+  await expect(alpine).toHaveAttribute("aria-pressed", "true");
+  await expect(north).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".wd-location")).toContainText("ALPINE EXPRESS");
+  await expect(page.locator(".wd-stats")).toContainText("2.2 KM");
+  await expect(page.getByTestId("wd-best")).toHaveCount(0);
+  await expect(game(page).locator("canvas")).toHaveCount(1);
+  expect((await snap(page)).remaining).toBe(2200);
+  // Start by touch (countdown), then the fast line on the manual clock.
+  await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const fast = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    const gates = [
+      [-16, 220], [16, 370], [-16, 560], [16, 710], [-16, 860], [16, 1000],
+      [-16, 1160], [16, 1310], [-16, 1460], [16, 1600], [-16, 1760], [16, 1910],
+      [0, 2080],
+    ];
+    let w = 0;
+    let top = 0;
+    for (let i = 0; i < 30000 && api.snapshot().phase === "skiing"; i++) {
+      const s = api.snapshot();
+      top = Math.max(top, s.speed);
+      while (w < gates.length && s.z >= gates[w][1]) w++;
+      const t = gates[w] ?? [0, 2200];
+      const n = gates[w + 1];
+      const x = n ? t[0] + Math.max(-1, Math.min(1, n[0] - t[0])) * 2 : t[0];
+      const err = Math.atan2(x - s.x, Math.max(14, t[1] - s.z)) - s.heading;
+      api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: true, brake: false });
+      api.stepTicks(1);
+    }
+    api.setInput({ steer: 0, tuck: false, brake: false });
+    return { time: api.snapshot().time, falls: api.snapshot().falls, top };
+  });
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(fast.falls).toBe(0);
+  // Faster than NORTH RIDGE allows (28 m/s there).
+  expect(fast.top).toBeGreaterThan(32);
+  await expect(page.getByText("2,200 m の滑降を完走")).toBeVisible();
+  await expect(page.getByTestId("wd-result-gates")).toContainText("13/13");
+  await expect(page.getByTestId("wd-result-score")).toContainText(fast.time.toFixed(2));
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  await expect(page.getByText("自己ベスト更新")).toBeVisible();
+  await page.screenshot({ path: `${artifactRoot}/course-alpine-result.png` });
+  // The pick and each course's best survive a reload.
+  await page.reload();
+  await expect(game(page)).toHaveAttribute("data-course", "alpine-express");
+  await expect(page.getByTestId("wd-best")).toContainText(fast.time.toFixed(2));
+  await page.screenshot({ path: `${artifactRoot}/course-alpine-title.png` });
+  await north.tap();
+  await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
+  await expect(page.getByTestId("wd-best")).toContainText(ridge.toFixed(2));
+  // NORTH RIDGE keeps the storage key it always had.
+  expect(
+    await page.evaluate(() => [
+      JSON.parse(localStorage.getItem("white-descent.best.v2")!).score,
+      JSON.parse(localStorage.getItem("white-descent.best.v2.alpine-express")!).score,
+    ]),
+  ).toEqual([ridge, fast.time]);
+  expect(errors).toEqual([]);
+  await context.close();
+});

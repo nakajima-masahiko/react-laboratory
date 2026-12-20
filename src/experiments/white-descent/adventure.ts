@@ -1,15 +1,11 @@
 import * as T from "three";
-import { height, type Descent } from "./engine";
+import type { Descent } from "./engine";
 import { ravine, overGap } from "./trial";
 
 // The full course (#150 phase 4b) reuses the fox and the finish
 // celebration. There the fox is scenery only: physics stays as the locked
 // verification contract pins it, and the fox bolts before it could touch
 // the skier.
-const crossings = [
-  { z: 640, sign: 1 },
-  { z: 1420, sign: -1 },
-];
 export function adventure(
   scene: T.Scene,
   r: Descent,
@@ -113,8 +109,8 @@ export function adventure(
     for (let i = 1; i < edges.length; i++) {
       const [x, z] = edges[i - 1],
         [u, v] = edges[i];
-      const y = height(x, z, r.seed),
-        w = height(u, v, r.seed);
+      const y = r.ground(x, z),
+        w = r.ground(u, v);
       const geo = new T.BufferGeometry();
       geo.setAttribute(
         "position",
@@ -135,26 +131,26 @@ export function adventure(
     }
   }
   function markRavine() {
-    part(scene, 2, 0, height(0, start, r.seed) - 12, 105, 20, 0.1, 10);
+    part(scene, 2, 0, r.ground(0, start) - 12, 105, 20, 0.1, 10);
     for (const side of [-1, 1]) {
       for (const z of [start, end]) {
         const x = side * half,
-          y = height(x, z, r.seed);
+          y = r.ground(x, z);
         part(scene, 2, x, y + 1, z, 0.11, 2, 0.11);
         part(scene, 4, x + side * 0.65, y + 1.6, z, 1.3, 0.65, 0.1);
         part(scene, 1, x + side * 0.65, y + 1.6, z, 1.3, 0.1, 0.12);
       }
       for (let i = 0; i < 10; i++) {
         const x = side * (i + 0.5);
-        part(scene, 5, x, height(x, start, r.seed), start, 0.99, 0.22, 0.42);
-        part(scene, 1, x, height(x, end, r.seed), end, 1, 0.19, 0.33);
+        part(scene, 5, x, r.ground(x, start), start, 0.99, 0.22, 0.42);
+        part(scene, 1, x, r.ground(x, end), end, 1, 0.19, 0.33);
       }
     }
   }
   // Full course: the fox starts across when the skier is 95 m short of its
   // line and bolts away at 11 m. It runs on the race clock, so pausing
   // freezes it and a retry starts it over.
-  const runs = crossings.map((c) => ({
+  const runs = r.course.foxes.map((c) => ({
     ...c,
     from: -1,
     escape: undefined as { x: number; at: number; sign: number } | undefined,
@@ -193,7 +189,7 @@ export function adventure(
       : Math.abs(f.z - r.z) < 125 && r.z < 278;
     fox.position.set(
       f.x,
-      height(f.x, f.z, r.seed) + 0.26 * Math.abs(Math.sin(f.elapsed * 10)),
+      r.ground(f.x, f.z) + 0.26 * Math.abs(Math.sin(f.elapsed * 10)),
       f.z,
     );
     fox.rotation.y = f.sign < 0 ? Math.PI : 0;
@@ -226,7 +222,7 @@ export function adventure(
       turn = Math.min(1, t / 1.15),
       ease = turn * turn * (3 - 2 * turn);
     const rise = Math.min(1, Math.max(0, (t - 0.68) * 2.6));
-    const y = height(r.x, r.z, r.seed);
+    const y = r.ground(r.x, r.z);
     skier.position.y = y + 0.07 + (low ? 0 : Math.sin(turn * Math.PI) * 0.8);
     skier.rotation.set(0, Math.PI * ease, 0);
     body.position.set(0, 1.03, 0);

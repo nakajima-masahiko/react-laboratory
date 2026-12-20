@@ -1,5 +1,5 @@
 import { adventure } from "./adventure";
-import { cracks, gates, ravine } from "./trial";
+import { ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
 import { effects, trialSnow } from "./trial";
@@ -14,9 +14,6 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   CELL,
   Descent,
-  vertexHeight,
-  height,
-  surfaceAt,
   type Input,
 } from "./engine";
 import { alpine as p } from "./palette";
@@ -107,8 +104,10 @@ export function mountDescent(
       ]) {
         const xx = x + dx,
           zz = z + dz;
-        positions.push(xx, vertexHeight(xx, zz, race.seed), zz);
-        const surface = trialSnow(xx, zz, race.trial);
+        positions.push(xx, race.terrain(xx, zz, race.seed), zz);
+        const surface = race.trial
+          ? trialSnow(xx, zz, race.trial)
+          : race.course.snow(xx, zz);
         color.set(
           Math.abs(xx) > 100
             ? p.shadow
@@ -245,7 +244,7 @@ export function mountDescent(
           const j = (i + k) * 3;
           return Math.abs(positions[j]) > 100
             ? 0
-            : trialSnow(positions[j], positions[j + 2]) === kind
+            : race.course.snow(positions[j], positions[j + 2]) === kind
               ? 1
               : 0;
         });
@@ -313,7 +312,7 @@ export function mountDescent(
       z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
     const tree = new T.Group();
-    tree.position.set(x, height(x, z, race.seed), z);
+    tree.position.set(x, race.ground(x, z), z);
     const trunk = mesh(box, bark, tree, 0, h * 0.3, 0, 0.6, h * 0.6, 0.6);
     if (race.trial) {
       mesh(cone, pine, tree, 0, h * 0.65, 0, h * 0.3, h, h * 0.3);
@@ -358,7 +357,7 @@ export function mountDescent(
       snow,
       scene,
       x,
-      height(x, z, race.seed) - 50,
+      race.ground(x, z) - 50,
       z,
       200 + random() * 90,
       360 + random() * 260,
@@ -370,7 +369,7 @@ export function mountDescent(
     for (let i = 0; i < 96; i++) {
       const x = (i % 2 ? 1 : -1) * (70 + random() * 30),
         z = random() * 460;
-      const y = height(x, z, race.seed),
+      const y = race.ground(x, z),
         h = 4 + random() * 9;
       mesh(cone, pine, scene, x, y + h * 0.39, z, h * 0.28, h, h * 0.28);
       mesh(cone, snow, scene, x, y + h * 0.6, z, h * 0.18, h * 0.62, h * 0.18);
@@ -484,7 +483,7 @@ export function mountDescent(
     materials.push(rift);
     const deep = new T.Color("#10314a"),
       rim = new T.Color("#79bfdc");
-    for (const c of cracks) {
+    for (const c of race.course.cracks) {
       const across = Math.round((c.right - c.left) / 1),
         rows = 6;
       const at: number[] = [],
@@ -494,7 +493,7 @@ export function mountDescent(
         for (let i = 0; i <= across; i++) {
           const x = c.left + ((c.right - c.left) * i) / across,
             z = c.start + ((c.end - c.start) * j) / rows;
-          at.push(x, height(x, z, race.seed) + 0.03, z);
+          at.push(x, race.ground(x, z) + 0.03, z);
           // Ice blue at the lips, darkest in the middle.
           const v = 1 - Math.abs(j / rows - 0.5) * 2;
           const k = Math.min(1, v * 1.6) * (0.85 + 0.15 * Math.sin(i * 2.7));
@@ -521,7 +520,7 @@ export function mountDescent(
           [(c.start + c.end) / 2, 3.6],
           [c.start - 16, 2.6],
         ]) {
-          const y = height(x, z, race.seed);
+          const y = race.ground(x, z);
           mesh(box, dark, scene, x, y + tall / 2, z, 0.14, tall, 0.14);
           mesh(box, jacket, scene, x, y + tall - 0.3, z, 1.1, 0.55, 0.08);
           mesh(box, white, scene, x, y + tall - 0.75, z, 1.1, 0.35, 0.08);
@@ -531,9 +530,17 @@ export function mountDescent(
   // Piste markers remain outside the safe, unobstructed corridor.
   for (let z = 0; z <= length; z += 100)
     for (const x of [-68, 68]) {
-      const y = height(x, z, race.seed);
+      const y = race.ground(x, z);
       mesh(box, dark, scene, x, y + 1.2, z, 0.12, 2.4, 0.12);
       mesh(box, jacket, scene, x, y + 2.1, z, 0.65, 0.45, 0.08);
+    }
+  // Kickers (#153): a short flagged stake each side of the lifted row, so
+  // the jump reads before the skier reaches it. Scenery only.
+  for (const z of race.course.kickers)
+    for (const x of [-31, 31]) {
+      const y = race.ground(x, z);
+      mesh(box, dark, scene, x, y + 0.9, z, 0.1, 1.8, 0.1);
+      mesh(box, jacket, scene, x - Math.sign(x) * 0.45, y + 1.6, z, 0.8, 0.32, 0.06);
     }
   // Full-course gates (#151): a pole on each side with its panel turned
   // inward, alternating coral and deep blue like giant-slalom gates. The
@@ -542,18 +549,18 @@ export function mountDescent(
   scene.add(gateGroup);
   if (!race.trial) {
     const blue = mat(p.zenith);
-    gates.forEach((g, i) => {
+    race.course.gates.forEach((g, i) => {
       const flag = i % 2 ? blue : jacket;
       for (const side of [-1, 1]) {
         const x = g.x + side * g.half,
-          y = height(x, g.z, race.seed);
+          y = race.ground(x, g.z);
         mesh(box, dark, gateGroup, x, y + 1.3, g.z, 0.1, 2.6, 0.1);
         mesh(box, flag, gateGroup, x - side * 0.7, y + 1.95, g.z, 1.3, 1.05, 0.05);
       }
     });
   }
   const finish = new T.Group();
-  finish.position.set(0, height(0, length, race.seed), length);
+  finish.position.set(0, race.ground(0, length), length);
   for (const x of [-34, 34]) mesh(box, jacket, finish, x, 6, 0, 0.7, 12, 0.7);
   mesh(box, dark, finish, 0, 11.5, 0, 69, 1.4, 0.4);
   for (let i = 0; i < 24; i++)
@@ -824,8 +831,8 @@ export function mountDescent(
     previousTime = race.time;
     const low = race.options.lowMotion;
     const pitch = Math.atan(
-      (height(race.x, race.z - 0.5, race.seed) -
-        height(race.x, race.z + 0.5, race.seed)) *
+      (race.ground(race.x, race.z - 0.5) -
+        race.ground(race.x, race.z + 0.5)) *
         Math.cos(race.heading),
     );
     const lean = race.edgeAngle * Math.min(1, race.speed / 9);
@@ -837,7 +844,7 @@ export function mountDescent(
     skier.position.set(race.x, race.y + 0.065, race.z);
     // The run falls away ahead; anchor the skyline to the snow about 900 m
     // down the fall line so it stays a low band on the horizon.
-    far?.position.set(0, height(0, race.z, race.seed) - 260, race.z);
+    far?.position.set(0, race.ground(0, race.z) - 260, race.z);
     skier.rotation.set(
       race.grounded ? pitch : 0.28 + race.airPitch,
       race.heading,
@@ -848,7 +855,7 @@ export function mountDescent(
     // upright, so the knees take the angle (#150 phase 5).
     let camber = 0;
     if (!race.trial && race.grounded && !fallen) {
-      const n = surfaceAt(race.x, race.z, race.seed).normal;
+      const n = race.surface(race.x, race.z).normal;
       // Rise of the snow along the skier's local +x, from the exact normal.
       camber = Math.atan2(
         n.z * Math.sin(race.heading) - n.x * Math.cos(race.heading),
@@ -893,7 +900,7 @@ export function mountDescent(
     }
     shadow.position.set(
       race.x,
-      height(race.x, race.z, race.seed) + 0.045,
+      race.ground(race.x, race.z) + 0.045,
       race.z,
     );
     shadow.rotation.set(pitch, race.heading, 0, "YXZ");
@@ -953,7 +960,7 @@ export function mountDescent(
       for (const offset of [-0.3, 0.3]) {
         const x = race.x + Math.cos(race.heading) * offset,
           z = race.z - Math.sin(race.heading) * offset;
-        dummy.position.set(x, height(x, z, race.seed) + 0.045, z);
+        dummy.position.set(x, race.ground(x, z) + 0.045, z);
         dummy.rotation.set(pitch, race.travelHeading, 0, "YXZ");
         dummy.updateMatrix();
         tracks.setMatrixAt(trackIndex++ % 1400, dummy.matrix);
@@ -995,7 +1002,7 @@ export function mountDescent(
     }
     const dx = Math.sin(followYaw),
       dz = Math.cos(followYaw);
-    const base = height(race.x, race.z, race.seed);
+    const base = race.ground(race.x, race.z);
     const portraitStart = race.phase === "ready" && camera.aspect < 0.84;
     // A lower eye line keeps the skier above the portrait ticket.
     const drop = sky && portraitStart ? 1.38 : 0;
@@ -1009,7 +1016,7 @@ export function mountDescent(
       );
       const ax = race.x + dx * 20,
         az = race.z + dz * 20;
-      target.set(ax, height(ax, az, race.seed) + 0.4, az);
+      target.set(ax, race.ground(ax, az) + 0.4, az);
     } else if (mode === "action") {
       // Portrait screens are narrow, so stand a little further back there.
       const back = (camera.aspect < 0.84 ? 6.6 : 5.4) - rush * 0.6;

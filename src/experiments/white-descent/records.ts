@@ -12,9 +12,13 @@ import {
 } from "./cross";
 import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
+import { courses, northRidge, type Course, type CourseId } from "./courses";
 
 // v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
 const BEST = "white-descent.best.v2";
+// One best per course (#153). NORTH RIDGE keeps the key it always had.
+const bestKey = (course: Course = northRidge) =>
+  course.id === northRidge.id ? BEST : `${BEST}.${course.id}`;
 const SETTINGS = "white-descent.settings.v1";
 const LESSON = "white-descent.lesson.v1";
 
@@ -44,6 +48,8 @@ export type Saved = {
   padSize: PadSize;
   padSide: PadSide;
   padZone: PadZone;
+  // The course picked on the title (#153).
+  course: CourseId;
 };
 export const defaults: Saved = {
   cross: true,
@@ -59,6 +65,7 @@ export const defaults: Saved = {
   padSize: "standard",
   padSide: "left",
   padZone: "standard",
+  course: "north-ridge",
 };
 
 function read(key: string): unknown {
@@ -78,8 +85,8 @@ function write(key: string, value: unknown) {
 const finite = (v: unknown, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 
-export function loadBest(): Best | null {
-  const v = read(BEST) as Partial<Best> | null;
+export function loadBest(course?: Course): Best | null {
+  const v = read(bestKey(course)) as Partial<Best> | null;
   return v &&
     finite(v.score, 1, 3600) &&
     finite(v.time, 1, 3600) &&
@@ -100,10 +107,10 @@ export function loadBest(): Best | null {
     : null;
 }
 // Saves and returns true when the run beats the stored best score.
-export function recordRun(run: Best): boolean {
-  const best = loadBest();
+export function recordRun(run: Best, course?: Course): boolean {
+  const best = loadBest(course);
   if (best && best.score <= run.score) return false;
-  write(BEST, run);
+  write(bestKey(course), run);
   return true;
 }
 
@@ -131,6 +138,11 @@ export function loadSettings(): Saved {
     padSize: pick(v.padSize, keys(padSizes), defaults.padSize),
     padSide: pick(v.padSide, keys(padSides), defaults.padSide),
     padZone: pick(v.padZone, keys(padZones), defaults.padZone),
+    course: pick(
+      v.course,
+      courses.map((c) => c.id),
+      defaults.course,
+    ),
   };
 }
 export function saveSettings(s: Saved) {

@@ -1,6 +1,7 @@
 import type { Sky } from "./sky";
 import type { CameraMode } from "./camera";
 import type { Quality } from "./quality";
+import type { Course } from "./courses";
 
 export type Edition = {
   cross: boolean;
@@ -11,6 +12,8 @@ export type Edition = {
   camera?: CameraMode;
   effects?: number;
   quality?: Quality;
+  // The course to ski (#153), read once when the game is created.
+  course?: Course;
 };
 
 export const initialEdition: Edition = {

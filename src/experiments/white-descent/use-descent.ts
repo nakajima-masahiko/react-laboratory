@@ -69,7 +69,7 @@ export function useDescent(
     mode: RunMode;
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
-    best: full ? loadBest() : null,
+    best: full ? loadBest(edition?.course) : null,
     improved: false,
     mode: "race",
   }));
@@ -124,6 +124,7 @@ export function useDescent(
     const session = new SkiSession(
       Number.isSafeInteger(seed) ? seed : 147,
       variant ? { variant, layout: play ? "play" : "grove" } : undefined,
+      edition?.course,
     );
     if (variant) session.race.configure({ lowMotion });
     if (edition?.expert) session.race.configure({ assistance: "expert" });
@@ -201,8 +202,8 @@ export function useDescent(
         splits: [...race.splits],
       };
       // Only a race is scored; Free Ride and the lesson keep the best.
-      const improved = kind === "race" && recordRun(run);
-      setResult({ run, improved, best: improved ? run : loadBest(), mode: kind });
+      const improved = kind === "race" && recordRun(run, race.course);
+      setResult({ run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
     setView(race.snapshot());
   }, [race, session, enhanced, full, trackLesson]);
