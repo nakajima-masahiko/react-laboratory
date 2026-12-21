@@ -8,7 +8,11 @@ export type Sky =
   | "dawn"
   | "cloudsea"
   | "sunset"
-  | "overcast";
+  | "overcast"
+  // Skies of the conditions (#153 phase 4), not in the selector.
+  | "snowing"
+  | "dusk"
+  | "night";
 
 type Sun = { x: number; y: number; portrait: [number, number]; glow: string };
 // Brush stroke: start x, start y, width, rise.
@@ -20,6 +24,8 @@ export type Preset = {
   cirrus?: { strokes: Stroke[]; alpha: string };
   sea?: string;
   veil?: string;
+  // Number of stars.
+  stars?: number;
   // Scene light. Only colour and intensity change: physics, snow type and
   // obstacles are identical under every sky.
   light: {
@@ -150,9 +156,65 @@ export const skies: Record<Sky, Preset> = {
       elevation: 300,
     },
   },
+  snowing: {
+    label: "雪空",
+    stops: [
+      [0, "#8d9aa6"],
+      [0.5, "#a9b5bf"],
+      [1, "#bcc7cf"],
+    ],
+    veil: "#d3dbe0",
+    light: {
+      fog: "#bcc7cf",
+      hemi: ["#f2f6f9", "#8c9dac", 2.45],
+      sun: ["#e6ecf0", 0.6],
+      elevation: 300,
+    },
+  },
+  dusk: {
+    label: "夕暮れ",
+    stops: [
+      [0, "#1f2654"],
+      [0.34, "#54407f"],
+      [0.62, "#c4607a"],
+      [0.83, "#f2975a"],
+      [1, "#dba793"],
+    ],
+    sun: { x: 250, y: 190, portrait: [440, 200], glow: "#ff9a55" },
+    cirrus: {
+      strokes: [
+        [40, 96, 280, 22],
+        [400, 84, 300, -24],
+        [180, 140, 240, 10],
+      ],
+      alpha: "38",
+    },
+    light: {
+      fog: "#dba793",
+      hemi: ["#ffd9c8", "#5f628f", 1.5],
+      sun: ["#ff9c62", 2.6],
+      elevation: 85,
+    },
+  },
+  night: {
+    label: "夜空",
+    stops: [
+      [0, "#060b1c"],
+      [0.5, "#0e1a38"],
+      [1, "#1c2d4d"],
+    ],
+    sun: { x: 300, y: 70, portrait: [470, 60], glow: "#9db8e6" },
+    stars: 150,
+    light: {
+      fog: "#1c2d4d",
+      hemi: ["#b9cdf2", "#2c3a5c", 0.95],
+      sun: ["#b4c8f0", 0.5],
+      elevation: 300,
+    },
+  },
 };
 
-// Order of the selector and of the seeded "おまかせ" pick.
+// Order of the selector (backgrounds for clear weather) and of the seeded "おまかせ" pick.
 export const skyChoices: Sky[] = [
   "blue",
   "sunrise",
@@ -226,6 +288,14 @@ export function skyBand(style: Sky) {
         ctx.fillStyle = g;
         ctx.fillRect(0, y, canvas.width, h);
       }
+    }
+    // Fixed stars, thinning out towards the horizon.
+    for (let i = 0; i < (preset.stars ?? 0); i++) {
+      const u = ((i * 0.618034) % 1) * canvas.width,
+        v = ((i * 0.754878) % 1) ** 1.6 * 215,
+        r = i % 9 === 0 ? 1.1 : 0.6;
+      ctx.fillStyle = `rgba(226,236,255,${(0.35 + ((i * 7) % 10) * 0.06) * (1 - v / 240)})`;
+      ctx.fillRect(u, v, (r * 2 * 0.864) / aspect, r * 2);
     }
     const sun = preset.sun;
     if (sun) {

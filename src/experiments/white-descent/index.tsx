@@ -3,6 +3,8 @@ import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { courseById, type Course, type CourseId } from "./courses";
 import { CourseMap } from "./CourseMap";
+import { conditions, weathers, type Weather } from "./weather";
+import { weatherSky } from "./weather-scene";
 import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
@@ -70,22 +72,30 @@ export default function WhiteDescent() {
 // The course picked on the title (#153). Picking another one builds the
 // game afresh for it: terrain, gates and the best run all change.
 function FullCourse() {
-  const [id, setId] = useState<CourseId>(() => loadSettings().course);
+  // The condition (#153 phase 4) is picked with it and stays through retries.
+  const [{ id, weather }, setCourse] = useState<{
+    id: CourseId;
+    weather: Weather;
+  }>(loadCourse);
   // After a pick from the map, focus returns to the course button of the
   // new game (the old one is gone with the old game).
   const [picked, setPicked] = useState(false);
   return (
     <CourseGame
-      key={id}
-      course={courseById(id)}
+      key={`${id}.${weather}`}
+      course={conditions(courseById(id), weather)}
       picked={picked}
-      onCourse={(next) => {
+      onCourse={(id, weather) => {
         setPicked(true);
-        setId(next);
+        setCourse({ id, weather });
       }}
     />
   );
 }
+const loadCourse = () => {
+  const { course: id, weather } = loadSettings();
+  return { id, weather };
+};
 // #162 adopted the cross pad, the sky gradient and the BGM. The full course
 // defaults to them; the horizontal handle stays selectable.
 function CourseGame({
@@ -95,7 +105,7 @@ function CourseGame({
 }: {
   course: Course;
   picked: boolean;
-  onCourse: (id: CourseId) => void;
+  onCourse: (id: CourseId, weather: Weather) => void;
 }) {
   // Settings come back from the last visit (#151).
   const [saved] = useState(loadSettings);
@@ -133,7 +143,15 @@ function CourseGame({
   useEffect(() => {
     if (picked) coursePick.current?.focus();
   }, [picked]);
-  const sky = skyChoice === "auto" ? pickSky(skySeed) : skyChoice;
+  // The chosen background belongs to clear weather; the other conditions
+  // bring their own sky.
+  const weather = layout.weather ?? "clear";
+  const sky =
+    weather !== "clear"
+      ? weatherSky[weather]
+      : skyChoice === "auto"
+        ? pickSky(skySeed)
+        : skyChoice;
   const edition = useMemo<Edition>(
     () => ({
       cross,
@@ -185,6 +203,7 @@ function CourseGame({
     pad,
     toggleMute,
   } = useDescent(undefined, undefined, false, muted, edition);
+  const condition = weather === "clear" ? "" : `${weathers[weather].label}の `;
   const playing = view.phase === "skiing";
   const race = mode === "race";
   const finished = view.phase === "finished";
@@ -241,6 +260,7 @@ function CourseGame({
       padSide,
       padZone,
       course: layout.id,
+      weather,
     });
   }, [
     cross,
@@ -257,6 +277,7 @@ function CourseGame({
     padSide,
     padZone,
     layout.id,
+    weather,
   ]);
   return (
     <main
@@ -265,6 +286,7 @@ function CourseGame({
       data-phase={view.phase}
       data-mode={mode}
       data-course={layout.id}
+      data-weather={weather}
       style={
         Object.fromEntries(
           Object.entries(alpine).map(([k, v]) => [`--wd-${k}`, v]),
@@ -278,7 +300,7 @@ function CourseGame({
           W<span>╱</span>D <small>WHITE DESCENT</small>
         </a>
         <span className="wd-location">
-          {layout.name} <i /> 02
+          {layout.name} <i /> {weather === "clear" ? "02" : weathers[weather].label}
         </span>
         <button
           className="wd-mute"
@@ -470,9 +492,9 @@ function CourseGame({
                 )
               ) : finished ? (
                 result.mode === "race" ? (
-                  `${metres(layout.length)} m の滑降を完走`
+                  `${condition}${metres(layout.length)} m の滑降を完走`
                 ) : result.mode === "free" ? (
-                  `${metres(layout.length)} m を自由に滑り降りました`
+                  `${condition}${metres(layout.length)} m を自由に滑り降りました`
                 ) : lesson.doneAt >= 0 ? (
                   "練習完了。次はゲートに挑戦しよう。"
                 ) : (
@@ -501,10 +523,10 @@ function CourseGame({
                   onClick={card(() => setMapOpen(true))}
                 >
                   <small>
-                    COURSE · {layout.difficulty} · {layout.stats.km} km
+                    {layout.difficulty} · {layout.stats.km} km · {weathers[weather].label}
                   </small>
                   <b>{layout.name}</b>
-                  <span>コースマップ ›</span>
+                  <span>コース・天候 ›</span>
                 </button>
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
@@ -611,6 +633,8 @@ function CourseGame({
                     空
                     <select
                       aria-label="空"
+                      // The other conditions bring their own sky.
+                      disabled={weather !== "clear"}
                       value={skyChoice}
                       onChange={(e) =>
                         setSkyChoice(e.target.value as Sky | "auto")
@@ -792,6 +816,7 @@ function CourseGame({
       {mapOpen && view.phase === "ready" && (
         <CourseMap
           current={layout.id}
+          weather={weather}
           onPick={onCourse}
           onClose={() => setMapOpen(false)}
         />

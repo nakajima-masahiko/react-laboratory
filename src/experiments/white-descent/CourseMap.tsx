@@ -1,10 +1,12 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { courses, type Course, type CourseId } from "./courses";
 import { loadBest } from "./records";
+import { conditions, weatherOrder, weathers, type Weather } from "./weather";
 
 // The course map (#153 phase 3): every course on one mountain, its line
 // drawn in the piste colour of its level, with the numbers and the best run
-// beside it. Tapping a line or a card picks that course.
+// beside it. Tapping a line or a card picks that course, in the condition
+// chosen above the list (phase 4). Closing keeps a changed condition.
 const colour: Record<Course["difficulty"], string> = {
   初級: "#2e9d62",
   中級: "#2f6fd0",
@@ -21,11 +23,13 @@ const lines: Record<CourseId, string> = {
 
 export function CourseMap({
   current,
+  weather: before,
   onPick,
   onClose,
 }: {
   current: CourseId;
-  onPick: (id: CourseId) => void;
+  weather: Weather;
+  onPick: (id: CourseId, weather: Weather) => void;
   onClose: () => void;
 }) {
   const first = useRef<HTMLButtonElement>(null);
@@ -34,11 +38,14 @@ export function CourseMap({
     first.current?.focus();
     return () => before?.focus();
   }, []);
-  const pick = (id: CourseId) => (id === current ? onClose() : onPick(id));
+  const [weather, setWeather] = useState(before);
+  const pick = (id: CourseId) =>
+    id === current && weather === before ? onClose() : onPick(id, weather);
+  const close = () => pick(current);
   const keys = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
-    onClose();
+    close();
   };
   return (
     <div
@@ -52,7 +59,7 @@ export function CourseMap({
       <div className="wd-map-card">
         <header>
           <h2 id="wd-map-title">コースマップ</h2>
-          <button className="wd-map-close" onClick={onClose} aria-label="閉じる">
+          <button className="wd-map-close" onClick={close} aria-label="閉じる">
             ×
           </button>
         </header>
@@ -80,9 +87,24 @@ export function CourseMap({
             );
           })}
         </svg>
+        <div className="wd-weather">
+          <div role="group" aria-label="天候">
+            {weatherOrder.map((w) => (
+              <button
+                key={w}
+                aria-pressed={w === weather}
+                data-testid={`wd-weather-${w}`}
+                onClick={() => setWeather(w)}
+              >
+                {weathers[w].label}
+              </button>
+            ))}
+          </div>
+          <p role="status">{weathers[weather].note}。記録は天候ごとに残ります。</p>
+        </div>
         <ul className="wd-map-list">
           {courses.map((c, i) => {
-            const best = loadBest(c);
+            const best = loadBest(conditions(c, weather));
             return (
               <li key={c.id}>
                 <button
