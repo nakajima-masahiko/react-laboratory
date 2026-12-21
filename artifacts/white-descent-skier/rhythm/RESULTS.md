@@ -41,3 +41,8 @@
 ## 未検証
 
 - 実機での見え方。
+
+## 検証
+
+- フル検証（`verify.mjs --level full`、run id `rhythm1`）: 21 段階すべて合格（`verify.json`）。
+- NORTH RIDGE の判定ダイジェストは変わっていません（`fc3711…c953`）。
