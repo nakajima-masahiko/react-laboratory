@@ -18,6 +18,7 @@ const files = [
   "quality",
   // The full course's jointed skier pose (#153), measured by pose-tests.
   "skier-pose",
+  "skier-rhythm",
 ];
 export const mutations = {
   "paused-clock": {
@@ -99,6 +100,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "quality.js")),
       ...require(join(dir, "courses.js")),
       ...require(join(dir, "skier-pose.js")),
+      ...require(join(dir, "skier-rhythm.js")),
       compileMs: performance.now() - started,
     };
   } finally {
