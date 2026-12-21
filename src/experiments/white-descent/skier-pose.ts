@@ -19,7 +19,8 @@ export const BONES = {
   shin: 0.44,
   upperArm: 0.3,
   forearm: 0.29,
-  pole: 1.22,
+  // Elbow height or so, long enough to touch the snow from a tall stance.
+  pole: 1.3,
   // Ankle above the ski's base, in the boot.
   ankle: 0.25,
   // Hip joint centres either side of the pelvis midpoint (the femoral
@@ -36,26 +37,30 @@ export const BONES = {
 export type PoseInput = {
   // Edge-scaled lean, positive towards the skier's local +x (inside).
   lean: number;
-  // Knee and hip bend from the turn and the air, 0 to about 0.5.
+  // Knee and hip bend from the turn, the air and the landing: about -0.1
+  // standing tall at an edge change to 0.65.
   flex: number;
   // Tuck amount, 0 to 1 (smoothed by the caller).
   tuck: number;
-  grounded: boolean;
+  // In the air, 0 to 1: hands and poles lift.
+  aloft: number;
   brake: number;
   // Side-slope roll of the snow under the skis.
   camber: number;
   // Pole plant 0..1 for the left (-1) and right (+1) pole.
   plant: [number, number];
+  // Turn of the chest against the skis, positive towards local +x.
+  twist: number;
   // Finish celebration: arms up, 0..1. Undefined while skiing.
   cheer?: number;
 };
 
 export type Pose = {
   ski: { roll: number; yaw: [number, number] };
-  pelvis: { at: V3; pitch: number; roll: number };
-  lumbar: { pitch: number; roll: number };
-  thorax: { pitch: number; roll: number };
-  head: { pitch: number; roll: number };
+  pelvis: { at: V3; pitch: number; yaw: number; roll: number };
+  lumbar: { pitch: number; yaw: number; roll: number };
+  thorax: { pitch: number; yaw: number; roll: number };
+  head: { pitch: number; yaw: number; roll: number };
   legs: { hip: V3; knee: V3; ankle: V3; forward: V3; up: V3 }[];
   arms: { shoulder: V3; elbow: V3; hand: V3; tip: V3; out: V3 }[];
   // Measured from the solved joints, for the tests.
@@ -67,6 +72,9 @@ export type Pose = {
     trunkRoll: number;
     legIncline: number;
     headPitch: number;
+    // Where the chest and the face point, against the skis.
+    chestYaw: number;
+    headYaw: number;
   };
 };
 
@@ -169,9 +177,13 @@ export function solvePose(p: PoseInput): Pose {
   // Angulation: the trunk leans in less than the legs.
   const trunkRoll = -lean * 0.22;
   const spineRoll = trunkRoll - pelvisRoll;
+  // Separation: the skis turn under a chest that stays facing down the
+  // hill. A little at the hips, more through the lumbar spine and thorax.
+  const twist = cheer === undefined ? p.twist : 0;
+  const mPelvis = euler(pelvisPitch, twist * 0.2, pelvisRoll);
   const hips = () =>
     [-1, 1].map((s) =>
-      add([pelvisX, hipY, hipZ], apply(rz(pelvisRoll), [s * BONES.hipHalf, 0, 0])),
+      add([pelvisX, hipY, hipZ], apply(mPelvis, [s * BONES.hipHalf, 0, 0])),
     );
   // Never ask a leg for more than it has: lower the pelvis if a hip is out
   // of reach of its ankle.
@@ -204,12 +216,12 @@ export function solvePose(p: PoseInput): Pose {
     legs = solveLegs();
   }
   const pelvisAt: V3 = [pelvisX, hipY, hipZ];
-  const lumbar = { pitch: trunk * 0.28, roll: spineRoll * 0.6 };
-  const thorax = { pitch: trunk * 0.22, roll: spineRoll * 0.4 };
-  const head = { pitch: -trunk * 0.62, roll: -trunkRoll * 0.5 };
-  const mPelvis = euler(pelvisPitch, 0, pelvisRoll);
-  const mLumbar = mul(mPelvis, euler(lumbar.pitch, 0, lumbar.roll));
-  const mThorax = mul(mLumbar, euler(thorax.pitch, 0, thorax.roll));
+  const lumbar = { pitch: trunk * 0.28, yaw: twist * 0.35, roll: spineRoll * 0.6 };
+  const thorax = { pitch: trunk * 0.22, yaw: twist * 0.45, roll: spineRoll * 0.4 };
+  // The eyes lead back towards where the skis are going.
+  const head = { pitch: -trunk * 0.62, yaw: -twist * 0.3, roll: -trunkRoll * 0.5 };
+  const mLumbar = mul(mPelvis, euler(lumbar.pitch, lumbar.yaw, lumbar.roll));
+  const mThorax = mul(mLumbar, euler(thorax.pitch, thorax.yaw, thorax.roll));
   const thoraxAt = add(
     add(pelvisAt, apply(mPelvis, [0, BONES.lumbar, 0])),
     apply(mLumbar, [0, BONES.thorax, 0]),
@@ -226,11 +238,20 @@ export function solvePose(p: PoseInput): Pose {
       hand = add(shoulder, [s * (0.12 + 0.3 * cheer), lerp(-0.4, 0.48, cheer), 0.12]);
       pole = unit([s * lerp(0.12, 0.45, cheer), lerp(-0.72, 0.85, cheer), lerp(-0.68, -0.25, cheer)]);
     } else {
-      const ski: V3 = add(shoulder, [s * 0.1, p.grounded ? -0.4 : -0.3, 0.32]);
+      const plant = p.plant[i];
+      // The planting hand goes forward and a little down to the touch.
+      const ski: V3 = add(shoulder, [
+        s * 0.1,
+        lerp(-0.4, -0.3, p.aloft) - plant * 0.06,
+        0.32 + plant * 0.02,
+      ]);
       const low: V3 = [pelvisX + s * 0.19, hipY + 0.02, Math.max(legs[i].knee[2], hipZ) + 0.2];
       hand = [lerp(ski[0], low[0], tuck), lerp(ski[1], low[1], tuck), lerp(ski[2], low[2], tuck)];
-      const plant = p.plant[i];
-      const drag: V3 = p.grounded ? [s * 0.12, -0.72, -0.68] : [s * 0.22, -0.5, -0.85];
+            const drag: V3 = [
+        s * lerp(0.12, 0.22, p.aloft),
+        lerp(-0.72, -0.5, p.aloft),
+        lerp(-0.68, -0.85, p.aloft),
+      ];
       const planted: V3 = [s * 0.12, -0.92, 0.36];
       const tucked: V3 = [s * 0.04, -0.14, -1];
       pole = unit(
@@ -266,11 +287,17 @@ export function solvePose(p: PoseInput): Pose {
     const t = sub(legs[i].knee, legs[i].hip);
     return Math.atan2(dot(t, pelvisFwd), dot(t, pelvisDown));
   };
+  const mHead = mul(mThorax, euler(head.pitch, head.yaw, head.roll));
   const thoraxUp = apply(mThorax, [0, 1, 0]);
-  const headUp = apply(mul(mThorax, euler(head.pitch, 0, head.roll)), [0, 1, 0]);
+  const headUp = apply(mHead, [0, 1, 0]);
+  // Across the shoulders and the eyes, seen from above.
+  const facing = (m: M3) => {
+    const across = apply(m, [1, 0, 0]);
+    return Math.atan2(-across[2], across[0]);
+  };
   return {
     ski: { roll, yaw },
-    pelvis: { at: pelvisAt, pitch: pelvisPitch, roll: pelvisRoll },
+    pelvis: { at: pelvisAt, pitch: pelvisPitch, yaw: twist * 0.2, roll: pelvisRoll },
     lumbar,
     thorax,
     head,
@@ -284,6 +311,8 @@ export function solvePose(p: PoseInput): Pose {
       trunkRoll: Math.atan2(thoraxUp[0], thoraxUp[1]),
       legIncline: Math.atan2(pelvisX - meanX, hipY - BONES.ankle),
       headPitch: Math.atan2(headUp[2], headUp[1]),
+      chestYaw: facing(mThorax),
+      headYaw: facing(mHead),
     },
   };
 }

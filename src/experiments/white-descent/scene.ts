@@ -1,5 +1,6 @@
 import { adventure } from "./adventure";
 import { skierRig } from "./skier-rig";
+import { Rhythm } from "./skier-rhythm";
 import { ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
@@ -764,7 +765,7 @@ export function mountDescent(
   let trackIndex = 0,
     lastZ = -100,
     previousTime = 0;
-  const eased = { flex: 0, tuck: 0, brake: 0, plant: [0, 0] as [number, number] };
+  let rhythm = new Rhythm();
   let frame = 0,
     previous = performance.now(),
     hud = 0,
@@ -851,7 +852,9 @@ export function mountDescent(
       tracks.count = 0;
       trackIndex = 0;
       lastZ = -100;
+      rhythm = new Rhythm();
     }
+    const runDt = Math.max(0, race.time - previousTime);
     previousTime = race.time;
     const low = race.options.lowMotion;
     const pitch = Math.atan(
@@ -887,34 +890,25 @@ export function mountDescent(
       );
     }
     if (rig) {
-      // Channels eased separately, so a tuck or a landing settles in over a
-      // few frames instead of snapping. A restart rewinds the clock: reset.
-      const ease = dt > 0 ? 1 - Math.exp(-dt * 11) : 1;
-      const goal = {
-        flex,
-        tuck: input.tuck && race.grounded ? 1 : 0,
-        brake: input.brake && race.grounded ? 1 : 0,
-      };
-      for (const k of ["flex", "tuck", "brake"] as const)
-        eased[k] += (goal[k] - eased[k]) * ease;
-      [-1, 1].forEach((side, i) => {
-        // The inside pole is planted through a turn (rhythm: next stage).
-        const inside = Math.sign(lean) === side && Math.abs(lean) > 0.12;
-        const plant =
-          race.grounded && inside && race.speed > 4 && !low && !fallen
-            ? Math.max(0, Math.sin(race.time * 2.6))
-            : 0;
-        eased.plant[i] += (plant - eased.plant[i]) * ease;
-      });
-      rig.pose({
-        lean,
-        flex: eased.flex,
-        tuck: eased.tuck,
-        brake: eased.brake,
-        grounded: race.grounded,
-        camber,
-        plant: eased.plant,
-      });
+      // On the run's own clock, so a pause freezes the pose.
+      rig.pose(
+        rhythm.update(
+          {
+            lean,
+            heading: race.heading,
+            speed: race.speed,
+            grounded: race.grounded,
+            height: race.y - race.ground(race.x, race.z),
+            airTime: race.airTime,
+            fallen,
+            tuck: input.tuck,
+            brake: input.brake,
+            camber,
+            lowMotion: low,
+          },
+          runDt,
+        ),
+      );
     } else {
       body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
       body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);

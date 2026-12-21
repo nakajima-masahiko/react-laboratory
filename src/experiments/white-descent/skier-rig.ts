@@ -97,10 +97,8 @@ export function skierRig(
     for (const o of [upper.o, fore.o, glove, pole.o]) arms.add(o);
     return { upper, fore, glove, pole };
   });
-  let last: ReturnType<typeof solvePose> | undefined;
   function pose(input: PoseInput) {
     const p = solvePose(input);
-    last = p;
     skis.forEach((s, i) => {
       s.rotation.z = p.ski.roll;
       s.rotation.y = p.ski.yaw[i];
@@ -111,10 +109,10 @@ export function skierRig(
       legs[i].knee.position.set(...l.knee);
     });
     pelvis.position.set(...p.pelvis.at);
-    pelvis.rotation.set(p.pelvis.pitch, 0, p.pelvis.roll);
-    body.rotation.set(p.lumbar.pitch, 0, p.lumbar.roll);
-    thorax.rotation.set(p.thorax.pitch, 0, p.thorax.roll);
-    head.rotation.set(p.head.pitch, 0, p.head.roll);
+    pelvis.rotation.set(p.pelvis.pitch, p.pelvis.yaw, p.pelvis.roll);
+    body.rotation.set(p.lumbar.pitch, p.lumbar.yaw, p.lumbar.roll);
+    thorax.rotation.set(p.thorax.pitch, p.thorax.yaw, p.thorax.roll);
+    head.rotation.set(p.head.pitch, p.head.yaw, p.head.roll);
     p.arms.forEach((a, i) => {
       const b = armBones[i];
       place(b.upper, a.shoulder, a.elbow, a.out);
@@ -123,7 +121,6 @@ export function skierRig(
       b.glove.quaternion.copy(b.fore.o.quaternion);
       place(b.pole, a.hand, a.tip, a.out);
     });
-    return p;
   }
   // The finish celebration: standing tall, arms and poles going up.
   const cheer = (rise: number) =>
@@ -132,10 +129,11 @@ export function skierRig(
       flex: 0,
       tuck: 0,
       brake: 0,
-      grounded: true,
+      aloft: 0,
       camber: 0,
       plant: [0, 0],
+      twist: 0,
       cheer: rise,
     });
-  return { skis, body, arms, pose, cheer, last: () => last };
+  return { skis, body, arms, pose, cheer };
 }

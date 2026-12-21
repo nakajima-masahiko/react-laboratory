@@ -4,13 +4,13 @@
 // Angles are drawing settings for this skier, in degrees; positions in m.
 import { loadCore } from "../../../harness/white-descent/load-core.mjs";
 const { solvePose } = loadCore();
-const base = { lean: 0, flex: 0, tuck: 0, brake: 0, grounded: true, camber: 0, plant: [0, 0] };
+const base = { lean: 0, flex: 0, tuck: 0, brake: 0, aloft: 0, camber: 0, plant: [0, 0], twist: 0 };
 const states = {
   stand: {},
   tuck: { flex: 0.25, tuck: 1 },
   "turn (lean 0.9, +x inside)": { lean: 0.9, flex: 0.21, plant: [0, 1] },
   "snowplough": { brake: 1 },
-  air: { flex: 0.22, grounded: false },
+  air: { flex: 0.22, aloft: 1 },
   "side slope (camber 0.2)": { camber: 0.2 },
   finish: { cheer: 1 },
 };
