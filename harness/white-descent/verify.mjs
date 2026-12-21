@@ -215,6 +215,8 @@ await stage("carving-tests", node, [
   "harness/white-descent/carving-tests.mjs",
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
+  // The full course's jointed skier, measured (#153).
+  "harness/white-descent/pose-tests.mjs",
 ]);
 await stage("feedback", node, [
   "harness/white-descent/feedback.mjs",

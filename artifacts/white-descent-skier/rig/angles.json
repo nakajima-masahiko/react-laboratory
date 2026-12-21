@@ -1,0 +1,163 @@
+{
+ "stand": {
+  "knee": [
+   32.5,
+   32.5
+  ],
+  "hip": [
+   23.5,
+   23.5
+  ],
+  "shin": [
+   16.3,
+   16.3
+  ],
+  "trunkPitch": 14.3,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 5.4,
+  "pelvis": [
+   0,
+   1.11,
+   -0.026
+  ]
+ },
+ "tuck": {
+  "knee": [
+   99.2,
+   99.2
+  ],
+  "hip": [
+   95.6,
+   95.6
+  ],
+  "shin": [
+   37.2,
+   37.2
+  ],
+  "trunkPitch": 65.9,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 25,
+  "pelvis": [
+   0,
+   0.809,
+   -0.164
+  ]
+ },
+ "turn (lean 0.9, +x inside)": {
+  "knee": [
+   28.9,
+   62
+  ],
+  "hip": [
+   27.7,
+   42.9
+  ],
+  "shin": [
+   9.8,
+   24.8
+  ],
+  "trunkPitch": 21.7,
+  "trunkRoll": 12,
+  "legIncline": 20.5,
+  "headPitch": 8.2,
+  "pelvis": [
+   0.411,
+   0.977,
+   -0.08
+  ]
+ },
+ "snowplough": {
+  "knee": [
+   47.2,
+   47.2
+  ],
+  "hip": [
+   35.6,
+   35.6
+  ],
+  "shin": [
+   22.6,
+   22.6
+  ],
+  "trunkPitch": 20.1,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 7.6,
+  "pelvis": [
+   0,
+   1.069,
+   -0.065
+  ]
+ },
+ "air": {
+  "knee": [
+   50.7,
+   50.7
+  ],
+  "hip": [
+   40.2,
+   40.2
+  ],
+  "shin": [
+   21.7,
+   21.7
+  ],
+  "trunkPitch": 21.9,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 8.3,
+  "pelvis": [
+   0,
+   1.056,
+   -0.082
+  ]
+ },
+ "side slope (camber 0.2)": {
+  "knee": [
+   30.2,
+   30.2
+  ],
+  "hip": [
+   22.3,
+   22.1
+  ],
+  "shin": [
+   15.3,
+   14.9
+  ],
+  "trunkPitch": 14.3,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 5.4,
+  "pelvis": [
+   -0.05,
+   1.11,
+   -0.026
+  ]
+ },
+ "finish": {
+  "knee": [
+   32.5,
+   32.5
+  ],
+  "hip": [
+   23.5,
+   23.5
+  ],
+  "shin": [
+   16.3,
+   16.3
+  ],
+  "trunkPitch": 14.3,
+  "trunkRoll": 0,
+  "legIncline": 0,
+  "headPitch": 5.4,
+  "pelvis": [
+   0,
+   1.11,
+   -0.026
+  ]
+ }
+}

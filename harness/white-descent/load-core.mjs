@@ -16,6 +16,8 @@ const files = [
   "controllers",
   // Graphics quality levels and the auto-quality controller (#152).
   "quality",
+  // The full course's jointed skier pose (#153), measured by pose-tests.
+  "skier-pose",
 ];
 export const mutations = {
   "paused-clock": {
@@ -96,6 +98,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "controllers.js")),
       ...require(join(dir, "quality.js")),
       ...require(join(dir, "courses.js")),
+      ...require(join(dir, "skier-pose.js")),
       compileMs: performance.now() - started,
     };
   } finally {

@@ -292,6 +292,8 @@ export function adventure(
     body: T.Group,
     camera: T.PerspectiveCamera,
     shadow: T.Object3D,
+    // The full course's jointed skier poses itself for the finish.
+    cheer?: (rise: number) => void,
   ) => {
     animate();
     const f = full ? scenery() : r.fox;
@@ -318,7 +320,7 @@ export function adventure(
       resetPose = undefined;
       return;
     }
-    if (!resetPose) {
+    if (!resetPose && !cheer) {
       const neutral = body.children
         .slice(0, 6)
         .map((o) => ({ o, p: o.position.clone(), q: o.quaternion.clone() }));
@@ -336,9 +338,10 @@ export function adventure(
     const y = r.ground(r.x, r.z);
     skier.position.y = y + 0.07 + (low ? 0 : Math.sin(turn * Math.PI) * 0.8);
     skier.rotation.set(0, Math.PI * ease, 0);
-    body.position.set(0, 1.03, 0);
-    body.rotation.set(0.04, 0, 0);
-    for (const side of [-1, 1]) {
+    if (cheer) cheer(rise);
+    else body.position.set(0, 1.03, 0);
+    if (!cheer) body.rotation.set(0.04, 0, 0);
+    for (const side of cheer ? [] : [-1, 1]) {
       const arm = body.children[side < 0 ? 0 : 3],
         glove = body.children[side < 0 ? 1 : 4],
         pole = body.children[side < 0 ? 2 : 5];
