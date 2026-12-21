@@ -1,0 +1,134 @@
+.dog-chase-park {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+}
+
+.dog-chase-park__header h2 {
+  margin: 0 0 4px;
+  color: var(--text-h);
+}
+
+.dog-chase-park__header p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.dog-chase-park__stage {
+  position: relative;
+  height: min(68vh, 620px);
+  min-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--accent-light);
+}
+
+.dog-chase-park__canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.dog-chase-park__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dog-chase-park__hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.dog-chase-park__hud b {
+  display: block;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
+.dog-chase-park__error {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--text-h);
+  text-align: center;
+}
+
+.dog-chase-park__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dog-chase-park__controls button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dog-chase-park__controls button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.dog-chase-park__controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dog-chase-park__controls button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dog-chase-park__break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+.dog-chase-park__notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.dog-chase-park__notes div {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--accent-light);
+}
+
+.dog-chase-park__notes h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.dog-chase-park__notes p,
+.dog-chase-park__fine {
+  margin: 0;
+  font-size: 0.9rem;
+}

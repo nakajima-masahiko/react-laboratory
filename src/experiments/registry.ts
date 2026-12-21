@@ -9,6 +9,12 @@ export interface ExperimentEntry {
 
 export const experiments: ExperimentEntry[] = [
   {
+    id: 'dog-chase-park',
+    title: 'イヌを追いかける公園 — 歩行分析3D',
+    description: '白の宿のコンシェルジュが笑顔でイヌを追いかける3D公園。歩行分析にもとづく歩き・小走り、関節を持つイヌの歩様切替、群れで飛ぶスズメ、骨格表示',
+    component: lazy(() => import('./dog-chase-park')),
+  },
+  {
     id: 'white-descent',
     title: 'WHITE DESCENT — 白銀の滑降',
     description: '朝の雪山を山頂から麓まで滑る3Dダウンヒルスキー。1.8kmの斜面・カービング・PCと全端末タッチ操作対応',
