@@ -973,7 +973,15 @@ test("performance probe: frame times, renderer counters and the ?wdPerf=1 readou
   expect(perf.renderer).toMatch(/SwiftShader/i);
   expect(perf.software).toBe(true);
   await expect(panel).toContainText("ソフトウェア描画");
-  await expect(panel).toContainText(`描画 ${perf.drawCalls} 回`);
+  // The draw count moves by one from frame to frame (and with the auto
+  // quality level), so read the counter and the readout together until the
+  // readout shows the current count.
+  await expect
+    .poll(async () => {
+      const now = (await page.evaluate(() => window.__WHITE_DESCENT__!.perf())).drawCalls;
+      return (await panel.textContent())?.includes(`描画 ${now} 回`);
+    })
+    .toBe(true);
   // Reset from the readout starts the count again.
   await panel.getByRole("button", { name: "リセット" }).click();
   expect(

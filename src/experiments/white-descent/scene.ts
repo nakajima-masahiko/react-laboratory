@@ -1,4 +1,5 @@
 import { adventure } from "./adventure";
+import { skierRig } from "./skier-rig";
 import { ravine } from "./trial";
 import { skies, skyBand, type Sky } from "./sky";
 import { backdrop, skyline } from "./ridge";
@@ -664,9 +665,12 @@ export function mountDescent(
       : adventure(scene, race, materials, true);
   const skier = new T.Group();
   scene.add(skier);
-  const body = new T.Group();
-  skier.add(body);
-  const legs = [-1, 1].map((side) => {
+  // Full course: a jointed skier solved by IK (#153). Trial pages keep the
+  // original block skier below, so their records stay comparable.
+  const rig = race.trial ? null : skierRig(skier, { jacket, dark, pine, white }, box, sphere);
+  const body = rig ? rig.body : new T.Group();
+  if (!rig) skier.add(body);
+  const legs = (rig ? [] : [-1, 1]).map((side) => {
     const x = side * 0.245;
     const ski = new T.Group();
     ski.position.x = x;
@@ -715,20 +719,23 @@ export function mountDescent(
       mesh(box, dark, ski, 0, 0.12, 1.1, 0.15, 0.05, 0.34).rotation.x = -0.5;
     return { ski, shin, thigh, pole, side };
   });
-  mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
-  mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
-  mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
-  mesh(
-    box,
-    dark,
-    body,
-    0,
-    0.86,
-    race.playful ? 0.286 : 0.22,
-    0.49,
-    0.143,
-    0.19,
-  );
+  if (!rig) {
+    mesh(box, jacket, body, 0, 0.34, 0, 0.67, 0.7, 0.43);
+    mesh(box, white, body, 0, 0.49, -0.222, 0.69, 0.078, 0.035);
+    mesh(sphere, white, body, 0, 0.87, 0.08, 0.269, 0.285, 0.27);
+    mesh(
+      box,
+      dark,
+      body,
+      0,
+      0.86,
+      race.playful ? 0.286 : 0.22,
+      0.49,
+      0.143,
+      0.19,
+    );
+  }
+  const skis = rig ? rig.skis : legs.map((l) => l.ski);
   const dust = fx.powder
     ? new T.MeshBasicMaterial({
         color: p.white,
@@ -757,6 +764,7 @@ export function mountDescent(
   let trackIndex = 0,
     lastZ = -100,
     previousTime = 0;
+  const eased = { flex: 0, tuck: 0, brake: 0, plant: [0, 0] as [number, number] };
   let frame = 0,
     previous = performance.now(),
     hud = 0,
@@ -878,28 +886,39 @@ export function mountDescent(
         n.y,
       );
     }
-    body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
-    body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);
-    // Full course poles: tucked under the arms in a tuck, the inside pole
-    // planted through a turn, lifted in the air. The finish celebration
-    // poses them itself.
-    if (!race.trial && race.phase !== "finished")
-      for (const { pole, side } of legs) {
-        const inside = Math.sign(-lean) === side && Math.abs(lean) > 0.12;
+    if (rig) {
+      // Channels eased separately, so a tuck or a landing settles in over a
+      // few frames instead of snapping. A restart rewinds the clock: reset.
+      const ease = dt > 0 ? 1 - Math.exp(-dt * 11) : 1;
+      const goal = {
+        flex,
+        tuck: input.tuck && race.grounded ? 1 : 0,
+        brake: input.brake && race.grounded ? 1 : 0,
+      };
+      for (const k of ["flex", "tuck", "brake"] as const)
+        eased[k] += (goal[k] - eased[k]) * ease;
+      [-1, 1].forEach((side, i) => {
+        // The inside pole is planted through a turn (rhythm: next stage).
+        const inside = Math.sign(lean) === side && Math.abs(lean) > 0.12;
         const plant =
-          race.grounded && inside && race.speed > 4 && !low
+          race.grounded && inside && race.speed > 4 && !low && !fallen
             ? Math.max(0, Math.sin(race.time * 2.6))
             : 0;
-        const goal = fallen
-          ? 0.79
-          : !race.grounded
-            ? 1.05
-            : input.tuck
-              ? 1.42
-              : 0.79 - plant * 0.5;
-        pole.rotation.x += (goal - pole.rotation.x) * Math.min(1, dt * 12);
-        pole.position.y = input.tuck && race.grounded ? -0.08 : -0.22;
-      }
+        eased.plant[i] += (plant - eased.plant[i]) * ease;
+      });
+      rig.pose({
+        lean,
+        flex: eased.flex,
+        tuck: eased.tuck,
+        brake: eased.brake,
+        grounded: race.grounded,
+        camber,
+        plant: eased.plant,
+      });
+    } else {
+      body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
+      body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);
+    }
     for (const { ski, shin, thigh } of legs) {
       ski.rotation.z = -lean * 0.66 + camber;
       ski.rotation.y =
@@ -1085,10 +1104,11 @@ export function mountDescent(
     for (const { parent, z } of outcrops) parent.visible = z >= race.z - retire;
     // The celebration turns the skier to face the camera, even in first person.
     if (race.phase === "finished") body.visible = true;
-    animatePlay?.(dt, skier, body, camera, shadow);
+    if (rig) rig.arms.visible = body.visible;
+    animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
     if (animatePlay) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.
-      for (const { ski } of legs)
+      for (const ski of skis)
         ski.rotation.x =
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
