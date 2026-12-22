@@ -73,7 +73,8 @@ export function backdrop(race: Descent, random: () => number) {
 // carried with the skier so it stays at a constant distance on a 1.8 km run.
 // It sits beyond the fog, so it takes no scene fog and instead blends toward
 // the sky's fog colour by layer (aerial perspective).
-export function skyline(random: () => number, fog: string) {
+// clear: how much of its own colour shows (less in the dusk and at night).
+export function skyline(random: () => number, fog: string, clear = 1) {
   type Point = [number, number, number];
   const positions: number[] = [],
     colors: number[] = [];
@@ -93,7 +94,7 @@ export function skyline(random: () => number, fog: string) {
     for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
   }
   for (let layer = 0; layer < 3; layer++) {
-    const far = [0.78, 0.68, 0.56][layer];
+    const far = 1 - clear * (1 - [0.78, 0.68, 0.56][layer]);
     const row = Array.from({ length: 61 }, (_, i) => {
       const x = (i - 30) * 34,
         z = 1420 - layer * 150 + random() * 45;

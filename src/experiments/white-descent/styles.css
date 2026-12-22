@@ -1101,6 +1101,26 @@
   border-color: var(--wd-coral);
   box-shadow: inset 0 0 0 2px var(--wd-coral);
 }
+/* #153 phase 4: the condition, chosen above the list. */
+.wd-weather > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.white-descent .wd-weather button {
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 13px;
+}
+.white-descent .wd-weather button[aria-pressed="true"] {
+  border-color: var(--wd-coral);
+  box-shadow: inset 0 0 0 2px var(--wd-coral);
+}
+.wd-weather p {
+  margin: 5px 2px 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
 /* Landscape phones: the drawing beside the list. */
 @media (max-height: 500px) {
   .wd-map-card {
@@ -1112,6 +1132,7 @@
   }
   .wd-map-art {
     max-height: 60vh;
+    grid-row: 2 / 4;
   }
   .wd-map-list {
     grid-template-columns: 1fr;
@@ -1448,4 +1469,26 @@
   .white-descent[data-phase="ready"] .wd-card h1 br {
     display: none;
   }
+}
+/* #153 phase 4: loose labels over a dark sky turn light. */
+.white-descent[data-weather="night"] .wd-shade {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wd-ink) 45%, transparent),
+    transparent 30%
+  );
+}
+.white-descent:is([data-weather="night"], [data-weather="dusk"])
+  :is(.wd-brand, .wd-location, .wd-course-label) {
+  color: var(--wd-white);
+}
+.white-descent[data-weather="dusk"] .wd-shade {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wd-ink) 40%, transparent),
+    transparent 30%
+  );
+}
+.white-descent[data-weather="night"] .wd-footer {
+  color: var(--wd-white);
 }

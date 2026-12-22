@@ -12,13 +12,16 @@ import {
 } from "./cross";
 import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
+import { weatherOrder, type Weather } from "./weather";
 import { courses, northRidge, type Course, type CourseId } from "./courses";
 
 // v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
 const BEST = "white-descent.best.v2";
 // One best per course (#153). NORTH RIDGE keeps the key it always had.
+// Each condition other than clear weather keeps its own (#153 phase 4).
 const bestKey = (course: Course = northRidge) =>
-  course.id === northRidge.id ? BEST : `${BEST}.${course.id}`;
+  (course.id === northRidge.id ? BEST : `${BEST}.${course.id}`) +
+  (course.weather ? `.${course.weather}` : "");
 const SETTINGS = "white-descent.settings.v1";
 const LESSON = "white-descent.lesson.v1";
 
@@ -50,6 +53,8 @@ export type Saved = {
   padZone: PadZone;
   // The course picked on the title (#153).
   course: CourseId;
+  // The condition picked with it (#153 phase 4).
+  weather: Weather;
 };
 export const defaults: Saved = {
   cross: true,
@@ -66,6 +71,7 @@ export const defaults: Saved = {
   padSide: "left",
   padZone: "standard",
   course: "north-ridge",
+  weather: "clear",
 };
 
 function read(key: string): unknown {
@@ -143,6 +149,7 @@ export function loadSettings(): Saved {
       courses.map((c) => c.id),
       defaults.course,
     ),
+    weather: pick(v.weather, weatherOrder, defaults.weather),
   };
 }
 export function saveSettings(s: Saved) {

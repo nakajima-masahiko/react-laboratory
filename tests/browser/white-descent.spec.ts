@@ -1000,7 +1000,8 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
-  // Frames drawn over half a second of wall time.
+  // Frames drawn in a stretch of wall time. Whether it draws, not how fast:
+  // software rendering gives 5 to 9 in half a second, so allow a second.
   const framesIn = (ms: number) =>
     page.evaluate(
       (ms) =>
@@ -1011,7 +1012,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
         }),
       ms,
     );
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   const setHidden = (hidden: boolean) =>
     page.evaluate((hidden) => {
       Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
@@ -1021,7 +1022,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await expect(game(page)).toHaveAttribute("data-phase", "paused");
   expect(await framesIn(500)).toBeLessThanOrEqual(1);
   await setHidden(false);
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   await page.getByRole("button", { name: "滑走を再開" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   // Lose the context: the run pauses and says it is waiting; give it back:
@@ -1040,7 +1041,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "滑走を再開" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   await expect
     .poll(() => page.evaluate(() => window.__WHITE_DESCENT__!.perf().triangles))
     .toBeGreaterThan(0);
@@ -1563,4 +1564,84 @@ test("SNOW GARDEN from the course map: the wide gentle course, its alley line fo
     `自己ベスト ${fast.time.toFixed(2)} 秒`,
   );
   expect(errors).toEqual([]);
+});
+
+test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best through retry and reload (#153)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const open = page.getByTestId("wd-course-open"),
+    north = page.getByTestId("wd-course-north-ridge");
+  const finish = () =>
+    page.evaluate(() => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+        api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      return api.snapshot().time;
+    });
+  await expect(game(page)).toHaveAttribute("data-weather", "clear");
+  const times: Record<string, number> = { clear: await finish() };
+  await page.getByRole("button", { name: "タイトルへ" }).tap();
+  for (const [w, label] of [
+    ["snowfall", "降雪"],
+    ["dusk", "夕暮れ"],
+    ["night", "ナイター"],
+  ]) {
+    await open.tap();
+    const choice = page.getByTestId(`wd-weather-${w}`);
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.tap();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    // The map shows the record of the chosen condition.
+    await expect(north).toContainText("記録なし");
+    // Closing keeps the condition.
+    await page.getByRole("button", { name: "閉じる" }).tap();
+    await expect(game(page)).toHaveAttribute("data-weather", w);
+    await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
+    await expect(open).toContainText(label);
+    await expect(page.getByTestId("wd-best")).toHaveCount(0);
+    await expect(game(page).locator("canvas")).toHaveCount(1);
+    times[w] = await finish();
+    await expect(page.getByTestId("wd-result")).toBeVisible();
+    await expect(page.locator(".wd-card")).toContainText(`${label}の`);
+    // A retry keeps the condition and runs the same.
+    expect(await finish()).toBe(times[w]);
+    await expect(game(page)).toHaveAttribute("data-weather", w);
+    await page.getByRole("button", { name: "タイトルへ" }).tap();
+    await expect(page.getByTestId("wd-best")).toContainText(
+      (times[w] + 39).toFixed(2),
+    );
+  }
+  // Same light snow at dusk as in clear weather; the others differ.
+  expect(times.dusk).toBe(times.clear);
+  expect(times.snowfall).toBeGreaterThan(times.clear);
+  expect(times.night).not.toBe(times.clear);
+  // The condition survives a reload, the background choice waits for clear.
+  await page.reload();
+  await expect(game(page)).toHaveAttribute("data-weather", "night");
+  await page.getByText("滑走設定", { exact: true }).first().tap();
+  await expect(page.getByLabel("空", { exact: true })).toBeDisabled();
+  await open.tap();
+  await page.getByTestId("wd-weather-clear").tap();
+  await expect(north).toContainText(`${(times.clear + 39).toFixed(2)} 秒`);
+  await north.tap();
+  await expect(game(page)).toHaveAttribute("data-weather", "clear");
+  await expect(page.getByLabel("空", { exact: true })).toBeEnabled();
+  expect(errors).toEqual([]);
+  await context.close();
 });

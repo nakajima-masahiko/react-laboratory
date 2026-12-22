@@ -1,4 +1,5 @@
 import { adventure } from "./adventure";
+import { fogRange, lamps, snowfall, snowLight } from "./weather-scene";
 import { skierRig } from "./skier-rig";
 import { Rhythm } from "./skier-rhythm";
 import { ravine } from "./trial";
@@ -60,7 +61,11 @@ export function mountDescent(
   const scene = new T.Scene();
   // Each sky brings its own light and fog colour. Physics is untouched.
   const light = skies[sky ?? "classic"].light;
-  scene.fog = new T.Fog(light.fog, 100, race.trial ? 1130 : 680);
+  // The condition the full course is skied in (#153). Clear changes nothing.
+  const weather = race.trial ? "clear" : (race.course.weather ?? "clear");
+  const [fogNear, fogFar] = fogRange[weather];
+  const glow = snowLight(weather, race.half, length);
+  scene.fog = new T.Fog(light.fog, fogNear, race.trial ? 1130 : Math.min(680, fogFar));
   const camera = new T.PerspectiveCamera(62, 1, 0.1, 1600);
   scene.add(new T.HemisphereLight(...light.hemi));
   const sun = new T.DirectionalLight(...light.sun);
@@ -133,7 +138,11 @@ export function mountDescent(
             bank + 0.055 * Math.sin(xx * 0.23 + zz * 0.032) ** 2,
           );
         }
-        colors.push(color.r, color.g, color.b);
+        if (weather === "clear") colors.push(color.r, color.g, color.b);
+        else {
+          const [r, g, b] = glow(xx, zz).lit;
+          colors.push(color.r * r, color.g * g, color.b * b);
+        }
       }
     }
   const terrain = new T.BufferGeometry();
@@ -255,7 +264,7 @@ export function mountDescent(
           const j = (i + k) * 3;
           strip.push(positions[j], positions[j + 1], positions[j + 2]);
           uv.push(positions[j] / across, positions[j + 2] / down);
-          tint.push(1, 1, 1, alpha[k]);
+          tint.push(...glow(positions[j], positions[j + 2]).flat, alpha[k]);
         }
       }
       const g = new T.BufferGeometry();
@@ -567,6 +576,11 @@ export function mountDescent(
   scene.add(gateGroup);
   if (!race.trial) {
     const blue = mat(p.zenith);
+    // Blue panels would turn black in the low light.
+    if (weather === "night" || weather === "dusk") {
+      blue.emissive.set(p.zenith);
+      blue.emissiveIntensity = weather === "night" ? 1.6 : 0.6;
+    }
     race.course.gates.forEach((g, i) => {
       const flag = i % 2 ? blue : jacket;
       for (const side of [-1, 1]) {
@@ -577,6 +591,21 @@ export function mountDescent(
       }
     });
   }
+  if (weather === "night") {
+    // Coloured gear and flags stay readable between the floodlights.
+    for (const m of [jacket, white]) {
+      m.emissive.copy(m.color);
+      m.emissiveIntensity = 0.28;
+    }
+    const bulb = new T.MeshBasicMaterial({ color: "#fff3d2", fog: false });
+    materials.push(bulb);
+    for (const { x, z } of lamps(race.half, length)) {
+      const y = race.ground(x, z);
+      mesh(box, dark, scene, x, y + 6.5, z, 0.28, 13, 0.28);
+      mesh(box, bulb, scene, x - Math.sign(x) * 0.9, y + 13, z, 2.2, 0.55, 0.9);
+    }
+  }
+  const flakes = weather === "snowfall" ? snowfall(race.seed) : null;
   const finish = new T.Group();
   finish.position.set(0, race.ground(0, length), length);
   for (const x of [-34, 34]) mesh(box, jacket, finish, x, 6, 0, 0.7, 12, 0.7);
@@ -639,6 +668,7 @@ export function mountDescent(
     renderer.setClearColor(light.fog);
     scene.add(band.mesh);
   }
+  if (flakes) scene.add(flakes.points);
   for (const { parent } of outcrops) scene.add(parent);
   if (race.trial) {
     const ridge = backdrop(race, random);
@@ -653,8 +683,9 @@ export function mountDescent(
     : skyline(() => {
         skylineSeed = (Math.imul(skylineSeed, 1664525) + 1013904223) >>> 0;
         return skylineSeed / 4294967296;
-      }, light.fog);
-  if (far) {
+      }, light.fog, weather === "clear" ? 1 : weather === "dusk" ? 0.6 : 0.12);
+  // Falling snow hides the distant ridges altogether.
+  if (far && !flakes) {
     scene.add(far);
     materials.push(far.material);
   }
@@ -819,7 +850,7 @@ export function mountDescent(
     resolution = Math.min(devicePixelRatio, set.dpr) * scale;
     renderer.setPixelRatio(resolution);
     resize();
-    (scene.fog as T.Fog).far = set.fog;
+    (scene.fog as T.Fog).far = Math.min(set.fog, fogFar);
     sprayShare = set.spray;
     for (const { detail, mesh } of detailMeshes)
       mesh.visible = (detail === "lite") === set.lite;
@@ -1107,6 +1138,13 @@ export function mountDescent(
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
     gateGroup.visible = hooks.gates?.() ?? true;
+    flakes?.update(
+      camera,
+      Math.min(dt, 0.1),
+      renderer.domElement.height,
+      sprayShare,
+      low,
+    );
     if (!contextLost) renderer.render(scene, camera);
     hooks.onFrame?.();
     if (now - hud > 100) {
@@ -1163,6 +1201,7 @@ export function mountDescent(
     tracks.dispose();
     spray.dispose();
     surfaceTextures.forEach((t) => t.dispose());
+    flakes?.dispose();
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();

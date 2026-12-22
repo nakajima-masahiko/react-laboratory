@@ -4,6 +4,7 @@
 // the constants the locked fixtures were recorded with, so it runs exactly
 // as before.
 import { courseObstacles, snowAt, type Settings } from "./carving";
+import type { Weather } from "./weather";
 import {
   cracks,
   gates,
@@ -58,6 +59,8 @@ export type Course = {
     fast: { x: number; z: number }[];
     jumps: number[];
   };
+  // The condition it is skied in (weather.ts); absent in clear weather.
+  weather?: Weather;
   // The title's numbers: km, metres of drop, about how many seconds.
   stats: { km: string; drop: number; seconds: number };
 };
