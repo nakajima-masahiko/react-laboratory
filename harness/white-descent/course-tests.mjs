@@ -21,6 +21,10 @@ const {
   frozenCanyon,
   canyonBends,
   canyonCentre,
+  heavensEdge,
+  edgeSaddles,
+  edgeCrests,
+  edgeKickers,
   gates,
   cracks,
   medalLimits,
@@ -44,7 +48,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon"],
+    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon", "heavens-edge"],
   );
 });
 
@@ -351,7 +355,7 @@ test("SNOW GARDEN groves block the fall line with one clear alley and a way roun
 });
 
 test("every course: a strike sets the skier down clear of every other obstacle (#153)", () => {
-  for (const course of [alpineExpress, whiteForest, snowGarden, frozenCanyon])
+  for (const course of [alpineExpress, whiteForest, snowGarden, frozenCanyon, heavensEdge])
     for (const seed of [147, 23]) {
       const all = course.obstacles(seed);
       for (const o of all)
@@ -365,6 +369,23 @@ test("every course: a strike sets the skier down clear of every other obstacle (
             assert.equal(trap, undefined, `${course.id} ${o.id} ${side} ${dz} -> ${trap?.id}`);
           }
     }
+});
+
+test("a strike dead centre on the fall line still leads past the obstacle (#153)", () => {
+  const rock = { id: 0, type: "rock", x: 0, z: 60, radius: 1.6, height: 3 };
+  const flat = {
+    ...northRidge,
+    terrain: (_x, z) => 1000 - z * 0.3,
+    obstacles: () => [rock],
+    cracks: [],
+    gates: [],
+    length: 200,
+  };
+  const r = new Descent(147, {}, undefined, flat);
+  r.start();
+  while (r.phase === "skiing" && r.tick < 120 * 60) r.step({ steer: 0, tuck: true, brake: false });
+  assert.equal(r.strikes, 1);
+  assert.equal(r.phase, "finished");
 });
 
 test("SNOW GARDEN: every line finishes; the set lines never fall or strike (#153)", () => {
@@ -582,6 +603,108 @@ test("FROZEN CANYON: the jump has a take-off window, too early or too late drops
       assert.equal(ride(at(offset), seed, "fast").drops, 0, `${seed} ${offset}`);
     for (const offset of [-1, 27])
       assert.ok(ride(at(offset), seed, "fast").drops > 0, `${seed} ${offset}`);
+  }
+});
+
+// HEAVEN'S EDGE (#153 phase 6): crests above the clouds.
+test("HEAVEN'S EDGE: two crests between level saddles, hollows that rise to the next one (#153)", () => {
+  const c = heavensEdge;
+  assert.equal(c.length, 2150);
+  for (const seed of seeds) {
+    const at = (x, z) => height(x, z, seed, c.terrain);
+    for (let z = -100; z <= c.length + 200; z += 10)
+      for (let x = -80; x <= 80; x += 10)
+        assert.ok(c.terrain(x, z + 10, seed) < c.terrain(x, z, seed), `${seed} uphill at ${x},${z}`);
+    // At a saddle the snow is level from side to side: the way back on.
+    for (const z of edgeSaddles)
+      for (let x = -80; x <= 80; x += 10) assert.ok(Math.abs(at(x, z) - at(0, z)) < 1.2, `${z} ${x}`);
+    // Half way between, both crests stand well over what lies outside them.
+    for (const z of edgeKickers.map((k) => k + 20)) {
+      const { narrow, broad } = edgeCrests(z),
+        side = Math.sign(broad);
+      assert.ok(Math.abs(broad - narrow) > 30);
+      assert.ok(at(narrow, z) - at(-side * 50, z) > 9, `${seed} ${z} narrow`);
+      assert.ok(at(broad, z) - at(side * 76, z) > 9, `${seed} ${z} broad`);
+    }
+    // The clouds begin past the boundary.
+    assert.ok(at(0, 460) - at(180, 460) > 15);
+  }
+});
+
+test("HEAVEN'S EDGE: stopped anywhere, a skier gets going again hands off (#153)", () => {
+  const open = { ...heavensEdge, obstacles: () => [], cracks: [] };
+  const r = new Descent(147, {}, undefined, open);
+  for (let z = 100; z < 2100; z += 15)
+    for (let x = -79; x <= 79; x += 5) {
+      r.start();
+      r.x = x;
+      r.z = z;
+      r.y = r.ground(x, z);
+      while (r.z < z + 15 && r.tick < 120 * 10) r.step({ steer: 0, tuck: false, brake: false });
+      assert.ok(r.z >= z + 15, `stuck at ${x},${z}`);
+    }
+});
+
+test("HEAVEN'S EDGE: every line finishes; the set lines never fall, strike or drop (#153)", () => {
+  for (const assistance of ["beginner", "expert"])
+    for (const seed of seeds)
+      for (const name of Object.keys(lines)) {
+        const r = ride(heavensEdge, seed, name, { assistance }),
+          at = `${assistance} ${seed} ${name}`;
+        assert.ok(r.finished, `${at} within ${BUDGET} ticks`);
+        assert.ok(r.falls + r.drops <= 2 * edgeSaddles.length, `${at} ${r.falls}`);
+        if (["safe", "no-brake", "fast", "over-cut"].includes(name)) {
+          assert.equal(r.falls + r.strikes + r.drops, 0, at);
+          if (name !== "over-cut") assert.equal(r.missed, 0, at);
+        }
+      }
+});
+
+test("HEAVEN'S EDGE line comparison: the narrow crest beats the broad one; straight and the edge lose (#153)", () => {
+  for (const seed of seeds) {
+    const run = Object.fromEntries(
+      Object.keys(lines).map((name) => [name, ride(heavensEdge, seed, name)]),
+    );
+    const { straight, tuck, boundary, safe, fast } = run;
+    assert.ok(fast.score < run["no-brake"].score - 8, `${seed} jump`);
+    assert.ok(run["no-brake"].score < safe.score, `${seed}`);
+    // The kickers throw higher than anything on the other courses, and the
+    // landing stays under what a skier can take.
+    assert.ok(fast.air > 3.5 && fast.impact < 9, `${seed} ${fast.air} ${fast.impact}`);
+    for (const line of [straight, tuck, boundary]) {
+      assert.ok(line.missed >= 5 && line.score > safe.score, `${seed} ${line.line} ${line.score}`);
+      assert.equal(medal(line.score, heavensEdge.medals), null, `${seed} ${line.line}`);
+    }
+    assert.equal(medal(fast.score, heavensEdge.medals), "gold");
+    assert.equal(medal(safe.score, heavensEdge.medals), "silver");
+  }
+});
+
+test("HEAVEN'S EDGE gap: over it with a jump at the lip, tucked or not; rolling in drops (#153)", () => {
+  const z0 = edgeKickers[1];
+  const over = (tuck, offset, seed) => {
+    const r = new Descent(seed, {}, undefined, heavensEdge);
+    r.start();
+    r.z = z0 - 75;
+    r.x = edgeCrests(r.z).narrow;
+    r.y = r.ground(r.x, r.z);
+    r.speed = tuck ? 33 : 26;
+    let jumped = false;
+    while (r.z < z0 + 70 && r.tick < 1200) {
+      const x = edgeCrests(r.z + 25).narrow,
+        jump = !jumped && r.z >= z0 + offset;
+      jumped ||= jump;
+      r.step({ steer: Math.max(-1, Math.min(1, (Math.atan2(x - r.x, 25) - r.heading) * 3)), tuck, brake: false, jump });
+    }
+    return r;
+  };
+  for (const seed of seeds) {
+    for (const tuck of [true, false])
+      for (const offset of [-9, -7, -5, -3, -1]) {
+        const r = over(tuck, offset, seed);
+        assert.equal(r.falls + r.drops, 0, `${seed} ${tuck} ${offset}`);
+      }
+    assert.ok(over(false, 999, seed).drops > 0, `${seed} rolled in`);
   }
 });
 

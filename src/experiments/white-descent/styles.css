@@ -1057,6 +1057,11 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   fill: var(--wd-ink);
+  /* Names stay readable where they cross a neighbour's line. */
+  stroke: #f4f9fc;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   pointer-events: none;
 }
 .wd-map-list {

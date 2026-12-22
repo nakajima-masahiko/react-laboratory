@@ -1,5 +1,5 @@
 import { adventure } from "./adventure";
-import { fogRange, lamps, snowfall, snowLight } from "./weather-scene";
+import { cloudBank, fogRange, lamps, snowfall, snowLight } from "./weather-scene";
 import type { Sight } from "./courses";
 import type { Field } from "./field";
 import { rivalScene, tag } from "./rival-scene";
@@ -100,7 +100,9 @@ export function mountDescent(
   const positions: number[] = [],
     colors: number[] = [];
   const color = new T.Color(),
-    iceBlue = new T.Color("#4fa3cf");
+    iceBlue = new T.Color("#4fa3cf"),
+    cloudTop = new T.Color("#ffffff"),
+    cloudFold = new T.Color("#b9cfe6");
   for (let z = -100; z < length + 300; z += CELL)
     for (let x = -400; x < 400; x += CELL) {
       if (
@@ -139,6 +141,14 @@ export function mountDescent(
           // Cooler snow toward the forest edge. Colour only.
           const edge = Math.min(1, Math.max(0, (Math.abs(xx) - race.half + 10) / 45));
           color.lerp(new T.Color(p.shadow), edge * 0.22);
+        }
+        if (!race.trial && race.course.shade)
+          color.lerp(iceBlue, Math.min(1, race.course.shade(xx, zz) * 1.5) * 0.62);
+        if (!race.trial && race.course.clouds) {
+          // The tops of the clouds catch the light, the folds stay blue.
+          const out = Math.min(1, Math.max(0, (Math.abs(xx) - race.course.clouds - 15) / 30));
+          const fold = 0.5 + 0.5 * Math.sin(xx * 0.05 + zz * 0.021) * Math.cos(zz * 0.033 - xx * 0.017);
+          color.lerp(cloudFold.clone().lerp(cloudTop, fold), out);
         }
         if (!race.trial && race.course.ice) {
           // A wall of ice is bluest where it is steepest, in uneven bands.
@@ -329,6 +339,13 @@ export function mountDescent(
     parent.add(obj);
     return obj;
   }
+  // Banks of cloud along both sides, lapping at the edge of the mountain.
+  let bank: T.InstancedMesh | undefined;
+  if (!race.trial && race.course.clouds) {
+    bank = cloudBank(length, race.course.clouds, weather, (x, z) => race.ground(x, z));
+    materials.push(bank.material as T.Material);
+    scene.add(bank);
+  }
   // Seeded scenery, no external assets, no random layout changes on retry.
   let seed = race.seed;
   const random = () => {
@@ -343,6 +360,8 @@ export function mountDescent(
     const x = (random() < 0.5 ? -1 : 1) * (race.half + 13 + random() * 180),
       z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
+    // Nothing grows on the clouds.
+    if (!race.trial && race.course.clouds) continue;
     // Room for the places to find.
     if (!race.trial && race.course.sights.some((s) => near(s, x, z))) continue;
     const tree = new T.Group();
@@ -589,7 +608,7 @@ export function mountDescent(
   // Kickers (#153): a short flagged stake each side of the lifted row, so
   // the jump reads before the skier reaches it. Scenery only.
   for (const z of race.course.kickers)
-    for (const x of [-31, 31]) {
+    for (const x of [-1, 1].map((s) => s * (race.course.kickerHalf ?? 31))) {
       const y = race.ground(x, z);
       mesh(box, dark, scene, x, y + 0.9, z, 0.1, 1.8, 0.1);
       mesh(box, jacket, scene, x - Math.sign(x) * 0.45, y + 1.6, z, 0.8, 0.32, 0.06);
@@ -1294,6 +1313,7 @@ export function mountDescent(
     spray.dispose();
     surfaceTextures.forEach((t) => t.dispose());
     flakes?.dispose();
+    bank?.dispose();
     others?.dispose();
     for (const s of signs)
       for (const { material } of [s.known, s.unknown]) {

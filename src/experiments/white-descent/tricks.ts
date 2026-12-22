@@ -138,7 +138,7 @@ export class TrickJudge {
       for (const k of this.cleared) this.taken.add(k);
     }
     const kicker = r.course.kickers.find((z) => Math.abs(z - this.takeOff) < 8);
-    if (kicker !== undefined && Math.abs(r.x) < 30 && !this.taken.has(`kicker ${kicker}`)) {
+    if (kicker !== undefined && Math.abs(r.x) < (r.course.kickerHalf ?? 30) && !this.taken.has(`kicker ${kicker}`)) {
       bonus.push("ジャンプ台");
       value += points.kicker;
       this.taken.add(`kicker ${kicker}`);
