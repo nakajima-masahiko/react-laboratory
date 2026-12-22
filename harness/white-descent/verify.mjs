@@ -219,6 +219,8 @@ await stage("carving-tests", node, [
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
   "harness/white-descent/rival-tests.mjs",
+  // Free Ride: tricks and places to find (#153).
+  "harness/white-descent/free-tests.mjs",
 ]);
 await stage("feedback", node, [
   "harness/white-descent/feedback.mjs",

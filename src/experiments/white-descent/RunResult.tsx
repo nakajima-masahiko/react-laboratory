@@ -1,6 +1,7 @@
 import type { Best } from "./records";
 import { GATE_PENALTY, medal, type Medal } from "./trial";
 import type { Ranked } from "./field";
+import type { Landing } from "./tricks";
 import { northRidge, type Course } from "./courses";
 
 const medalNames: Record<Medal, string> = {
@@ -19,6 +20,8 @@ export function RunResult({
   scored = true,
   course = northRidge,
   ranking = [],
+  tricks,
+  found = [],
 }: {
   run: Best;
   best: Best | null;
@@ -28,11 +31,41 @@ export function RunResult({
   course?: Course;
   // The order at the finish when AI skiers were along (#153 phase 5).
   ranking?: Ranked[];
+  // Free Ride (#153 phase 6).
+  tricks?: { score: number; top: Landing | null; best: number; improved: boolean };
+  found?: string[];
 }) {
   if (!scored)
     return (
       <div className="wd-result" data-testid="wd-result" data-scored="false">
+        {tricks?.improved && (
+          <div className="wd-badges">
+            <strong className="wd-record">最高得点を更新</strong>
+          </div>
+        )}
         <dl>
+          {tricks && (
+            <>
+              <div>
+                <dt>技の得点</dt>
+                <dd data-testid="wd-result-tricks">
+                  {tricks.score.toLocaleString("en-US")} <small>点</small>
+                </dd>
+              </div>
+              <div>
+                <dt>最高得点</dt>
+                <dd data-testid="wd-best-tricks">
+                  {tricks.best.toLocaleString("en-US")} <small>点</small>
+                </dd>
+              </div>
+              <div>
+                <dt>発見</dt>
+                <dd data-testid="wd-result-found">
+                  {found.length}/{course.sights.length}
+                </dd>
+              </div>
+            </>
+          )}
           <div>
             <dt>タイム</dt>
             <dd data-testid="wd-result-time">
@@ -52,6 +85,12 @@ export function RunResult({
             </dd>
           </div>
         </dl>
+        {tricks?.top && (
+          <p className="wd-result-note">
+            いちばんの技: {tricks.top.name}
+            {tricks.top.bonus && `（${tricks.top.bonus}）`} +{tricks.top.points}
+          </p>
+        )}
       </div>
     );
   const won = medal(run.score, course.medals);

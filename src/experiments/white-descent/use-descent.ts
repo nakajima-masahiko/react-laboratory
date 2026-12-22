@@ -17,12 +17,18 @@ import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 import { Field, type Placing, type Ranked } from "./field";
 import { forecast } from "./rivals";
+import { FreeRide, type FreeView } from "./free-ride";
+import type { Landing } from "./tricks";
 import { PerfProbe, type PerfSummary } from "./perf";
 import type { Quality } from "./quality";
 import {
   lessonDone,
   loadBest,
   loadGhost,
+  loadSights,
+  loadTricks,
+  recordTricks,
+  saveSights,
   markLessonDone,
   recordRun,
   type Best,
@@ -74,12 +80,15 @@ export function useDescent(
     mode: RunMode;
     // The final order when AI skiers were along.
     ranking: Ranked[];
+    // Free Ride: the trick score, its best landing and the record.
+    tricks: { score: number; top: Landing | null; best: number; improved: boolean };
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest(edition?.course) : null,
     improved: false,
     mode: "race",
     ranking: [],
+    tricks: { score: 0, top: null, best: 0, improved: false },
   }));
   // The run mode: chosen on the title, kept by retries (#151).
   const [mode, setMode] = useState<RunMode>("race");
@@ -146,6 +155,23 @@ export function useDescent(
   const race = session.race;
   // The other skiers (#153 phase 5): full course only.
   const [field] = useState(() => (full ? new Field(race) : null));
+  // Tricks and places (#153 phase 6), on in Free Ride.
+  const [free] = useState(() => {
+    if (!full) return null;
+    const ride = new FreeRide(race, loadSights());
+    ride.onFind = () => saveSights(ride.found);
+    return ride;
+  });
+  // One follower of the run for all of them; an effect, as state set-up may
+  // run twice in development.
+  useEffect(() => {
+    if (!field || !free) return;
+    race.onStep = (input) => {
+      field.follow(input);
+      free.follow(input);
+    };
+  }, [race, field, free]);
+  const [freeView, setFreeView] = useState<FreeView | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const others = edition?.rivals,
     haunted = edition?.ghost;
@@ -235,8 +261,12 @@ export function useDescent(
         recordRun(run, race.course, field?.recorder.tape(run.score, run.time));
       const ranking =
         kind === "race" && field?.runs.length ? field.ranking(run.score) : [];
-      setResult({ ranking, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+      const { score, best: top } = free?.judge ?? { score: 0, best: null };
+      const better = kind === "free" && recordTricks(score, race.course);
+      const tricks = { score, top, best: loadTricks(race.course), improved: better };
+      setResult({ tricks, ranking, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
+    setFreeView(free?.on ? free.view() : null);
     if (field)
       setPlacing((was) => {
         const now = race.phase === "ready" || race.phase === "finished"
@@ -247,7 +277,7 @@ export function useDescent(
           : now;
       });
     setView(race.snapshot());
-  }, [race, session, enhanced, full, trackLesson, field]);
+  }, [race, session, enhanced, full, trackLesson, field, free]);
   const pause = useCallback(() => {
     stopCount();
     session.dispatch("pause");
@@ -306,9 +336,10 @@ export function useDescent(
       modeRef.current = next;
       race.scoring = next === "race";
       setMode(next);
+      free?.switch(next === "free");
       lineUp();
     },
-    [race, lineUp],
+    [race, lineUp, free],
   );
   // Back to the title from the pause or result card.
   const home = useCallback(() => {
@@ -351,6 +382,7 @@ export function useDescent(
                 gates: () => modeRef.current === "race",
                 probe,
                 field: field ?? undefined,
+                free: free ?? undefined,
                 onFrame: () => {
                   trackLesson();
                   if (race.phase === "skiing")
@@ -370,7 +402,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky, full, trackLesson, probe, field]);
+  }, [race, session, sync, edition?.sky, full, trackLesson, probe, field, free]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -509,6 +541,7 @@ export function useDescent(
     result,
     course,
     placing,
+    free: freeView,
     mode,
     choose,
     home,

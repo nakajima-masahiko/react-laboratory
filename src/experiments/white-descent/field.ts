@@ -17,11 +17,13 @@ export class Field {
   private race: Descent;
   constructor(race: Descent) {
     this.race = race;
-    race.onStep = (input: Input) => {
-      if (race.tick === 1) for (const r of this.runs) r.start();
-      this.recorder.sample(race, input);
-      this.run(race.tick);
-    };
+    race.onStep = (input) => this.follow(input);
+  }
+  /** After every step of the player's run. */
+  follow(input: Input) {
+    if (this.race.tick === 1) for (const r of this.runs) r.start();
+    this.recorder.sample(this.race, input);
+    this.run(this.race.tick);
   }
   /** Who is out for the next run. Not while one is on. */
   select(ids: readonly RivalId[], ghost: Tape | null) {

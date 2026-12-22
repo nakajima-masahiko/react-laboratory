@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { courses, type Course, type CourseId } from "./courses";
-import { loadBest } from "./records";
+import { loadBest, loadSights } from "./records";
 import { conditions, weatherOrder, weathers, type Weather } from "./weather";
 
 // The course map (#153 phase 3): every course on one mountain, its line
@@ -38,6 +38,7 @@ export function CourseMap({
     first.current?.focus();
     return () => before?.focus();
   }, []);
+  const [found] = useState(loadSights);
   const [weather, setWeather] = useState(before);
   const pick = (id: CourseId) =>
     id === current && weather === before ? onClose() : onPick(id, weather);
@@ -119,7 +120,10 @@ export function CourseMap({
                     {c.difficulty} · {c.stats.km} km · {c.stats.drop} m · ~{c.stats.seconds} 秒
                   </small>
                   <span>{c.note}</span>
-                  <em>{best ? `自己ベスト ${best.score.toFixed(2)} 秒` : "記録なし"}</em>
+                  <em>
+                    {best ? `自己ベスト ${best.score.toFixed(2)} 秒` : "記録なし"} · 発見{" "}
+                    {c.sights.filter((s) => found.includes(s.id)).length}/{c.sights.length}
+                  </em>
                 </button>
               </li>
             );

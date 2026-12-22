@@ -22,6 +22,16 @@ export type CourseId =
   | "alpine-express"
   | "white-forest"
   | "snow-garden";
+// A place to find beside the piste in Free Ride (#153 phase 6).
+export type Sight = {
+  // Kept in storage: never reuse one for another place.
+  id: string;
+  kind: "hut" | "lookout" | "bell" | "cairn" | "igloo" | "snowman";
+  name: string;
+  note: string;
+  side: -1 | 1;
+  z: number;
+};
 export type Course = {
   id: CourseId;
   // Shown on the title, the header and the result.
@@ -59,6 +69,7 @@ export type Course = {
     fast: { x: number; z: number }[];
     jumps: number[];
   };
+  sights: Sight[];
   // The condition it is skied in (weather.ts); absent in clear weather.
   weather?: Weather;
   // The title's numbers: km, metres of drop, about how many seconds.
@@ -83,6 +94,11 @@ export const northRidge: Course = {
   foxes: [
     { z: 640, sign: 1 },
     { z: 1420, sign: -1 },
+  ],
+  sights: [
+    { id: "nr-lookout", kind: "lookout", name: "天狗の展望台", note: "麓まで見わたせる", side: 1, z: 400 },
+    { id: "nr-hut", kind: "hut", name: "尾根の山小屋", note: "窓に明かりがともっている", side: -1, z: 1000 },
+    { id: "nr-bell", kind: "bell", name: "峠の鐘", note: "無事を願う金色の鐘", side: 1, z: 1500 },
   ],
   stats: { km: "1.8", drop: 520, seconds: 90 },
 };
@@ -163,6 +179,11 @@ export const alpineExpress: Course = {
   snow: snowAt,
   kickers: alpineKickers,
   foxes: [{ z: 1240, sign: 1 }],
+  sights: [
+    { id: "ae-cairn", kind: "cairn", name: "登山者のケルン", note: "積まれた石が道をしめす", side: -1, z: 330 },
+    { id: "ae-lookout", kind: "lookout", name: "絶壁の展望台", note: "ジャンプ台がよく見える", side: 1, z: 1290 },
+    { id: "ae-hut", kind: "hut", name: "救助隊の小屋", note: "速すぎる人を見守っている", side: -1, z: 1760 },
+  ],
   stats: { km: "2.2", drop: 950, seconds: 75 },
 };
 // WHITE FOREST (#153 phase 2): bands of firs cross the piste and close
@@ -267,6 +288,11 @@ export const whiteForest: Course = {
     // A jump peaks about 14 m on at speed: take off 11 m short of the rocks.
     jumps: forestBands.map((z) => z - 11),
   },
+  sights: [
+    { id: "wf-igloo", kind: "igloo", name: "森のかまくら", note: "中はほんのり暖かい", side: -1, z: 368 },
+    { id: "wf-hut", kind: "hut", name: "木こりの小屋", note: "薪のにおいがする", side: 1, z: 970 },
+    { id: "wf-snowman", kind: "snowman", name: "森の番人", note: "大きな雪だるま", side: -1, z: 1570 },
+  ],
   stats: { km: "2.0", drop: 620, seconds: 90 },
 };
 // SNOW GARDEN (#153 phase 3): the beginners' course. Half again as wide
@@ -369,6 +395,11 @@ export const snowGarden: Course = {
     ]),
     jumps: [],
   },
+  sights: [
+    { id: "sg-snowman", kind: "snowman", name: "庭の雪だるま", note: "帽子がお気に入り", side: 1, z: 190 },
+    { id: "sg-igloo", kind: "igloo", name: "うさぎのかまくら", note: "入口に小さな足あと", side: -1, z: 620 },
+    { id: "sg-bell", kind: "bell", name: "春を呼ぶ鐘", note: "雪どけを知らせる", side: 1, z: 1270 },
+  ],
   stats: { km: "1.5", drop: 300, seconds: 75 },
 };
 export const courses: Course[] = [
