@@ -3,6 +3,8 @@ import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { courseById, type Course, type CourseId } from "./courses";
 import { CourseMap } from "./CourseMap";
+import { RivalPicker } from "./RivalPicker";
+import { rivals as cast, type RivalId } from "./rivals";
 import { conditions, weathers, type Weather } from "./weather";
 import { weatherSky } from "./weather-scene";
 import { alpine } from "./palette";
@@ -10,7 +12,7 @@ import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
 import { cameraModes, cameraOrder, type CameraMode } from "./camera";
 import { qualityModes, qualityOrder, type Quality } from "./quality";
-import { loadSettings, saveSettings } from "./records";
+import { loadGhost, loadSettings, saveSettings } from "./records";
 import {
   padSides,
   padSizes,
@@ -139,6 +141,10 @@ function CourseGame({
   const [perfOn] = useState(perfPanelOn);
   // The course map (#153 phase 3), opened from the title.
   const [mapOpen, setMapOpen] = useState(false);
+  // Who skis along (#153 phase 5).
+  const [along, setAlong] = useState<RivalId[]>(saved.rivals);
+  const [ghost, setGhost] = useState(saved.ghost);
+  const [rivalsOpen, setRivalsOpen] = useState(false);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (picked) coursePick.current?.focus();
@@ -162,8 +168,10 @@ function CourseGame({
       effects: sfx,
       quality,
       course: layout,
+      rivals: along,
+      ghost,
     }),
-    [cross, sky, music, camera, sfx, quality, layout],
+    [cross, sky, music, camera, sfx, quality, layout, along, ghost],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -189,6 +197,7 @@ function CourseGame({
     count,
     result,
     course,
+    placing,
     mode,
     choose,
     home,
@@ -261,6 +270,8 @@ function CourseGame({
       padZone,
       course: layout.id,
       weather,
+      rivals: along,
+      ghost,
     });
   }, [
     cross,
@@ -278,6 +289,8 @@ function CourseGame({
     padZone,
     layout.id,
     weather,
+    along,
+    ghost,
   ]);
   return (
     <main
@@ -358,6 +371,19 @@ function CourseGame({
                     </small>
                   </>
                 )}
+              </b>
+            </div>
+          )}
+          {placing && (
+            <div className="wd-place" data-testid="wd-place">
+              <span>
+                {placing.gap > 0
+                  ? `${placing.other} まで ${placing.gap} m`
+                  : `先頭 · ${placing.other} と ${-placing.gap} m`}
+              </span>
+              <b>
+                {placing.place}
+                <small>/{placing.total} 位</small>
               </b>
             </div>
           )}
@@ -511,10 +537,12 @@ function CourseGame({
                 improved={result.improved}
                 scored={result.mode === "race"}
                 course={layout}
+                ranking={result.ranking}
               />
             )}
             {view.phase === "ready" && (
               <>
+                <div className="wd-picks">
                 <button
                   ref={coursePick}
                   className="wd-course-pick"
@@ -528,6 +556,16 @@ function CourseGame({
                   <b>{layout.name}</b>
                   <span>コース・天候 ›</span>
                 </button>
+                <button
+                  className="wd-course-pick wd-rival-pick"
+                  data-testid="wd-rivals-open"
+                  aria-haspopup="dialog"
+                  onClick={card(() => setRivalsOpen(true))}
+                >
+                  <small>一緒に滑る相手</small>
+                  <b>{company(along, ghost)}</b>
+                </button>
+                </div>
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
                     <button
@@ -821,6 +859,20 @@ function CourseGame({
           onClose={() => setMapOpen(false)}
         />
       )}
+      {rivalsOpen && view.phase === "ready" && (
+        <RivalPicker
+          course={layout}
+          seed={view.seed}
+          chosen={along}
+          ghost={ghost}
+          tape={loadGhost(layout)?.score ?? null}
+          onChange={(next, haunted) => {
+            setAlong(next);
+            setGhost(haunted);
+          }}
+          onClose={() => setRivalsOpen(false)}
+        />
+      )}
       {perfOn && <PerfPanel probe={probe} />}
       {error && (
         <div className="wd-error" role="alert">
@@ -837,6 +889,14 @@ const modes = (c: Course): [RunMode, string, string][] => [
   ["free", "フリーライド", "ゲートなし"],
   ["lesson", "練習", "操作を覚える"],
 ];
+// The title's short name for who skis along.
+const company = (ids: RivalId[], ghost: boolean) =>
+  [
+    ids.length > 1 ? `AI ${ids.length}人` : ids.length ? cast[ids[0]].name : "",
+    ghost ? "ゴースト" : "",
+  ]
+    .filter(Boolean)
+    .join("＋") || "なし";
 const metres = (m: number) => m.toLocaleString("en-US");
 const lessonText: Record<LessonStep, [string, string, string, string]> = {
   steer: [

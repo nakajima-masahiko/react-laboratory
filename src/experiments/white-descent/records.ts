@@ -12,6 +12,8 @@ import {
 } from "./cross";
 import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
+import { readTape, type Tape } from "./ghost";
+import { rivalOrder, type RivalId } from "./rivals";
 import { weatherOrder, type Weather } from "./weather";
 import { courses, northRidge, type Course, type CourseId } from "./courses";
 
@@ -55,6 +57,9 @@ export type Saved = {
   course: CourseId;
   // The condition picked with it (#153 phase 4).
   weather: Weather;
+  // Who skis along (#153 phase 5).
+  rivals: RivalId[];
+  ghost: boolean;
 };
 export const defaults: Saved = {
   cross: true,
@@ -72,6 +77,8 @@ export const defaults: Saved = {
   padZone: "standard",
   course: "north-ridge",
   weather: "clear",
+  rivals: [],
+  ghost: false,
 };
 
 function read(key: string): unknown {
@@ -113,11 +120,19 @@ export function loadBest(course?: Course): Best | null {
     : null;
 }
 // Saves and returns true when the run beats the stored best score.
-export function recordRun(run: Best, course?: Course): boolean {
+export function recordRun(run: Best, course?: Course, tape?: Tape): boolean {
   const best = loadBest(course);
   if (best && best.score <= run.score) return false;
   write(bestKey(course), run);
+  if (tape) write(ghostKey(course), tape);
   return true;
+}
+// The path of the best run (#153 phase 5). It must belong to that best: a
+// best from before, or a tape that did not fit in storage, has no ghost.
+const ghostKey = (course?: Course) => `${bestKey(course)}.ghost`;
+export function loadGhost(course: Course): Tape | null {
+  const tape = readTape(read(ghostKey(course)), course.length);
+  return tape && tape.score === loadBest(course)?.score ? tape : null;
 }
 
 const keys = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];
@@ -150,6 +165,10 @@ export function loadSettings(): Saved {
       defaults.course,
     ),
     weather: pick(v.weather, weatherOrder, defaults.weather),
+    rivals: Array.isArray(v.rivals)
+      ? rivalOrder.filter((id) => (v.rivals as unknown[]).includes(id))
+      : defaults.rivals,
+    ghost: pick(v.ghost, [true, false], defaults.ghost),
   };
 }
 export function saveSettings(s: Saved) {

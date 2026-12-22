@@ -1,5 +1,7 @@
 import { adventure } from "./adventure";
 import { fogRange, lamps, snowfall, snowLight } from "./weather-scene";
+import type { Field } from "./field";
+import { rivalScene } from "./rival-scene";
 import { skierRig } from "./skier-rig";
 import { Rhythm } from "./skier-rhythm";
 import { ravine } from "./trial";
@@ -31,6 +33,8 @@ export type SceneHooks = {
   onFrame?: () => void;
   // Frame times and renderer counters for the performance probe (#152).
   probe?: PerfProbe;
+  // The other skiers and the ghost (#153 phase 5).
+  field?: Field;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -792,6 +796,9 @@ export function mountDescent(
   tracks.count = 0;
   tracks.frustumCulled = false;
   scene.add(tracks);
+  const others = hooks.field
+    ? rivalScene(scene, race, hooks.field, { box, sphere }, weather === "night" ? 0.28 : 0)
+    : null;
   const dummy = new T.Object3D();
   let trackIndex = 0,
     lastZ = -100,
@@ -1137,6 +1144,7 @@ export function mountDescent(
         ski.rotation.x =
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
+    others?.update(shouldAdvance() ? dt : 0, camera, low);
     gateGroup.visible = hooks.gates?.() ?? true;
     flakes?.update(
       camera,
@@ -1202,6 +1210,7 @@ export function mountDescent(
     spray.dispose();
     surfaceTextures.forEach((t) => t.dispose());
     flakes?.dispose();
+    others?.dispose();
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();

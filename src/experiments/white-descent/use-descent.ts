@@ -15,11 +15,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
 import { SkiSession, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
+import { Field, type Placing, type Ranked } from "./field";
+import { forecast } from "./rivals";
 import { PerfProbe, type PerfSummary } from "./perf";
 import type { Quality } from "./quality";
 import {
   lessonDone,
   loadBest,
+  loadGhost,
   markLessonDone,
   recordRun,
   type Best,
@@ -35,6 +38,8 @@ export type TestAPI = {
   // Full course (#152): frame-time and renderer summary since the last reset.
   perf: () => PerfSummary;
   perfReset: () => void;
+  // The AI skiers and the ghost (#153 phase 5), as they are drawn.
+  others: () => { id: string; x: number; z: number; falls: number; done: boolean }[];
 };
 declare global {
   interface Window {
@@ -67,11 +72,14 @@ export function useDescent(
     best: Best | null;
     improved: boolean;
     mode: RunMode;
+    // The final order when AI skiers were along.
+    ranking: Ranked[];
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest(edition?.course) : null,
     improved: false,
     mode: "race",
+    ranking: [],
   }));
   // The run mode: chosen on the title, kept by retries (#151).
   const [mode, setMode] = useState<RunMode>("race");
@@ -136,6 +144,26 @@ export function useDescent(
     return session;
   });
   const race = session.race;
+  // The other skiers (#153 phase 5): full course only.
+  const [field] = useState(() => (full ? new Field(race) : null));
+  const [placing, setPlacing] = useState<Placing | null>(null);
+  const others = edition?.rivals,
+    haunted = edition?.ghost;
+  const lineUp = useCallback(() => {
+    const along = modeRef.current !== "lesson";
+    field?.select(
+      along ? (others ?? []) : [],
+      along && haunted ? loadGhost(race.course) : null,
+    );
+  }, [field, others, haunted, race]);
+  useEffect(() => {
+    lineUp();
+    // Their finishing times, before the run rather than at its end.
+    const warm = (others ?? []).map((id, i) =>
+      setTimeout(() => forecast(id, race.course, race.seed), 300 + i * 100),
+    );
+    return () => warm.forEach(clearTimeout);
+  }, [lineUp, others, race]);
   const [probe] = useState(() => new PerfProbe());
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());
@@ -202,11 +230,24 @@ export function useDescent(
         splits: [...race.splits],
       };
       // Only a race is scored; Free Ride and the lesson keep the best.
-      const improved = kind === "race" && recordRun(run, race.course);
-      setResult({ run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+      const improved =
+        kind === "race" &&
+        recordRun(run, race.course, field?.recorder.tape(run.score, run.time));
+      const ranking =
+        kind === "race" && field?.runs.length ? field.ranking(run.score) : [];
+      setResult({ ranking, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
+    if (field)
+      setPlacing((was) => {
+        const now = race.phase === "ready" || race.phase === "finished"
+            ? null
+            : field.placing();
+        return was && now && was.place === now.place && was.gap === now.gap && was.other === now.other
+          ? was
+          : now;
+      });
     setView(race.snapshot());
-  }, [race, session, enhanced, full, trackLesson]);
+  }, [race, session, enhanced, full, trackLesson, field]);
   const pause = useCallback(() => {
     stopCount();
     session.dispatch("pause");
@@ -229,11 +270,12 @@ export function useDescent(
   const start = useCallback(() => {
     stopCount();
     freshLesson();
+    if (race.phase !== "skiing" && race.phase !== "paused") lineUp();
     if (!muted) enable();
     onStart?.();
     session.dispatch("start");
     sync();
-  }, [session, sync, onStart, muted, enable, stopCount, freshLesson]);
+  }, [session, sync, onStart, muted, enable, stopCount, freshLesson, race, lineUp]);
   // A start from the full-course UI counts 3, 2, 1 at the start line first.
   // Test drivers on the manual clock, the test API and the trial pages
   // start at once, as before.
@@ -242,6 +284,7 @@ export function useDescent(
     if (counting.current) return;
     if (!muted) enable();
     session.dispatch("reset");
+    lineUp();
     freshLesson();
     let n = 3;
     setCount(n);
@@ -253,7 +296,7 @@ export function useDescent(
       sync();
     }, 750);
     sync();
-  }, [full, session, start, muted, enable, stopCount, onStart, sync, freshLesson]);
+  }, [full, session, start, muted, enable, stopCount, onStart, sync, freshLesson, lineUp]);
   useEffect(() => stopCount, [stopCount]);
   // Picks the mode for the next run: on the title or the result card only.
   const choose = useCallback(
@@ -263,16 +306,18 @@ export function useDescent(
       modeRef.current = next;
       race.scoring = next === "race";
       setMode(next);
+      lineUp();
     },
-    [race],
+    [race, lineUp],
   );
   // Back to the title from the pause or result card.
   const home = useCallback(() => {
     stopCount();
     session.dispatch("reset");
+    lineUp();
     freshLesson();
     sync();
-  }, [session, sync, stopCount, freshLesson]);
+  }, [session, sync, stopCount, freshLesson, lineUp]);
   const resume = useCallback(() => {
     if (!muted) enable();
     session.dispatch("resume");
@@ -305,6 +350,7 @@ export function useDescent(
                 quality: () => quality.current,
                 gates: () => modeRef.current === "race",
                 probe,
+                field: field ?? undefined,
                 onFrame: () => {
                   trackLesson();
                   if (race.phase === "skiing")
@@ -324,7 +370,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky, full, trackLesson, probe]);
+  }, [race, session, sync, edition?.sky, full, trackLesson, probe, field]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -421,13 +467,24 @@ export function useDescent(
       },
       perf: () => probe.summary(),
       perfReset: () => probe.reset(),
+      others: () =>
+        (field?.figures() ?? []).map(({ id, figure }) => {
+          const run = field!.runs.find((r) => r.id === id)?.race;
+          return {
+            id,
+            x: figure.x,
+            z: figure.z,
+            falls: run?.falls ?? 0,
+            done: run ? run.phase === "finished" : figure.z >= race.length,
+          };
+        }),
     };
     window.__WHITE_DESCENT__ = api;
     return () => {
       cancelAnimationFrame(frame);
       if (window.__WHITE_DESCENT__ === api) delete window.__WHITE_DESCENT__;
     };
-  }, [session, race, start, sync, probe]);
+  }, [session, race, start, sync, probe, field]);
   const configure = (options: Parameters<typeof race.configure>[0]) => {
     race.configure(options);
     sync();
@@ -451,6 +508,7 @@ export function useDescent(
     count,
     result,
     course,
+    placing,
     mode,
     choose,
     home,

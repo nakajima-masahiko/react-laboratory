@@ -2,6 +2,7 @@ import type { Sky } from "./sky";
 import type { CameraMode } from "./camera";
 import type { Quality } from "./quality";
 import type { Course } from "./courses";
+import type { RivalId } from "./rivals";
 
 export type Edition = {
   cross: boolean;
@@ -14,6 +15,9 @@ export type Edition = {
   quality?: Quality;
   // The course to ski (#153), read once when the game is created.
   course?: Course;
+  // Who skis along (#153 phase 5).
+  rivals?: RivalId[];
+  ghost?: boolean;
 };
 
 export const initialEdition: Edition = {

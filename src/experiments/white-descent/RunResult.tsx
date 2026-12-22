@@ -1,5 +1,6 @@
 import type { Best } from "./records";
 import { GATE_PENALTY, medal, type Medal } from "./trial";
+import type { Ranked } from "./field";
 import { northRidge, type Course } from "./courses";
 
 const medalNames: Record<Medal, string> = {
@@ -17,6 +18,7 @@ export function RunResult({
   improved,
   scored = true,
   course = northRidge,
+  ranking = [],
 }: {
   run: Best;
   best: Best | null;
@@ -24,6 +26,8 @@ export function RunResult({
   // Free Ride and the lesson: time, speed and falls only, no gates.
   scored?: boolean;
   course?: Course;
+  // The order at the finish when AI skiers were along (#153 phase 5).
+  ranking?: Ranked[];
 }) {
   if (!scored)
     return (
@@ -61,6 +65,15 @@ export function RunResult({
         )}
         {improved && <strong className="wd-record">自己ベスト更新</strong>}
       </div>
+      {ranking.length > 0 && (
+        <ol className="wd-ranking" aria-label="順位" data-testid="wd-ranking">
+          {ranking.map((r) => (
+            <li key={r.id} data-you={r.id === "you"}>
+              <b>{r.name}</b> {r.score.toFixed(2)}
+            </li>
+          ))}
+        </ol>
+      )}
       <dl>
         <div>
           <dt>記録</dt>

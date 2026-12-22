@@ -217,6 +217,8 @@ await stage("carving-tests", node, [
   "harness/white-descent/course-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
+  // The AI skiers and the ghost (#153).
+  "harness/white-descent/rival-tests.mjs",
 ]);
 await stage("feedback", node, [
   "harness/white-descent/feedback.mjs",

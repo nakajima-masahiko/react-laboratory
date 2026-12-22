@@ -1645,3 +1645,91 @@ test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("AI skiers and the ghost by touch: picked, raced, ranked, kept over a reload (#153)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const open = page.getByTestId("wd-rivals-open"),
+    others = () => page.evaluate(() => window.__WHITE_DESCENT__!.others()),
+    calls = () => page.evaluate(() => window.__WHITE_DESCENT__!.perf().drawCalls);
+  // Alone by default, with nothing extra drawn.
+  await expect(open).toContainText("なし");
+  expect(await others()).toEqual([]);
+  await expect.poll(calls).toBeGreaterThan(20);
+  const alone = await calls();
+  await open.tap();
+  for (const id of ["falcon", "fox", "swan", "ghost"]) {
+    const b = page.getByTestId(`wd-rival-${id}`);
+    expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await b.tap();
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(page.getByTestId("wd-rival-falcon")).toContainText("秒");
+  await expect(page.getByTestId("wd-rival-ghost")).toContainText("次に自己ベスト");
+  await page.getByRole("button", { name: "決定" }).tap();
+  await expect(open).toContainText("AI 3人＋ゴースト");
+  await expect.poll(async () => (await others()).map((o) => o.id)).toEqual(["falcon", "fox", "swan"]);
+  // Everyone together costs a handful of draw calls.
+  await expect.poll(calls).toBeGreaterThan(alone);
+  expect((await calls()) - alone).toBeLessThanOrEqual(8);
+  const go = (ticks: number) =>
+    page.evaluate((ticks) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < ticks && api.snapshot().phase === "skiing"; i += 120)
+        api.stepTicks(120);
+      return { time: api.snapshot().time, others: api.others() };
+    }, ticks);
+  const midway = await go(3600);
+  for (const o of midway.others) expect(o.z).toBeGreaterThan(300);
+  await expect(page.getByTestId("wd-place")).toContainText("/4 位");
+  const first = await go(24000);
+  // Straight down misses all 13 gates: last, behind three clean runs.
+  const ranking = page.getByTestId("wd-ranking").locator("li");
+  await expect(ranking).toHaveCount(4);
+  await expect(ranking.nth(0)).toContainText("Falcon");
+  await expect(ranking.nth(3)).toContainText("あなた");
+  await expect(page.getByTestId("wd-place")).toHaveCount(0);
+  // That best run is the ghost of the next one, stride for stride.
+  const again = await go(3600);
+  expect(again.others.slice(0, 3)).toEqual(midway.others);
+  const ghost = again.others[3];
+  expect(ghost.id).toBe("ghost");
+  const me = await snap(page);
+  expect(Math.hypot(ghost.x - me.x, ghost.z - me.z)).toBeLessThan(0.1);
+  // Alone in the lesson; the company and the ghost survive a reload.
+  await page.reload();
+  await expect(open).toContainText("AI 3人＋ゴースト");
+  await expect.poll(async () => (await others()).length).toBe(4);
+  await open.tap();
+  await expect(page.getByTestId("wd-rival-ghost")).toContainText(
+    `${(first.time + 39).toFixed(2)} 秒`,
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("wd-rivals")).toHaveCount(0);
+  await page.getByTestId("wd-mode-lesson").tap();
+  await expect.poll(async () => (await others()).length).toBe(0);
+  await page.getByTestId("wd-mode-free").tap();
+  await expect.poll(async () => (await others()).length).toBe(4);
+  // With real time running, the countdown holds everyone on the line.
+  await page.getByRole("button", { name: "フリーライドへ" }).tap();
+  await expect(page.getByTestId("wd-countdown")).toBeVisible();
+  expect((await others()).every((o) => o.z <= 0.3)).toBe(true);
+  await expect.poll(async () => Math.min(...(await others()).map((o) => o.z)), { timeout: 15000 }).toBeGreaterThan(3);
+  expect(errors).toEqual([]);
+  await context.close();
+});
