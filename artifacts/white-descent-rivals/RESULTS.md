@@ -66,3 +66,7 @@
 実機での見やすさ、フレームレート、3 人の強さの体感。
 
 画像: `pc.jpg`、`phone.jpg`、`phone-land.jpg`。
+
+## 正式検証
+
+full の全 21 段階が 1 回で合格（ブラウザー試験 43/43）。NORTH RIDGE の semanticDigest は `fc3711011e41…` のまま。
