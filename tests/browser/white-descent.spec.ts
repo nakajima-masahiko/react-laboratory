@@ -1000,7 +1000,8 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
-  // Frames drawn over half a second of wall time.
+  // Frames drawn in a stretch of wall time. Whether it draws, not how fast:
+  // software rendering gives 5 to 9 in half a second, so allow a second.
   const framesIn = (ms: number) =>
     page.evaluate(
       (ms) =>
@@ -1011,7 +1012,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
         }),
       ms,
     );
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   const setHidden = (hidden: boolean) =>
     page.evaluate((hidden) => {
       Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
@@ -1021,7 +1022,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await expect(game(page)).toHaveAttribute("data-phase", "paused");
   expect(await framesIn(500)).toBeLessThanOrEqual(1);
   await setHidden(false);
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   await page.getByRole("button", { name: "滑走を再開" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   // Lose the context: the run pauses and says it is waiting; give it back:
@@ -1040,7 +1041,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "滑走を再開" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
-  expect(await framesIn(500)).toBeGreaterThan(5);
+  expect(await framesIn(1000)).toBeGreaterThan(5);
   await expect
     .poll(() => page.evaluate(() => window.__WHITE_DESCENT__!.perf().triangles))
     .toBeGreaterThan(0);
