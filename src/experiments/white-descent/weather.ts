@@ -55,6 +55,14 @@ const change: Partial<Record<Weather, (snow: Snow, x: number, z: number) => Snow
   night: (snow, x, z) => (snow === "packed" && patch(x, z, 50, -4, 22) ? "ice" : snow),
 };
 
+// Between walls the new snow settles in the shade, over the ice, and leaves
+// the sunny side of the floor groomed.
+// At night the strips are narrower, so the outside of a bend stays groomed.
+const walled: typeof change = {
+  snowfall: (snow) => (snow === "ice" ? "powder" : snow),
+  night: (snow, x, z) => (snow === "packed" && patch(x, z, 50, -4, 8) ? "ice" : snow),
+};
+
 // Medal times against clear weather, from the line comparison in
 // artifacts/white-descent-weather.
 const allowance: Partial<Record<Weather, number>> = { snowfall: 2 };
@@ -65,12 +73,12 @@ export function conditions(course: Course, weather: Weather): Course {
   const key = `${course.id}.${weather}`;
   let c = made.get(key);
   if (!c) {
-    const snow = change[weather];
+    const snow = (course.ice ? walled : change)[weather];
     const extra = allowance[weather] ?? 0;
     c = {
       ...course,
       weather,
-      snow: snow ? (x, z) => snow(course.snow(x, z), x, z) : course.snow,
+      snow: snow ? (x, z) => snow(course.snow(x, z), x - (course.centre?.(z) ?? 0), z) : course.snow,
       medals: course.medals.map(([m, t]): [Medal, number] => [m, t + extra]),
     };
     made.set(key, c);

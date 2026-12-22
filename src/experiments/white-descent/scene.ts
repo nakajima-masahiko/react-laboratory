@@ -99,7 +99,8 @@ export function mountDescent(
   // Explicit a/b/c, b/d/c triangles match engine.height's diagonal exactly.
   const positions: number[] = [],
     colors: number[] = [];
-  const color = new T.Color();
+  const color = new T.Color(),
+    iceBlue = new T.Color("#4fa3cf");
   for (let z = -100; z < length + 300; z += CELL)
     for (let x = -400; x < 400; x += CELL) {
       if (
@@ -138,6 +139,12 @@ export function mountDescent(
           // Cooler snow toward the forest edge. Colour only.
           const edge = Math.min(1, Math.max(0, (Math.abs(xx) - race.half + 10) / 45));
           color.lerp(new T.Color(p.shadow), edge * 0.22);
+        }
+        if (!race.trial && race.course.ice) {
+          // A wall of ice is bluest where it is steepest, in uneven bands.
+          const w = race.course.ice(xx, zz);
+          const band = 0.75 + 0.25 * Math.sin(w * 9 + zz * 0.07) * Math.cos(zz * 0.19);
+          color.lerp(iceBlue, Math.min(1, 4 * w * (1 - w)) * band);
         }
         if (race.trial && Math.abs(xx) < 100) {
           const bank =
@@ -303,7 +310,8 @@ export function mountDescent(
     // Faceted rock with the same unit extent as the sphere it replaces, so
     // the drawn size still matches the collision radius and height.
     crag = new T.IcosahedronGeometry(1, 1);
-  const granite = mat("#5f6c72");
+  const granite = mat("#5f6c72"),
+    pillar = mat("#8cc9e4");
   function mesh(
     g: T.BufferGeometry,
     m: T.Material,
@@ -428,6 +436,24 @@ export function mountDescent(
         o.height * 0.09,
         o.radius * 0.98,
       );
+    } else if (o.type === "rock" && race.course.ice) {
+      // A pillar of ice, leaning a little, with a splinter beside it.
+      const turn = o.id * 1.7;
+      const main = mesh(cone, pillar, scene, o.x, o.base + o.height * 0.42, o.z, o.radius, o.height * 1.25, o.radius);
+      main.rotation.set(0.06 * Math.sin(turn), turn, 0.06 * Math.cos(turn));
+      const chip = mesh(
+        cone,
+        pillar,
+        scene,
+        o.x + Math.cos(turn) * 0.7,
+        o.base + o.height * 0.2,
+        o.z + Math.sin(turn) * 0.7,
+        o.radius * 0.6,
+        o.height * 0.7,
+        o.radius * 0.6,
+      );
+      chip.rotation.set(0.2 * Math.sin(turn), 0, -0.2 * Math.cos(turn));
+      mesh(sphere, snow, scene, o.x, o.base, o.z, o.radius * 1.05, 0.5, o.radius * 1.05);
     } else if (o.type === "rock") {
       mesh(
         race.trial ? sphere : crag,

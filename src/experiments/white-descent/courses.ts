@@ -21,7 +21,8 @@ export type CourseId =
   | "north-ridge"
   | "alpine-express"
   | "white-forest"
-  | "snow-garden";
+  | "snow-garden"
+  | "frozen-canyon";
 // A place to find beside the piste in Free Ride (#153 phase 6).
 export type Sight = {
   // Kept in storage: never reuse one for another place.
@@ -55,11 +56,15 @@ export type Course = {
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
+  // Where the middle of the piste runs (x at z), when it is not straight.
+  centre?: (z: number) => number;
+  // How much of a wall of ice stands at (x, z), 0..1 (colour only).
+  ice?: (x: number, z: number) => number;
   // Rows of the jump kickers, marked with flags beside the line (scenery).
   kickers: number[];
   // Rabbits and deer beside the piste (scenery only, never in the way).
   animals?: { kind: "rabbit" | "deer"; x: number; z: number }[];
-  // Where the fox runs across ahead of the skier (scenery only).
+  // Where the fox runs across ahead of the skier (scenery only); one or more.
   foxes: { z: number; sign: number }[];
   // The intended lines through the obstacles, as waypoints (#153). Absent
   // where steering for the gates is the line. jumps: where the fast line
@@ -402,11 +407,138 @@ export const snowGarden: Course = {
   ],
   stats: { km: "1.5", drop: 300, seconds: 75 },
 };
+// FROZEN CANYON (#153 phase 6): a gorge that winds between walls of ice.
+// The ground itself is the course: its floor swings from side to side, one
+// bend every 230 m, and the walls bank up on both sides of it. At each bend
+// pillars close the inside, a crevasse cuts the inner half of the floor (the
+// fast line jumps it, off ice) and the outer half is the wide way round.
+// The walls can be skied up. They are never steeper across the way down
+// than the way down itself, so a skier who stops on one starts again.
+const BEND = 230;
+const canyonStart = 160;
+const swing = [20, 24, 26, 22, 26, 24, 20];
+/** z of each bend's apex; its side alternates, right first. */
+export const canyonBends = swing.map((_, k) => canyonStart + BEND * (k + 0.5));
+export const canyonCentre = (z: number) => {
+  const k = Math.floor((z - canyonStart) / BEND);
+  return k < 0 || k >= swing.length
+    ? 0
+    : (k % 2 ? -1 : 1) * swing[k] * Math.sin((Math.PI * (z - canyonStart - k * BEND)) / BEND);
+};
+const smooth = (v: number) => {
+  const t = Math.max(0, Math.min(1, v));
+  return t * t * (3 - 2 * t);
+};
+const FLOOR = 17;
+// Half the floor's width: open at the start and before the finish.
+const canyonFloor = (z: number) =>
+  FLOOR + 14 * (1 - smooth((z - 40) / 130)) + 18 * smooth((z - 1780) / 110);
+// 0 on the floor, 1 on top of the wall.
+const canyonWall = (x: number, z: number) =>
+  smooth((Math.abs(x - canyonCentre(z)) - canyonFloor(z)) / 34);
+const canyonTerrain: Terrain = (x, z, seed) => {
+  const p = (seed % 1000) * 0.013;
+  return (
+    2600 -
+    z * 0.38 +
+    Math.sin(z * 0.012 + p) +
+    canyonWall(x, z) * 19 +
+    Math.pow(Math.max(0, Math.abs(x) - 70) / 80, 2) * 9
+  );
+};
+// Two staggered rows of ice pillars on the inside of each bend, from the
+// edge of the crevasse back up the wall. Each row covers the other's gaps,
+// and within a row there is room to get going again after a strike.
+const canyonObstacles = () => {
+  const list: ReturnType<typeof courseObstacles> = [];
+  canyonBends.forEach((z, k) => {
+    const side = k % 2 ? -1 : 1,
+      edge = swing[k] - FLOOR;
+    for (let i = 0; i < 9; i++)
+      list.push({
+        id: list.length,
+        type: "rock",
+        x: side * (Math.round((edge - 1 - i * 2.5) * 100) / 100),
+        z: z + (i % 2) * 8,
+        radius: 1.2,
+        height: 4 + ((k + i) % 3) * 1.1,
+      });
+  });
+  return list;
+};
+const canyonLayout = canyonObstacles();
+const canyonCracks: Crack[] = canyonBends.map((z, k) => {
+  const a = swing[k] - FLOOR + 1.5,
+    b = swing[k] - 2;
+  return { start: z, end: z + 4.5, left: k % 2 ? -b : a, right: k % 2 ? -a : b };
+});
+export const frozenCanyon: Course = {
+  id: "frozen-canyon",
+  name: "FROZEN CANYON",
+  label: "フローズンキャニオン",
+  note: "氷の谷をうねりながら下る技術コース",
+  difficulty: "上級",
+  coords: "46° N / 08° E",
+  length: 1950,
+  terrain: canyonTerrain,
+  obstacles: () => canyonLayout,
+  cracks: canyonCracks,
+  // Between the bends, where the two lines cross.
+  gates: swing.map((_, k) => ({ x: 0, z: canyonStart + BEND * (k + 1), half: 7 })),
+  // From artifacts/white-descent-courses: about 70 s over the crevasses,
+  // 82-85 s round them.
+  medals: [
+    ["gold", 74],
+    ["silver", 87],
+    ["bronze", 98],
+  ],
+  cap: { tuck: 32, glide: 25 },
+  snow: (x, z) => {
+    const d = x - canyonCentre(z);
+    // A drift of powder at the foot of each wall, and above it bare ice.
+    const up = Math.abs(d) - canyonFloor(z);
+    if (up > 0) return up > 9 && up < 34 ? "ice" : "powder";
+    // The shade on the inside of a bend is ice.
+    const k = Math.floor((z - canyonStart) / BEND);
+    const near = Math.abs(z - (canyonBends[k] ?? -999)) < 45;
+    return near && d * (k % 2 ? -1 : 1) < -2 ? "ice" : "packed";
+  },
+  centre: canyonCentre,
+  ice: canyonWall,
+  kickers: [],
+  // Where the walls open, before the finish.
+  foxes: [{ z: 1850, sign: 1 }],
+  routes: {
+    safe: canyonBends.flatMap((z, k) => {
+      const x = (k % 2 ? -1 : 1) * (swing[k] + 6);
+      return [
+        { x, z: z - 10 },
+        { x, z: z + 14 },
+      ];
+    }),
+    fast: canyonBends.flatMap((z, k) => {
+      const x = (k % 2 ? -1 : 1) * (swing[k] - 9);
+      return [
+        { x, z: z - 35 },
+        { x, z: z + 14 },
+      ];
+    }),
+    jumps: canyonBends.map((z) => z - 9),
+  },
+  // On the rim, outside the bends: seen from the way round.
+  sights: [
+    { id: "fc-cairn", kind: "cairn", name: "氷壁のケルン", note: "谷の入口をしめす石積み", side: -1, z: 505 },
+    { id: "fc-igloo", kind: "igloo", name: "氷の観測所", note: "氷の厚さをはかっている", side: 1, z: 1195 },
+    { id: "fc-lookout", kind: "lookout", name: "谷見の櫓", note: "うねる谷を上から見わたす", side: -1, z: 1425 },
+  ],
+  stats: { km: "1.95", drop: 740, seconds: 80 },
+};
 export const courses: Course[] = [
   northRidge,
   alpineExpress,
   whiteForest,
   snowGarden,
+  frozenCanyon,
 ];
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

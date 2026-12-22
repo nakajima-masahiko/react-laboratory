@@ -18,6 +18,8 @@ const lines: Record<CourseId, string> = {
   "snow-garden": "M66 112 C 82 140, 56 168, 78 196 S 70 222, 92 230",
   "white-forest": "M150 70 L 136 96 L 162 120 L 136 146 L 162 172 L 140 200 L 156 228",
   "north-ridge": "M218 38 C 236 80, 200 118, 222 158 S 206 210, 226 230",
+  "frozen-canyon":
+    "M362 74 C 384 92, 340 104, 362 122 S 384 150, 360 164 S 344 190, 366 202 S 372 222, 360 230",
   "alpine-express": "M300 26 C 306 90, 318 150, 312 230",
 };
 
@@ -82,7 +84,7 @@ export function CourseMap({
           {courses.map((c) => {
             const [x, y] = lines[c.id].slice(1).split(/[ ,]/).map(Number);
             return (
-              <text key={c.id} x={x} y={y - 7} className="wd-map-label" textAnchor="middle">
+              <text key={c.id} x={Math.min(x, 346)} y={y - 7} className="wd-map-label" textAnchor="middle">
                 {c.name}
               </text>
             );
