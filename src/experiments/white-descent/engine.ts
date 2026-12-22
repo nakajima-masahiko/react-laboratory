@@ -139,6 +139,9 @@ export class Descent {
   // Half the piste's width (m): the boundary the skier cannot pass.
   readonly half: number;
   exitSpeed = 0;
+  // Called after every step of a run (#153 phase 5): the other skiers and
+  // the ghost recorder follow the run from here. Never read by the physics.
+  onStep: ((input: Input) => void) | null = null;
   options: Settings;
   readonly obstacles: Obstacle[];
   grounded = true;
@@ -412,6 +415,7 @@ export class Descent {
       this.speed = 0;
       this.accumulator = 0;
     }
+    this.onStep?.(input);
   }
   private avoid(vz: number) {
     // Predict closest approach from current momentum. Pressure builds and
