@@ -1733,3 +1733,88 @@ test("AI skiers and the ghost by touch: picked, raced, ranked, kept over a reloa
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("Free Ride by touch: a trick is scored, a place is found, both are kept (#153)", async ({
+  browser,
+}, info) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-mode-free").tap();
+  await expect(page.getByTestId("wd-mode-free")).toContainText("技と探索");
+  // Down to z holding a line, optionally with one 360 at the start of it.
+  const ride = (z: number, x: number, trick = false) =>
+    page.evaluate(
+      ([z, x, trick]) => {
+        const api = window.__WHITE_DESCENT__!;
+        const none = { steer: 0, tuck: false, brake: false };
+        for (let i = 0; i < 4000 && api.snapshot().z < z && api.snapshot().phase === "skiing"; i++) {
+          const s = api.snapshot();
+          const steer = Math.max(-1, Math.min(1, (x - s.x) * 0.06 - s.heading));
+          api.setInput({ ...none, steer });
+          api.stepTicks(6);
+        }
+        if (!trick) return;
+        api.setInput({ ...none, jump: true });
+        api.stepTicks(1);
+        api.setInput(none);
+        api.stepTicks(10);
+        api.setInput({ ...none, steer: 1 });
+        api.stepTicks(30);
+        api.setInput(none);
+        api.stepTicks(90);
+      },
+      [z, x, trick] as const,
+    );
+  await page.evaluate(() => {
+    window.__WHITE_DESCENT__!.clock("manual");
+    window.__WHITE_DESCENT__!.restart();
+  });
+  await ride(130, 0, true);
+  await expect(page.getByTestId("wd-trick")).toContainText("360 +");
+  await expect(page.getByTestId("wd-mode")).not.toHaveText("0 点");
+  await ride(280, 0);
+  await expect(page.getByTestId("wd-near")).toContainText("？");
+  await ride(405, 57);
+  await expect(page.getByTestId("wd-sight")).toContainText("天狗の展望台");
+  await ride(5000, 0);
+  await expect(page.getByTestId("wd-result-found")).toHaveText("1/3");
+  await expect(page.getByText("最高得点を更新")).toBeVisible();
+  const best = await page.getByTestId("wd-best-tricks").innerText();
+  expect(await page.getByTestId("wd-result-tricks").innerText()).toBe(best);
+  // Kept over a reload: on the map, and by name on the way down.
+  await page.reload();
+  await expect(page.getByTestId("wd-mode-free")).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".wd-picks button").first().tap();
+  await expect(page.getByText("発見 1/3")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.__WHITE_DESCENT__!.clock("manual");
+    window.__WHITE_DESCENT__!.restart();
+  });
+  await ride(280, 0);
+  await expect(page.getByTestId("wd-near")).toContainText("天狗の展望台");
+  await ride(5000, 0);
+  await expect(page.getByTestId("wd-best-tricks")).toHaveText(best);
+  // Back in a race, no score and no signs.
+  await page.getByRole("button", { name: "タイトルへ" }).tap();
+  await page.getByTestId("wd-mode-race").tap();
+  await page.evaluate(() => window.__WHITE_DESCENT__!.restart());
+  await ride(300, 0, true);
+  await expect(game(page)).toHaveAttribute("data-mode", "race");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await expect(page.getByTestId("wd-mode")).toHaveCount(0);
+  await expect(page.getByTestId("wd-trick")).toHaveCount(0);
+  await expect(page.getByTestId("wd-near")).toHaveCount(0);
+  expect(errors).toEqual([]);
+  await context.close();
+});

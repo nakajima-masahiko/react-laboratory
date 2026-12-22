@@ -1,7 +1,10 @@
 import { adventure } from "./adventure";
 import { fogRange, lamps, snowfall, snowLight } from "./weather-scene";
+import type { Sight } from "./courses";
 import type { Field } from "./field";
-import { rivalScene } from "./rival-scene";
+import { rivalScene, tag } from "./rival-scene";
+import { AHEAD, sightAt, type FreeRide } from "./free-ride";
+import { buildSight } from "./sights-scene";
 import { skierRig } from "./skier-rig";
 import { Rhythm } from "./skier-rhythm";
 import { ravine } from "./trial";
@@ -35,6 +38,8 @@ export type SceneHooks = {
   probe?: PerfProbe;
   // The other skiers and the ghost (#153 phase 5).
   field?: Field;
+  // Tricks and places to find in Free Ride (#153 phase 6).
+  free?: FreeRide;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -322,10 +327,16 @@ export function mountDescent(
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  const near = (s: Sight, x: number, z: number) => {
+    const at = sightAt(s, race.half);
+    return Math.abs(x - at.x) < 13 && Math.abs(z - at.z) < 13;
+  };
   for (let i = 0; i < 330; i++) {
     const x = (random() < 0.5 ? -1 : 1) * (race.half + 13 + random() * 180),
       z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
+    // Room for the places to find.
+    if (!race.trial && race.course.sights.some((s) => near(s, x, z))) continue;
     const tree = new T.Group();
     tree.position.set(x, race.ground(x, z), z);
     const trunk = mesh(box, bark, tree, 0, h * 0.3, 0, 0.6, h * 0.6, 0.6);
@@ -595,6 +606,21 @@ export function mountDescent(
       }
     });
   }
+  if (!race.trial) {
+    const gold = mat(p.gold);
+    gold.emissive.set(p.gold);
+    gold.emissiveIntensity = weather === "night" || weather === "dusk" ? 0.9 : 0.25;
+    for (const s of race.course.sights) {
+      const { x, z } = sightAt(s, race.half);
+      buildSight(
+        s,
+        { x, y: race.ground(x, z), z },
+        (g, m, ...at) => mesh(g, m, scene, ...at),
+        { box, cone, ball: sphere, rock: crag },
+        { wood: bark, dark, red: jacket, snow, gold, stone: granite },
+      );
+    }
+  }
   if (weather === "night") {
     // Coloured gear and flags stay readable between the floodlights.
     for (const m of [jacket, white]) {
@@ -647,7 +673,8 @@ export function mountDescent(
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
     const material = m.material as T.Material;
     const detail = String(m.userData.detail ?? "");
-    const key = material.uuid + detail;
+    // Shapes with and without an index cannot share a batch.
+    const key = material.uuid + detail + (g.index ? "" : "-plain");
     const batch = batches.get(key) ?? { material, detail, geometries: [] };
     batch.geometries.push(g);
     batches.set(key, batch);
@@ -796,6 +823,19 @@ export function mountDescent(
   tracks.count = 0;
   tracks.frustumCulled = false;
   scene.add(tracks);
+  // Signs over the places to find, in Free Ride only.
+  const signs = (hooks.free ? race.course.sights : []).map((s) => {
+    const { x, z } = sightAt(s, race.half);
+    const y = race.ground(x, z) + 12.5;
+    const make = (text: string, colour: string) => {
+      const sign = tag(text, colour);
+      sign.position.set(x, y, z);
+      sign.visible = false;
+      scene.add(sign);
+      return sign;
+    };
+    return { id: s.id, z, unknown: make("？", p.coral), known: make(s.name, "#2e9d62") };
+  });
   const others = hooks.field
     ? rivalScene(scene, race, hooks.field, { box, sphere }, weather === "night" ? 0.28 : 0)
     : null;
@@ -929,8 +969,7 @@ export function mountDescent(
     }
     if (rig) {
       // On the run's own clock, so a pause freezes the pose.
-      rig.pose(
-        rhythm.update(
+      const pose = rhythm.update(
           {
             lean,
             heading: race.heading,
@@ -945,8 +984,19 @@ export function mountDescent(
             lowMotion: low,
           },
           runDt,
-        ),
-      );
+        );
+      // Free Ride: the turn and the poses of a trick, over the usual ones.
+      if (hooks.free?.on) {
+        const { grab, spread, spin } = hooks.free.judge;
+        skier.rotation.y += spin;
+        pose.flex += (1 - pose.flex) * grab;
+        pose.tuck += (0.15 - pose.tuck) * grab;
+        pose.flex += (-0.05 - pose.flex) * spread;
+        pose.brake += (2.6 - pose.brake) * spread;
+        // Facing the way it goes would undo the turn.
+        pose.twist *= 1 - Math.max(grab, spread);
+      }
+      rig.pose(pose);
     } else {
       body.position.set(lean * 0.31, 1.04 - flex * 0.56, -flex * 0.34);
       body.rotation.set(0.22 + flex * 0.85, -lean * 0.23, -lean * 0.32);
@@ -1145,6 +1195,14 @@ export function mountDescent(
           race.phase === "finished" ? pitch * Math.cos(skier.rotation.y) : 0;
     }
     others?.update(shouldAdvance() ? dt : 0, camera, low);
+    const lens = Math.tan((camera.fov * Math.PI) / 360) * (camera.aspect < 0.84 ? 0.34 : 0.44);
+    for (const s of signs) {
+      const seen = hooks.free!.on && race.phase !== "finished" && s.z > race.z - 4 && s.z < race.z + AHEAD;
+      const known = hooks.free!.found.has(s.id);
+      s.known.visible = seen && known;
+      s.unknown.visible = seen && !known;
+      for (const sign of [s.known, s.unknown]) sign.scale.set(lens, lens / 4, 1);
+    }
     gateGroup.visible = hooks.gates?.() ?? true;
     flakes?.update(
       camera,
@@ -1211,6 +1269,11 @@ export function mountDescent(
     surfaceTextures.forEach((t) => t.dispose());
     flakes?.dispose();
     others?.dispose();
+    for (const s of signs)
+      for (const { material } of [s.known, s.unknown]) {
+        material.map?.dispose();
+        material.dispose();
+      }
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();

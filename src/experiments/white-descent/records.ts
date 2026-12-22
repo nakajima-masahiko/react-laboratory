@@ -175,6 +175,31 @@ export function saveSettings(s: Saved) {
   write(SETTINGS, s);
 }
 
+// Free Ride (#153 phase 6): the best trick score per course and condition,
+// and the places found so far, by id.
+const TRICKS = "white-descent.tricks.v1";
+const SIGHTS = "white-descent.sights.v1";
+const trickKey = (course: Course) => `${course.id}.${course.weather ?? "clear"}`;
+const tricks = () => {
+  const v = read(TRICKS);
+  return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+};
+export function loadTricks(course: Course): number {
+  const v = tricks()[trickKey(course)];
+  return finite(v, 0, 1e6) ? (v as number) : 0;
+}
+export function recordTricks(score: number, course: Course): boolean {
+  if (score <= loadTricks(course)) return false;
+  write(TRICKS, { ...tricks(), [trickKey(course)]: score });
+  return true;
+}
+const sightIds = courses.flatMap((c) => c.sights.map((s) => s.id));
+export function loadSights(): string[] {
+  const v = read(SIGHTS);
+  return Array.isArray(v) ? sightIds.filter((id) => v.includes(id)) : [];
+}
+export const saveSights = (found: Iterable<string>) => write(SIGHTS, [...found]);
+
 // Whether the lesson has been completed once, to stop suggesting it.
 export const lessonDone = () => read(LESSON) === true;
 export const markLessonDone = () => write(LESSON, true);

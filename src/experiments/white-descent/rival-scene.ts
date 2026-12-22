@@ -19,7 +19,7 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function tag(text: string, colour: string) {
+export function tag(text: string, colour: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 64;

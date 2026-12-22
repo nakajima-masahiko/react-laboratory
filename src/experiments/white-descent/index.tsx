@@ -5,6 +5,7 @@ import { courseById, type Course, type CourseId } from "./courses";
 import { CourseMap } from "./CourseMap";
 import { RivalPicker } from "./RivalPicker";
 import { rivals as cast, type RivalId } from "./rivals";
+import type { FreeView } from "./free-ride";
 import { conditions, weathers, type Weather } from "./weather";
 import { weatherSky } from "./weather-scene";
 import { alpine } from "./palette";
@@ -198,6 +199,7 @@ function CourseGame({
     result,
     course,
     placing,
+    free,
     mode,
     choose,
     home,
@@ -358,10 +360,12 @@ function CourseGame({
             </div>
           ) : (
             <div>
-              <span>MODE</span>
+              <span>{free ? `FREE RIDE · 発見 ${free.found.length}/${layout.sights.length}` : "MODE"}</span>
               <b data-testid="wd-mode">
                 {mode === "free" ? (
-                  "FREE RIDE"
+                  <>
+                    {(free?.score ?? 0).toLocaleString("en-US")} <small>点</small>
+                  </>
                 ) : (
                   <>
                     LESSON{" "}
@@ -459,6 +463,15 @@ function CourseGame({
         (lessonStep || view.time - lesson.doneAt < 4) && (
           <LessonPrompt step={lessonStep} lesson={lesson} cross={cross} />
         )}
+      {playing && free?.next && (
+        <div
+          className={`wd-near wd-near-${free.next.side < 0 ? "left" : "right"}`}
+          data-testid="wd-near"
+        >
+          <b>{free.next.name}</b> {free.next.metres} m
+        </div>
+      )}
+      {playing && free && <FreeNews view={free} time={view.time} cross={cross} />}
       {playing && race && course.gate > 0 && view.time - course.split < 1.6 && (
         <div
           className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
@@ -538,6 +551,8 @@ function CourseGame({
                 scored={result.mode === "race"}
                 course={layout}
                 ranking={result.ranking}
+                tricks={result.mode === "free" ? result.tricks : undefined}
+                found={free?.found}
               />
             )}
             {view.phase === "ready" && (
@@ -596,7 +611,9 @@ function CourseGame({
                   </span>
                 </div>
                 <p className="wd-help">
-                  {touchHelp(cross, padSide)}
+                  {pick === "free"
+                    ? "空中で左右を押すとスピン、前傾でグラブ、制動でスプレッド。コース脇の「？」に近づくと発見。"
+                    : touchHelp(cross, padSide)}
                   <span className="wd-keys">
                     <br />
                     矢印 / WASD · Space ジャンプ · Shift エッジ · V 視点
@@ -886,7 +903,7 @@ function CourseGame({
 
 const modes = (c: Course): [RunMode, string, string][] => [
   ["race", "レース", `${c.gates.length}ゲート・メダル`],
-  ["free", "フリーライド", "ゲートなし"],
+  ["free", "フリーライド", "技と探索"],
   ["lesson", "練習", "操作を覚える"],
 ];
 // The title's short name for who skis along.
@@ -962,6 +979,39 @@ function LessonPrompt({
       )}
     </div>
   );
+}
+
+// Free Ride's news (#153 phase 6): a landed trick, a place reached, or in
+// the first seconds how to do either.
+function FreeNews({ view, time, cross }: { view: FreeView; time: number; cross: boolean }) {
+  const { last, sight, sightAt } = view;
+  const place = sight && time - sightAt < 3.2 && (!last || sightAt >= last.at - 1.2);
+  if (place)
+    return (
+      <div className="wd-lesson wd-news" role="status" data-testid="wd-sight">
+        <small>発見</small>
+        <b>{sight.name}</b>
+        <span>{sight.note}</span>
+      </div>
+    );
+  if (last && time - last.at < 2)
+    return (
+      <div className="wd-split" role="status" data-testid="wd-trick">
+        {last.name} <b>+{last.points}</b>
+        {last.bonus && <small> {last.bonus}</small>}
+        {last.repeat > 0 && <small> {last.repeat + 1}回目</small>}
+      </div>
+    );
+  if (!last && time > 0.7 && time < 7)
+    return (
+      <div className="wd-lesson wd-news">
+        <b>ジャンプして技を決めよう</b>
+        <span>
+          {cross ? "空中で ◀▶ スピン · ▲ グラブ · ▼ スプレッド" : "空中で 左右 スピン · 前傾 グラブ · 制動 スプレッド"}
+        </span>
+      </div>
+    );
+  return null;
 }
 
 // The title's one-line touch help follows the chosen layout (#152).

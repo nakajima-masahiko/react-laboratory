@@ -16,6 +16,8 @@ const files = [
   "rivals",
   "ghost",
   "field",
+  "tricks",
+  "free-ride",
   "session",
   "controllers",
   // Graphics quality levels and the auto-quality controller (#152).
@@ -107,6 +109,8 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "rivals.js")),
       ...require(join(dir, "ghost.js")),
       ...require(join(dir, "field.js")),
+      ...require(join(dir, "tricks.js")),
+      ...require(join(dir, "free-ride.js")),
       ...require(join(dir, "skier-pose.js")),
       ...require(join(dir, "skier-rhythm.js")),
       compileMs: performance.now() - started,

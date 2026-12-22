@@ -1636,3 +1636,78 @@
     white-space: nowrap;
   }
 }
+/* #153 phase 6: Free Ride's news. */
+.wd-news {
+  padding: 7px 16px;
+}
+.wd-news small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--wd-coral);
+}
+.wd-hud [data-testid="wd-mode"] {
+  white-space: nowrap;
+}
+/* The next place to find, on the side it lies. */
+.wd-near {
+  position: absolute;
+  top: 46vh;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wd-snow) 86%, transparent);
+  color: var(--wd-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+}
+.wd-near-left {
+  left: max(8px, env(safe-area-inset-left));
+}
+.wd-near-left::before {
+  content: "◀ ";
+}
+.wd-near-right {
+  right: max(8px, env(safe-area-inset-right));
+}
+.wd-near-right::after {
+  content: " ▶";
+}
+@media (max-height: 500px) {
+  .wd-near {
+    top: 36vh;
+  }
+}
+/* Held sideways: the news beside the panel, or under it when it is full width. */
+@media (max-height: 500px) {
+  .wd-news {
+    top: 17vh;
+    left: max(20px, env(safe-area-inset-left));
+    transform: none;
+  }
+  .wd-news b {
+    font-size: 14px;
+  }
+  .wd-split[data-testid="wd-trick"] {
+    top: 37vh;
+  }
+}
+@media (max-height: 500px) and (max-width: 700px) {
+  .wd-news {
+    top: 44vh;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  /* One line: the skier is right below. */
+  .wd-news {
+    padding: 4px 12px;
+  }
+  .wd-news b:has(+ span):not(small + b) {
+    display: none;
+  }
+  .wd-near,
+  .wd-split[data-testid="wd-trick"] {
+    top: 44vh;
+  }
+}
