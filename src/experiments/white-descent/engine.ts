@@ -327,8 +327,10 @@ export class Descent {
     // Slide around the outside of the contact circle before standing up.
     const o = this.obstacle;
     if (o) {
+      // Dead centre on an obstacle on the fall line there is no nearer side:
+      // take one, or the skier would never get past it.
       const side =
-        Math.sign(this.x - o.x) || -Math.sign(o.x) || (this.playful ? 1 : 0);
+        Math.sign(this.x - o.x) || -Math.sign(o.x) || (this.trial && !this.playful ? 0 : 1);
       const target = o.x + side * (o.radius + 0.8);
       this.x += clamp(target - this.x, -3 * STEP, 3 * STEP);
       this.y = this.ground(this.x, this.z);

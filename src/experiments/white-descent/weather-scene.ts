@@ -122,3 +122,56 @@ export function snowfall(seed: number) {
     },
   };
 }
+
+// The sea of clouds beside a ridge (#153 HEAVEN'S EDGE): round billows, white
+// on top and blue underneath whatever the light. One instanced draw call.
+const cloudTint: Record<Weather, string> = {
+  clear: "#ffffff",
+  snowfall: "#dfe6ec",
+  dusk: "#f7c3a6",
+  night: "#4b5c82",
+};
+export function cloudBank(
+  length: number,
+  edge: number,
+  weather: Weather,
+  ground: (x: number, z: number) => number,
+) {
+  const g = new T.SphereGeometry(1, 12, 8);
+  const at = g.getAttribute("position");
+  const low = new T.Color("#9dbbd9"),
+    top = new T.Color("#ffffff"),
+    c = new T.Color(),
+    tint: number[] = [];
+  for (let i = 0; i < at.count; i++) {
+    c.copy(low).lerp(top, T.MathUtils.smoothstep(at.getY(i), -0.1, 0.85));
+    tint.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
+  const material = new T.MeshBasicMaterial({ vertexColors: true, color: cloudTint[weather] });
+  const BANKS = 90;
+  const puffs = [
+    [0, 0, 1],
+    [7, 0.95, 0.74],
+    [5, -0.9, 0.66],
+  ];
+  const mesh = new T.InstancedMesh(g, material, BANKS * puffs.length);
+  const wave = (n: number) => 0.5 + 0.5 * Math.sin(n * 12.9898 + 4.1);
+  const m = new T.Matrix4();
+  for (let i = 0; i < BANKS; i++) {
+    const far = wave(i) ** 2,
+      side = i % 2 ? -1 : 1,
+      x = side * (edge + 36 + far * 200),
+      z = i * ((length + 420) / BANKS) - 60,
+      w = 15 + 10 * wave(i + 0.37) + far * 16,
+      y = ground(x, z) + 7 + far * 4;
+    puffs.forEach(([dx, dz, size], k) => {
+      m.makeScale(w * size, w * size * 0.72, w * size * 1.1);
+      m.setPosition(x + dx * side, y, z + dz * w);
+      mesh.setMatrixAt(i * puffs.length + k, m);
+    });
+  }
+  mesh.frustumCulled = false;
+  mesh.userData.keep = true;
+  return mesh;
+}

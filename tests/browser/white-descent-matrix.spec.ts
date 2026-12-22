@@ -240,10 +240,9 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
     await expect(game(page)).toHaveAttribute("data-phase", "ready");
     // Let the scene draw a few frames so the renderer counters are current.
     await page.waitForTimeout(800);
-    await cdp.send("HeapProfiler.collectGarbage");
-    await cdp.send("HeapProfiler.collectGarbage");
-    const heap = await cdp.send("Runtime.getHeapUsage");
-    const dom = await cdp.send("Memory.getDOMCounters");
+    // Read the renderer first: collecting garbage stalls frames, and Auto
+    // quality may answer by stepping down to Lite, which has two more
+    // geometries.
     const page_ = await page.evaluate(() => {
       const perf = window.__WHITE_DESCENT__!.perf();
       const audio = (
@@ -253,10 +252,24 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
       return {
         geometries: perf.geometries,
         textures: perf.textures,
+        quality: perf.quality,
         canvases: document.querySelectorAll("canvas").length,
         audio,
       };
     });
+    await cdp.send("HeapProfiler.collectGarbage");
+    await cdp.send("HeapProfiler.collectGarbage");
+    const heap = await cdp.send("Runtime.getHeapUsage");
+    // The listener count of an untouched page swings by 7 from one sample to
+    // the next. A leak is there in every sample, so the lowest one counts.
+    const dom = await cdp.send("Memory.getDOMCounters");
+    for (let i = 0; i < 9; i++) {
+      await page.waitForTimeout(150);
+      await cdp.send("HeapProfiler.collectGarbage");
+      const next = await cdp.send("Memory.getDOMCounters");
+      dom.nodes = Math.min(dom.nodes, next.nodes);
+      dom.jsEventListeners = Math.min(dom.jsEventListeners, next.jsEventListeners);
+    }
     return {
       heapMB: Math.round((heap.usedSize / 1048576) * 10) / 10,
       nodes: dom.nodes,

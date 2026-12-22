@@ -58,6 +58,20 @@ test("a 720 needs a kicker: not off the flat, yes off ALPINE EXPRESS's (#153)", 
   }
   assert.ok(names.includes("720+ジャンプ台"), names.join());
 });
+test("HEAVEN'S EDGE: off its kickers a 1080 comes round (#153)", () => {
+  const course = core.heavensEdge,
+    z0 = core.edgeKickers[0];
+  const thrice = (t) => ([0.02, 0.3, 0.6].some((a) => t > a && t < a + 0.2) ? { steer: 1 } : {});
+  const s = start(course), { r } = s;
+  while (r.z < z0 - 5) {
+    const x = core.edgeCrests(r.z + 25).narrow;
+    r.step({ steer: clamp((Math.atan2(x - r.x, 25) - r.heading) * 3, -1, 1), tuck: true, brake: false });
+  }
+  const l = jump(s, thrice, z0 - 5);
+  assert.equal(l.name, "1080");
+  assert.equal(l.bonus, "飛び越え・ジャンプ台");
+  assert.equal(r.falls, 0);
+});
 test("the same trick again is worth half; a fall is worth nothing (#153)", () => {
   const s = start();
   const a = jump(s, press("steer", 0.1, 0.3, 1), 130),
@@ -111,8 +125,8 @@ test("every place can be reached in one run, without a fall, in any weather (#15
         const out = s && s.z - r.z < 90 ? s.side * (r.half - 8) : 0;
         const o = r.obstacles.find((o) => o.z > r.z && o.z < r.z + 32 && Math.abs(o.x - r.x) < o.radius + 3);
         const band = c.routes?.safe.find((p) => p.z > r.z && p.z < r.z + 85);
-        // In a canyon the way round already runs under the place.
-        const near = s && s.z - r.z < 90 && (!band || s.z < band.z || (c.centre && band.x * s.side > 0));
+        // In a canyon and on a ridge the way round already runs under the place.
+        const near = s && s.z - r.z < 90 && (!band || s.z < band.z || ((c.centre || c.clouds) && band.x * s.side > 0));
         const x = band && !near ? band.x : o ? o.x + (Math.sign(r.x - o.x) || 1) * (o.radius + 5) : out;
         r.step({ steer: clamp((x - r.x) * 0.06 - r.heading, -1, 1), tuck: false, brake: r.speed > 16 });
       }

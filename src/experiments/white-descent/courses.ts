@@ -22,7 +22,8 @@ export type CourseId =
   | "alpine-express"
   | "white-forest"
   | "snow-garden"
-  | "frozen-canyon";
+  | "frozen-canyon"
+  | "heavens-edge";
 // A place to find beside the piste in Free Ride (#153 phase 6).
 export type Sight = {
   // Kept in storage: never reuse one for another place.
@@ -60,8 +61,15 @@ export type Course = {
   centre?: (z: number) => number;
   // How much of a wall of ice stands at (x, z), 0..1 (colour only).
   ice?: (x: number, z: number) => number;
+  // How deep in shade the snow lies at (x, z), 0..1 (colour only).
+  shade?: (x: number, z: number) => number;
+  // The mountain falls away into a sea of clouds this far out (m): no woods,
+  // and cloud where the slopes would be (drawing only, past the boundary).
+  clouds?: number;
   // Rows of the jump kickers, marked with flags beside the line (scenery).
   kickers: number[];
+  // How far to each side of the middle a kicker reaches (m); 30 when absent.
+  kickerHalf?: number;
   // Rabbits and deer beside the piste (scenery only, never in the way).
   animals?: { kind: "rabbit" | "deer"; x: number; z: number }[];
   // Where the fox runs across ahead of the skier (scenery only); one or more.
@@ -533,12 +541,140 @@ export const frozenCanyon: Course = {
   ],
   stats: { km: "1.95", drop: 740, seconds: 80 },
 };
+// HEAVEN'S EDGE (#153 phase 6): down a ridge above the clouds, the other way
+// round from the canyon. Six stretches of 300 m join at level saddles, where
+// the gates stand. Between two saddles the snow falls away and leaves two
+// crests: a broad one that swings wide (the safe line) and a narrow one
+// straight on (the fast line), cut by a gap with a kicker before it. Whoever
+// slips off a crest skis on in the hollow beside it, which rises to meet the
+// next saddle: nobody is lost, only late.
+const STRETCH = 300;
+const edgeStart = 160;
+const EDGES = 6;
+const NODE = 18;
+/** z of each saddle, the first before the first stretch. */
+export const edgeSaddles = Array.from({ length: EDGES + 1 }, (_, k) => edgeStart + STRETCH * k);
+const stretch = (z: number) => {
+  const k = Math.floor((z - edgeStart) / STRETCH);
+  return k < 0 || k >= EDGES
+    ? null
+    : { k, side: k % 2 ? -1 : 1, t: (z - edgeStart) / STRETCH - k };
+};
+/** The middle of the narrow crest and of the broad one at z. */
+export const edgeCrests = (z: number) => {
+  const s = stretch(z);
+  if (!s) {
+    const x = z < edgeStart ? NODE * smooth(z / edgeStart) : NODE * smooth((edgeStart + STRETCH * EDGES + 130 - z) / 130);
+    return { narrow: x, broad: x };
+  }
+  const narrow = s.side * NODE * (1 - 2 * s.t);
+  return { narrow, broad: narrow + s.side * 32 * Math.sin(Math.PI * s.t) };
+};
+const DEEP = 13;
+// 1 on a crest, 0 in the open hollow.
+const crest = (x: number, z: number) => {
+  const { narrow, broad } = edgeCrests(z);
+  return Math.max(
+    1 - smooth((Math.abs(x - narrow) - 7) / 24),
+    1 - smooth((Math.abs(x - broad) - 11) / 24),
+  );
+};
+export const edgeKickers = Array.from({ length: EDGES }, (_, k) => edgeStart + STRETCH * k + 130);
+// 0 on a crest and at the saddles, 1 at the bottom of the deepest hollow.
+const hollow = (x: number, z: number) => {
+  const s = stretch(z);
+  return s ? Math.sin(Math.PI * s.t) ** 2 * (1 - crest(x, z)) : 0;
+};
+const edgeTerrain: Terrain = (x, z, seed) => {
+  const p = (seed % 1000) * 0.013;
+  const kick = edgeKickers.includes(z) ? Math.max(0, Math.min(1, (22 - Math.abs(x)) / 10)) : 0;
+  return (
+    3400 -
+    z * 0.42 +
+    Math.sin(z * 0.01 + p) +
+    kick -
+    DEEP * hollow(x, z) -
+    // Past the boundary, down into the clouds.
+    26 * smooth((Math.abs(x) - 86) / 44) +
+    (Math.abs(x) > 130 ? 6 * Math.sin(x * 0.05 + z * 0.021) * Math.cos(z * 0.033 - x * 0.017) : 0)
+  );
+};
+// Rocks on both flanks of the narrow crest, beside the gap: two staggered
+// rows each, so going round the gap means going round the rocks.
+const edgeObstacles = () => {
+  const list: ReturnType<typeof courseObstacles> = [];
+  edgeKickers.forEach((z, k) => {
+    for (const side of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        list.push({
+          id: list.length,
+          type: "rock",
+          x: side * (13.5 + i * 2.5),
+          z: z + 6 + (i % 2) * 8,
+          radius: 1.2,
+          height: 2.6 + ((k + i) % 3) * 0.7,
+        });
+  });
+  // One summit rock in the middle of each saddle, between the gates' sides:
+  // straight down is no way through.
+  for (const [k, z] of edgeSaddles.entries())
+    list.push({ id: list.length, type: "rock", x: k % 2 ? 0.8 : -0.8, z, radius: 1.6, height: 3.6 });
+  return list;
+};
+const edgeLayout = edgeObstacles();
+export const heavensEdge: Course = {
+  id: "heavens-edge",
+  name: "HEAVEN'S EDGE",
+  label: "ヘブンズエッジ",
+  note: "雲の上の尾根と大ジャンプ",
+  difficulty: "上級",
+  coords: "45° N / 07° E",
+  length: 2150,
+  half: 80,
+  terrain: edgeTerrain,
+  obstacles: () => edgeLayout,
+  cracks: edgeKickers.map((z) => ({ start: z + 8, end: z + 20, left: -12, right: 12 })),
+  gates: edgeSaddles.map((z, k) => ({ x: k % 2 ? -NODE : NODE, z, half: 8 })),
+  medals: [
+    ["gold", 78],
+    ["silver", 95],
+    ["bronze", 97],
+  ],
+  cap: { tuck: 33, glide: 26 },
+  snow: (x, z) => {
+    const s = stretch(z);
+    if (Math.abs(x) > 72) return "powder";
+    return s && s.t > 0.12 && s.t < 0.88 && crest(x, z) < 0.6 ? "powder" : "packed";
+  },
+  clouds: 90,
+  shade: hollow,
+  kickers: edgeKickers,
+  kickerHalf: 13,
+  foxes: [{ z: 2060, sign: -1 }],
+  routes: {
+    safe: edgeKickers.flatMap((z) =>
+      [-90, -50, -10, 30, 70, 110, 140].map((d) => ({ x: edgeCrests(z + d).broad, z: z + d })),
+    ),
+    fast: edgeKickers.flatMap((z) => [
+      { x: edgeCrests(z - 20).narrow, z: z - 20 },
+      { x: edgeCrests(z + 40).narrow, z: z + 40 },
+    ]),
+    jumps: edgeKickers.map((z) => z - 1),
+  },
+  sights: [
+    { id: "he-lookout", kind: "lookout", name: "雲海の展望台", note: "雲の向こうに峰が浮かぶ", side: 1, z: 310 },
+    { id: "he-bell", kind: "bell", name: "天空の鐘", note: "雲の上まで音がとどく", side: -1, z: 1210 },
+    { id: "he-hut", kind: "hut", name: "雲上の小屋", note: "いちばん空に近い宿", side: 1, z: 1510 },
+  ],
+  stats: { km: "2.15", drop: 900, seconds: 85 },
+};
 export const courses: Course[] = [
   northRidge,
   alpineExpress,
   whiteForest,
   snowGarden,
   frozenCanyon,
+  heavensEdge,
 ];
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

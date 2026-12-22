@@ -22,6 +22,8 @@ Issue #149。北向きの1.8 kmコースを、雪質の変化に合わせてカ�
 
 FROZEN CANYON は氷の谷をうねりながら下る上級コースです。[コースの作りとライン比較](../../../artifacts/white-descent-courses/RESULTS-canyon.md)。
 
+HEAVEN'S EDGE は雲の上の尾根を下る上級コースです。[コースの作りとライン比較](../../../artifacts/white-descent-courses/RESULTS-edge.md)。
+
 コースマップでは天候と時間帯（快晴・降雪・夕暮れ・ナイター）も選べます。見通しと雪質が変わり、記録は条件ごとに残ります。[条件の違いと比較](../../../artifacts/white-descent-weather/RESULTS.md)。
 
 「一緒に滑る相手」では、AIスキーヤー（Falcon・Fox・Swan）と自己ベストのゴーストを選べます。[走りの記録と仕組み](../../../artifacts/white-descent-rivals/RESULTS.md)。
