@@ -1566,6 +1566,79 @@ test("SNOW GARDEN from the course map: the wide gentle course, its alley line fo
   expect(errors).toEqual([]);
 });
 
+test("FROZEN CANYON from the course map: over the crevasses for gold, round them for silver (#153)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { frozenCanyon, canyonBends } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const map = page.getByTestId("wd-map");
+  await expect(map).toBeVisible();
+  await expect(map.getByRole("button", { name: /FROZEN CANYON/ })).toContainText("上級 · 1.95 km");
+  await expect(page.getByTestId("wd-course-north-ridge")).toBeFocused();
+  // A line on the drawing picks its course too.
+  await map.locator(".wd-map-line").nth(4).dispatchEvent("click");
+  await expect(game(page)).toHaveAttribute("data-course", "frozen-canyon");
+  await expect(map).toHaveCount(0);
+  await expect(page.getByTestId("wd-course-open")).toBeFocused();
+  await expect(page.getByTestId("wd-course-open")).toContainText("FROZEN CANYON");
+  await expect(page.getByTestId("wd-mode-race")).toContainText("7ゲート");
+  expect((await snap(page)).remaining).toBe(1950);
+  const ride = (line: "fast" | "safe") =>
+    page.evaluate(
+      ({ points, vmax, jumps }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let w = 0,
+          j = 0;
+        for (let i = 0; i < 40000 && api.snapshot().phase === "skiing"; i++) {
+          const s = api.snapshot();
+          while (w < points.length && s.z >= points[w].z) w++;
+          const t = points[w] ?? { x: 0, z: 1950 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 4)),
+            tuck: vmax > 90 || (Math.abs(err) < 0.12 && s.speed < vmax),
+            brake: s.speed > vmax + 3,
+            jump: s.z >= (jumps[j] ?? Infinity),
+          });
+          while (s.z >= jumps[j]) j++;
+          api.stepTicks(1);
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        const s = api.snapshot();
+        return { time: s.time, falls: s.falls, strikes: s.collisions.strikes, jumps: s.jumps };
+      },
+      {
+        points: [...frozenCanyon.gates, ...frozenCanyon.routes![line]].sort((a, b) => a.z - b.z),
+        vmax: line === "fast" ? 99 : 22,
+        jumps: line === "fast" ? canyonBends.map((z) => z - 9) : [],
+      },
+    );
+  const fast = await ride("fast");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(fast).toMatchObject({ falls: 0, strikes: 0 });
+  await expect(page.getByTestId("wd-result-gates")).toContainText("7/7");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  await expect(page.getByText("1,950 m の滑降を完走")).toBeVisible();
+  const safe = await ride("safe");
+  expect(safe).toMatchObject({ falls: 0, strikes: 0 });
+  expect(safe.time).toBeGreaterThan(fast.time);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("7/7");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "silver");
+  // The map card carries the best.
+  await page.getByRole("button", { name: "タイトルへ" }).click();
+  await page.getByTestId("wd-course-open").click();
+  await expect(page.getByTestId("wd-course-frozen-canyon")).toContainText(
+    `自己ベスト ${fast.time.toFixed(2)} 秒`,
+  );
+  expect(errors).toEqual([]);
+});
+
 test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best through retry and reload (#153)", async ({
   browser,
 }, info) => {

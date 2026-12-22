@@ -18,6 +18,9 @@ const {
   forestBands,
   snowGarden,
   gardenGroves,
+  frozenCanyon,
+  canyonBends,
+  canyonCentre,
   gates,
   cracks,
   medalLimits,
@@ -41,7 +44,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express", "white-forest", "snow-garden"],
+    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon"],
   );
 });
 
@@ -348,7 +351,7 @@ test("SNOW GARDEN groves block the fall line with one clear alley and a way roun
 });
 
 test("every course: a strike sets the skier down clear of every other obstacle (#153)", () => {
-  for (const course of [alpineExpress, whiteForest, snowGarden])
+  for (const course of [alpineExpress, whiteForest, snowGarden, frozenCanyon])
     for (const seed of [147, 23]) {
       const all = course.obstacles(seed);
       for (const o of all)
@@ -465,6 +468,123 @@ test("SNOW GARDEN: the piste reaches 90 m; animals stay off the lines (#153)", (
   }
 });
 
+// FROZEN CANYON (#153 phase 6): the ground winds; nothing on it may trap.
+test("FROZEN CANYON winds between walls that bank up on both sides, without a seam (#153)", () => {
+  const c = frozenCanyon;
+  assert.equal(c.length, 1950);
+  assert.equal(canyonBends.length, 7);
+  for (const seed of seeds) {
+    const drop = height(0, 0, seed, c.terrain) - height(0, c.length, seed, c.terrain);
+    assert.ok(drop / c.length > 0.36 && drop / c.length < 0.4, `${seed} ${drop}`);
+    let steepest = 0;
+    for (let z = -100; z <= c.length + 300; z += 10)
+      for (let x = -400; x < 400; x += 10) {
+        const h = c.terrain(x, z, seed);
+        // The way down is never uphill, on the floor or on a wall.
+        if (Math.abs(x) <= 70) assert.ok(c.terrain(x, z + 10, seed) < h - 0.7, `${seed} ${x},${z}`);
+        steepest = Math.max(steepest, Math.abs(c.terrain(x + 10, z, seed) - h) / 10);
+      }
+    assert.ok(steepest > 0.7 && steepest < 1.1, `${seed} ${steepest}`);
+    // At each bend the floor lies to its side and the walls stand over it.
+    for (const [k, z] of canyonBends.entries()) {
+      const mid = canyonCentre(z);
+      assert.equal(Math.sign(mid), k % 2 ? -1 : 1);
+      assert.ok(Math.abs(mid) >= 20);
+      const at = (x) => height(x, z, seed, c.terrain);
+      assert.ok(Math.abs(at(mid + 10) - at(mid - 10)) < 1);
+      for (const side of [-1, 1]) assert.ok(at(mid + side * 52) - at(mid) > 15, `${z} ${side}`);
+    }
+  }
+});
+
+test("FROZEN CANYON: stopped anywhere, a skier gets going again hands off (#153)", () => {
+  const open = { ...frozenCanyon, obstacles: () => [], cracks: [] };
+  const r = new Descent(147, {}, undefined, open);
+  for (let z = 100; z < 1900; z += 15)
+    for (let x = -64; x <= 64; x += 4) {
+      r.start();
+      r.x = x;
+      r.z = z;
+      r.y = r.ground(x, z);
+      while (r.z < z + 15 && r.tick < 120 * 10) r.step({ steer: 0, tuck: false, brake: false });
+      assert.ok(r.z >= z + 15, `stuck at ${x},${z}`);
+    }
+});
+
+test("FROZEN CANYON bends: pillars close the straight line, a crevasse the inside, the outside is open (#153)", () => {
+  const all = frozenCanyon.obstacles(147);
+  for (const [k, z] of canyonBends.entries()) {
+    const s = k % 2 ? -1 : 1,
+      rows = all.filter((o) => o.z >= z && o.z <= z + 8),
+      crack = frozenCanyon.cracks[k];
+    const blocked = (x) => rows.some((o) => Math.abs(x - o.x) < o.radius + 0.42);
+    // u runs outward from the middle of the mountain, over the bend.
+    const inner = s > 0 ? crack.left : -crack.right,
+      outer = s > 0 ? crack.right : -crack.left;
+    for (let u = -10; u <= inner - 1.5; u += 0.05) assert.ok(blocked(s * u), `bend ${z} gap at ${u}`);
+    assert.ok(outer - inner >= 12, `bend ${z} crevasse`);
+    // The way round: at least 15 m of floor beside the crevasse.
+    const wide = Math.abs(canyonCentre(z)) + 17 - outer;
+    assert.ok(wide >= 15, `bend ${z} ${wide}`);
+    for (let u = inner; u < 60; u += 0.5) assert.ok(!blocked(s * u), `bend ${z} ${u}`);
+  }
+});
+
+test("FROZEN CANYON: every line finishes; the set lines never fall, strike or drop (#153)", () => {
+  for (const assistance of ["beginner", "expert"])
+    for (const seed of seeds)
+      for (const name of Object.keys(lines)) {
+        const r = ride(frozenCanyon, seed, name, { assistance }),
+          at = `${assistance} ${seed} ${name}`;
+        assert.ok(r.finished, `${at} within ${BUDGET} ticks`);
+        // Two rows of pillars a bend, one strike each, and a little more
+        // for the line that aims at them.
+        assert.ok(r.falls <= (name === "crash" ? 3 : 2) * canyonBends.length, `${at} ${r.falls}`);
+        if (["safe", "no-brake", "fast", "over-cut"].includes(name))
+          assert.equal(r.falls + r.strikes + r.drops, 0, at);
+      }
+});
+
+test("FROZEN CANYON line comparison: over the crevasse or round it; straight and the walls lose (#153)", () => {
+  for (const seed of seeds) {
+    const run = Object.fromEntries(
+      Object.keys(lines).map((name) => [name, ride(frozenCanyon, seed, name)]),
+    );
+    const { straight, tuck, boundary, safe, fast } = run;
+    for (const line of [safe, fast, run["no-brake"]]) assert.equal(line.missed, 0);
+    assert.ok(fast.score < run["no-brake"].score - 5, `${seed} jump`);
+    assert.ok(safe.score - fast.score > 10, `${seed} spread`);
+    for (const line of [straight, tuck]) {
+      assert.ok(line.strikes >= canyonBends.length, `${seed} ${line.line}`);
+      assert.ok(line.score > safe.score + 30, `${seed} ${line.line}`);
+    }
+    // Along the rim: past every gate, and slower than the fast line anyway.
+    assert.equal(boundary.missed, frozenCanyon.gates.length);
+    assert.ok(boundary.time > fast.time + 5 && boundary.score > safe.score);
+    // The inside without the jump falls into every crevasse.
+    assert.equal(run["no-jump"].drops, canyonBends.length);
+    assert.ok(run["no-jump"].score > safe.score);
+    const best = Object.values(run).sort((a, b) => a.score - b.score)[0];
+    assert.ok(["fast", "over-cut"].includes(best.line), `${seed} best ${best.line}`);
+    assert.equal(medal(fast.score, frozenCanyon.medals), "gold");
+    assert.equal(medal(safe.score, frozenCanyon.medals), "silver");
+    for (const line of [boundary, straight]) assert.equal(medal(line.score, frozenCanyon.medals), null);
+  }
+});
+
+test("FROZEN CANYON: the jump has a take-off window, too early or too late drops (#153)", () => {
+  const at = (offset) => ({
+    ...frozenCanyon,
+    routes: { ...frozenCanyon.routes, jumps: canyonBends.map((z) => z - offset) },
+  });
+  for (const seed of seeds) {
+    for (const offset of [2, 5, 9, 14])
+      assert.equal(ride(at(offset), seed, "fast").drops, 0, `${seed} ${offset}`);
+    for (const offset of [-1, 27])
+      assert.ok(ride(at(offset), seed, "fast").drops > 0, `${seed} ${offset}`);
+  }
+});
+
 // #153 phase 4: weather and time of day.
 const { conditions, weatherOrder } = core;
 test("clear weather is the very same course; conditions change only snow and medals (#153)", () => {
@@ -498,9 +618,14 @@ test("snowfall drifts and night ice always leave a way past on the groomed run (
       let changed = 0;
       for (let z = 0; z < c.length; z += 5) {
         const row = [];
-        for (let x = -30; x <= 30; x += 2)
+        let differs = false;
+        // Across the groomed run, wherever its middle is.
+        const mid = c.centre?.(z) ?? 0;
+        for (let x = mid - 30; x <= mid + 30; x += 2) {
           if (c.snow(x, z) === "packed") row.push(k.snow(x, z));
-        if (row.includes(kind)) changed++;
+          if (k.snow(x, z) === kind && c.snow(x, z) !== kind) differs = true;
+        }
+        if (differs) changed++;
         if (row.length) assert.ok(row.includes("packed"), `${c.id} ${w} z ${z}`);
       }
       assert.ok(changed > 20, `${c.id} ${w}: ${changed}`);

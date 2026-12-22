@@ -111,7 +111,8 @@ test("every place can be reached in one run, without a fall, in any weather (#15
         const out = s && s.z - r.z < 90 ? s.side * (r.half - 8) : 0;
         const o = r.obstacles.find((o) => o.z > r.z && o.z < r.z + 32 && Math.abs(o.x - r.x) < o.radius + 3);
         const band = c.routes?.safe.find((p) => p.z > r.z && p.z < r.z + 85);
-        const near = s && s.z - r.z < 90 && (!band || s.z < band.z);
+        // In a canyon the way round already runs under the place.
+        const near = s && s.z - r.z < 90 && (!band || s.z < band.z || (c.centre && band.x * s.side > 0));
         const x = band && !near ? band.x : o ? o.x + (Math.sign(r.x - o.x) || 1) * (o.radius + 5) : out;
         r.step({ steer: clamp((x - r.x) * 0.06 - r.heading, -1, 1), tuck: false, brake: r.speed > 16 });
       }
