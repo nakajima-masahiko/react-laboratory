@@ -240,6 +240,23 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
     await expect(game(page)).toHaveAttribute("data-phase", "ready");
     // Let the scene draw a few frames so the renderer counters are current.
     await page.waitForTimeout(800);
+    // Read the renderer first: collecting garbage stalls frames, and Auto
+    // quality may answer by stepping down to Lite, which has two more
+    // geometries.
+    const page_ = await page.evaluate(() => {
+      const perf = window.__WHITE_DESCENT__!.perf();
+      const audio = (
+        (window as unknown as { audioContexts: AudioContext[] })
+          .audioContexts ?? []
+      ).map((c) => c.state);
+      return {
+        geometries: perf.geometries,
+        textures: perf.textures,
+        quality: perf.quality,
+        canvases: document.querySelectorAll("canvas").length,
+        audio,
+      };
+    });
     await cdp.send("HeapProfiler.collectGarbage");
     await cdp.send("HeapProfiler.collectGarbage");
     const heap = await cdp.send("Runtime.getHeapUsage");
@@ -253,19 +270,6 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
       dom.nodes = Math.min(dom.nodes, next.nodes);
       dom.jsEventListeners = Math.min(dom.jsEventListeners, next.jsEventListeners);
     }
-    const page_ = await page.evaluate(() => {
-      const perf = window.__WHITE_DESCENT__!.perf();
-      const audio = (
-        (window as unknown as { audioContexts: AudioContext[] })
-          .audioContexts ?? []
-      ).map((c) => c.state);
-      return {
-        geometries: perf.geometries,
-        textures: perf.textures,
-        canvases: document.querySelectorAll("canvas").length,
-        audio,
-      };
-    });
     return {
       heapMB: Math.round((heap.usedSize / 1048576) * 10) / 10,
       nodes: dom.nodes,
