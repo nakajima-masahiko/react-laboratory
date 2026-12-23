@@ -1950,3 +1950,18 @@
     margin: 0;
   }
 }
+/* Tablets held upright: the snow note in the middle of the header has no
+   room beside the course's name, which the footer shows as well. */
+@media (min-width: 601px) and (max-width: 1080px) {
+  .white-descent[data-phase="skiing"]:not(.wd-trial) .wd-location {
+    display: none;
+  }
+  .white-descent[data-phase="skiing"]:not(.wd-trial) .wd-mute {
+    margin-left: auto;
+  }
+}
+@media (min-width: 601px) and (max-width: 700px) {
+  .white-descent[data-phase="skiing"]:not(.wd-trial) .wd-brand small {
+    display: none;
+  }
+}
