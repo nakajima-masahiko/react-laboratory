@@ -2099,6 +2099,43 @@ test("the ride's maps: gates and position on the small one, the whole course on 
         b.x >= box.x + box.width || b.x + b.width <= box.x || b.y >= box.y + box.height || b.y + b.height <= box.y;
       expect(apart, `${at} map over ${other}`).toBe(true);
     }
+    // On phones it stands beside the figures, no lower than they are, and
+    // they still have room for the longest ones.
+    const figures = await page.evaluate(() => {
+      const hud = document.querySelector<HTMLElement>(".wd-hud")!;
+      const put = (id: string, text: string) => {
+        document.querySelector(`[data-testid=${id}]`)!.firstChild!.nodeValue = text;
+      };
+      const kept = ["wd-speed", "wd-remaining", "wd-gates"].map(
+        (id) => [id, document.querySelector(`[data-testid=${id}]`)!.firstChild!.nodeValue!] as const,
+      );
+      put("wd-speed", "138");
+      put("wd-remaining", "2200");
+      put("wd-gates", "12");
+      const h = hud.getBoundingClientRect();
+      const text = [...hud.querySelectorAll("strong, span, b")].map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return { name: el.textContent, r: range.getBoundingClientRect() };
+      }).filter(({ r }) => r.width > 0);
+      const out = text.filter(({ r }) => r.left < h.left || r.right > h.right || r.bottom > h.bottom).map((t) => t.name);
+      const crossed = text.flatMap((a, i) =>
+        text
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 6 && b.r.top < a.r.bottom - 6,
+          )
+          .map((b) => `${a.name} × ${b.name}`),
+      );
+      for (const [id, value] of kept) put(id, value);
+      return { bottom: h.bottom, out, crossed };
+    });
+    expect({ out: figures.out, crossed: figures.crossed }, at).toEqual({ out: [], crossed: [] });
+    const pad = await page.locator(".wd-cross").boundingBox();
+    const hud = (await page.locator(".wd-hud").boundingBox())!;
+    if (pad) expect(hud.y + hud.height <= pad.y || hud.x >= pad.x + pad.width, `${at} figures over the pad`).toBe(true);
+    if (width <= 600 || height <= 500) expect(box.y + box.height, at).toBeLessThanOrEqual(figures.bottom + 1);
     await ride(gates[2].z + 5);
     await expect.poll(async () => (await states(small)).slice(0, 4)).toEqual(["passed", "passed", "missed", "next"]);
     // Paused: the whole course instead, with the count.

@@ -424,6 +424,17 @@ function CourseGame({
           >
             <i style={{ width: `${(view.z / layout.length) * 100}%` }} />
           </div>
+          {playing && miniMap && (
+            <MiniMap
+              race={descent}
+              course={layout}
+              field={field}
+              gates={race}
+              gate={course.gate}
+              sights={mode === "free"}
+              found={free?.found ?? noneFound}
+            />
+          )}
         </section>
       )}
       {playing && (
@@ -444,17 +455,6 @@ function CourseGame({
                   "°"}
           </span>
         </div>
-      )}
-      {playing && miniMap && (
-        <MiniMap
-          race={descent}
-          course={layout}
-          field={field}
-          gates={race}
-          gate={course.gate}
-          sights={mode === "free"}
-          found={free?.found ?? noneFound}
-        />
       )}
       {playing && (
         <Controls

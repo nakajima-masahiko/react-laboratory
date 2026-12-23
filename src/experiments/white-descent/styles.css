@@ -1717,11 +1717,12 @@
   }
 }
 
-/* The small map while riding: right, between the figures and the jump. */
+/* The small map while riding: it hangs from the figures, under them where
+   there is room (tablets, PC) and beside them on phones. */
 .wd-minimap {
   position: absolute;
-  top: 236px;
-  right: max(var(--wd-gap), env(safe-area-inset-right));
+  top: calc(100% + 16px);
+  right: 0;
   height: min(230px, 32vh);
   border: 1px solid color-mix(in srgb, var(--wd-ink) 30%, transparent);
   border-radius: 10px;
@@ -1802,57 +1803,118 @@
 .white-descent[data-map="true"] .wd-near-right {
   right: calc(max(var(--wd-gap), env(safe-area-inset-right)) + 142px);
 }
-@media (max-width: 600px) {
+/* Phones: the figures give up some width and the map takes it, so that no
+   more of the view is covered than without it. */
+@media (max-width: 600px), (max-height: 500px) {
   .wd-minimap {
-    top: 196px;
-    height: min(150px, 22vh);
-  }
-  .white-descent[data-map="true"] .wd-near-right {
-    right: max(8px, env(safe-area-inset-right));
-  }
-}
-@media (max-height: 500px) {
-  .wd-minimap {
-    top: 142px;
-    height: calc(100vh - 262px);
-  }
-  .white-descent[data-map="true"] .wd-near-right {
-    right: calc(max(var(--wd-gap), env(safe-area-inset-right)) + 90px);
-  }
-  /* The steering hand has the right side: the map goes above the jump. */
-  .white-descent:not([data-hand="left"]) .wd-minimap {
-    top: 64px;
+    top: -2px;
     right: auto;
-    left: max(var(--wd-gap), env(safe-area-inset-left));
-    height: min(150px, calc(100vh - 186px));
+    left: calc(100% + 4px);
+    width: 58px;
+    height: calc(100% + 2px);
+    border-radius: 6px;
   }
-  .white-descent[data-map="true"]:not([data-hand="left"]) .wd-near-right {
-    right: max(8px, env(safe-area-inset-right));
+  .wd-minimap :is(.wd-rm-tree, .wd-rm-rock) {
+    display: none;
   }
-  .white-descent[data-map="true"]:not([data-hand="left"]) :is(.wd-near-left, .wd-news) {
-    left: calc(max(var(--wd-gap), env(safe-area-inset-left)) + 90px);
+  .wd-minimap .wd-rm-me path {
+    transform: scale(1.5);
   }
-}
-@media (max-height: 500px) and (max-width: 700px) {
-  .wd-minimap {
-    top: 142px;
-    height: calc(100vh - 252px);
+  .wd-minimap .wd-rm-gate path {
+    stroke-width: 11;
   }
-  .white-descent[data-map="true"]:not([data-hand="left"]) .wd-minimap {
-    top: 140px;
-    height: calc(100vh - 250px);
+  .wd-minimap .wd-rm-gate[data-state="next"] path {
+    stroke-width: 19;
   }
-  .white-descent[data-map="true"] .wd-news {
-    left: 50%;
+  .wd-minimap .wd-rm-kicker {
+    stroke-width: 8;
   }
-}
-/* The narrowest phones: with company the figures take a second row. */
-@media (max-width: 360px) {
-  .wd-minimap {
-    top: 242px;
+  .wd-minimap .wd-rm-other {
+    r: 11px;
+  }
+  .wd-minimap .wd-rm-sight {
+    font-size: 40px;
   }
   .white-descent[data-map="true"] .wd-near-right {
-    right: 92px;
+    right: max(8px, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 600px) {
+  .white-descent[data-map="true"] .wd-hud {
+    right: 78px;
+    gap: 10px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 600px) and (min-height: 501px) {
+  /* With company: two rows beside the speed. */
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px 12px;
+    padding-block: 8px;
+  }
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) > div {
+    gap: 2px;
+  }
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) .wd-speed {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) .wd-place {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    white-space: nowrap;
+  }
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) .wd-progress {
+    grid-column: 1 / 4;
+  }
+  .white-descent[data-map="true"] .wd-hud:has(.wd-place) b {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+}
+/* Held sideways the figures are at the right edge: the map on their left. */
+@media (max-height: 500px) and (min-width: 601px) {
+  .wd-minimap {
+    right: calc(100% + 4px);
+    left: auto;
+  }
+}
+/* The narrowest phones: the unit under the speed, a line for each figure. */
+@media (max-width: 360px) {
+  .white-descent[data-map="true"] .wd-hud:is(:has(.wd-place), *) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 12px;
+    padding-block: 8px;
+  }
+  .white-descent[data-map="true"] .wd-hud:is(:has(.wd-place), *) > div:not(.wd-speed, .wd-progress) {
+    grid-column: 2;
+    grid-row: auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .white-descent[data-map="true"] .wd-hud:is(:has(.wd-place), *) .wd-speed {
+    grid-template-columns: auto;
+    grid-row: 1 / 4;
+    align-self: center;
+    justify-items: center;
+  }
+  .white-descent[data-map="true"] .wd-hud:is(:has(.wd-place), *) .wd-progress {
+    grid-column: 1 / 3;
+  }
+  .white-descent[data-map="true"] .wd-hud:is(:has(.wd-place), *) b {
+    font-size: 15px;
+  }
+  .white-descent[data-map="true"] .wd-hud span {
+    letter-spacing: 0;
   }
 }
 /* The whole course on the pause card. */
