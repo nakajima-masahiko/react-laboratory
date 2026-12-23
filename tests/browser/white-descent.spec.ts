@@ -2125,3 +2125,58 @@ test("the ride's maps: gates and position on the small one, the whole course on 
     await context.close();
   }
 });
+
+test("the header's snow note covers neither the title, the course's name nor the buttons", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL, hasTouch: true });
+  // The longest name with a condition beside it.
+  await context.addInitScript(() => {
+    localStorage["white-descent.settings.v1"] = JSON.stringify({ course: "alpine-express", weather: "night" });
+  });
+  const page = await context.newPage();
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await expect(game(page).locator("canvas")).toHaveCount(1);
+  for (const [width, height] of [
+    [610, 900],
+    [701, 1000],
+    [744, 1133],
+    [820, 1106],
+    [1024, 1366],
+    [1081, 810],
+    [1180, 746],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    // The resize pauses a run; let it arrive before the next one starts.
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+    await afterFrames(page, 5);
+    await page.evaluate(() => {
+      window.__WHITE_DESCENT__!.clock("manual");
+      window.__WHITE_DESCENT__!.restart();
+    });
+    await expect(page.locator(".wd-feel")).toBeVisible();
+    // Measured with its longest text, for both ends of the note.
+    const covered = await page.evaluate(() => {
+      const note = document.querySelector(".wd-feel span")!.firstChild as Text;
+      const before = note.data;
+      note.data = "転倒 · 自動復帰中";
+      const a = document.querySelector(".wd-feel")!.getBoundingClientRect();
+      const hit = [...document.querySelectorAll(".wd-brand, .wd-location, .wd-header button")]
+        .filter((el) => {
+          const b = el.getBoundingClientRect();
+          return b.width > 0 && b.left < a.right && b.right > a.left;
+        })
+        .map((el) => el.className || el.textContent);
+      note.data = before;
+      return hit;
+    });
+    expect(covered, `${width}x${height}`).toEqual([]);
+    await expect(page.locator(".wd-footer")).toContainText("ALPINE EXPRESS");
+  }
+  // Paused, here by the resize, there is no note and the name is back.
+  await page.setViewportSize({ width: 820, height: 1106 });
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  await expect(page.locator(".wd-location")).toBeVisible();
+  await context.close();
+});
