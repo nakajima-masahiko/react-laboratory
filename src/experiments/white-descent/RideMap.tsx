@@ -71,7 +71,7 @@ function GateMark({ x, y, w, state }: { x: number; y: number; w: number; state: 
 export function MiniMap({ race, course, field, gates, gate, sights, found }: Props) {
   const marks = useMemo(() => courseMarks(race, course), [race, course]);
   const world = useRef<SVGGElement>(null),
-    me = useRef<SVGPathElement>(null),
+    me = useRef<SVGGElement>(null),
     others = useRef<SVGGElement>(null);
   const width = marks.half + MARGIN;
   // Its own clock, 30 times a second, straight into the SVG: the page does
@@ -102,6 +102,8 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
       className="wd-minimap"
       data-testid="wd-minimap"
       viewBox={`${-width} ${-MAP_AHEAD} ${2 * width} ${MAP_AHEAD + MAP_BEHIND}`}
+      // Phones give it a fixed shape beside the figures: the skier's end stays.
+      preserveAspectRatio="xMidYMax slice"
       role="img"
       aria-label="この先の地図"
     >
@@ -119,7 +121,9 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
           ))}
         <g ref={others}>{field && <Others field={field} r={7} />}</g>
       </g>
-      <path ref={me} className="wd-rm-me" d="M0 -18L12 12L0 5L-12 12Z" />
+      <g ref={me} className="wd-rm-me">
+        <path d="M0 -18L12 12L0 5L-12 12Z" />
+      </g>
     </svg>
   );
 }
