@@ -696,10 +696,11 @@ function CourseGame({
                   <label>
                     <input
                       type="checkbox"
+                      aria-label="滑走中の地図"
                       checked={miniMap}
                       onChange={(e) => setMiniMap(e.target.checked)}
                     />
-                    滑走中の地図
+                    地図
                   </label>
                   <label>
                     感度
