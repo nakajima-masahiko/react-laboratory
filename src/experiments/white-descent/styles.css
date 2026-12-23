@@ -1716,3 +1716,237 @@
     top: 44vh;
   }
 }
+
+/* The small map while riding: right, between the figures and the jump. */
+.wd-minimap {
+  position: absolute;
+  top: 236px;
+  right: max(var(--wd-gap), env(safe-area-inset-right));
+  height: min(230px, 32vh);
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wd-shadow) 62%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.wd-rm-snow {
+  fill: color-mix(in srgb, var(--wd-snow) 86%, transparent);
+}
+.wd-rm-floor {
+  fill: none;
+  stroke: var(--wd-white);
+  stroke-width: 34;
+  stroke-linejoin: round;
+}
+.wd-rm-done {
+  fill: color-mix(in srgb, var(--wd-ink) 10%, transparent);
+}
+.wd-rm-tree {
+  fill: var(--wd-pine);
+  opacity: 0.55;
+}
+.wd-rm-rock {
+  fill: var(--wd-bark);
+}
+.wd-rm-crack {
+  fill: var(--wd-zenith);
+}
+.wd-rm-kicker {
+  fill: none;
+  stroke: var(--wd-cerulean);
+  stroke-width: 5;
+}
+.wd-rm-goal {
+  stroke: var(--wd-ink);
+  stroke-width: 6;
+  stroke-dasharray: 8 6;
+}
+.wd-rm-gate path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--wd-ink) 55%, transparent);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.wd-rm-gate[data-state="next"] path {
+  stroke: var(--wd-coral);
+  stroke-width: 13;
+}
+.wd-rm-gate[data-state="passed"] path {
+  stroke: #2e9d62;
+}
+.wd-rm-gate[data-state="missed"] path {
+  stroke: #d23c3c;
+}
+.wd-rm-sight {
+  font-size: 26px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--wd-coral);
+  stroke: var(--wd-white);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.wd-rm-other {
+  fill: color-mix(in srgb, var(--wd-cerulean) 70%, transparent);
+  stroke: var(--wd-white);
+  stroke-width: 2;
+}
+.wd-rm-me {
+  fill: var(--wd-ink);
+  stroke: var(--wd-white);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* The note of the next place keeps clear of it. */
+.white-descent[data-map="true"] .wd-near-right {
+  right: calc(max(var(--wd-gap), env(safe-area-inset-right)) + 142px);
+}
+@media (max-width: 600px) {
+  .wd-minimap {
+    top: 196px;
+    height: min(150px, 22vh);
+  }
+  .white-descent[data-map="true"] .wd-near-right {
+    right: max(8px, env(safe-area-inset-right));
+  }
+}
+@media (max-height: 500px) {
+  .wd-minimap {
+    top: 142px;
+    height: calc(100vh - 262px);
+  }
+  .white-descent[data-map="true"] .wd-near-right {
+    right: calc(max(var(--wd-gap), env(safe-area-inset-right)) + 90px);
+  }
+  /* The steering hand has the right side: the map goes above the jump. */
+  .white-descent:not([data-hand="left"]) .wd-minimap {
+    top: 64px;
+    right: auto;
+    left: max(var(--wd-gap), env(safe-area-inset-left));
+    height: min(150px, calc(100vh - 186px));
+  }
+  .white-descent[data-map="true"]:not([data-hand="left"]) .wd-near-right {
+    right: max(8px, env(safe-area-inset-right));
+  }
+  .white-descent[data-map="true"]:not([data-hand="left"]) :is(.wd-near-left, .wd-news) {
+    left: calc(max(var(--wd-gap), env(safe-area-inset-left)) + 90px);
+  }
+}
+@media (max-height: 500px) and (max-width: 700px) {
+  .wd-minimap {
+    top: 142px;
+    height: calc(100vh - 252px);
+  }
+  .white-descent[data-map="true"]:not([data-hand="left"]) .wd-minimap {
+    top: 140px;
+    height: calc(100vh - 250px);
+  }
+  .white-descent[data-map="true"] .wd-news {
+    left: 50%;
+  }
+}
+/* The narrowest phones: with company the figures take a second row. */
+@media (max-width: 360px) {
+  .wd-minimap {
+    top: 242px;
+  }
+  .white-descent[data-map="true"] .wd-near-right {
+    right: 92px;
+  }
+}
+/* The whole course on the pause card. */
+.wd-overview {
+  margin: 10px 0 14px;
+  max-width: 560px;
+}
+.wd-overview svg {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wd-shadow) 45%, transparent);
+}
+.wd-overview :is(.wd-rm-gate path, .wd-rm-kicker) {
+  stroke-width: 9;
+}
+.wd-overview .wd-rm-gate[data-state="next"] path {
+  stroke-width: 15;
+}
+.wd-overview .wd-rm-sight {
+  font-size: 40px;
+}
+.wd-overview figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-key-passed {
+  color: #1f7a49;
+}
+.wd-key-missed {
+  color: #b92f2f;
+}
+/* Its heading gives up the height the map takes. */
+.white-descent[data-phase="paused"] .wd-card h1 {
+  margin: 10px 0;
+  font-size: clamp(24px, 7.4vw, 42px);
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+.white-descent[data-phase="paused"] .wd-card p {
+  margin: 6px 0;
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .white-descent[data-phase="paused"] .wd-card .wd-eyebrow {
+    display: none;
+  }
+  .white-descent[data-phase="paused"] .wd-card .wd-primary {
+    margin-top: 8px;
+  }
+}
+/* Held sideways: the map under the heading, the buttons beside it. */
+@media (max-height: 500px) {
+  .white-descent[data-phase="paused"] .wd-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 4px 18px;
+    width: 100%;
+    max-width: 640px;
+  }
+  .white-descent[data-phase="paused"] .wd-card .wd-eyebrow {
+    display: none;
+  }
+  .white-descent[data-phase="paused"] .wd-card h1 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 2px 0;
+    font-size: 24px;
+  }
+  .white-descent[data-phase="paused"] .wd-card > p {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .wd-overview {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    margin: 4px 0;
+  }
+  .white-descent[data-phase="paused"] .wd-card .wd-primary {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin: 0;
+  }
+  .white-descent[data-phase="paused"] .wd-card .wd-actions {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    margin: 0;
+  }
+}

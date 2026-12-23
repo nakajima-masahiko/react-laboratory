@@ -60,6 +60,8 @@ export type Saved = {
   // Who skis along (#153 phase 5).
   rivals: RivalId[];
   ghost: boolean;
+  // The small map while riding.
+  map: boolean;
 };
 export const defaults: Saved = {
   cross: true,
@@ -79,6 +81,7 @@ export const defaults: Saved = {
   weather: "clear",
   rivals: [],
   ghost: false,
+  map: true,
 };
 
 function read(key: string): unknown {
@@ -169,6 +172,7 @@ export function loadSettings(): Saved {
       ? rivalOrder.filter((id) => (v.rivals as unknown[]).includes(id))
       : defaults.rivals,
     ghost: pick(v.ghost, [true, false], defaults.ghost),
+    map: pick(v.map, [true, false], defaults.map),
   };
 }
 export function saveSettings(s: Saved) {

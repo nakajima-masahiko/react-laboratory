@@ -786,3 +786,26 @@ test("a condition is reproducible, and snow or frost shows in the time (#153)", 
     assert.notEqual(time("night"), time("clear"));
   }
 });
+
+test("ride map: every course's marks lie where the run meets them; gates read passed, missed, next, later", () => {
+  const { courseMarks, gateState, MARGIN } = core;
+  assert.deepEqual(
+    [0, 1, 2, 3].map((i) => gateState(i, 2, [1])),
+    ["passed", "missed", "next", "later"],
+  );
+  for (const course of core.courses) {
+    const r = new Descent(147, {}, undefined, course),
+      m = courseMarks(r, course);
+    assert.equal(m.length, course.length);
+    assert.equal(m.half, r.half);
+    assert.equal(m.gates.length, course.gates.length);
+    assert.equal(m.sights.length, course.sights.length);
+    // Nothing within the boundary is left off.
+    const inside = r.obstacles.filter((o) => Math.abs(o.x) <= r.half);
+    const at = new Set([...m.rocks, ...m.trees].map((p) => `${p.x},${p.z}`));
+    for (const o of inside) assert.ok(at.has(`${o.x},${o.z}`), `${course.id} ${o.id}`);
+    for (const p of [...m.gates, ...m.sights, ...m.rocks, ...m.trees])
+      assert.ok(Math.abs(p.x) <= m.half + MARGIN && p.z <= course.length, `${course.id} off the map`);
+    for (const c of m.cracks) assert.ok(c.left < c.right && c.right <= m.half);
+  }
+});

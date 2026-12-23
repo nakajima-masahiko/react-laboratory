@@ -31,6 +31,7 @@ import {
 import { RunResult } from "./RunResult";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
+import { CourseOverview, MiniMap } from "./RideMap";
 import type { Interruption } from "./session";
 import {
   lazy,
@@ -146,6 +147,8 @@ function CourseGame({
   // Who skis along (#153 phase 5).
   const [along, setAlong] = useState<RivalId[]>(saved.rivals);
   const [ghost, setGhost] = useState(saved.ghost);
+  // The small map while riding.
+  const [miniMap, setMiniMap] = useState(saved.map);
   const [rivalsOpen, setRivalsOpen] = useState(false);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -215,6 +218,8 @@ function CourseGame({
     configure,
     pad,
     toggleMute,
+    race: descent,
+    field,
   } = useDescent(undefined, undefined, false, muted, edition);
   const condition = weather === "clear" ? "" : `${weathers[weather].label}の `;
   const playing = view.phase === "skiing";
@@ -276,6 +281,7 @@ function CourseGame({
       weather,
       rivals: along,
       ghost,
+      map: miniMap,
     });
   }, [
     cross,
@@ -295,6 +301,7 @@ function CourseGame({
     weather,
     along,
     ghost,
+    miniMap,
   ]);
   return (
     <main
@@ -304,6 +311,8 @@ function CourseGame({
       data-mode={mode}
       data-course={layout.id}
       data-weather={weather}
+      data-map={playing && miniMap}
+      data-hand={padSide}
       style={
         Object.fromEntries(
           Object.entries(alpine).map(([k, v]) => [`--wd-${k}`, v]),
@@ -436,6 +445,17 @@ function CourseGame({
           </span>
         </div>
       )}
+      {playing && miniMap && (
+        <MiniMap
+          race={descent}
+          course={layout}
+          field={field}
+          gates={race}
+          gate={course.gate}
+          sights={mode === "free"}
+          found={free?.found ?? noneFound}
+        />
+      )}
       {playing && (
         <Controls
           pad={cross ? pad : undefined}
@@ -547,6 +567,16 @@ function CourseGame({
                 </span>
               )}
             </p>
+            {view.phase === "paused" && (
+              <CourseOverview
+                race={descent}
+                course={layout}
+                field={field}
+                gates={race}
+                sights={mode === "free"}
+                found={free?.found ?? noneFound}
+              />
+            )}
             {finished && (
               <RunResult
                 run={result.run}
@@ -662,6 +692,15 @@ function CourseGame({
                       }
                     />
                     低モーション
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label="滑走中の地図"
+                      checked={miniMap}
+                      onChange={(e) => setMiniMap(e.target.checked)}
+                    />
+                    地図
                   </label>
                   <label>
                     感度
@@ -1018,6 +1057,7 @@ function FreeNews({ view, time, cross }: { view: FreeView; time: number; cross: 
   return null;
 }
 
+const noneFound: string[] = [];
 // Why the run stopped by itself.
 const stopNote: Record<Interruption, string> = {
   blur: "通知やほかのアプリに操作が移ったため、自動で一時停止しました。",

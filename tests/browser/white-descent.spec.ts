@@ -1,6 +1,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import type { TestAPI } from "../../src/experiments/white-descent/use-descent";
+import { gates } from "../../src/experiments/white-descent/trial";
 declare global {
   interface Window {
     __WHITE_DESCENT__?: TestAPI;
@@ -2017,4 +2018,110 @@ test("Free Ride by touch: a trick is scored, a place is found, both are kept (#1
   await expect(page.getByTestId("wd-near")).toHaveCount(0);
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test("the ride's maps: gates and position on the small one, the whole course on the pause card", async ({
+  browser,
+}, info) => {
+  test.setTimeout(120_000);
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [568, 320],
+    [820, 1106],
+    [1180, 746],
+    [1280, 720],
+  ]) {
+    const at = `${width}x${height}`;
+    const context = await browser.newContext({
+      baseURL: info.project.use.baseURL,
+      viewport: { width, height },
+      hasTouch: width < 1200,
+      isMobile: width < 1200,
+    });
+    // With company the figures take the most room.
+    await context.addInitScript(() => {
+      const key = "white-descent.settings.v1";
+      localStorage[key] ??= JSON.stringify({ rivals: ["falcon", "fox", "swan"] });
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await expect(game(page).locator("canvas")).toHaveCount(1);
+    const map = page.getByTestId("wd-minimap");
+    await expect(map).toHaveCount(0);
+    // Steer for the gates; the third one is left out on purpose.
+    const ride = (to: number, fresh = false) =>
+      page.evaluate(
+        async ({ to, fresh, gates }) => {
+          const api = window.__WHITE_DESCENT__!;
+          api.clock("manual");
+          if (fresh) api.restart();
+          for (let i = 0; i < 9000 && api.snapshot().z < to; i++) {
+            const s = api.snapshot();
+            const g = gates.find((g) => g.z > s.z) ?? { x: 0, z: 1800 };
+            const x = g === gates[2] ? g.x - 25 : g.x;
+            const err = Math.atan2(x - s.x, Math.max(10, g.z - s.z)) - s.heading;
+            api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: false, brake: s.speed > 17 });
+            api.stepTicks(1);
+          }
+          api.setInput({ steer: 0, tuck: false, brake: false });
+        },
+        { to, fresh, gates: gates.map(({ x, z }) => ({ x, z })) },
+      );
+    const states = (inside: string) =>
+      page.locator(`${inside} .wd-rm-gate`).evaluateAll((l) => l.map((g) => g.getAttribute("data-state")));
+    const small = "[data-testid=wd-minimap]";
+    await ride(gates[1].z + 5, true);
+    await expect(map).toBeVisible();
+    await expect(map.locator(".wd-rm-other")).toHaveCount(3);
+    await expect.poll(() => states(small)).toEqual(
+      gates.map((_, i) => (i < 2 ? "passed" : i === 2 ? "next" : "later")),
+    );
+    // The ground has moved on under the skier's mark, which turns with them.
+    await expect
+      .poll(async () => Number((await map.locator("g").first().getAttribute("transform"))!.match(/ ([\d.]+)\)/)![1]))
+      .toBeCloseTo((await snap(page)).z, 0);
+    await expect
+      .poll(async () => Number((await map.locator(".wd-rm-me").getAttribute("transform"))!.match(/\((-?[\d.]+)/)![1]))
+      .toBeCloseTo((await snap(page)).x, 0);
+    // It covers no control, figure or note.
+    const box = (await map.boundingBox())!;
+    expect(box.x, at).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, at).toBeLessThanOrEqual(width);
+    expect(box.height, at).toBeGreaterThan(65);
+    for (const other of [".wd-hud", ".wd-header", ".wd-cross", ".wd-jump", ".wd-feel"]) {
+      const b = await page.locator(other).first().boundingBox();
+      if (!b) continue;
+      const apart =
+        b.x >= box.x + box.width || b.x + b.width <= box.x || b.y >= box.y + box.height || b.y + b.height <= box.y;
+      expect(apart, `${at} map over ${other}`).toBe(true);
+    }
+    await ride(gates[2].z + 5);
+    await expect.poll(async () => (await states(small)).slice(0, 4)).toEqual(["passed", "passed", "missed", "next"]);
+    // Paused: the whole course instead, with the count.
+    await page.getByRole("button", { name: "一時停止", exact: true }).click();
+    await expect(map).toHaveCount(0);
+    const whole = page.getByTestId("wd-overview");
+    await expect(whole).toBeVisible();
+    await expect(whole).toContainText("通過 2");
+    await expect(whole).toContainText("不通過 1");
+    await expect(whole).toContainText(`残り ${gates.length - 3}`);
+    for (const name of ["滑走を再開", "リトライ", "タイトルへ"])
+      await expect(page.getByRole("button", { name, exact: true }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath(`overview-${at}.png`) });
+    // Switched off, and remembered.
+    if (width === 1280) {
+      await page.getByLabel("滑走中の地図").uncheck();
+      await page.getByRole("button", { name: "滑走を再開" }).click();
+      await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+      await expect(map).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByLabel("滑走中の地図")).not.toBeChecked();
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });
