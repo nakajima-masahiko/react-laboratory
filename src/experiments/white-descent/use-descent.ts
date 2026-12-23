@@ -13,7 +13,7 @@ import {
 } from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STEP, type Input } from "./engine";
-import { SkiSession, type Interruption, type TouchAction } from "./session";
+import { SkiSession, smallResize, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 import { Field, type Placing, type Ranked } from "./field";
 import { forecast } from "./rivals";
@@ -278,13 +278,20 @@ export function useDescent(
       });
     setView(race.snapshot());
   }, [race, session, enhanced, full, trackLesson, field, free]);
+  // Why the run stopped by itself; null after the player's own pause.
+  const [stopped, setStopped] = useState<Interruption | null>(null);
   const pause = useCallback(() => {
     stopCount();
+    setStopped(null);
     session.dispatch("pause");
     sync();
   }, [session, sync, stopCount]);
   const interrupt = useCallback(
     (why: Interruption) => {
+      // The full course rides on when the system takes a touch away (a palm
+      // on a tablet): the control has let go already, press again to steer.
+      if (full && why === "pointercancel") return;
+      if (race.phase === "skiing") setStopped(why);
       if (counting.current) {
         // Leaving mid-count goes back to the start card, silent.
         stopCount();
@@ -443,8 +450,15 @@ export function useDescent(
       }
     };
     const up = (e: KeyboardEvent) => session.key(e.code, false);
-    const blur = () => interrupt("blur"),
-      resize = () => interrupt("resize");
+    const blur = () => interrupt("blur");
+    let size: [number, number] = [innerWidth, innerHeight];
+    const resize = () => {
+      const next: [number, number] = [innerWidth, innerHeight];
+      // Against the size at the last big change, so small steps add up.
+      if (full && smallResize(size, next)) return;
+      size = next;
+      interrupt("resize");
+    };
     const hidden = () => {
       if (document.hidden) interrupt("hidden");
     };
@@ -460,7 +474,7 @@ export function useDescent(
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [race, session, pause, resume, begin, interrupt, sync]);
+  }, [race, session, pause, resume, begin, interrupt, sync, full]);
   useEffect(() => {
     if (!(
       import.meta.env.DEV || import.meta.env.VITE_WHITE_DESCENT_TEST === "1"
@@ -549,6 +563,7 @@ export function useDescent(
     learnt,
     probe,
     pause,
+    stopped,
     resume,
     touch,
     interrupt,

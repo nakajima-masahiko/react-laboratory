@@ -6,6 +6,11 @@ export type Interruption = "blur" | "resize" | "hidden" | "pointercancel";
 export type SessionAction =
   "start" | "retry" | "reset" | "pause" | "resume" | Interruption;
 export type TouchAction = "steer" | "tuck" | "brake" | "edge" | "jump";
+// The address bar coming or going, not a rotation or a split screen: the
+// width stays and little of the height is lost or gained.
+export const smallResize = (from: [number, number], to: [number, number]) =>
+  Math.abs(to[0] - from[0]) <= from[0] * 0.03 &&
+  Math.abs(to[1] - from[1]) <= from[1] * 0.2;
 /** The actual UI and model tests use this same input ownership/state boundary. */
 export class SkiSession {
   readonly race: Descent;

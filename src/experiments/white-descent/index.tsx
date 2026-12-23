@@ -31,6 +31,7 @@ import {
 import { RunResult } from "./RunResult";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
+import type { Interruption } from "./session";
 import {
   lazy,
   useEffect,
@@ -207,6 +208,7 @@ function CourseGame({
     learnt,
     probe,
     pause,
+    stopped,
     resume,
     touch,
     interrupt,
@@ -540,7 +542,9 @@ function CourseGame({
                   "麓に着きました。練習はいつでもやり直せます。"
                 )
               ) : (
-                "入力を解放して一時停止しました。"
+                <span data-testid="wd-stopped">
+                  {stopped ? stopNote[stopped] : "入力を解放して一時停止しました。"}
+                </span>
               )}
             </p>
             {finished && (
@@ -1014,6 +1018,13 @@ function FreeNews({ view, time, cross }: { view: FreeView; time: number; cross: 
   return null;
 }
 
+// Why the run stopped by itself.
+const stopNote: Record<Interruption, string> = {
+  blur: "通知やほかのアプリに操作が移ったため、自動で一時停止しました。",
+  hidden: "画面が隠れたため、自動で一時停止しました。",
+  resize: "画面の向きや大きさが変わったため、自動で一時停止しました。",
+  pointercancel: "タッチが中断されたため、自動で一時停止しました。",
+};
 // The title's one-line touch help follows the chosen layout (#152).
 function touchHelp(cross: boolean, side: PadSide) {
   if (side === "one")

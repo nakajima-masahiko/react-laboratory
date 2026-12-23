@@ -301,7 +301,7 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
   for (let i = 0; i < 10; i++) {
     await press(page, i ? "リトライ" : "滑走をはじめる", true);
     await expect(game(page)).toHaveAttribute("data-phase", "skiing");
-    // A held pad cut off by the system (pointercancel) pauses the run.
+    // A held pad cut off by the system (pointercancel) lets go; the run goes on.
     const pad = (await page.getByTestId("cross-pad").boundingBox())!;
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
@@ -316,8 +316,11 @@ test("ten retries, interruptions, rotation, quality changes and five revisits le
       type: "touchCancel",
       touchPoints: [],
     });
-    await expect(game(page)).toHaveAttribute("data-phase", "paused");
+    await expect.poll(async () => (await snap(page)).input.steer).toBe(0);
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
     await check(`run ${i} cancel`);
+    await press(page, "一時停止", true);
+    await expect(game(page)).toHaveAttribute("data-phase", "paused");
     // Rotation, both ways, while paused and while riding.
     await page.setViewportSize({ width: 844, height: 390 });
     await check(`run ${i} landscape`);

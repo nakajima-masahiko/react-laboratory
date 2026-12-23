@@ -136,6 +136,17 @@ for (const [width, height] of [
           type: "touchCancel",
           touchPoints: [],
         });
+        // The system took the touches: every control lets go, the run goes on.
+        await expect
+          .poll(async () => (await snapshot()).input)
+          .toEqual({ steer: 0, tuck: false, brake: false });
+        await expect(page.getByTestId("white-descent")).toHaveAttribute(
+          "data-phase",
+          "skiing",
+        );
+        await page
+          .getByRole("button", { name: "一時停止", exact: true })
+          .tap();
       } else await page.keyboard.press("Escape");
       await expect(page.getByTestId("white-descent")).toHaveAttribute(
         "data-phase",
