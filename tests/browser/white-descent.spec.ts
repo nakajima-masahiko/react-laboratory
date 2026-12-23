@@ -248,13 +248,11 @@ for (const viewport of [
       type: "touchCancel",
       touchPoints: [],
     });
-    await expect(game(page)).toHaveAttribute("data-phase", "paused");
-    expect((await snap(page)).input).toEqual({
-      steer: 0,
-      tuck: false,
-      brake: false,
-    });
-    await page.getByRole("button", { name: "滑走を再開" }).tap();
+    // The system took the touch: the control lets go and the run goes on.
+    await expect
+      .poll(async () => (await snap(page)).input)
+      .toEqual({ steer: 0, tuck: false, brake: false });
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [left],
@@ -309,6 +307,62 @@ for (const viewport of [
     await context.close();
   });
 }
+test("a palm or the address bar does not stop the run on a tablet; what does says why", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: { width: 820, height: 1106 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const send = (type: "touchStart" | "touchEnd" | "touchCancel", touchPoints: { id: number; x: number; y: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const steer = async () => (await snap(page)).input.steer;
+  await page.goto("./#/experiments/white-descent");
+  await page.getByRole("button", { name: "滑走をはじめる" }).tap();
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const pad = (await page.getByTestId("cross-pad").boundingBox())!;
+  const left = { id: 1, x: pad.x + pad.width * 0.15, y: pad.y + pad.height / 2 };
+  // Taken away by the system twice; each new press steers again.
+  for (let i = 0; i < 2; i++) {
+    await send("touchStart", [left]);
+    await expect.poll(steer).toBeLessThan(0);
+    await send("touchCancel", []);
+    await expect.poll(steer).toBe(0);
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  }
+  // The address bar comes and goes while the pad is held.
+  await send("touchStart", [left]);
+  await expect.poll(steer).toBeLessThan(0);
+  for (const height of [1040, 1106]) {
+    await page.setViewportSize({ width: 820, height });
+    await afterFrames(page, 5);
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    expect(await steer()).toBeLessThan(0);
+  }
+  await send("touchEnd", []);
+  // The rest still stops it, and the card says why.
+  const note = page.getByTestId("wd-stopped");
+  const stops = async (reason: string) => {
+    await expect(game(page)).toHaveAttribute("data-phase", "paused");
+    await expect(note).toContainText(reason);
+    await page.getByRole("button", { name: "滑走を再開" }).tap();
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  };
+  await page.setViewportSize({ width: 410, height: 1106 });
+  await stops("画面の向きや大きさ");
+  await page.setViewportSize({ width: 1180, height: 746 });
+  await stops("画面の向きや大きさ");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await stops("ほかのアプリ");
+  await page.getByRole("button", { name: "一時停止", exact: true }).tap();
+  await stops("入力を解放して一時停止");
+  await context.close();
+});
+
 test("visibility interruption, resource cleanup and repeated mount/retry", async ({
   page,
 }) => {
