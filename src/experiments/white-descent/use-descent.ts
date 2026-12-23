@@ -547,6 +547,8 @@ export function useDescent(
       else if (race.phase === "skiing") enable();
     },
     host,
+    race,
+    field,
     view,
     error,
     start,

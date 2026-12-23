@@ -1,0 +1,217 @@
+import { memo, useEffect, useMemo, useRef } from "react";
+import type { Course } from "./courses";
+import type { Descent } from "./engine";
+import type { Field } from "./field";
+import { rivals } from "./rivals";
+import {
+  MAP_AHEAD,
+  MAP_BEHIND,
+  courseMarks,
+  gateState,
+  MARGIN,
+  type GateState,
+  type Marks,
+} from "./ride-map";
+
+type Props = {
+  race: Descent;
+  course: Course;
+  field: Field | null;
+  // Race: the gates. gate and missed change as the run passes them.
+  gates: boolean;
+  gate: number;
+  // Free Ride: the places, "？" until found.
+  sights: boolean;
+  found: readonly string[];
+};
+const dot = (x: number, y: number, r: number) =>
+  `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+// What stands still on the small map: metres, x to the right, downhill up.
+const Ground = memo(function Ground({ marks }: { marks: Marks }) {
+  const { half, length, rocks, trees, cracks, kickers, floor } = marks;
+  return (
+    <>
+      <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
+      {floor.length > 0 && (
+        <polyline className="wd-rm-floor" points={floor.map((p) => `${p.x},${-p.z}`).join(" ")} />
+      )}
+      <path className="wd-rm-tree" d={trees.map((t) => dot(t.x, -t.z, 2.4)).join("")} />
+      <path className="wd-rm-rock" d={rocks.map((r) => dot(r.x, -r.z, Math.max(3.2, r.r))).join("")} />
+      {cracks.map((c) => (
+        <rect
+          key={c.start}
+          className="wd-rm-crack"
+          x={c.left}
+          y={-c.end}
+          width={c.right - c.left}
+          height={Math.max(6, c.end - c.start)}
+        />
+      ))}
+      {kickers.map((z) => (
+        <path key={z} className="wd-rm-kicker" d={`M-13 ${-z + 6}L0 ${-z - 4}L13 ${-z + 6}`} />
+      ))}
+      <line className="wd-rm-goal" x1={-half} x2={half} y1={-length} y2={-length} />
+    </>
+  );
+});
+function GateMark({ x, y, w, state }: { x: number; y: number; w: number; state: GateState }) {
+  return (
+    <g className="wd-rm-gate" data-state={state}>
+      {state === "missed" ? (
+        <path d={`M${x - 6} ${y - 6}l12 12m0 -12l-12 12`} />
+      ) : (
+        <path d={`M${x - w} ${y}h${2 * w}`} />
+      )}
+    </g>
+  );
+}
+
+/** The course from just behind the skier to 300 m ahead. */
+export function MiniMap({ race, course, field, gates, gate, sights, found }: Props) {
+  const marks = useMemo(() => courseMarks(race, course), [race, course]);
+  const world = useRef<SVGGElement>(null),
+    me = useRef<SVGPathElement>(null),
+    others = useRef<SVGGElement>(null);
+  const width = marks.half + MARGIN;
+  // Its own clock, 30 times a second, straight into the SVG: the page does
+  // not render again for it.
+  useEffect(() => {
+    let frame = 0,
+      last = -Infinity;
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      if (now - last < 32) return;
+      last = now;
+      world.current?.setAttribute("transform", `translate(0 ${race.z.toFixed(1)})`);
+      me.current?.setAttribute(
+        "transform",
+        `translate(${race.x.toFixed(1)} 0) rotate(${((race.travelHeading * 180) / Math.PI).toFixed(0)})`,
+      );
+      const list = field?.figures() ?? [];
+      [...(others.current?.children ?? [])].forEach((el, i) => {
+        const f = list[i]?.figure;
+        if (f) el.setAttribute("transform", `translate(${f.x.toFixed(1)} ${(-f.z).toFixed(1)})`);
+      });
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [race, field]);
+  return (
+    <svg
+      className="wd-minimap"
+      data-testid="wd-minimap"
+      viewBox={`${-width} ${-MAP_AHEAD} ${2 * width} ${MAP_AHEAD + MAP_BEHIND}`}
+      role="img"
+      aria-label="この先の地図"
+    >
+      <g ref={world} transform={`translate(0 ${race.z.toFixed(1)})`}>
+        <Ground marks={marks} />
+        {gates &&
+          marks.gates.map((g, i) => (
+            <GateMark key={g.z} x={g.x} y={-g.z} w={g.half} state={gateState(i, gate, race.missed)} />
+          ))}
+        {sights &&
+          marks.sights.map((s) => (
+            <text key={s.id} className="wd-rm-sight" x={s.x - Math.sign(s.x) * 12} y={-s.z + 9} data-found={found.includes(s.id)}>
+              {found.includes(s.id) ? "★" : "？"}
+            </text>
+          ))}
+        <g ref={others}>{field && <Others field={field} r={7} />}</g>
+      </g>
+      <path ref={me} className="wd-rm-me" d="M0 -18L12 12L0 5L-12 12Z" />
+    </svg>
+  );
+}
+function Others({ field, r }: { field: Field; r: number }) {
+  return field.figures().map(({ id }) => (
+    <circle
+      key={id}
+      className="wd-rm-other"
+      data-id={id}
+      r={r}
+      style={id === "ghost" ? undefined : { fill: rivals[id].colour }}
+    />
+  ));
+}
+
+// The pause card's map: the whole course lying down, start on the left. It
+// is drawn wider than it is, or left and right could not be told apart.
+const LONG = 1000,
+  TALL = 230;
+export function CourseOverview({ race, course, field, gates, sights, found }: Omit<Props, "gate">) {
+  const marks = useMemo(() => courseMarks(race, course), [race, course]);
+  const across = (TALL / 2 - 8) / (marks.half + MARGIN);
+  const X = (z: number) => 24 + (Math.min(z, marks.length + 10) / marks.length) * (LONG - 60);
+  // Skiing to the right, the skier's right hand is down the page.
+  const Y = (x: number) => TALL / 2 + x * across;
+  const states = marks.gates.map((_, i) => gateState(i, race.gate, race.missed));
+  const count = (s: GateState) => states.filter((v) => v === s).length;
+  const edge = marks.half * across;
+  return (
+    <figure className="wd-overview" data-testid="wd-overview">
+      <svg
+        viewBox={`0 0 ${LONG} ${TALL}`}
+        role="img"
+        aria-label={`コース全体の地図。ゴールまで ${Math.ceil(Math.max(0, marks.length - race.z))} m`}
+      >
+        <rect className="wd-rm-snow" x={X(0)} y={TALL / 2 - edge} width={X(marks.length) - X(0)} height={2 * edge} />
+        {marks.floor.length > 0 && (
+          <polyline
+            className="wd-rm-floor"
+            style={{ strokeWidth: 34 * across }}
+            points={marks.floor.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")}
+          />
+        )}
+        <rect className="wd-rm-done" x={X(0)} y={TALL / 2 - edge} width={X(race.z) - X(0)} height={2 * edge} />
+        {marks.cracks.map((c) => (
+          <rect key={c.start} className="wd-rm-crack" x={X(c.start)} y={Y(c.left)} width={9} height={(c.right - c.left) * across} />
+        ))}
+        {marks.kickers.map((z) => (
+          <path key={z} className="wd-rm-kicker" d={`M${X(z) - 10} ${Y(-13)}L${X(z)} ${Y(0)}L${X(z) - 10} ${Y(13)}`} />
+        ))}
+        <line className="wd-rm-goal" x1={X(marks.length)} x2={X(marks.length)} y1={TALL / 2 - edge} y2={TALL / 2 + edge} />
+        {gates &&
+          marks.gates.map((g, i) => {
+            const x = X(g.z),
+              y = Y(g.x),
+              w = Math.max(15, g.half * across);
+            return (
+              <g key={g.z} className="wd-rm-gate" data-state={states[i]}>
+                <path d={states[i] === "missed" ? `M${x - 11} ${y - 11}l22 22m0 -22l-22 22` : `M${x} ${y - w}v${2 * w}`} />
+              </g>
+            );
+          })}
+        {sights &&
+          marks.sights.map((s) => (
+            <text key={s.id} className="wd-rm-sight" x={X(s.z)} y={Y(s.x - Math.sign(s.x) * 14) + 14} data-found={found.includes(s.id)}>
+              {found.includes(s.id) ? "★" : "？"}
+            </text>
+          ))}
+        {field?.figures().map(({ id, figure }) => (
+          <circle
+            key={id}
+            className="wd-rm-other"
+            data-id={id}
+            r={11}
+            cx={X(figure.z)}
+            cy={Y(figure.x)}
+            style={id === "ghost" ? undefined : { fill: rivals[id].colour }}
+          />
+        ))}
+        <path className="wd-rm-me" d="M20 0L-14 -14L-7 0L-14 14Z" transform={`translate(${X(race.z)} ${Y(race.x)})`} />
+      </svg>
+      <figcaption>
+        <span className="wd-key-me">▶ 現在地</span>
+        {gates && (
+          <>
+            <span className="wd-key-passed">┃ 通過 {count("passed")}</span>
+            <span className="wd-key-missed">✕ 不通過 {count("missed")}</span>
+            <span>残り {count("next") + count("later")}</span>
+          </>
+        )}
+        {sights && <span>？ 未発見 · ★ 発見済み</span>}
+      </figcaption>
+    </figure>
+  );
+}

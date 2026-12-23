@@ -18,6 +18,8 @@ const files = [
   "field",
   "tricks",
   "free-ride",
+  // What the maps of a run draw.
+  "ride-map",
   "session",
   "controllers",
   // Graphics quality levels and the auto-quality controller (#152).
@@ -111,6 +113,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "field.js")),
       ...require(join(dir, "tricks.js")),
       ...require(join(dir, "free-ride.js")),
+      ...require(join(dir, "ride-map.js")),
       ...require(join(dir, "skier-pose.js")),
       ...require(join(dir, "skier-rhythm.js")),
       compileMs: performance.now() - started,
