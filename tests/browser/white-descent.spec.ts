@@ -1778,7 +1778,7 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   page,
 }) => {
   test.setTimeout(180_000);
-  const { secretValley } = await import("../../src/experiments/white-descent/courses");
+  const { courses, secretValley } = await import("../../src/experiments/white-descent/courses");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // A best from when the course was 450 m long: kept, and not compared.
@@ -1787,7 +1787,13 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [oldKey, old]);
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
-  const card = page.getByTestId("wd-course-secret-valley");
+  // It is off the main mountain, on one of its own with its card.
+  const hidden = page.getByRole("region", { name: /裏の山/ });
+  await expect(hidden.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.secret).length);
+  await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
+  const card = hidden.getByTestId("wd-course-secret-valley");
+  // What it has in store, as the rides of the park.
+  await expect(card).toContainText("断崖の道");
   await expect(card).toContainText("裏");
   await expect(card).toContainText("上級 · 1.3 km");
   await expect(card).toContainText("記録なし");

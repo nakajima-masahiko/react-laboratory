@@ -1,0 +1,115 @@
+import type { ReactNode } from "react";
+import type { Ride } from "./secret-park";
+
+// The drawing the secret courses run on: the same plain snow and sky as the
+// main mountain, laid out as the guide map of an amusement park.
+const cabins = ["coral", "gold", "blue", "green"];
+
+const signs: Record<Ride, ReactNode> = {
+  hare: (
+    <>
+      <ellipse cx="-2.6" cy="-4" rx="1.7" ry="4.6" className="wd-park-snow" />
+      <ellipse cx="2.6" cy="-4" rx="1.7" ry="4.6" className="wd-park-snow" />
+      <circle cy="2.4" r="4.8" className="wd-park-snow" />
+      <path d="M-1.8 1.8v.1M1.8 1.8v.1M0 4v.1" className="wd-park-dot" />
+    </>
+  ),
+  cliff: (
+    <>
+      <path d="M-8 -5 L-3 -5 L-1.6 7 L-8 7 Z M8 -5 L3 -5 L1.6 7 L8 7 Z" className="wd-park-rock" />
+      <path d="M-8 -5 L-3 -5 L-2.6 -2 L-8 -3 Z M8 -5 L3 -5 L2.6 -2 L8 -3 Z" className="wd-park-snow" />
+    </>
+  ),
+  crevasse: <path d="M-8 -3 L-3 -1 L1 -4 L8 -2 L4 3 L0 1 L-4 5 L-8 3 Z" className="wd-park-ice" />,
+  birch: (
+    <>
+      <circle cx="-3.4" cy="-3.4" r="3.8" className="wd-park-leaf" />
+      <circle cx="3.6" cy="-1.8" r="3.4" className="wd-park-leaf" />
+      <path d="M-3.4 -2.6 V7 M3.6 -1 V7.4" className="wd-park-trunk" />
+    </>
+  ),
+  field: (
+    <>
+      <circle cx="3.6" cy="-3.6" r="2.6" className="wd-park-sun" />
+      <path d="M-8 3 Q-4 -3 0 1 T8 1 L7 6 Q0 9 -7 6 Z" className="wd-park-snow" />
+    </>
+  ),
+  bear: (
+    <>
+      <circle cx="-4" cy="-3.6" r="2.3" className="wd-park-fur" />
+      <circle cx="4" cy="-3.6" r="2.3" className="wd-park-fur" />
+      <circle cy="1" r="5.8" className="wd-park-fur" />
+      <ellipse cy="3" rx="2.7" ry="2" className="wd-park-snow" />
+      <path d="M-2.2 -.6v.1M2.2 -.6v.1M0 2.4v.1" className="wd-park-dot" />
+    </>
+  ),
+  pit: (
+    <>
+      <ellipse cy="1" rx="7.6" ry="4.6" className="wd-park-ice" />
+      <ellipse cy="2" rx="5.6" ry="3" className="wd-park-hole" />
+    </>
+  ),
+  jumps: (
+    <>
+      <path d="M-8 6 L-1 6 L-1 1 Q-3 5 -8 6 Z M2 6 L8 6 L8 2 Q6 5 2 6 Z" className="wd-park-ice" />
+      <path d="M-3 0 Q1 -8 5.6 -1.6 M5.8 -5 V-1.4 H2.4" className="wd-park-ink" />
+    </>
+  ),
+};
+
+/** The sign of a ride, drawn round (0, 0), 22 across. */
+export function RideSign({ ride }: { ride: Ride }) {
+  return (
+    <>
+      <circle r="10.5" className="wd-park-sign" />
+      {signs[ride]}
+    </>
+  );
+}
+
+const wheel = { x: 346, y: 172, r: 27 };
+const around = Array.from({ length: 8 }, (_, i) => {
+  const a = ((i + 0.5) * Math.PI) / 4;
+  return { x: wheel.x + wheel.r * Math.cos(a), y: wheel.y + wheel.r * Math.sin(a) };
+});
+const flags = Array.from({ length: 20 }, (_, i) => {
+  // Two swags of bunting, from one side to the other.
+  const t = ((i % 10) + 0.5) / 10;
+  return { x: i * 20 + 10, y: 3 + 44 * t * (1 - t) };
+});
+
+export function ParkScenery() {
+  return (
+    <g>
+      <path className="wd-map-far" d="M0 128 L70 84 L120 112 L176 62 L250 100 L318 66 L400 118 L400 240 L0 240 Z" />
+      <path className="wd-map-near" d="M0 178 L44 142 L88 156 L146 96 L188 48 L206 60 L222 50 L276 116 L310 104 L356 146 L400 132 L400 240 L0 240 Z" />
+      <path className="wd-park-shade" d="M188 48 L206 60 L222 50 L276 116 L248 108 L238 128 L216 96 L206 112 L198 84 Z M310 104 L356 146 L332 142 L322 152 Z M44 142 L60 147 L52 162 Z" />
+      <path className="wd-map-valley" d="M0 216 C 110 200, 250 226, 400 204 L400 240 L0 240 Z" />
+      {/* The gondola to the top. */}
+      <path className="wd-park-cable" d="M292 206 L216 56" />
+      <path className="wd-park-frame" d="M286 212 V204 H298 V212 M212 62 V54 H221" />
+      {cabins.map((c, i) => (
+        <g key={c} transform={`translate(${282 - i * 19.2} ${186.3 - i * 38})`}>
+          <path className="wd-park-cable" d="M0 0 V5" />
+          <rect x="-5" y="5" width="10" height="8" rx="2.4" data-paint={c} />
+          <rect x="-3.2" y="6.6" width="6.4" height="2.8" rx="0.8" className="wd-park-snow" />
+        </g>
+      ))}
+      {/* The big wheel. */}
+      <path className="wd-park-frame" d={`M${wheel.x - 15} 211 L${wheel.x} ${wheel.y} L${wheel.x + 15} 211`} />
+      <circle className="wd-park-rim" cx={wheel.x} cy={wheel.y} r={wheel.r} />
+      {around.map((p, i) => (
+        <g key={i}>
+          <path className="wd-park-cable" d={`M${wheel.x} ${wheel.y} L${p.x} ${p.y}`} />
+          <circle cx={p.x} cy={p.y} r="4.6" data-paint={cabins[i % 4]} />
+        </g>
+      ))}
+      <circle cx={wheel.x} cy={wheel.y} r="4" data-paint="coral" />
+      {/* Bunting along the top. */}
+      <path className="wd-park-cable" d="M0 3 Q100 25 200 3 Q300 25 400 3" />
+      {flags.map((f, i) => (
+        <path key={i} d={`M${f.x - 6} ${f.y} h12 l-6 11 Z`} data-paint={cabins[i % 4]} />
+      ))}
+    </g>
+  );
+}
