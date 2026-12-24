@@ -2539,6 +2539,30 @@ test("replay by touch: saved at the finish, kept over a reload, played, sought, 
       await page.getByLabel("視点").selectOption(view);
       await expect(replay.locator("canvas")).toHaveAttribute("data-camera", view);
     }
+    // A finger takes the view round from where it was; the run stays put.
+    const canvas = replay.locator("canvas"),
+      orbit = async () => (await canvas.getAttribute("data-orbit"))!.split(" ").map(Number);
+    await expect(page.getByText("ドラッグで視点を360度回せます")).toHaveCount(1);
+    const before = await orbit();
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: string, ...points: number[][]) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      });
+    const [cx, cy] = [width / 2, height * 0.4];
+    await touch("touchStart", [cx - 50, cy]);
+    for (let x = -40; x <= 50; x += 10) await touch("touchMove", [cx + x, cy]);
+    await touch("touchEnd");
+    await expect(canvas).toHaveAttribute("data-camera", "free");
+    await expect(page.getByLabel("視点")).toHaveValue("free");
+    await expect.poll(async () => (await orbit())[0] - before[0]).toBeCloseTo(0.8, 1);
+    // Two fingers apart: closer.
+    const far = (await orbit())[2];
+    await touch("touchStart", [cx - 30, cy], [cx + 30, cy]);
+    for (let d = 35; d <= 60; d += 5) await touch("touchMove", [cx - d, cy], [cx + d, cy]);
+    await touch("touchEnd");
+    await expect.poll(async () => (await orbit())[2] / far).toBeCloseTo(0.5, 1);
     expect(await at()).toBe(still);
     await page.getByLabel("再生速度").selectOption("2");
     await page.getByRole("button", { name: "再生", exact: true }).tap();
@@ -2578,6 +2602,30 @@ test("replay by keyboard, and to the end; the list keeps the game's keys out (#1
   await expect.poll(at).toBeCloseTo(from + 5, 0);
   await page.keyboard.press("ArrowLeft");
   await expect.poll(at).toBeCloseTo(from, 0);
+  // Round the skier with the mouse, the wheel and the keys (#154).
+  const canvas = replay.locator("canvas"),
+    orbit = async () => (await canvas.getAttribute("data-orbit"))!.split(" ").map(Number);
+  await page.getByLabel("視点").selectOption("left");
+  await expect(canvas).toHaveAttribute("data-camera", "left");
+  await expect.poll(async () => (await orbit())[0]).toBeCloseTo(1.5 * Math.PI, 1);
+  const box = (await canvas.boundingBox())!,
+    [cx, cy] = [box.x + box.width / 2, box.y + box.height * 0.4];
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 100, cy + 50, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.move(cx + 100, cy);
+  await expect(canvas).toHaveAttribute("data-camera", "free");
+  await expect.poll(async () => (await orbit())[0]).toBeCloseTo(1.5 * Math.PI - 0.8, 1);
+  const [, up, away] = await orbit();
+  await page.mouse.wheel(0, -60);
+  await expect.poll(async () => (await orbit())[2]).toBeLessThan(away * 0.9);
+  await page.getByRole("button", { name: "再生", exact: true }).focus();
+  await page.keyboard.press("w");
+  await expect.poll(async () => (await orbit())[1]).toBeGreaterThan(up + 0.05);
+  await page.keyboard.press("d");
+  await expect.poll(async () => (await orbit())[0]).toBeCloseTo(1.5 * Math.PI - 0.92, 1);
+  expect(await at()).toBeCloseTo(from, 0);
   await page.getByLabel("再生位置").fill((time - 1).toFixed(1));
   await page.keyboard.press("ArrowRight");
   await expect.poll(at).toBeCloseTo(time, 0);
