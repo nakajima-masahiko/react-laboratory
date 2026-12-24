@@ -1274,7 +1274,7 @@ export function mountDescent(
       );
       target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
     }
-    if (race.grid && mode !== "first") {
+    if (race.grid && mode !== "first" && !beside) {
       // On a slope of 35 degrees the snow behind the skier stands higher than
       // the usual eye: keep above it, and look down along the slope.
       const clear = { chase: 3.7, action: 2, drone: 7 }[mode];
