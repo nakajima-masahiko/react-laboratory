@@ -89,7 +89,7 @@ export function ParkScenery() {
       <path className="wd-park-cable" d="M292 206 L216 56" />
       <path className="wd-park-frame" d="M286 212 V204 H298 V212 M212 62 V54 H221" />
       {cabins.map((c, i) => (
-        <g key={c} transform={`translate(${282 - i * 17} ${186.3 - i * 33.6})`}>
+        <g key={c} transform={`translate(${282 - i * 19.2} ${186.3 - i * 38})`}>
           <path className="wd-park-cable" d="M0 0 V5" />
           <rect x="-5" y="5" width="10" height="8" rx="2.4" data-paint={c} />
           <rect x="-3.2" y="6.6" width="6.4" height="2.8" rx="0.8" className="wd-park-snow" />

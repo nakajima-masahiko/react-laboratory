@@ -23,4 +23,9 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["birch", 105, 176],
     ["field", 82, 206],
   ],
+  "bear-hollow": [
+    ["bear", 224, 133],
+    ["pit", 213, 172],
+    ["jumps", 206, 209],
+  ],
 };

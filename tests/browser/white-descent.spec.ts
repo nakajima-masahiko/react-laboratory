@@ -1778,7 +1778,7 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   page,
 }) => {
   test.setTimeout(180_000);
-  const { secretValley } = await import("../../src/experiments/white-descent/courses");
+  const { courses, secretValley } = await import("../../src/experiments/white-descent/courses");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // A best from when the course was 450 m long: kept, and not compared.
@@ -1789,7 +1789,7 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   await page.getByTestId("wd-course-open").click();
   // It is off the main mountain, on one of its own with its card.
   const hidden = page.getByRole("region", { name: /裏の山/ });
-  await expect(hidden.locator(".wd-map-line")).toHaveCount(1);
+  await expect(hidden.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.secret).length);
   await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
   const card = hidden.getByTestId("wd-course-secret-valley");
   // What it has in store, as the rides of the park.
@@ -1853,6 +1853,67 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const kept = await page.evaluate((k) => [localStorage.getItem(k), localStorage.getItem(`${k}.1300`)], oldKey);
   expect(kept[0]).toBe(old);
   expect(JSON.parse(kept[1]!).time).toBeCloseTo(fast.time, 1);
+  expect(errors).toEqual([]);
+});
+
+test("BEAR HOLLOW from the course map: into a bear, into a pit and out, then the fast way for gold", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { bearHollow } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-bear-hollow");
+  await expect(card).toContainText("裏");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
+  // Down the points, or straight on without any, until a trap or the finish.
+  const ride = (points: { x: number; z: number }[], jumps: number[], until: "bear" | "pit" | null) =>
+    page.evaluate(
+      ({ points, jumps, until }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot(),
+          j = 0;
+        while (s.phase === "skiing" && s.time < 130 && !(until && s.traps![until])) {
+          const t = points.find((p) => p.z > s.z) ?? { x: 0, z: 1110 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          const jump = s.z >= (jumps[j] ?? Infinity);
+          if (jump) j++;
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 4)),
+            tuck: points.length > 0,
+            brake: false,
+            jump,
+          });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        return { falls: s.falls, z: s.z };
+      },
+      { points, jumps, until },
+    );
+  expect((await ride([], [], "bear")).falls).toBe(0);
+  await expect(page.getByText("クマと接触 · 減速")).toBeVisible();
+  const pit = await ride([], [], "pit");
+  await expect(page.getByText("落とし穴 · 復帰中")).toBeVisible();
+  const out = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.stepTicks(120);
+    return api.snapshot();
+  });
+  expect(out.traps!.pit).toBe(false);
+  expect(out.falls).toBe(1);
+  expect(out.z).toBeGreaterThan(pit.z);
+  const line = [...bearHollow.gates, ...bearHollow.routes!.fast].sort((a, b) => a.z - b.z);
+  expect((await ride(line, bearHollow.routes!.jumps, null)).falls).toBe(0);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-result-gates")).toContainText("4/4");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
   expect(errors).toEqual([]);
 });
 

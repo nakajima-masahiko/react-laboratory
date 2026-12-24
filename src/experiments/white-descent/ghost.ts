@@ -119,7 +119,8 @@ export function playTape(
     x,
     y: step
       ? Math.max(ground(x, z), over(a) + (over(b) - over(a)) * f)
-      : ground(x, z) + Math.max(0, at(1)),
+      : // Under the snow only down in a pit.
+        ground(x, z) + (at(1) < -0.3 ? at(1) : Math.max(0, at(1))),
     z,
     heading: at(3),
     lean: at(4),

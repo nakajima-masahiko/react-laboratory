@@ -7,6 +7,8 @@ import { courseObstacles, snowAt, type Settings } from "./carving";
 import type { Weather } from "./weather";
 import type { Grid } from "./grid";
 import { secretValley } from "./secret-valley";
+import { bearHollow } from "./bear-hollow";
+import type { Bear, Pit } from "./traps";
 import {
   cracks,
   gates,
@@ -26,7 +28,8 @@ export type CourseId =
   | "snow-garden"
   | "frozen-canyon"
   | "heavens-edge"
-  | "secret-valley";
+  | "secret-valley"
+  | "bear-hollow";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -71,6 +74,9 @@ export type Course = {
   narrows?: Narrows[];
   // A hare that runs across: its place at a time of the run (s), or none.
   hare?: (time: number) => { x: number; z: number } | null;
+  // Bears that bar the way, and pits to fall into (traps.ts); absent: none.
+  bears?: Bear[];
+  pits?: Pit[];
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
   // What stands on the piste as a tree; absent: firs.
@@ -712,7 +718,9 @@ export const courses: Course[] = [
   frozenCanyon,
   heavensEdge,
   secretValley,
+  bearHollow,
 ];
 export * from "./secret-valley";
+export * from "./bear-hollow";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

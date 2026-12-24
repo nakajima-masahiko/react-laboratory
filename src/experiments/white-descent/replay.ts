@@ -247,7 +247,10 @@ export class Replay {
     // On the snow at the curve's own spot; in the air at the height flown.
     const y = f.grounded
       ? race.ground(x, z) + f.y - race.ground(f.x, f.z)
-      : Math.max(race.ground(x, z), f.y);
+      : // Never under the snow, unless down in a pit.
+        f.y < race.ground(f.x, f.z) - 0.3
+        ? f.y
+        : Math.max(race.ground(x, z), f.y);
     return {
       ...f,
       x,
