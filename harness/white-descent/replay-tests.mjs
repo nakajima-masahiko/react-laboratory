@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadCore } from "./load-core.mjs";
+import { hold } from "./free-habits.mjs";
 const core = loadCore();
 const { courses, conditions, northRidge, Descent, SkiSession, Field, FreeRide } = core;
 const { MoveRecorder, Replay, readSaved, older, LONGEST, playTape, emptyInput, ENGINE_VERSION } = core;
@@ -10,13 +11,16 @@ const { MoveRecorder, Replay, readSaved, older, LONGEST, playTape, emptyInput, E
 const steer = (r) =>
   r.grounded
     ? {
-        steer: Math.max(-1, Math.min(1, (Math.sin(r.z / 60) * 14 - r.x) * 0.06 - r.heading)),
+        // Beside drops, along the way round them.
+        steer: r.course.narrows
+          ? hold(r)
+          : Math.max(-1, Math.min(1, (Math.sin(r.z / 60) * 14 - r.x) * 0.06 - r.heading)),
         tuck: r.tick % 400 < 300,
         brake: r.tick % 900 > 860,
         jump: r.tick % 500 === 0,
       }
     : { steer: r.airTime > 0.05 ? 1 : 0, tuck: r.airTime > 0.05, brake: false };
-function ski(course, mode = "race") {
+function ski(course, mode = "race", drive = steer) {
   const s = new SkiSession(147, undefined, course), r = s.race;
   const field = new Field(r), free = new FreeRide(r), moves = new MoveRecorder();
   free.switch(mode === "free");
@@ -31,10 +35,12 @@ function ski(course, mode = "race") {
     });
   };
   s.dispatch("start");
-  while (r.phase === "skiing") {
-    s.setInput(steer(r));
+  while (r.phase === "skiing" && r.tick < 120 * LONGEST) {
+    s.setInput(drive(r));
     s.stepTicks(1);
   }
+  // A driver that cannot get down fails here instead of never ending.
+  assert.equal(r.phase, "finished", `${course.id}: stuck at ${r.z} m`);
   const run = {
     score: r.time, time: r.time, missed: 0, topSpeed: r.topSpeed * 3.6,
     falls: r.falls, splits: [...r.splits],
@@ -127,6 +133,38 @@ test("a skier put back up the course is not drawn on the way there (#154)", () =
     else if (since > 0)
       assert.ok(race.z > after - 0.01 && race.z < after + since * 45 + 0.01, `${race.z} at ${t}`);
   }
+});
+test("SECRET VALLEY: over the edge once, set back, and on: the replay shows just that (#154)", () => {
+  const course = courses.find((c) => c.narrows);
+  // Straight on where the path bends, the first time.
+  let set = false, z = 0;
+  const { saved, seen } = ski(course, "race", (r) => {
+    if (r.z < z - 6) set = true;
+    z = r.z;
+    if (!set && r.z > 185) return { steer: 1, tuck: false, brake: false };
+    // Set back at the mouth of the narrow path: down its middle, slowly.
+    if (set && r.x > -14 && r.z < 345)
+      return { steer: hold(r, course.centre(r.z + 6)), tuck: false, brake: r.speed > 7 };
+    return steer(r);
+  });
+  const back = seen.findIndex((s, i) => i && s.z < seen[i - 1].z - 6);
+  assert.ok(back > 0, "the run goes over the edge");
+  const { race, replay } = play(readSaved(structuredClone(saved)), course);
+  let path = 0, height = 0;
+  for (const [i, s] of seen.entries()) {
+    replay.seek(s.tick / 120);
+    // Within the tenth of a second of the set-back it waits at the fall.
+    if (Math.abs(i - back) <= 12) {
+      const ends = [seen[back - 12], seen[back - 1], seen[back]];
+      assert.ok(ends.some((e) => Math.hypot(race.x - e.x, race.z - e.z) < 5), `between at ${s.tick}`);
+      continue;
+    }
+    path = Math.max(path, Math.hypot(race.x - s.x, race.z - s.z));
+    height = Math.max(height, Math.abs(race.y - s.y));
+    assert.ok(race.speed < 45, `${race.speed} m/s at ${s.tick}`);
+  }
+  assert.ok(path < 0.8, `${path} m off the path`);
+  assert.ok(height < 2, `${height} m off in height`);
 });
 test("seeking gives the same picture as playing there, either way (#154)", () => {
   const { saved } = ski(northRidge, "free");
