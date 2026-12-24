@@ -196,3 +196,65 @@ test("a broken or foreign tape is no ghost (#153)", () => {
   assert.equal(field.recorder.tape(1, 1).data.length, 6 * 20);
   assert.ok(new Descent(147).onStep === null);
 });
+test("name tags: the nearest stays put, nobody's covers another's", () => {
+  const { liftTags } = core;
+  const box = (x, y, far, width = 0.3) => ({ x, y, far, width, height: 0.08 });
+  // Apart, or one above the other already: nothing moves.
+  assert.deepEqual(liftTags([]), []);
+  assert.deepEqual(liftTags([box(-0.5, 0, 20), box(0.5, 0, 30), box(0.5, 0.2, 40)]), [0, 0, 0]);
+  let n = 7;
+  const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 4000; k++) {
+    const tags = Array.from({ length: 2 + (k % 3) }, () =>
+      box(rnd() - 0.5, rnd() * 0.2, 10 + rnd() * 100, 0.15 + rnd() * 0.3));
+    const up = liftTags(tags);
+    const near = tags.indexOf(tags.reduce((a, b) => (b.far < a.far ? b : a)));
+    assert.equal(up[near], 0);
+    assert.ok(up.every((v) => v >= 0 && v < 0.4), `${up}`);
+    for (let i = 0; i < tags.length; i++)
+      for (let j = 0; j < i; j++) {
+        const a = tags[i], b = tags[j];
+        assert.ok(
+          Math.abs(a.x - b.x) >= (a.width + b.width) / 2 ||
+            Math.abs(a.y + up[i] - b.y - up[j]) >= 0.08,
+          JSON.stringify({ tags, up }),
+        );
+      }
+  }
+});
+test("the analysis of a race adds up to its clock and finds where it was slow (#154)", () => {
+  const { traceOf, sections, gapAt, verdict, seconds, alpineExpress } = core;
+  const skied = (course, slow) => {
+    const s = new SkiSession(147, undefined, course), field = new Field(s.race), r = s.race;
+    r.onStep = (input) => field.follow(input);
+    s.dispatch("start");
+    while (r.phase === "skiing") {
+      const input = steer(r);
+      s.setInput(r.z > slow && r.z < slow + 25 ? { ...input, brake: true, tuck: false } : input);
+      s.stepTicks(1);
+    }
+    return { r, tape: field.recorder.tape(1, r.time) };
+  };
+  for (const course of [northRidge, alpineExpress ?? snowGarden]) {
+    const slow = course.gates[1].z + 40;
+    const a = skied(course, Infinity), b = skied(course, slow);
+    assert.ok(b.r.time > a.r.time + 0.3, course.id);
+    const best = traceOf(a.tape), run = traceOf(b.tape);
+    const parts = sections(course, run, best);
+    assert.equal(parts.length, course.gates.length + 1);
+    // Every second lost is in one section, and only from the braking on.
+    const sum = parts.reduce((t, p) => t + p.lost, 0);
+    assert.ok(Math.abs(sum - (b.r.time - a.r.time)) < 1e-6);
+    assert.ok(Math.abs(gapAt(run, best, course.length) - (b.r.time - a.r.time)) < 1e-6);
+    assert.deepEqual(parts.slice(0, 2).map((p) => verdict(p.lost)), ["even", "even"]);
+    assert.ok(parts[2].lost > 0.3 && parts[2].speed < parts[2].best, `${parts[2].lost}`);
+    // The gates' own clock (the splits) agrees with the tape.
+    b.r.splits.forEach((t, i) => assert.ok(Math.abs(run.at(course.gates[i].z).time - t) < 0.05, `${i}`));
+    for (let z = 50; z < course.length - 20; z += 10) {
+      assert.ok(run.at(z).time < run.at(z + 10).time);
+      assert.ok(run.at(z).speed > 0 && run.at(z).speed < course.cap.tuck * 1.1);
+    }
+    assert.ok(sections(course, run, null).every((p) => p.lost === null && p.best === null));
+  }
+  assert.deepEqual([0.04, -0.04, 1.26, -3].map(seconds), ["±0.0", "±0.0", "+1.3", "−3.0"]);
+});

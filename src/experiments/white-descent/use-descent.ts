@@ -18,6 +18,7 @@ import { mountDescent } from "./scene";
 import { Field, type Placing, type Ranked } from "./field";
 import { forecast } from "./rivals";
 import { FreeRide, type FreeView } from "./free-ride";
+import type { Tape } from "./ghost";
 import type { Landing } from "./tricks";
 import { PerfProbe, type PerfSummary } from "./perf";
 import type { Quality } from "./quality";
@@ -80,6 +81,9 @@ export function useDescent(
     mode: RunMode;
     // The final order when AI skiers were along.
     ranking: Ranked[];
+    // A race's own tape and the best one before it, for the analysis (#154).
+    tape: Tape | null;
+    before: Tape | null;
     // Free Ride: the trick score, its best landing and the record.
     tricks: { score: number; top: Landing | null; best: number; improved: boolean };
   }>(() => ({
@@ -88,6 +92,8 @@ export function useDescent(
     improved: false,
     mode: "race",
     ranking: [],
+    tape: null,
+    before: null,
     tricks: { score: 0, top: null, best: 0, improved: false },
   }));
   // The run mode: chosen on the title, kept by retries (#151).
@@ -256,15 +262,16 @@ export function useDescent(
         splits: [...race.splits],
       };
       // Only a race is scored; Free Ride and the lesson keep the best.
+      const tape = (kind === "race" && field?.recorder.tape(run.score, run.time)) || null;
+      const before = tape && loadGhost(race.course);
       const improved =
-        kind === "race" &&
-        recordRun(run, race.course, field?.recorder.tape(run.score, run.time));
+        kind === "race" && recordRun(run, race.course, tape ?? undefined);
       const ranking =
         kind === "race" && field?.runs.length ? field.ranking(run.score) : [];
       const { score, best: top } = free?.judge ?? { score: 0, best: null };
       const better = kind === "free" && recordTricks(score, race.course);
       const tricks = { score, top, best: loadTricks(race.course), improved: better };
-      setResult({ tricks, ranking, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+      setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
     setFreeView(free?.on ? free.view() : null);
     if (field)
