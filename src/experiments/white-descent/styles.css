@@ -1761,6 +1761,12 @@
 .wd-rm-rock {
   fill: var(--wd-bark);
 }
+.wd-rm-pit {
+  fill: var(--wd-ink);
+}
+.wd-rm-bear {
+  fill: var(--wd-bear);
+}
 .wd-rm-drop {
   fill: color-mix(in srgb, var(--wd-ink) 62%, transparent);
 }

@@ -12,6 +12,18 @@ import {
 import { northRidge, type Course, type Narrows, type Terrain } from "./courses";
 import { gridSurface, type Grid } from "./grid";
 import {
+  BEAR,
+  BEAR_TALL,
+  bearAt,
+  beside,
+  PIT_DEEP,
+  PIT_IN,
+  PIT_OUT,
+  pitAt,
+  type Bear,
+  type Pit,
+} from "./traps";
+import {
   defaults,
   type Settings,
   type Obstacle,
@@ -105,6 +117,7 @@ export type CoreEvent = {
     | "plunge"
     | "fox"
     | "hare"
+    | "bear"
     | "impact";
   tick: number;
   time: number;
@@ -147,6 +160,15 @@ export class Descent {
   // Over the edge: where, for how many more ticks, and how often so far.
   private lost: { at: Narrows; ticks: number } | null = null;
   private slips = new Map<Narrows, number>();
+  // Bears and pits (traps.ts). Trial pages and most courses have neither.
+  private readonly bears: Bear[];
+  private readonly pits: Pit[];
+  // In a pit: where the skier fell in, where it gets out, and for how long.
+  private pit: { x: number; z: number; to: { x: number; z: number }; ticks: number } | null = null;
+  // The bear run into last, where it stood then, and when (s).
+  private met: { bear: Bear; x: number; time: number } | null = null;
+  // How often a bear was run into, for the sound.
+  bumps = 0;
   exitSpeed = 0;
   // Called after every step of a run (#153 phase 5): the other skiers and
   // the ghost recorder follow the run from here. Never read by the physics.
@@ -238,6 +260,8 @@ export class Descent {
     this.length = trial ? trialLength : course.length;
     this.grid = trial ? undefined : course.grid;
     this.narrows = (!trial && course.narrows) || [];
+    this.bears = (!trial && course.bears) || [];
+    this.pits = (!trial && course.pits) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -246,7 +270,7 @@ export class Descent {
     );
     this.y = this.ground(0, 0);
   }
-  /** Terrain height and surface of this course. */
+  /** Terrain height and surface of this course, every pit covered. */
   ground(x: number, z: number) {
     if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed).height;
     return height(x, z, this.seed, this.terrain);
@@ -269,6 +293,14 @@ export class Descent {
   /** Where the hare is now, while it is on the run. */
   get hare() {
     return this.trial ? null : (this.course.hare?.(this.time) ?? null);
+  }
+  /** Where a bear of the course stands across the run (x) now. */
+  bearX(b: Bear) {
+    return this.met?.bear === b ? this.met.x : bearAt(b, this.x, this.z);
+  }
+  /** Seconds since this bear was run into, or none. */
+  sinceBear(b: Bear) {
+    return this.met?.bear === b ? this.time - this.met.time : null;
   }
   surface(x: number, z: number) {
     if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed);
@@ -295,6 +327,8 @@ export class Descent {
     this.crack = null;
     this.lost = null;
     this.slips.clear();
+    this.pit = this.met = null;
+    this.bumps = 0;
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -389,6 +423,64 @@ export class Descent {
     this.clearJump();
     this.fall();
   }
+  // Into a pit: down, then a hop out beside it. The way down the hill is
+  // never lost, only the time.
+  private plunge(at: Pit) {
+    this.pit = { x: this.x, z: this.z, to: beside(this.pits, at, this.x), ticks: 0 };
+    this.grounded = false;
+    this.verticalSpeed = this.speed = 0;
+    this.drops++;
+    this.emit("plunge");
+  }
+  private climb(pit: NonNullable<Descent["pit"]>) {
+    const { to } = pit,
+      n = ++pit.ticks,
+      top = this.ground(this.x, this.z);
+    this.airTime += STEP;
+    const ease = (v: number) => v * v * (3 - 2 * v);
+    if (n <= PIT_IN) {
+      this.y = top - PIT_DEEP * ease(n / PIT_IN);
+      return;
+    }
+    const u = (n - PIT_IN) / PIT_OUT,
+      { x, z } = this;
+    this.x = pit.x + (to.x - pit.x) * ease(u);
+    this.z = pit.z + (to.z - pit.z) * ease(u);
+    this.speed = Math.hypot(this.x - x, this.z - z) / STEP;
+    this.y = this.ground(this.x, this.z) - PIT_DEEP * (1 - ease(u)) + 6 * u * u * (1 - u);
+    if (u < 1) return;
+    this.pit = null;
+    this.y = this.ground(this.x, this.z);
+    this.grounded = true;
+    this.verticalSpeed = this.airTime = this.airPitch = 0;
+    if (this.jumps + this.crests > this.landings) this.landings++;
+    this.clearJump();
+    this.fall();
+  }
+  // A bear is as good as a wall, but a soft one: the skier loses the rhythm
+  // and slides round it, on the side already taken.
+  private meet() {
+    for (const b of this.bears) {
+      if (Math.abs(b.z - this.z) >= BEAR) continue;
+      const x = this.bearX(b),
+        off = this.x - x;
+      if (Math.hypot(off, b.z - this.z) >= BEAR) continue;
+      if (this.y - this.ground(this.x, this.z) > BEAR_TALL) continue;
+      if (this.met?.bear !== b) {
+        this.met = { bear: b, x, time: this.time };
+        this.bumps++;
+        this.speed *= 0.3;
+        this.emit("bear");
+      }
+      const side = Math.sign(off) || 1;
+      this.x += side * 5 * STEP;
+      const deep = Math.sqrt(Math.max(0, BEAR ** 2 - (this.x - x) ** 2));
+      // Held in front of it; whoever is past its middle goes on.
+      if (this.z < b.z) this.z = Math.min(this.z, b.z - deep);
+      this.y = Math.max(this.y, this.ground(this.x, this.z));
+      if (this.grounded) this.y = this.ground(this.x, this.z);
+    }
+  }
   private recover() {
     // Slide around the outside of the contact circle before standing up.
     const o = this.obstacle;
@@ -435,6 +527,7 @@ export class Descent {
         this.fall();
       }
     } else if (this.lost) this.tumble(this.lost);
+    else if (this.pit) this.climb(this.pit);
     else if (this.fallRemaining > 0) this.recover();
     else this.move(input, steer, jump, previous);
     if (this.playful) {
@@ -453,6 +546,7 @@ export class Descent {
         }
       }
     }
+    if (this.bears.length && !this.pit) this.meet();
     const hare = this.startled ? null : this.hare;
     if (
       hare &&
@@ -646,6 +740,15 @@ export class Descent {
       this.slip(drop);
       return;
     }
+    // Skis on the snow, or landing, where a pit lies under it.
+    if (this.pits.length && (this.grounded || this.y <= floor.height)) {
+      const pit = pitAt(this.pits, this.x, this.z);
+      if (pit) {
+        this.y = floor.height;
+        this.plunge(pit);
+        return;
+      }
+    }
     if (this.playful && overGap(this.x, this.z)) {
       if (this.grounded || this.y <= floor.height) {
         this.grounded = false;
@@ -735,6 +838,15 @@ export class Descent {
               // Height over the way itself, not over the bottom of a drop.
               air: this.y - this.rim(this.x, this.z),
               hare: this.startled && this.time - this.startledAt < 1.6,
+            },
+          }
+        : {}),
+      ...(this.bears.length || this.pits.length
+        ? {
+            traps: {
+              pit: this.pit !== null,
+              air: this.y - this.ground(this.x, this.z),
+              bear: this.met !== null && this.time - this.met.time < 1.6,
             },
           }
         : {}),

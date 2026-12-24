@@ -180,6 +180,9 @@ export function mountOverview(
     blue = paint(p.cerulean);
   for (const c of marks.cracks)
     flat(dark, (c.left + c.right) / 2, (c.start + c.end) / 2, 0.07, (c.right - c.left) * across);
+  for (const h of marks.pits) flat(dark, h.x, h.z, 0.03, h.r * 2 * across);
+  const brown = marks.bears.length ? paint(p.bear) : dark;
+  for (const b of marks.bears) bar(brown, place(b.x, b.z, 0.14), 0.1, 0.28, 0.14);
   for (const z of marks.kickers) flat(blue, 0, z, 0.06, 26 * across);
 
   if (gates)

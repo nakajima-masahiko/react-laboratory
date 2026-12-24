@@ -11,6 +11,9 @@ const files = [
   "carving",
   "grid",
   "secret-valley",
+  // Bears and pits, and the course that has them.
+  "traps",
+  "bear-hollow",
   // Course data (#153): NORTH RIDGE and the added courses.
   "courses",
   "weather",
@@ -116,6 +119,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "quality.js")),
       ...require(join(dir, "courses.js")),
       ...require(join(dir, "grid.js")),
+      ...require(join(dir, "traps.js")),
       ...require(join(dir, "weather.js")),
       ...require(join(dir, "rivals.js")),
       ...require(join(dir, "ghost.js")),

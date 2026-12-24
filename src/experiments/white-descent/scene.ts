@@ -26,6 +26,7 @@ import {
   type Input,
 } from "./engine";
 import { gridCells } from "./grid";
+import { trapScenery } from "./traps-scene";
 import { alpine as p } from "./palette";
 import type { ReplayView } from "./camera";
 import { gpuName, type PerfProbe } from "./perf";
@@ -821,6 +822,7 @@ export function mountDescent(
     : race.trial
       ? null
       : adventure(scene, race, materials, true);
+  const animateTraps = trapScenery(scene, race, materials);
   const skier = new T.Group();
   scene.add(skier);
   // Full course: a jointed skier solved by IK (#153). Trial pages keep the
@@ -1119,6 +1121,8 @@ export function mountDescent(
       race.ground(race.x, race.z) + 0.045,
       race.z,
     );
+    // Down in a pit there is none.
+    shadow.visible = race.y > shadow.position.y - 0.5;
     shadow.rotation.set(pitch, race.heading, 0, "YXZ");
     const plume =
       (input.brake ? 1 : Math.abs(lean) * 0.68 + Math.abs(race.slipAngle)) *
@@ -1314,6 +1318,7 @@ export function mountDescent(
     // The celebration turns the skier to face the camera, even in first person.
     if (race.phase === "finished") body.visible = true;
     if (rig) rig.arms.visible = body.visible;
+    animateTraps?.();
     animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
     if (animatePlay) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.

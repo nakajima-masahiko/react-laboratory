@@ -72,7 +72,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     : [wash, edge];
   let landings = 0,
     falls = 0,
-    drops = 0;
+    drops = 0,
+    bumps = 0;
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
     const t = context.currentTime;
@@ -182,8 +183,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls || r.drops < drops)
-        landings = falls = drops = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps)
+        landings = falls = drops = bumps = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -218,7 +219,10 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         hit(thump.gain, 0.34, 0.1);
         hit(boom.gain, 0.16, 0.12);
       }
+      // Into a bear: soft and deep.
+      if (r.bumps > bumps) hit(boom.gain, 0.34, 0.22);
       landings = r.landings;
+      bumps = r.bumps;
       falls = r.falls;
       drops = r.drops;
     },
