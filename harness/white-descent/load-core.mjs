@@ -21,6 +21,8 @@ const files = [
   // What the maps of a run draw.
   "ride-map",
   "overview-pins",
+  // Name tags kept apart.
+  "tags",
   "session",
   "controllers",
   // Graphics quality levels and the auto-quality controller (#152).
@@ -116,6 +118,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "free-ride.js")),
       ...require(join(dir, "ride-map.js")),
       ...require(join(dir, "overview-pins.js")),
+      ...require(join(dir, "tags.js")),
       ...require(join(dir, "skier-pose.js")),
       ...require(join(dir, "skier-rhythm.js")),
       compileMs: performance.now() - started,
