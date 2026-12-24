@@ -1,10 +1,12 @@
-// SECRET VALLEY, stage 1: its own mesh, the drops and the way back up, the
-// hare on the clock, and a safe way past everything hard.
+// SECRET VALLEY: its own mesh, the drops and the way back up, the hare on
+// the clock, the birch wood, the snowfield, and a safe way past everything
+// hard that a novice always gets down.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, STEP, courses, secretValley: c, valleyPath, valleyCrevasse, valleyCentre } = core;
+const { birchWoods, birchRide, birchCut, valleyDrop, valleyKicker, conditions, weatherOrder } = core;
 const { medal, gridCells, playTape, Recorder, readTape } = core;
 const seeds = [147, 1, 23, 100041, 339056];
 const none = { steer: 0, tuck: false, brake: false };
@@ -23,7 +25,7 @@ test("only SECRET VALLEY has a mesh of its own, drops or a hare", () => {
     assert.equal(r.overDrop(0, 300), null);
     assert.equal(r.snapshot().valley, undefined);
   }
-  assert.ok(c.secret && c.length === 450);
+  assert.ok(c.secret && c.length === 1300);
 });
 
 test("the skier stands on the very triangles that are drawn", () => {
@@ -35,7 +37,7 @@ test("the skier stands on the very triangles that are drawn", () => {
     const r = descent(seed);
     let seen = 0;
     for (const [a, b, d, e] of gridCells(c.grid)) {
-      if (a[1] < 0 || a[1] >= 450 || Math.abs(a[0]) > 70) continue;
+      if (a[1] < 0 || a[1] >= c.length || Math.abs(a[0]) > 70) continue;
       seen++;
       for (const corners of [[a, d, b], [b, d, e]]) {
         const v = corners.map(([x, z]) => [x, c.terrain(x, z, seed), z]);
@@ -51,7 +53,7 @@ test("the skier stands on the very triangles that are drawn", () => {
         [normal.x, normal.y, normal.z].forEach((m, i) => assert.ok(Math.abs(m - n[i] / len) < 1e-6));
       }
     }
-    assert.ok(seen > 1000);
+    assert.ok(seen > 2500);
   }
 });
 
@@ -81,18 +83,18 @@ test("32-35 degrees at the start; the path is 11 m wide, level and winding, with
   assert.ok(Math.max(...x) > 5 && Math.min(...x) < -5);
 });
 
-test("the autopilot on the safe way: about 30 s, every gate, no fall, on every seed", () => {
+test("the autopilot on the safe way: 55-70 s, every gate, no fall, on every seed; the fast way gains 3-8 s", () => {
   for (const assistance of ["beginner", "expert"])
     for (const seed of seeds) {
       for (const name of ["safe", "no-brake", "fast"]) {
         const r = ride(c, seed, name, { assistance }), at = `${assistance} ${seed} ${name}`;
         assert.ok(r.finished, at);
         assert.deepEqual([r.falls, r.strikes, r.drops, r.missed], [0, 0, 0, 0], at);
-        assert.ok(r.time > 23 && r.time < 33, `${at} ${r.time}`);
+        assert.ok(r.time > 55 && r.time < 70, `${at} ${r.time}`);
         assert.equal(medal(r.score, c.medals), name === "fast" ? "gold" : "silver", `${at} ${r.score}`);
       }
-      // The safe way is the 30 second run.
-      assert.ok(Math.abs(ride(c, seed, "safe", { assistance }).time - 30) < 2);
+      const gain = ride(c, seed, "safe", { assistance }).time - ride(c, seed, "fast", { assistance }).time;
+      assert.ok(gain > 3 && gain < 8, `${assistance} ${seed} ${gain}`);
       // Hands off, or into the crevasse without a jump: late, never lost.
       for (const name of ["straight", "tuck", "no-jump"]) {
         const r = ride(c, seed, name, { assistance });
@@ -174,10 +176,18 @@ test("the hare keeps to the clock, whoever is on the run; a brush costs speed on
     assert.deepEqual(a.hare, c.hare(a.time));
     if (!a.hare) continue;
     shown++;
-    assert.ok(a.time >= 7 && a.time <= 12);
+    assert.ok(a.time >= 6.5 && a.time <= 12);
     assert.ok(a.hare.z > 130 && a.hare.z < valleyPath.start);
   }
   assert.ok(shown * STEP > 3);
+  // In sight for more than two seconds before it is in the way.
+  let first = 0, middle = 0;
+  for (let t = 0; t < 13 && !middle; t += STEP) {
+    const h = c.hare(t);
+    if (h && !first) first = t;
+    if (h && h.x > -4) middle = t;
+  }
+  assert.ok(first && middle - first > 2, `${middle - first}`);
   assert.ok(!a.startled, "straight down in a tuck it passes ahead");
   const r = descent();
   put(r, 0, 100, 15);
@@ -222,4 +232,109 @@ test("the ghost of a run with a fall waits and is set back; over the crevasse it
     const f = playTape(flight, i + 1, ground);
     assert.ok(Math.abs(f.y - y) < 0.35, `${i} ${f.z}: ${f.y - y}`);
   });
+});
+
+test("the wood: a broad ride and a short cut clear of trees; no tree traps a skier", () => {
+  assert.equal(c.woods, "birch");
+  const trees = c.obstacles().filter((o) => o.type === "tree");
+  assert.ok(trees.length > 350);
+  assert.ok(trees.every((t) => birchWoods.some((w) => t.z > w.start && t.z < w.end)));
+  let ride = 0, cut = 0;
+  for (const w of birchWoods)
+    for (let z = w.start; z < w.end; z++) {
+      ride += Math.hypot(1, birchRide(z + 1) - birchRide(z));
+      cut += Math.hypot(1, birchCut(z + 1) - birchCut(z));
+    }
+  assert.ok(ride > cut + 10, `${ride} ${cut}`);
+  for (const t of trees) {
+    assert.ok(Math.abs(t.x - birchRide(t.z)) >= 11, `ride ${t.x},${t.z}`);
+    assert.ok(Math.abs(t.x - birchCut(t.z)) >= 4, `cut ${t.x},${t.z}`);
+    for (const o of trees) assert.ok(o === t || Math.hypot(o.x - t.x, o.z - t.z) > 3, `${t.id} ${o.id}`);
+  }
+  // Straight into the trees, wherever: knocked down, never stuck.
+  for (const x of [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50]) {
+    const r = descent();
+    put(r, x, 470, 15);
+    while (r.phase === "skiing" && r.time < 120) r.step(none);
+    assert.equal(r.phase, "finished", `${x} stuck at ${r.x},${r.z}`);
+  }
+});
+
+test("1.3 km at about 20 degrees; the snowfield is open and never flat; from a standstill the skier gets going", () => {
+  const mean = (Math.atan(valleyDrop(c.length) / c.length) * 180) / Math.PI;
+  assert.ok(Math.abs(mean - 20) < 1.5, `${mean}`);
+  assert.ok(Math.abs(valleyDrop(c.length) - c.stats.drop) < 5);
+  assert.ok(c.obstacles().every((o) => o.z < 945));
+  const r = descent();
+  for (let z = 1000; z < c.length - 10; z += 5)
+    if (Math.abs(z - valleyKicker) > 15)
+      for (const x of [-40, 0, 40]) assert.ok(slopeAt(r, x, z) > 8, `${x},${z}`);
+  for (let z = 10; z < c.length - 10; z += 20)
+    for (const x of [-30, 0, 30]) {
+      if (c.narrows.some((n) => z > n.start - 10 && z < n.end + 10)) continue;
+      const q = descent();
+      put(q, x, z, 0);
+      for (let i = 0; i < 360; i++) q.step(none);
+      assert.ok(q.z - z > 4 || q.falls, `${x},${z}`);
+    }
+});
+
+// Keys on or off, a third of a second late, ten looks a second, at a
+// point that wanders up to `wobble` metres from where it should be.
+function novice(seed, wobble, weather) {
+  let a = seed * 7919 + 13;
+  const random = () => (a = (a * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const points = [...c.gates, ...c.routes.safe].sort((p, q) => p.z - q.z);
+  const r = new Descent(seed, { assistance: "beginner" }, undefined, conditions(c, weather));
+  const seen = [];
+  let aim = 0, steer = 0;
+  r.start();
+  while (r.phase === "skiing" && r.time < 240) {
+    if (r.tick % 60 === 0) aim = (random() * 2 - 1) * wobble;
+    if (r.tick % 12 === 0) {
+      const t = points.find((p) => p.z > r.z + 4) ?? { x: 0, z: c.length + 20 };
+      const err = Math.atan2(t.x + aim - r.x, Math.max(14, t.z - r.z)) - r.heading;
+      seen.push(Math.abs(err) < 0.07 ? 0 : Math.sign(err));
+      if (seen.length > 3) steer = seen.shift();
+    }
+    r.step({ ...none, steer });
+  }
+  return r;
+}
+test("a novice with keys, late and unsteady, always gets down the safe way", () => {
+  for (const weather of weatherOrder)
+    for (const wobble of [3, 5])
+      for (let seed = 1; seed <= 20; seed++) {
+        const r = novice(seed, wobble, weather), at = `${weather} ${wobble} ${seed}`;
+        assert.equal(r.phase, "finished", at);
+        // In the wind and the falling snow one of them once goes over the edge.
+        assert.ok(r.drops <= 1, at);
+        assert.ok(r.falls <= 4 && r.missed.length <= 2 && r.time < 100, `${at} ${r.falls} ${r.missed} ${r.time}`);
+      }
+});
+
+test("a run saved when the course was 450 m long can still be watched, marked as of old", () => {
+  const { MoveRecorder, Replay, readSaved, older, emptyInput, ENGINE_VERSION } = core;
+  const saved = (length) => {
+    const r = new Descent(147, {}, undefined, { ...c, length }), tape = new Recorder(), moves = new MoveRecorder();
+    const policy = lines.fast(c, 147);
+    r.onStep = (i) => {
+      tape.sample(r, i);
+      moves.sample(r, null);
+    };
+    r.start();
+    while (r.phase === "skiing") r.step(policy(r));
+    const run = { score: r.time, time: r.time, missed: 0, topSpeed: 80, falls: 0, splits: [] };
+    return {
+      v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", seed: 147,
+      mode: "race", run, tricks: 0, tape: tape.tape(r.time, r.time), moves: moves.moves,
+    };
+  };
+  const [old, now] = [450, c.length].map((l) => readSaved(structuredClone(saved(l))));
+  assert.ok(old && now);
+  assert.deepEqual([older(old), older(now)], [true, false]);
+  assert.equal(readSaved(saved(700)), null);
+  const race = descent(), replay = new Replay(old, race, emptyInput());
+  replay.seek(replay.end);
+  assert.ok(Math.abs(race.z - 450) < 1 && race.phase === "finished");
 });
