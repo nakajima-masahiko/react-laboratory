@@ -30,6 +30,7 @@ import { trapScenery } from "./traps-scene";
 import { paintIce } from "./lake-scene";
 import { alpine as p } from "./palette";
 import type { ReplayView } from "./camera";
+import { offset, takeOver, type Orbit } from "./orbit";
 import { gpuName, type PerfProbe } from "./perf";
 export type SceneHooks = {
   // Read every frame, so a change applies without rebuilding the scene.
@@ -46,6 +47,8 @@ export type SceneHooks = {
   free?: FreeRide;
   // A saved run (#154): it places the skier instead of the physics.
   replay?: Replay;
+  // Where the free view stands; the other views leave their place in it.
+  orbit?: Orbit;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -1228,7 +1231,7 @@ export function mountDescent(
         ? 1
         : low
           ? 0
-          : { chase: 0.76, action: 0.92, drone: 0.4, left: 0, right: 0 }[mode];
+          : { chase: 0.76, action: 0.92, drone: 0.4, left: 0, right: 0, free: 0 }[mode];
     followYaw += (race.travelHeading * follow - followYaw) * blend;
     const rush =
       (fx.camera || mode === "action") && !low
@@ -1240,7 +1243,7 @@ export function mountDescent(
         ? low
           ? 68
           : 70 + race.speed * 0.36
-        : mode === "drone"
+        : mode === "drone" || mode === "free"
           ? 50
           : beside
             ? 42
@@ -1255,6 +1258,20 @@ export function mountDescent(
       dz = Math.cos(followYaw);
     // Over a drop the camera stays at the height of the edge.
     const base = race.rim(race.x, race.z);
+    // The middle the free view turns round.
+    const middle = base + 0.9 + (race.y - base) * 0.65;
+    // On a phone held sideways the controls cover the lower third.
+    const lift = short ? 0.9 : 0;
+    // An eye that far to the side sees over any snow in between: a ridge, or
+    // the foot of a wall.
+    const over = (ox: number, oz: number, eye: number) => {
+      for (const u of [0.25, 0.5, 0.75, 1])
+        eye = Math.max(
+          eye,
+          race.y + 0.6 + (race.ground(race.x + ox * u, race.z + oz * u) - race.y) / u,
+        );
+      return eye;
+    };
     const portraitStart = race.phase === "ready" && camera.aspect < 0.84;
     // A lower eye line keeps the skier above the portrait ticket.
     const drop = sky && portraitStart ? 1.38 : 0;
@@ -1283,18 +1300,16 @@ export function mountDescent(
       // knees and the height of a jump show. +x is the skier's right.
       const side = mode === "right" ? 1 : -1;
       const away = camera.aspect < 0.84 ? 11 : 8.5;
-      const x = race.x + side * away;
-      let eye = base + 1.5 + (race.y - base) * 0.35;
-      // Over any snow in between: a ridge, or the foot of a wall.
-      for (const u of [0.25, 0.5, 0.75, 1])
-        eye = Math.max(
-          eye,
-          race.y + 0.6 + (race.ground(race.x + side * away * u, race.z) - race.y) / u,
-        );
-      cameraGoal.set(x, eye, race.z);
-      // On a phone held sideways the controls cover the lower third.
-      const lift = short ? 0.9 : 0;
-      target.set(race.x, base + 0.9 - lift + (race.y - base) * 0.65, race.z + 0.8);
+      cameraGoal.set(
+        race.x + side * away,
+        over(side * away, 0, base + 1.5 + (race.y - base) * 0.35),
+        race.z,
+      );
+      target.set(race.x, middle - lift, race.z + 0.8);
+    } else if (mode === "free" && hooks.orbit) {
+      const to = offset(hooks.orbit);
+      cameraGoal.set(race.x + to.x, over(to.x, to.z, middle + to.y), race.z + to.z);
+      target.set(race.x, middle - lift, race.z);
     } else if (mode === "drone") {
       cameraGoal.set(race.x - dx * 15, base + 10, race.z - dz * 15);
       target.set(race.x + dx * 9, base - 2, race.z + dz * 9);
@@ -1306,7 +1321,7 @@ export function mountDescent(
       );
       target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
     }
-    if (race.grid && mode !== "first" && !beside) {
+    if (race.grid && mode !== "first" && mode !== "free" && !beside) {
       // On a slope of 35 degrees the snow behind the skier stands higher than
       // the usual eye: keep above it, and look down along the slope.
       const clear = { chase: 3.7, action: 2, drone: 7 }[mode];
@@ -1315,6 +1330,13 @@ export function mountDescent(
     }
     camera.position.copy(cameraGoal);
     camera.lookAt(target);
+    if (hooks.orbit && mode !== "free")
+      takeOver(
+        hooks.orbit,
+        cameraGoal.x - race.x,
+        cameraGoal.y - middle,
+        cameraGoal.z - race.z,
+      );
     // A slight bank with the edge, off in low motion.
     if (mode === "action" && !low) camera.rotateZ(-lean * 0.14);
     if (race.trial) {
@@ -1380,6 +1402,10 @@ export function mountDescent(
       ) {
         renderer.domElement.dataset.spray = String(spray.count);
         renderer.domElement.dataset.renderTick = String(race.tick);
+        if (hooks.orbit)
+          renderer.domElement.dataset.orbit = Object.values(hooks.orbit)
+            .map((v) => v.toFixed(3))
+            .join(" ");
       }
       renderer.domElement.dataset.renderFps = (1 / Math.max(0.001, dt)).toFixed(
         1,

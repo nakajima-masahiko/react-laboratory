@@ -2363,6 +2363,34 @@
 .white-descent .wd-replay-head button {
   flex: none;
 }
+.wd-replay-scene {
+  cursor: grab;
+  touch-action: none;
+}
+.wd-replay-scene:active {
+  cursor: grabbing;
+}
+/* Shown for a few seconds as the replay opens. */
+.wd-replay-hint {
+  position: absolute;
+  top: max(76px, calc(env(safe-area-inset-top) + 66px));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wd-snow) 84%, transparent);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: wd-replay-hint 0.4s 6s forwards;
+}
+@keyframes wd-replay-hint {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
 .wd-replay-bar {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));
