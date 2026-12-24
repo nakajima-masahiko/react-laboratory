@@ -246,6 +246,9 @@ async function runStage(
   });
   if (entry.status !== "passed") blocked = true;
   console.log(`${name}: ${entry.status} (${Math.round(entry.durationMs)}ms)`);
+  // On GitHub the console is easier to reach than the uploaded logs.
+  if (entry.status !== "passed")
+    console.log(readFileSync(logPath, "utf8").split("\n").slice(-60).join("\n"));
   save();
   if (browser && entry.status === "failed") {
     await diagnose(entry, command, argv, stageEnv);
