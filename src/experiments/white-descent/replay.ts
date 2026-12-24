@@ -11,6 +11,9 @@ import { weatherOrder, type Weather } from "./weather";
 // has no use for: the pitch in the air and the pose of a trick.
 const TAPE = 6;
 const MOVES = 4;
+// Farther than anyone skis between two samples (m): put back after a fall
+// from a course, not skied, so nothing is drawn through it.
+const LEAP = 6;
 /** A longer run is not kept (s). */
 export const LONGEST = 600;
 
@@ -206,10 +209,12 @@ export class Replay {
     this.trick.spin = spin + (on - turn * Math.round(on / turn)) * u;
     this.trick.grab = mix(2);
     this.trick.spread = mix(3);
-    // m/s along x or z at a sample, from its neighbours.
+    const leap = (k: number) =>
+      Math.hypot(at(k + 1, 0) - at(k, 0), at(k + 1, 2) - at(k, 2)) > LEAP;
+    // m/s along x or z at a sample, from its neighbours on this side of a leap.
     const rate = (k: number, field: number) => {
-      const a = Math.max(0, k - 1),
-        b = Math.min(count - 1, k + 1);
+      const a = k > 0 && !leap(k - 1) ? k - 1 : k,
+        b = k < count - 1 && !leap(k) ? k + 1 : k;
       return ((at(b, field) - at(a, field)) / Math.max(1, when(b) - when(a))) * 120;
     };
     const [ax, bx, az, bz] = [rate(i, 0), rate(i + 1, 0), rate(i, 2), rate(i + 1, 2)];
@@ -219,7 +224,7 @@ export class Replay {
     const down = (k: number) => Boolean(data[k * TAPE + 5] & 2);
     let { x, z } = f;
     // A fall stops dead: no curve through it.
-    if (!down(i) && !down(i + 1)) {
+    if (!down(i) && !down(i + 1) && !leap(i)) {
       const h = span / 120;
       const curve = (p: number, q: number, a: number, b: number) =>
         p * (1 + 2 * u) * (1 - u) ** 2 +
@@ -229,12 +234,16 @@ export class Replay {
       x = curve(at(i, 0), at(i + 1, 0), ax, bx);
       z = curve(at(i, 2), at(i + 1, 2), az, bz);
     }
-    const over = f.y - this.race.ground(f.x, f.z);
+    const { race } = this;
+    // On the snow at the curve's own spot; in the air at the height flown.
+    const y = f.grounded
+      ? race.ground(x, z) + f.y - race.ground(f.x, f.z)
+      : Math.max(race.ground(x, z), f.y);
     return {
       ...f,
       x,
       z,
-      y: this.race.ground(x, z) + over,
+      y,
       speed,
       airPitch: mix(0),
       travel: speed > 1 ? Math.atan2(vx, vz) : f.heading,

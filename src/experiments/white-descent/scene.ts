@@ -1328,6 +1328,9 @@ export function mountDescent(
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();
+    // Going to and fro between the game and its replays makes a context each
+    // time; browsers allow about 16, so hand this one back at once.
+    renderer.forceContextLoss();
     renderer.domElement.remove();
   };
 }

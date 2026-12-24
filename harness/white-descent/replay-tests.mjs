@@ -107,6 +107,27 @@ test("the curve between samples has no corners (#154)", (t) => {
   assert.ok(curve < real * 1.2, `${curve} against ${real} rad`);
   assert.ok(ghost > real * 1.5, "the check can tell a corner");
 });
+test("a skier put back up the course is not drawn on the way there (#154)", () => {
+  const course = courses.find((c) => c.id === "alpine-express");
+  const { saved } = ski(course);
+  // From sample 300 on, 40 m back up and 5 m aside.
+  const { data } = saved.tape;
+  for (let k = 300; k < data.length / 6 - 1; k++) {
+    data[k * 6] += 500;
+    data[k * 6 + 2] -= 4000;
+  }
+  const { race, replay } = play(saved, course);
+  const [before, after] = [299, 300].map((k) => data[k * 6 + 2] / 100);
+  for (let t = 29; t < 31; t += 1 / 120) {
+    replay.seek(t);
+    assert.ok(race.speed < 45, `${race.speed} m/s at ${t}`);
+    // Sample k is at tick 12 k + 1.
+    const since = t - (300 * 12 + 1) / 120;
+    if (since < -0.1) assert.ok(race.z < before + 0.01, `${race.z} at ${t}`);
+    else if (since > 0)
+      assert.ok(race.z > after - 0.01 && race.z < after + since * 45 + 0.01, `${race.z} at ${t}`);
+  }
+});
 test("seeking gives the same picture as playing there, either way (#154)", () => {
   const { saved } = ski(northRidge, "free");
   const a = play(saved, northRidge), b = play(saved, northRidge);
