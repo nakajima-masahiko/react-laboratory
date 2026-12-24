@@ -486,13 +486,15 @@ function CourseGame({
             {view.valley?.slipping
               ? "落下 · 難所の手前に戻ります"
               : view.traps?.pit
-              ? "落とし穴 · 復帰中"
+              ? (layout.lake ? "湖に落ちた" : "落とし穴") + " · 復帰中"
               : view.fallRemaining > 0
                 ? "転倒 · 自動復帰中"
                 : view.valley?.hare
                   ? "白ウサギと接触 · 減速"
                   : view.traps?.bear
                     ? "クマと接触 · 減速"
+                  : view.traps?.fish
+                    ? "魚とごつん · 減速"
                   : !view.grounded
                     ? "AIR · " +
                       (view.valley?.air ?? view.traps?.air ?? view.y - view.ground.height).toFixed(1) +

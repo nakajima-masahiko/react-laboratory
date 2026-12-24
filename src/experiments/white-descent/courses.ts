@@ -8,7 +8,8 @@ import type { Weather } from "./weather";
 import type { Grid } from "./grid";
 import { secretValley } from "./secret-valley";
 import { bearHollow } from "./bear-hollow";
-import type { Bear, Pit } from "./traps";
+import { mirrorLake } from "./mirror-lake";
+import type { Bear, Fish, Pit } from "./traps";
 import {
   cracks,
   gates,
@@ -29,7 +30,8 @@ export type CourseId =
   | "frozen-canyon"
   | "heavens-edge"
   | "secret-valley"
-  | "bear-hollow";
+  | "bear-hollow"
+  | "mirror-lake";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -77,6 +79,10 @@ export type Course = {
   // Bears that bar the way, and pits to fall into (traps.ts); absent: none.
   bears?: Bear[];
   pits?: Pit[];
+  // Whether (x, z) lies on a frozen lake: clear ice, and water in its pits.
+  lake?: (x: number, z: number) => boolean;
+  // Fish that leap out of the water (traps.ts); absent: none.
+  fish?: Fish[];
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
   // What stands on the piste as a tree; absent: firs.
@@ -719,8 +725,10 @@ export const courses: Course[] = [
   heavensEdge,
   secretValley,
   bearHollow,
+  mirrorLake,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
+export * from "./mirror-lake";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

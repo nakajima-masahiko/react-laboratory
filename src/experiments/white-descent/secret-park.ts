@@ -11,6 +11,9 @@ export const rides = {
   bear: "クマの通せんぼ",
   pit: "落とし穴",
   jumps: "連続ジャンプ",
+  lake: "凍った湖",
+  hole: "氷の割れ目",
+  fish: "はねる魚",
 };
 export type Ride = keyof typeof rides;
 
@@ -27,5 +30,11 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["bear", 224, 133],
     ["pit", 213, 172],
     ["jumps", 206, 209],
+  ],
+  "mirror-lake": [
+    ["lake", 50, 157],
+    ["hole", 36, 179],
+    ["fish", 50, 200],
+    ["jumps", 34, 220],
   ],
 };

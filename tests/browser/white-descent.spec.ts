@@ -2785,3 +2785,58 @@ test("replays: broken records are passed over, 50 are kept, blocked or full stor
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("MIRROR LAKE from the course map: a fish in the face, into a hole and out, then the fast way for gold", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { mirrorLake } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-mirror-lake");
+  await expect(card).toContainText("裏");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "mirror-lake");
+  // Down the points, or straight on without any, until a trap or the finish.
+  const ride = (points: { x: number; z: number }[], jumps: number[], until: "fish" | "pit" | null) =>
+    page.evaluate(
+      ({ points, jumps, until }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot(),
+          j = 0;
+        while (s.phase === "skiing" && s.time < 130 && !(until && s.traps![until])) {
+          const t = points.find((p) => p.z > s.z) ?? { x: 0, z: 1120 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          const jump = s.z >= (jumps[j] ?? Infinity);
+          if (jump) j++;
+          api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: points.length > 0, brake: false, jump });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        return { falls: s.falls, z: s.z, trap: until !== null && s.traps![until] === true };
+      },
+      { points, jumps, until },
+    );
+  expect((await ride(Array.from({ length: 56 }, (_, i) => ({ x: -6, z: 20 + i * 20 })), [], "fish")).trap).toBe(true);
+  await expect(page.getByText("魚とごつん · 減速")).toBeVisible();
+  const hole = await ride([], [], "pit");
+  await expect(page.getByText("湖に落ちた · 復帰中")).toBeVisible();
+  const out = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.stepTicks(120);
+    return api.snapshot();
+  });
+  expect([out.traps!.pit, out.falls]).toEqual([false, hole.falls + 1]);
+  expect(out.z).toBeGreaterThan(hole.z);
+  const line = [...mirrorLake.gates, ...mirrorLake.routes!.fast].sort((a, b) => a.z - b.z);
+  expect((await ride(line, mirrorLake.routes!.jumps, null)).falls).toBe(0);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-result-gates")).toContainText("3/3");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  expect(errors).toEqual([]);
+});

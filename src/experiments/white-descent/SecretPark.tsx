@@ -55,6 +55,26 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-3 0 Q1 -8 5.6 -1.6 M5.8 -5 V-1.4 H2.4" className="wd-park-ink" />
     </>
   ),
+  lake: (
+    <>
+      <path d="M-8 -1 L-3.6 -6 L-.6 -2.6 L2.6 -6.6 L8 -1 Z" className="wd-park-rock" />
+      <ellipse cy="2.4" rx="8" ry="4" className="wd-park-ice" />
+      <path d="M-4.6 2 L-1 3.4 L1 1.6 L4.6 3" className="wd-park-ink" />
+    </>
+  ),
+  hole: (
+    <>
+      <path d="M-8 -2 L-2 -6 L6 -5 L8 2 L3 6.4 L-5 6 Z" className="wd-park-ice" />
+      <path d="M-4 -1 L0 -3 L4 -1.4 L3.4 2.6 L-1 3.6 L-4.4 2 Z" className="wd-park-hole" />
+    </>
+  ),
+  fish: (
+    <>
+      <path d="M-7.6 -4 L-3.6 -1.6 Q1 -6.6 7.4 -.4 Q2 4 -3.4 .8 L-7.4 3 L-6.4 -.6 Z" className="wd-park-ice" />
+      <path d="M4.2 -1.2v.1" className="wd-park-dot" />
+      <path d="M-6 7 Q-3 4.6 0 7 T6 7" className="wd-park-ink" />
+    </>
+  ),
 };
 
 /** The sign of a ride, drawn round (0, 0), 22 across. */
