@@ -62,7 +62,11 @@ jobs:
       - run: npm run build:candle-core
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run ski:verify -- --level full --run-id full-${{ github.run_id }}-${{ github.run_attempt }}
+      # These machines draw 2-3 times slower than a Cloud session: with 3 tests
+      # at once, frames get too rare for the real-time game.
+      - env:
+          WD_WORKERS: 1
+        run: npm run ski:verify -- --level full --run-id full-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

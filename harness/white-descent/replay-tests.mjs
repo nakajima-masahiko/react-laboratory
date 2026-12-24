@@ -257,3 +257,33 @@ test("a record's size (#154)", (t) => {
     assert.ok(size < 80_000, `${course.id}: ${size}`);
   }
 });
+test("going round the skier: the whole way, never under or through them (#154)", () => {
+  const { behind, turn, zoom, offset, takeOver } = core.orbit;
+  const o = behind();
+  assert.ok(offset(o).z < -5 && Math.abs(offset(o).x) < 1e-9 && offset(o).y > 1);
+  // Dragged to the right from behind, the camera goes to the skier's left.
+  turn(o, 50, 0);
+  assert.ok(offset(o).x < -1);
+  // All eight sides come by in one turn, and it ends where it began.
+  const sides = new Set(), start = o.yaw;
+  for (let i = 0; i < 1000; i++) {
+    turn(o, (2 * Math.PI) / 0.008 / 1000, 0);
+    sides.add(Math.floor(o.yaw / (Math.PI / 4)));
+  }
+  assert.equal(sides.size, 8);
+  assert.ok(Math.abs(o.yaw - start) < 1e-6);
+  for (const dy of [1e4, -1e4]) {
+    turn(o, 0, dy);
+    assert.ok(Math.abs(o.pitch) < Math.PI / 2 - 0.05);
+    for (const by of [1e-4, 1e4]) {
+      zoom(o, by);
+      assert.ok(o.away >= 3 && o.away <= 30);
+    }
+  }
+  // Another view hands its place over exactly; first person has none to give.
+  takeOver(o, 8.5, 0.6, 0.1);
+  const at = offset(o);
+  assert.ok(Math.hypot(at.x - 8.5, at.y - 0.6, at.z - 0.1) < 1e-9);
+  takeOver(o, 0, 0.8, 0.32);
+  assert.deepEqual({ ...o }, { ...behind() });
+});

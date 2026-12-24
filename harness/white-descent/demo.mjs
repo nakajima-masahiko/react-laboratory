@@ -151,7 +151,7 @@ try {
       "-row-mt",
       "1",
       "-threads",
-      "2",
+      "4",
       video,
     ],
     { timeout: 120000 },
