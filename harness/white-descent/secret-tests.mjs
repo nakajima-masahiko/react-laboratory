@@ -18,13 +18,14 @@ const put = (r, x, z, speed) => {
   Object.assign(r, { x, z, speed, y: r.ground(x, z) });
 };
 
-test("only SECRET VALLEY has a mesh of its own, drops or a hare", () => {
-  for (const o of courses.filter((o) => o !== c && o !== core.bearHollow && o !== core.mirrorLake)) {
+test("no ordinary course has a mesh of its own, drops or a hare; of the hidden ones only SECRET VALLEY a hare", () => {
+  for (const o of courses.filter((o) => o !== c && !o.secret)) {
     assert.deepEqual([o.grid, o.narrows, o.hare, o.secret], [undefined, undefined, undefined, undefined]);
     const r = new Descent(147, {}, undefined, o);
     assert.equal(r.overDrop(0, 300), null);
     assert.equal(r.snapshot().valley, undefined);
   }
+  for (const o of courses.filter((o) => o !== c)) assert.equal(o.hare, undefined);
   assert.ok(c.secret && c.length === 1300);
 });
 

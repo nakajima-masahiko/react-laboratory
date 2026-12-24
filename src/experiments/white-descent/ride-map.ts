@@ -1,6 +1,7 @@
 import { sightAt } from "./free-ride";
 import type { Course } from "./courses";
 import type { Gate } from "./trial";
+import { snowmanSize, type Bridge } from "./traps";
 import type { Descent } from "./engine";
 
 // The maps of a run: a small one while riding and the whole course on the
@@ -26,6 +27,9 @@ export type Marks = {
   // Pits to steer round, and the bears that bar the way.
   pits: (Point & { r: number })[];
   bears: Point[];
+  // Snowmen in the way, and the rope bridges.
+  snowmen: (Point & { r: number })[];
+  bridges: readonly Bridge[];
   // Rows (z), each across the middle.
   kickers: number[];
   sights: (Point & { id: string })[];
@@ -52,6 +56,8 @@ export function courseMarks(race: Descent, course: Course): Marks {
     })),
     pits: [...(course.pits ?? [])],
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
+    snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
+    bridges: course.bridges ?? [],
     kickers: course.kickers,
     sights: course.sights.map((s) => ({ id: s.id, ...sightAt(s, half) })),
     drops: (course.narrows ?? []).flatMap((n) => {

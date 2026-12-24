@@ -16,15 +16,21 @@ import {
   BEAR_TALL,
   bearAt,
   beside,
+  DEER,
+  DEER_TALL,
+  deerAt,
   FISH,
   fishAt,
   PIT_DEEP,
   PIT_IN,
   PIT_OUT,
   pitAt,
+  snowmanSize,
   type Bear,
   type Fish,
   type Pit,
+  type Reindeer,
+  type Snowman,
 } from "./traps";
 import {
   defaults,
@@ -122,6 +128,8 @@ export type CoreEvent = {
     | "hare"
     | "bear"
     | "fish"
+    | "reindeer"
+    | "snowman"
     | "impact";
   tick: number;
   time: number;
@@ -177,6 +185,13 @@ export class Descent {
   // The fish touched last and when (s), and how often one was.
   private slap: { fish: Fish; time: number } | null = null;
   slaps = 0;
+  // Reindeer and snowmen run into, and when (s): each only once a run.
+  private readonly reindeer: Reindeer[];
+  private readonly snowmen: Snowman[];
+  readonly touched = new Map<Reindeer | Snowman, number>();
+  // How often either was, for the sound.
+  nudges = 0;
+  knocks = 0;
   exitSpeed = 0;
   // Called after every step of a run (#153 phase 5): the other skiers and
   // the ghost recorder follow the run from here. Never read by the physics.
@@ -271,6 +286,8 @@ export class Descent {
     this.bears = (!trial && course.bears) || [];
     this.pits = (!trial && course.pits) || [];
     this.fish = (!trial && course.fish) || [];
+    this.reindeer = (!trial && course.reindeer) || [];
+    this.snowmen = (!trial && course.snowmen) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -337,7 +354,8 @@ export class Descent {
     this.lost = null;
     this.slips.clear();
     this.pit = this.met = this.slap = null;
-    this.bumps = this.slaps = 0;
+    this.bumps = this.slaps = this.nudges = this.knocks = 0;
+    this.touched.clear();
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -507,6 +525,40 @@ export class Descent {
       this.emit("fish");
     }
   }
+  /** The reindeer or snowman a skier at this place now runs into, if any. */
+  touch(x: number, z: number, feet: number) {
+    const deer = this.reindeer.find((d) => {
+      if (feet > DEER_TALL || Math.abs(d.z - z) > 2 * DEER.along || this.touched.has(d)) return false;
+      const at = deerAt(d, z);
+      return Math.abs(at.x - x) < DEER.across && Math.abs(at.z - z) < DEER.along;
+    });
+    if (deer) return { deer };
+    const snowman = this.snowmen.find((s) => {
+      if (Math.abs(s.z - z) > 2 || this.touched.has(s)) return false;
+      const { radius, height } = snowmanSize(s);
+      return feet < height && Math.hypot(s.x - x, s.z - z) < radius + 0.42;
+    });
+    return snowman ? { snowman } : null;
+  }
+  // A reindeer leaps over the skier, who loses the rhythm. A snowman falls
+  // to pieces, and its snow takes more of the speed.
+  private run() {
+    const met = this.touch(this.x, this.z, this.y - this.ground(this.x, this.z));
+    if (!met) return;
+    this.touched.set(met.deer ?? met.snowman, this.time);
+    if (met.deer) this.nudges++;
+    else this.knocks++;
+    this.speed *= met.deer ? 0.55 : 0.4;
+    this.emit(met.deer ? "reindeer" : "snowman");
+  }
+  /** Seconds since this one was run into, or none. */
+  since(o: Reindeer | Snowman) {
+    const at = this.touched.get(o);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  private lately(list: readonly (Reindeer | Snowman)[]) {
+    return list.some((o) => (this.since(o) ?? 9) < 1.6);
+  }
   /** Down in a pit: where the skier fell in and how long ago (s), or none. */
   get sunk() {
     return this.pit && { x: this.pit.x, z: this.pit.z, time: this.pit.ticks * STEP };
@@ -578,6 +630,7 @@ export class Descent {
     }
     if (this.bears.length && !this.pit) this.meet();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
+    if ((this.reindeer.length || this.snowmen.length) && !this.lost && !this.fallRemaining) this.run();
     const hare = this.startled ? null : this.hare;
     if (
       hare &&
@@ -872,7 +925,7 @@ export class Descent {
             },
           }
         : {}),
-      ...(this.bears.length || this.pits.length
+      ...(this.bears.length || this.pits.length || this.reindeer.length || this.snowmen.length
         ? {
             traps: {
               pit: this.pit !== null,
@@ -881,6 +934,8 @@ export class Descent {
               ...(this.fish.length
                 ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 }
                 : {}),
+              ...(this.reindeer.length ? { reindeer: this.lately(this.reindeer) } : {}),
+              ...(this.snowmen.length ? { snowman: this.lately(this.snowmen) } : {}),
             },
           }
         : {}),

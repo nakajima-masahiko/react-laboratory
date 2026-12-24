@@ -129,3 +129,35 @@ export const fishIn = (pits: readonly Pit[], way: (z: number) => number): Fish[]
       },
     ];
   });
+
+/** A reindeer that comes running up the hill toward the skier. */
+export type Reindeer = {
+  // Where the two pass each other.
+  x: number;
+  z: number;
+  // How far it weaves to each side on the way there (m); absent: not at all.
+  weave?: number;
+};
+/** How near the middle of a reindeer a skier touches it, across and along (m). */
+export const DEER = { across: 1.25, along: 1.9 };
+/** Over this height a jump clears a reindeer (m). */
+export const DEER_TALL = 2.6;
+/** Metres it runs for every metre the skier comes nearer. */
+export const DEER_PACE = 0.6;
+// It stands until the skier is this near, and gets going over the next metres.
+const DEER_SEES = 120;
+const DEER_START = 30;
+/** Where a reindeer is for a skier at z. It meets everyone at the same place. */
+export const deerAt = (d: Reindeer, z: number) => {
+  const ahead = clamp(d.z - z, -60, DEER_SEES),
+    late = Math.max(0, ahead - DEER_SEES + DEER_START),
+    off = DEER_PACE * (ahead - late ** 2 / (2 * DEER_START));
+  return { x: d.x + (d.weave ?? 0) * Math.sin(off / 9), z: d.z + off };
+};
+
+/** A snowman in the way: s is its size, 1 for one as tall as a grown-up. */
+export type Snowman = { x: number; z: number; s: number };
+export const snowmanSize = ({ s }: Snowman) => ({ radius: 0.85 * s, height: 2.15 * s });
+
+/** A rope bridge over a gorge: its middle (x) and half its width. */
+export type Bridge = { x: number; half: number; start: number; end: number };

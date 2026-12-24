@@ -3,6 +3,9 @@ import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
+import { bridgeScenery } from "./bridge-scene";
+import { deerScenery } from "./reindeer-model";
+import { snowmanScenery } from "./snowman-scene";
 import { fishScenery, holeScenery, ridgeScenery } from "./lake-scene";
 
 // The bears and the pits of a course (traps.ts), drawn from the run itself:
@@ -14,8 +17,12 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const bears = r.trial ? [] : (r.course.bears ?? []);
   const pits = r.trial ? [] : (r.course.pits ?? []);
   const fish = r.trial ? [] : (r.course.fish ?? []);
-  if (!bears.length && !pits.length && !fish.length) return null;
+  const { reindeer = [], snowmen = [], bridges = [] } = r.trial ? {} : r.course;
+  if (![bears, pits, fish, reindeer, snowmen, bridges].some((list) => list.length)) return null;
   const steps = [bearScenery()];
+  if (bridges.length) steps.push(bridgeScenery(scene, r, bridges, materials));
+  if (snowmen.length) steps.push(snowmanScenery(scene, r, snowmen, materials));
+  if (reindeer.length) steps.push(deerScenery(scene, r, reindeer, materials));
   if (r.course.lake) {
     ridgeScenery(scene, r, materials);
     steps.push(holeScenery(scene, r, pits, materials), fishScenery(scene, r, fish, materials));

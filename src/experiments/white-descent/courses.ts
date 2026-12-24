@@ -9,7 +9,8 @@ import type { Grid } from "./grid";
 import { secretValley } from "./secret-valley";
 import { bearHollow } from "./bear-hollow";
 import { mirrorLake } from "./mirror-lake";
-import type { Bear, Fish, Pit } from "./traps";
+import { reindeerPass } from "./reindeer-pass";
+import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
   cracks,
   gates,
@@ -31,7 +32,8 @@ export type CourseId =
   | "heavens-edge"
   | "secret-valley"
   | "bear-hollow"
-  | "mirror-lake";
+  | "mirror-lake"
+  | "reindeer-pass";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -83,6 +85,13 @@ export type Course = {
   lake?: (x: number, z: number) => boolean;
   // Fish that leap out of the water (traps.ts); absent: none.
   fish?: Fish[];
+  // Reindeer that come running the other way, and snowmen in the way.
+  reindeer?: Reindeer[];
+  snowmen?: Snowman[];
+  // Rope bridges. terrain holds their decks, and bed what lies under them:
+  // the snow is drawn from bed, the bridge over it (bridge-scene.ts).
+  bridges?: Bridge[];
+  bed?: Terrain;
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
   // What stands on the piste as a tree; absent: firs.
@@ -726,9 +735,11 @@ export const courses: Course[] = [
   secretValley,
   bearHollow,
   mirrorLake,
+  reindeerPass,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
 export * from "./mirror-lake";
+export * from "./reindeer-pass";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

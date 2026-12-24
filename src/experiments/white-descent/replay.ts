@@ -148,7 +148,21 @@ export class Replay {
     this.saved = saved;
     this.race = race;
     this.input = input;
+    this.retouch();
     this.place();
+  }
+  // Whom this run ran into, from its path alone: a snowman stays whole until
+  // the skier gets there.
+  private retouch() {
+    const { race, saved } = this;
+    if (!race.course.reindeer && !race.course.snowmen) return;
+    race.touched.clear();
+    for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
+      const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
+      if (f.fallen) continue;
+      const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));
+      if (met) race.touched.set(met.deer ?? met.snowman, tick / 120);
+    }
   }
   get end() {
     return this.saved.tape.time;
