@@ -2840,3 +2840,70 @@ test("MIRROR LAKE from the course map: a fish in the face, into a hole and out, 
   await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
   expect(errors).toEqual([]);
 });
+
+test("REINDEER PASS from the course map: a snowman, a reindeer, off a bridge and back, then the fast way for gold", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { reindeerPass } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-reindeer-pass");
+  await expect(card).toContainText("裏");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "reindeer-pass");
+  // Down the points until something happens, or to the finish.
+  const ride = (
+    points: { x: number; z: number }[],
+    jumps: number[],
+    until: "snowman" | "reindeer" | "slipping" | null,
+  ) =>
+    page.evaluate(
+      ({ points, jumps, until }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot(),
+          j = 0;
+        const now = () =>
+          until === "slipping" ? s.valley!.slipping : until !== null && s.traps![until] === true;
+        while (s.phase === "skiing" && s.time < 130 && !now()) {
+          const t = points.find((p) => p.z > s.z) ?? { x: 0, z: 1250 };
+          const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          const jump = s.z >= (jumps[j] ?? Infinity);
+          if (jump) j++;
+          api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: true, brake: false, jump });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        return { falls: s.falls, x: s.x, z: s.z, met: now() };
+      },
+      { points, jumps, until },
+    );
+  const line = [...reindeerPass.gates, ...reindeerPass.routes!.fast].sort((a, b) => a.z - b.z);
+  // On the fast line as far as z, then at (x, on).
+  const aside = (z: number, x: number, on: number) => [...line.filter((p) => p.z < z), { x, z: on }];
+  expect((await ride([{ x: 0, z: 400 }], [], "snowman")).met).toBe(true);
+  await expect(page.getByText("雪だるまに激突 · 減速")).toBeVisible();
+  const deer = await ride(aside(456, 0, 512), [], "reindeer");
+  expect([deer.met, deer.falls]).toEqual([true, 0]);
+  await expect(page.getByText("トナカイと接触 · 減速")).toBeVisible();
+  expect((await ride(aside(380, 14, 440), [], "slipping")).met).toBe(true);
+  await expect(page.getByText("落下 · 難所の手前に戻ります")).toBeVisible();
+  const back = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.stepTicks(140);
+    return api.snapshot();
+  });
+  expect([back.valley!.slipping, back.falls]).toEqual([false, 1]);
+  expect(back.z).toBeLessThan(380);
+  const best = await ride(line, reindeerPass.routes!.jumps, null);
+  expect(best.falls).toBe(0);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-result-gates")).toContainText("5/5");
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  expect(errors).toEqual([]);
+});

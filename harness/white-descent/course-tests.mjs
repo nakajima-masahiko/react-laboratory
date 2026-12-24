@@ -48,7 +48,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon", "heavens-edge", "secret-valley", "bear-hollow", "mirror-lake"],
+    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon", "heavens-edge", "secret-valley", "bear-hollow", "mirror-lake", "reindeer-pass"],
   );
 });
 

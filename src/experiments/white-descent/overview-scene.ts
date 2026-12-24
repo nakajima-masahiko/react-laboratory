@@ -183,6 +183,15 @@ export function mountOverview(
   for (const h of marks.pits) flat(dark, h.x, h.z, 0.03, h.r * 2 * across);
   const brown = marks.bears.length ? paint(p.bear) : dark;
   for (const b of marks.bears) bar(brown, place(b.x, b.z, 0.14), 0.1, 0.28, 0.14);
+  if (marks.bridges.length) {
+    const planks = paint(p.plank);
+    for (const b of marks.bridges)
+      for (let z = b.start; z < b.end; z += 5) flat(planks, b.x, z + 2.5, 4 * along, 2.3 * b.half * across);
+  }
+  if (marks.snowmen.length) {
+    crowd(new T.SphereGeometry(0.5, 8, 6), p.sky, marks.snowmen, 0.1, 0.04);
+    crowd(new T.SphereGeometry(0.5, 8, 6), p.white, marks.snowmen, 0.065, 0.11);
+  }
   for (const z of marks.kickers) flat(blue, 0, z, 0.06, 26 * across);
 
   if (gates)

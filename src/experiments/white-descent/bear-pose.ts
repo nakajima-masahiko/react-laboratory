@@ -39,7 +39,7 @@ const along = (a: V, d: V, k: number): V => [a[0] + d[0] * k, a[1] + d[1] * k, a
 
 // The joint between two bones, bent toward pole. An end out of reach is
 // brought back within it, so no bone ever stretches.
-function limb(root: V, goal: V, a: number, b: number, pole: V): Limb {
+export function limb(root: V, goal: V, a: number, b: number, pole: V): Limb {
   const way = sub(goal, root),
     far = Math.hypot(...way) || 1e-6,
     d = Math.max(Math.abs(a - b) + 0.02, Math.min(a + b - 0.005, far));

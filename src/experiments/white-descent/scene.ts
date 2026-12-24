@@ -127,6 +127,8 @@ export function mountDescent(
         ] as const;
   }
   {
+    // Under a bridge the bottom of its gorge shows, not the deck.
+    const drawn = (!race.trial && race.course.bed) || race.terrain;
     for (const [a, b, c, d] of race.grid ? gridCells(race.grid) : squares()) {
       const [x, z] = a;
       if (
@@ -138,7 +140,7 @@ export function mountDescent(
       )
         continue;
       for (const [xx, zz] of [a, c, b, b, c, d]) {
-        positions.push(xx, race.terrain(xx, zz, race.seed), zz);
+        positions.push(xx, drawn(xx, zz, race.seed), zz);
         const surface = race.trial
           ? trialSnow(xx, zz, race.trial)
           : race.course.snow(xx, zz);
@@ -650,6 +652,8 @@ export function mountDescent(
       // With its own mesh the crack is really there: no painted band.
       if (race.grid) g.dispose();
       else scene.add(new T.Mesh(g, rift));
+      // On a bridge the planks are missing, and nothing stands beside it.
+      if (race.course.bridges?.some((b) => c.start > b.start && c.end < b.end)) continue;
       // Tall poles at both ends, and a matching pair on the crest before
       // it: the gap between them is the crack's width.
       for (const x of [c.left - 0.7, c.right + 0.7])
@@ -669,6 +673,8 @@ export function mountDescent(
   const wide = race.trial || !race.course.narrows ? dark : mat(p.zenith);
   for (const n of (!race.trial && race.course.narrows) || [])
     for (const l of n.ledges)
+      // The ropes of a bridge are its edges.
+      if (l.kind === "wide" || !race.course.bridges)
       for (let z = n.start + 1; z < n.end; z += 14)
         for (const [x, into] of [
           [l.left(z), 0.35],

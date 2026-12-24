@@ -1928,6 +1928,14 @@
 .wd-rm-bear {
   fill: var(--wd-bear);
 }
+.wd-rm-bridge {
+  fill: var(--wd-bough);
+}
+.wd-rm-snowman {
+  fill: var(--wd-white);
+  stroke: var(--wd-ink);
+  stroke-width: 0.9;
+}
 .wd-rm-drop {
   fill: color-mix(in srgb, var(--wd-ink) 62%, transparent);
 }

@@ -75,6 +75,29 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-6 7 Q-3 4.6 0 7 T6 7" className="wd-park-ink" />
     </>
   ),
+  snowman: (
+    <>
+      <circle cy="3.4" r="4.6" className="wd-park-snow" />
+      <circle cy="-3" r="3.2" className="wd-park-snow" />
+      <path d="M-3.6 -5.6 H3.6 L2 -6 V-8.6 H-2 V-6 Z" className="wd-park-hole" />
+      <path d="M-1.2 -3.4v.1M1.2 -3.4v.1M0 2v.1M0 4.4v.1" className="wd-park-dot" />
+      <path d="M-3 -.6 H3 V.8 H-3 Z" className="wd-park-sun" />
+    </>
+  ),
+  bridge: (
+    <>
+      <path d="M-9 0 L-6 0 L-4.6 8 L-7 7 Z M9 0 L6 0 L4.6 8 L7 7 Z" className="wd-park-rock" />
+      <path d="M-6 0 V-7 M6 0 V-7 M-6 -6.6 Q0 -.6 6 -6.6 M-6 0 Q0 3.4 6 0 M-3 -4.4 V1.2 M0 -3.6 V1.7 M3 -4.4 V1.2" className="wd-park-ink" />
+    </>
+  ),
+  deer: (
+    <>
+      <path d="M-1.6 -2 L-4.6 -4.4 L-6.8 -8 M-4.6 -4.4 L-7.4 -4.2 M1.6 -2 L4.6 -4.4 L6.8 -8 M4.6 -4.4 L7.4 -4.2" className="wd-park-ink" />
+      <path d="M-3 -2.4 H3 L2 4.6 Q0 7.4 -2 4.6 Z M-3 -1.6 L-6 -.2 L-3 .6 Z M3 -1.6 L6 -.2 L3 .6 Z" className="wd-park-fur" />
+      <circle cy="5" r="1.7" className="wd-park-sun" />
+      <path d="M-1.4 .4v.1M1.4 .4v.1" className="wd-park-dot" />
+    </>
+  ),
 };
 
 /** The sign of a ride, drawn round (0, 0), 22 across. */

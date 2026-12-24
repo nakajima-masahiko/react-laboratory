@@ -495,6 +495,10 @@ function CourseGame({
                     ? "クマと接触 · 減速"
                   : view.traps?.fish
                     ? "魚とごつん · 減速"
+                  : view.traps?.reindeer
+                    ? "トナカイと接触 · 減速"
+                  : view.traps?.snowman
+                    ? "雪だるまに激突 · 減速"
                   : !view.grounded
                     ? "AIR · " +
                       (view.valley?.air ?? view.traps?.air ?? view.y - view.ground.height).toFixed(1) +
