@@ -16,11 +16,14 @@ import {
   BEAR_TALL,
   bearAt,
   beside,
+  FISH,
+  fishAt,
   PIT_DEEP,
   PIT_IN,
   PIT_OUT,
   pitAt,
   type Bear,
+  type Fish,
   type Pit,
 } from "./traps";
 import {
@@ -118,6 +121,7 @@ export type CoreEvent = {
     | "fox"
     | "hare"
     | "bear"
+    | "fish"
     | "impact";
   tick: number;
   time: number;
@@ -169,6 +173,10 @@ export class Descent {
   private met: { bear: Bear; x: number; time: number } | null = null;
   // How often a bear was run into, for the sound.
   bumps = 0;
+  private readonly fish: Fish[];
+  // The fish touched last and when (s), and how often one was.
+  private slap: { fish: Fish; time: number } | null = null;
+  slaps = 0;
   exitSpeed = 0;
   // Called after every step of a run (#153 phase 5): the other skiers and
   // the ghost recorder follow the run from here. Never read by the physics.
@@ -262,6 +270,7 @@ export class Descent {
     this.narrows = (!trial && course.narrows) || [];
     this.bears = (!trial && course.bears) || [];
     this.pits = (!trial && course.pits) || [];
+    this.fish = (!trial && course.fish) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -327,8 +336,8 @@ export class Descent {
     this.crack = null;
     this.lost = null;
     this.slips.clear();
-    this.pit = this.met = null;
-    this.bumps = 0;
+    this.pit = this.met = this.slap = null;
+    this.bumps = this.slaps = 0;
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -481,6 +490,27 @@ export class Descent {
       if (this.grounded) this.y = this.ground(this.x, this.z);
     }
   }
+  // A fish in the face: it flies on, the skier loses a little speed.
+  private splash() {
+    for (const f of this.fish) {
+      if (Math.min(f.from.z, f.to.z) > this.z + FISH || Math.max(f.from.z, f.to.z) < this.z - FISH)
+        continue;
+      if (this.slap?.fish === f && this.time - this.slap.time < f.every / 2) continue;
+      const at = fishAt(f, this.time);
+      if (!at || Math.hypot(at.x - this.x, at.z - this.z) >= FISH) continue;
+      // From the skis to the top of the head.
+      const feet = this.y - this.ground(this.x, this.z);
+      if (at.up < feet - 0.3 || at.up > feet + 2.1) continue;
+      this.slap = { fish: f, time: this.time };
+      this.slaps++;
+      this.speed *= 0.8;
+      this.emit("fish");
+    }
+  }
+  /** Down in a pit: where the skier fell in and how long ago (s), or none. */
+  get sunk() {
+    return this.pit && { x: this.pit.x, z: this.pit.z, time: this.pit.ticks * STEP };
+  }
   private recover() {
     // Slide around the outside of the contact circle before standing up.
     const o = this.obstacle;
@@ -547,6 +577,7 @@ export class Descent {
       }
     }
     if (this.bears.length && !this.pit) this.meet();
+    if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
     const hare = this.startled ? null : this.hare;
     if (
       hare &&
@@ -847,6 +878,9 @@ export class Descent {
               pit: this.pit !== null,
               air: this.y - this.ground(this.x, this.z),
               bear: this.met !== null && this.time - this.met.time < 1.6,
+              ...(this.fish.length
+                ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 }
+                : {}),
             },
           }
         : {}),

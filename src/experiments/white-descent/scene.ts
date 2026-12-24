@@ -27,6 +27,7 @@ import {
 } from "./engine";
 import { gridCells } from "./grid";
 import { trapScenery } from "./traps-scene";
+import { paintIce } from "./lake-scene";
 import { alpine as p } from "./palette";
 import type { ReplayView } from "./camera";
 import { gpuName, type PerfProbe } from "./perf";
@@ -155,6 +156,8 @@ export function mountDescent(
         }
         if (!race.trial && race.course.shade)
           color.lerp(iceBlue, Math.min(1, race.course.shade(xx, zz) * 1.5) * 0.62);
+        // Clear ice shows the water under it.
+        if (!race.trial && surface === "ice" && race.course.lake?.(xx, zz)) color.lerp(deepIce, 0.5);
         if (!race.trial && race.course.clouds) {
           // The tops of the clouds catch the light, the folds stay blue.
           const out = Math.min(1, Math.max(0, (Math.abs(xx) - race.course.clouds - 15) / 30));
@@ -303,6 +306,8 @@ export function mountDescent(
       ["ice", sheen, 9, 30, 1],
       ["powder", pillows, 8, 8, 1],
     ];
+    if (race.course.lake)
+      layers[1] = ["ice", texture(512, 512, (ctx) => paintIce(ctx, 512, rand)), 30, 30, 1];
     const count = positions.length / 3;
     for (const [kind, map, across, down, opacity] of layers) {
       const strip: number[] = [],
@@ -396,6 +401,8 @@ export function mountDescent(
       h = 5 + random() * 9;
     // Nothing grows on the clouds.
     if (!race.trial && (race.course.clouds || race.course.treeless?.(z))) continue;
+    // Nor out on a lake.
+    if (!race.trial && race.course.lake?.(x, z)) continue;
     // Room for the places to find.
     if (!race.trial && race.course.sights.some((s) => near(s, x, z))) continue;
     const tree = new T.Group();

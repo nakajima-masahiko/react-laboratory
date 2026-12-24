@@ -157,7 +157,7 @@ export function mountOverview(
     : Array.from({ length: Math.floor(length / 11) }, (_, i) => ({
         x: (i % 2 ? 1 : -1) * (half + 9 + ((i * 37) % 14)),
         z: 8 + i * 11,
-      }));
+      })).filter(({ x, z }) => !course.lake?.(x, z));
   crowd(new T.ConeGeometry(0.42, 1.25, 6), p.pine, [...marks.trees, ...woods], 0.15, 0.08);
   crowd(new T.DodecahedronGeometry(0.5), p.bark, marks.rocks, 0.11, 0.03);
 

@@ -14,6 +14,7 @@ const files = [
   // Bears and pits, and the course that has them.
   "traps",
   "bear-hollow",
+  "mirror-lake",
   "bear-pose",
   // Course data (#153): NORTH RIDGE and the added courses.
   "courses",

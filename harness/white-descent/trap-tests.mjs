@@ -14,8 +14,8 @@ const put = (r, x, z, speed) => {
   Object.assign(r, { x, z, speed, y: r.ground(x, z) });
 };
 
-test("only BEAR HOLLOW has bears and pits; no other course's snapshot changes", () => {
-  for (const o of courses.filter((o) => o !== c)) {
+test("only BEAR HOLLOW has bears, only it and MIRROR LAKE pits; no other course's snapshot changes", () => {
+  for (const o of courses.filter((o) => o !== c && o !== core.mirrorLake)) {
     assert.deepEqual([o.bears, o.pits], [undefined, undefined]);
     const r = new Descent(147, {}, undefined, o);
     assert.equal(r.snapshot().traps, undefined);

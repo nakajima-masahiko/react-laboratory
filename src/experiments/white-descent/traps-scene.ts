@@ -3,6 +3,7 @@ import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
+import { fishScenery, holeScenery, ridgeScenery } from "./lake-scene";
 
 // The bears and the pits of a course (traps.ts), drawn from the run itself:
 // what is seen is what can be touched.
@@ -12,8 +13,13 @@ const ROUND = 18;
 export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[]) {
   const bears = r.trial ? [] : (r.course.bears ?? []);
   const pits = r.trial ? [] : (r.course.pits ?? []);
-  if (!bears.length && !pits.length) return null;
-  const steps = [bearScenery(), pitScenery()];
+  const fish = r.trial ? [] : (r.course.fish ?? []);
+  if (!bears.length && !pits.length && !fish.length) return null;
+  const steps = [bearScenery()];
+  if (r.course.lake) {
+    ridgeScenery(scene, r, materials);
+    steps.push(holeScenery(scene, r, pits, materials), fishScenery(scene, r, fish, materials));
+  } else steps.push(pitScenery());
 
   function bearScenery() {
     if (!bears.length) return () => {};

@@ -72,3 +72,60 @@ export function pitField(o: {
     }
   return pits;
 }
+
+/** A fish that leaps out of the water at from and dives back in at to. */
+export type Fish = {
+  from: { x: number; z: number };
+  to: { x: number; z: number };
+  // How high it leaps (m), how often, and how long after the start (s).
+  high: number;
+  every: number;
+  offset: number;
+};
+/** How near a fish comes before it is touched (m). */
+export const FISH = 1.3;
+/** Seconds a fish is out of the water. */
+export const leapTime = (f: Fish) => 2 * Math.sqrt((2 * f.high) / 9.81);
+/** Seconds into the present leap, or since the last one ended and more. */
+export const leapAt = (f: Fish, time: number) => {
+  const t = (time + f.offset) % f.every;
+  return t < 0 ? t + f.every : t;
+};
+/** Where a fish is at a time of the run (s), up over the ice; null under it. */
+export const fishAt = (f: Fish, time: number) => {
+  const u = leapAt(f, time) / leapTime(f);
+  if (u >= 1) return null;
+  return {
+    x: f.from.x + (f.to.x - f.from.x) * u,
+    z: f.from.z + (f.to.z - f.from.z) * u,
+    up: 4 * f.high * u * (1 - u),
+    u,
+  };
+};
+/**
+ * Fish for a field of holes: where the way runs between two holes one leaps
+ * across it, and every third of the others has one that hops to the next.
+ */
+export const fishIn = (pits: readonly Pit[], way: (z: number) => number): Fish[] =>
+  pits.flatMap((p, i) => {
+    const next = pits
+      .filter((q) => q.x > p.x + 4 && q.x < p.x + 21 && Math.abs(q.z - p.z) < 4)
+      .sort((a, b) => a.x - b.x)[0];
+    const across = next && p.x < way(p.z) && next.x > way(next.z);
+    if (i % 3 && !across) return [];
+    const [a, b] = next
+      ? [p, next]
+      : [
+          { x: p.x - p.r * 0.5, z: p.z },
+          { x: p.x + p.r * 0.5, z: p.z },
+        ];
+    return [
+      {
+        from: { x: a.x, z: a.z },
+        to: { x: b.x, z: b.z },
+        high: 2.3 + 0.3 * (i % 4),
+        every: 3 + 0.35 * (i % 5),
+        offset: (i * 1.37) % 3,
+      },
+    ];
+  });
