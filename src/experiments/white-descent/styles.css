@@ -1052,6 +1052,18 @@
   stroke-width: 6;
   opacity: 1;
 }
+/* The hidden course: a dotted line and a mark beside its name. */
+.wd-map-line[data-secret="true"] .wd-map-run {
+  stroke-dasharray: 1 7;
+}
+.wd-map-list mark {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--wd-ink);
+  color: var(--wd-snow);
+  font-size: 11px;
+}
 .wd-map-label {
   font-size: 10px;
   font-weight: 700;
@@ -1748,6 +1760,9 @@
 }
 .wd-rm-rock {
   fill: var(--wd-bark);
+}
+.wd-rm-drop {
+  fill: color-mix(in srgb, var(--wd-ink) 62%, transparent);
 }
 .wd-rm-crack {
   fill: var(--wd-zenith);

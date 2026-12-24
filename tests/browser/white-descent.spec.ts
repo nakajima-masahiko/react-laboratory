@@ -1769,6 +1769,74 @@ test("HEAVEN'S EDGE from the course map: off the kickers for gold, the broad cre
   expect(errors).toEqual([]);
 });
 
+test("SECRET VALLEY from the course map: over the edge and back, the safe way down, the jump for gold", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { secretValley } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-secret-valley");
+  await expect(card).toContainText("裏");
+  await expect(card).toContainText("上級 · 0.45 km");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "secret-valley");
+  const ride = (line: "fast" | "safe" | "straight") =>
+    page.evaluate(
+      ({ points, jumps, tuck, straight }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot();
+        for (let i = 0; i < 9000 && s.phase === "skiing"; i++) {
+          // Straight on: stop half-way down the drop.
+          if (straight && s.valley!.slipping && s.valley!.air < -1) break;
+          const t = straight ? { x: 0, z: 450 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 450 });
+          const err = straight ? 0 : Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 3)),
+            tuck,
+            brake: false,
+            jump: jumps.some((z) => s.z >= z && s.z < z + 2),
+          });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        return { time: s.time, falls: s.falls, z: s.z };
+      },
+      {
+        points: [
+          ...secretValley.gates,
+          ...(line === "straight" ? [] : secretValley.routes![line]),
+        ].sort((a, b) => a.z - b.z),
+        jumps: line === "fast" ? secretValley.routes!.jumps : [],
+        tuck: line === "fast",
+        straight: line === "straight",
+      },
+    );
+  await ride("straight");
+  await expect(page.getByText("落下 · 難所の手前に戻ります")).toBeVisible();
+  const back = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.stepTicks(130);
+    return api.snapshot();
+  });
+  expect(back).toMatchObject({ x: secretValley.narrows![0].back[0].x, falls: 1, phase: "skiing" });
+  expect(back.z).toBe(secretValley.narrows![0].back[0].z);
+  const safe = await ride("safe");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(safe.falls).toBe(0);
+  expect(Math.abs(safe.time - 30)).toBeLessThan(2.5);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("3/3");
+  const fast = await ride("fast");
+  expect(fast.falls).toBe(0);
+  expect(fast.time).toBeLessThan(safe.time);
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  expect(errors).toEqual([]);
+});
+
 test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best through retry and reload (#153)", async ({
   browser,
 }, info) => {

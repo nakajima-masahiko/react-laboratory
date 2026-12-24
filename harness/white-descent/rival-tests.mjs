@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadCore } from "./load-core.mjs";
+import { hold } from "./free-habits.mjs";
 const core = loadCore();
 const { courses, conditions, weatherOrder, rivals, rivalOrder, RivalRun, forecast } = core;
 const { Descent, SkiSession, Field, playTape, readTape, STEP, northRidge, snowGarden } = core;
@@ -54,7 +55,10 @@ test("a rival's inputs alone, on a plain engine, ski the same run (#153)", () =>
 });
 
 const steer = (r) => ({
-  steer: Math.max(-1, Math.min(1, (Math.sin(r.z / 60) * 14 - r.x) * 0.06 - r.heading)),
+  // Beside drops, along the way round them.
+  steer: r.course.narrows
+    ? hold(r)
+    : Math.max(-1, Math.min(1, (Math.sin(r.z / 60) * 14 - r.x) * 0.06 - r.heading)),
   tuck: r.tick % 400 < 300,
   brake: r.tick % 900 > 860,
   jump: r.tick % 700 === 0,

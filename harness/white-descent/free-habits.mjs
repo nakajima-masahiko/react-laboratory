@@ -11,8 +11,14 @@ export const start = (course, options = {}) => {
   r.start();
   return { r, free, judge: free.judge };
 };
+// The middle of the way that can be skied hands off: x = 0, but where only
+// ledges can be stood on it is the wide way round them.
+export const middle = (r) => {
+  if (!r.course.narrows) return 0;
+  return (r.course.routes.safe.find((p) => p.z > r.z + 8) ?? { x: 0 }).x;
+};
 // Steering down the line x; a press of a key between two times in the air.
-export const hold = (r, x = 0) => clamp((x - r.x) * 0.05 - r.heading, -1, 1);
+export const hold = (r, x = middle(r)) => clamp((x - r.x) * 0.05 - r.heading, -1, 1);
 export const press = (key, a, b, v = true) => (t) => (t > a && t < b ? { [key]: v } : {});
 // Whole runs of a habit: what pays is variety, not one trick over and over.
 export const habit = (course, tricks) => {

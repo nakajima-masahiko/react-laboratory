@@ -26,6 +26,8 @@ export type Marks = {
   // Rows (z), each across the middle.
   kickers: number[];
   sights: (Point & { id: string })[];
+  // Drops beside the way, each an outline (m).
+  drops: Point[][];
   // The floor of a winding course, every 20 m.
   floor: Point[];
 };
@@ -47,7 +49,21 @@ export function courseMarks(race: Descent, course: Course): Marks {
     })),
     kickers: course.kickers,
     sights: course.sights.map((s) => ({ id: s.id, ...sightAt(s, half) })),
-    floor: centre
+    drops: (course.narrows ?? []).flatMap((n) => {
+      const rows = Array.from({ length: Math.ceil((n.end - n.start) / 8) + 1 }, (_, i) =>
+        Math.min(n.end, n.start + i * 8),
+      );
+      const edge = (at: (z: number) => number) =>
+        rows.map((z) => ({ x: Math.max(-half, Math.min(half, at(z))), z }));
+      // Between one ledge and the next, and out to both sides.
+      const ledges = [...n.ledges].sort((a, b) => a.left(n.start) - b.left(n.start));
+      return [...ledges, null].map((l, i) => [
+        ...edge(ledges[i - 1]?.right ?? (() => -half)),
+        ...edge(l?.left ?? (() => half)).reverse(),
+      ]);
+    }),
+    // Beside drops the edges show the way.
+    floor: centre && !course.narrows
       ? Array.from({ length: Math.floor(course.length / 20) + 1 }, (_, i) => ({
           x: centre(i * 20),
           z: i * 20,
