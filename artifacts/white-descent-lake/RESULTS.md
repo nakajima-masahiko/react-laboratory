@@ -1,4 +1,4 @@
-# MIRROR LAKE（3本目の裏コース・試作）
+# MIRROR LAKE（3本目の裏コース）
 
 長さ1,120 m、落差約310 m。コードは `mirror-lake.ts`、見た目は `lake-scene.ts`、仕掛けは `traps.ts`。
 

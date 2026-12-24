@@ -1,7 +1,7 @@
 import type { Course } from "./courses";
 import { fishIn, pitField, smooth, type Fish } from "./traps";
 
-// MIRROR LAKE: the third hidden course, a trial. Down a snow slope onto a
+// MIRROR LAKE: the third hidden course. Down a snow slope onto a
 // small frozen lake, over its frozen outfall onto a large one, and out by the
 // shore. The ice is broken in places, trout leap from hole to hole, and where
 // the sheets have pushed against each other a ridge stands with open water
@@ -117,7 +117,7 @@ export const mirrorLake: Course = {
   id: "mirror-lake",
   name: "MIRROR LAKE",
   label: "ミラーレイク",
-  note: "凍った湖、氷の割れ目、はねる魚（試作）",
+  note: "凍った湖、氷の割れ目、はねる魚",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
