@@ -17,7 +17,18 @@ PW_EXECUTABLE_PATH=/usr/bin/chromium npm run ski:verify -- --level full --run-id
 
 IDs must be unique. Reports are in `validation-artifacts/white-descent/<id>/verify.json`; existing directories/files are rejected. Each stage records its actual command, wall duration, exit code, log, selected status and timeout. A failed stage exits nonzero and subsequent dependent work is `not-run`. An instrumented build is followed by a release-build cleanup attempt even on E2E failure. A core-only pass explicitly lists browser/exploration/release/video as unverified. Full output is gitignored; copy only reviewed, compact evidence into `artifacts/white-descent-verification/<id>/`.
 
-Stages: locked contract -> focused strict core type check -> whole-repo lint -> existing physical tests -> model/mutation/replay tests -> carving tests -> full-only matched comparison -> fixed 36 -> full-only exploration 100 -> instrumented whole-project build/type -> actual UI plus manual-clock parity -> normal build -> API non-exposure -> existing kart physics -> affected existing browser regressions -> demo. Full browser results are separated into `browser/ui`, `browser/release`, `browser/regression`; they never overwrite each other. Browser screenshots/telemetry/Trace and demo all share the same run ID. CI uses core on PRs; opt-in workflow_dispatch full requires the existing CandleCore read secret. CI enforcement still depends on repository branch/review settings: the Skill/hash lock cannot authorize or protect itself.
+Stages: locked contract -> checks without a browser, all at once (focused strict core type check, whole-repo lint, existing physical tests, model/mutation/replay tests, carving tests, full-only matched comparison, fixed 36, full-only exploration 100, existing kart physics) -> instrumented whole-project build/type -> actual UI plus manual-clock parity -> normal build -> API non-exposure -> affected existing browser regressions -> demo. Full browser results are separated into `browser/ui`, `browser/release`, `browser/regression`; they never overwrite each other. Browser screenshots/telemetry/Trace and demo all share the same run ID. CI uses core on PRs; opt-in workflow_dispatch full requires the existing CandleCore read secret. CI enforcement still depends on repository branch/review settings: the Skill/hash lock cannot authorize or protect itself.
+
+### Time and parallel runs
+
+Target: full under 15 minutes on 4 CPUs. The browser tests ride in real time, so one at a time left about 60% of the CPU idle. Now:
+
+- The checks without a browser run at once, as many as there are CPUs.
+- Browser tests run 3 at a time (`playwright.white-descent.config.ts`), 1 at a time below 4 CPUs. The two trial groups run side by side, with 3 and 2 workers. `WD_WORKERS` overrides the count. The game keeps real time only above 10 frames a second, so do not raise the count without checking the CPU load.
+- `verify.mjs` turns the Playwright trace off: recording every test cost about a quarter of the CPU. When a browser stage fails, its failed tests run once more, one by one, with the trace on, into `diagnosis/<stage>/`. This never changes the stage's status: a failure stays a failure even if `diagnosis.passedAlone` is true in `verify.json`. There are still no retries.
+- The demo runs alone because its video is evidence of motion.
+
+A new browser test must open its own page and write files under names of its own. Press the buttons of the start, pause and result card with `pressCard` (`tests/browser/white-descent-card.ts`): the card drops a second tap at the same spot within 0.45 s.
 
 ## Direct headless CLI
 
