@@ -23,6 +23,9 @@ export type Marks = {
   rocks: (Point & { r: number })[];
   trees: Point[];
   cracks: { left: number; right: number; start: number; end: number }[];
+  // Pits to steer round, and the bears that bar the way.
+  pits: (Point & { r: number })[];
+  bears: Point[];
   // Rows (z), each across the middle.
   kickers: number[];
   sights: (Point & { id: string })[];
@@ -47,6 +50,8 @@ export function courseMarks(race: Descent, course: Course): Marks {
       start,
       end,
     })),
+    pits: [...(course.pits ?? [])],
+    bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
     kickers: course.kickers,
     sights: course.sights.map((s) => ({ id: s.id, ...sightAt(s, half) })),
     drops: (course.narrows ?? []).flatMap((n) => {

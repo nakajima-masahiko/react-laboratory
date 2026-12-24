@@ -26,10 +26,13 @@ type Props = {
 };
 const dot = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+// A round head with two ears.
+const bearMark = (x: number, y: number, r: number) =>
+  dot(x, y, r) + dot(x - r * 0.8, y - r * 0.8, r * 0.42) + dot(x + r * 0.8, y - r * 0.8, r * 0.42);
 
 // What stands still on the small map: metres, x to the right, downhill up.
 const Ground = memo(function Ground({ marks }: { marks: Marks }) {
-  const { half, length, rocks, trees, cracks, kickers, floor, drops } = marks;
+  const { half, length, rocks, trees, cracks, pits, bears, kickers, floor, drops } = marks;
   return (
     <>
       <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
@@ -41,6 +44,8 @@ const Ground = memo(function Ground({ marks }: { marks: Marks }) {
       ))}
       <path className="wd-rm-tree" d={trees.map((t) => dot(t.x, -t.z, 2.4)).join("")} />
       <path className="wd-rm-rock" d={rocks.map((r) => dot(r.x, -r.z, Math.max(3.2, r.r))).join("")} />
+      <path className="wd-rm-pit" d={pits.map((p) => dot(p.x, -p.z, p.r)).join("")} />
+      <path className="wd-rm-bear" d={bears.map((b) => bearMark(b.x, -b.z, 5)).join("")} />
       {cracks.map((c) => (
         <rect
           key={c.start}
@@ -178,6 +183,8 @@ export function CourseOverview(props: OverviewProps) {
         {marks.cracks.map((c) => (
           <rect key={c.start} className="wd-rm-crack" x={X(c.start)} y={Y(c.left)} width={9} height={(c.right - c.left) * across} />
         ))}
+        <path className="wd-rm-pit" d={marks.pits.map((p) => dot(X(p.z), Y(p.x), p.r * across)).join("")} />
+        <path className="wd-rm-bear" d={marks.bears.map((b) => bearMark(X(b.z), Y(b.x), 7)).join("")} />
         {marks.kickers.map((z) => (
           <path key={z} className="wd-rm-kicker" d={`M${X(z) - 10} ${Y(-13)}L${X(z)} ${Y(0)}L${X(z) - 10} ${Y(13)}`} />
         ))}
