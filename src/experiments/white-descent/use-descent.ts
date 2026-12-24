@@ -12,7 +12,9 @@ import {
   type Variant,
 } from "./trial";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { STEP, type Input } from "./engine";
+import { ENGINE_VERSION, STEP, type Input } from "./engine";
+import { LONGEST, MoveRecorder } from "./replay";
+import { saveRun } from "./replay-store";
 import { SkiSession, smallResize, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 import { Field, type Placing, type Ranked } from "./field";
@@ -168,6 +170,10 @@ export function useDescent(
     ride.onFind = () => saveSights(ride.found);
     return ride;
   });
+  // What a replay needs beyond the ghost's tape (#154), and whether the
+  // last run could not be kept.
+  const [moves] = useState(() => new MoveRecorder());
+  const [unsaved, setUnsaved] = useState(false);
   // One follower of the run for all of them; an effect, as state set-up may
   // run twice in development.
   useEffect(() => {
@@ -175,8 +181,9 @@ export function useDescent(
     race.onStep = (input) => {
       field.follow(input);
       free.follow(input);
+      moves.sample(race, free.on ? free.judge : null);
     };
-  }, [race, field, free]);
+  }, [race, field, free, moves]);
   const [freeView, setFreeView] = useState<FreeView | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const others = edition?.rivals,
@@ -249,8 +256,10 @@ export function useDescent(
               lastMissed: race.missed.at(-1) === race.gate - 1,
             },
       );
-    if (race.phase !== "finished") recorded.current = false;
-    else if (full && !recorded.current) {
+    if (race.phase !== "finished") {
+      recorded.current = false;
+      setUnsaved(false);
+    } else if (full && !recorded.current) {
       recorded.current = true;
       const kind = modeRef.current;
       const run = {
@@ -271,6 +280,20 @@ export function useDescent(
       const { score, best: top } = free?.judge ?? { score: 0, best: null };
       const better = kind === "free" && recordTricks(score, race.course);
       const tricks = { score, top, best: loadTricks(race.course), improved: better };
+      if (field && kind !== "lesson" && run.time <= LONGEST)
+        saveRun({
+          v: 1,
+          at: Date.now(),
+          engine: ENGINE_VERSION,
+          course: race.course.id,
+          weather: race.course.weather ?? "clear",
+          seed: race.seed,
+          mode: kind,
+          run,
+          tricks: kind === "free" ? score : 0,
+          tape: field.recorder.tape(run.score, run.time),
+          moves: moves.moves,
+        }).catch(() => setUnsaved(true));
       setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
     setFreeView(free?.on ? free.view() : null);
@@ -284,7 +307,7 @@ export function useDescent(
           : now;
       });
     setView(race.snapshot());
-  }, [race, session, enhanced, full, trackLesson, field, free]);
+  }, [race, session, enhanced, full, trackLesson, field, free, moves]);
   // Why the run stopped by itself; null after the player's own pause.
   const [stopped, setStopped] = useState<Interruption | null>(null);
   const pause = useCallback(() => {
@@ -562,6 +585,7 @@ export function useDescent(
     begin,
     count,
     result,
+    unsaved,
     course,
     placing,
     free: freeView,

@@ -2458,3 +2458,202 @@ test("the analysis of a finished race: speeds first, then against the best, on e
     await context.close();
   }
 });
+// #154, first stage. Skis a whole run on the manual clock; what is saved and
+// played afterwards goes through the page.
+const skiThrough = (page: Page) =>
+  page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    api.restart();
+    api.setInput({ steer: 0, tuck: true, brake: false });
+    for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+      api.stepTicks(120);
+    return api.snapshot().time;
+  });
+const replaysButton = (page: Page) =>
+  page.getByRole("button", { name: "リプレイ", exact: true });
+test("replay by touch: saved at the finish, kept over a reload, played, sought, deleted (#154)", async ({
+  browser,
+}, info) => {
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+      baseURL: info.project.use.baseURL,
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto("./#/experiments/white-descent");
+    await expect(game(page).locator("canvas")).toBeVisible();
+    await replaysButton(page).tap();
+    await expect(page.getByTestId("wd-replays-empty")).toBeVisible();
+    await page.getByRole("button", { name: "閉じる" }).tap();
+    const time = await skiThrough(page);
+    await expect(game(page)).toHaveAttribute("data-phase", "finished");
+    await replaysButton(page).tap();
+    const items = page.getByTestId("wd-replay-item");
+    await expect(items).toHaveCount(1);
+    await page.reload();
+    await replaysButton(page).tap();
+    await expect(items).toHaveCount(1);
+    await page.getByRole("button", { name: /を再生$/ }).tap();
+    const replay = page.getByTestId("wd-replay"),
+      clock = page.getByTestId("wd-replay-time"),
+      at = async () => Number.parseFloat((await clock.textContent())!);
+    await expect(replay.locator("canvas")).toBeVisible();
+    // Only one mountain is drawn.
+    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(clock).toContainText(`/ ${time.toFixed(1)} 秒`);
+    await expect.poll(at).toBeGreaterThan(0.5);
+    const small = (await targets(page)).filter(
+      (t) => t.w < 44 || t.h < 44 || !t.inside,
+    );
+    expect(small).toEqual([]);
+    await page.getByRole("button", { name: "停止" }).tap();
+    await expect(replay).toHaveAttribute("data-playing", "false");
+    const bar = (await page.getByLabel("再生位置").boundingBox())!;
+    await page.touchscreen.tap(bar.x + bar.width / 2, bar.y + bar.height / 2);
+    await expect.poll(at).toBeGreaterThan(time * 0.45);
+    const still = await at();
+    expect(still).toBeLessThan(time * 0.55);
+    for (const view of ["action", "first", "drone", "left", "right", "chase"]) {
+      await page.getByLabel("視点").selectOption(view);
+      await expect(replay.locator("canvas")).toHaveAttribute("data-camera", view);
+    }
+    expect(await at()).toBe(still);
+    await page.getByLabel("再生速度").selectOption("2");
+    await page.getByRole("button", { name: "再生", exact: true }).tap();
+    await expect.poll(at).toBeGreaterThan(still + 1);
+    await page.screenshot({
+      path: `${artifactRoot}/replay-${width}x${height}.png`,
+    });
+    await page.getByRole("button", { name: "閉じる" }).tap();
+    // Back on the list it came from; deleting asks once more.
+    await expect(items).toHaveCount(1);
+    await page.getByRole("button", { name: /を削除$/ }).tap();
+    await expect(items).toHaveCount(1);
+    await page.getByRole("button", { name: /を本当に削除$/ }).tap();
+    await expect(page.getByTestId("wd-replays-empty")).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+});
+test("replay by keyboard, and to the end; the list keeps the game's keys out (#154)", async ({
+  page,
+}) => {
+  await page.goto("./#/experiments/white-descent");
+  await expect(game(page).locator("canvas")).toBeVisible();
+  const time = await skiThrough(page);
+  await replaysButton(page).click();
+  await expect(page.getByTestId("wd-replay-item")).toHaveCount(1);
+  await page.keyboard.press("r");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await page.getByRole("button", { name: /を再生$/ }).click();
+  const replay = page.getByTestId("wd-replay"),
+    at = async () =>
+      Number.parseFloat((await page.getByTestId("wd-replay-time").textContent())!);
+  await page.keyboard.press("Space");
+  await expect(replay).toHaveAttribute("data-playing", "false");
+  const from = await at();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(at).toBeCloseTo(from + 5, 0);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(at).toBeCloseTo(from, 0);
+  await page.getByLabel("再生位置").fill((time - 1).toFixed(1));
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(at).toBeCloseTo(time, 0);
+  await expect(replay).toHaveAttribute("data-playing", "false");
+  // Playing on from the end starts over.
+  await page.getByRole("button", { name: "再生", exact: true }).click();
+  await expect.poll(at).toBeLessThan(5);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("wd-replays")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  await expect(page.getByTestId("wd-best")).toBeVisible();
+});
+test("replays: broken records are passed over, 50 are kept, blocked or full storage leaves the game alone (#154)", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./#/experiments/white-descent");
+  await expect(game(page).locator("canvas")).toBeVisible();
+  await skiThrough(page);
+  await replaysButton(page).click();
+  const items = page.getByTestId("wd-replay-item");
+  await expect(items).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  const store = (extra: number) =>
+    page.evaluate(
+      (extra) =>
+        new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open("white-descent");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result,
+              t = db.transaction("runs", "readwrite"),
+              runs = t.objectStore("runs");
+            const first = runs.getAll();
+            first.onsuccess = () => {
+              if (extra) for (const bad of [null, { v: 9 }, { ...first.result[0], moves: [1] }]) runs.add(bad);
+              for (let i = 0; i < extra; i++) runs.add(first.result[0]);
+            };
+            const count = runs.count();
+            t.oncomplete = () => {
+              db.close();
+              resolve(count.result);
+            };
+          };
+        }),
+      extra,
+    );
+  await store(48);
+  await replaysButton(page).click();
+  await expect(items).toHaveCount(49);
+  await page.keyboard.press("Escape");
+  // 52 records and a new one: the three oldest go.
+  await skiThrough(page);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await replaysButton(page).click();
+  await expect(items).toHaveCount(49);
+  expect(await store(0)).toBe(50);
+  await page.keyboard.press("Escape");
+  // Full: the run is not kept, the result, the best and the older runs are.
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await skiThrough(page);
+  await expect(page.getByText("保存できませんでした")).toBeVisible();
+  await expect(page.getByTestId("wd-result")).toBeVisible();
+  await replaysButton(page).click();
+  await expect(items).toHaveCount(49);
+  // Blocked altogether, from the first moment.
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+  });
+  await page.reload();
+  await expect(game(page).locator("canvas")).toBeVisible();
+  await skiThrough(page);
+  await expect(page.getByText("保存できませんでした")).toBeVisible();
+  await expect(page.getByTestId("wd-best")).toBeVisible();
+  await replaysButton(page).click();
+  await expect(page.getByRole("alert")).toContainText("読み込めません");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "タイトルへ" }).click();
+  await expect(game(page)).toHaveAttribute("data-phase", "ready");
+  expect(errors).toEqual([]);
+  await context.close();
+});

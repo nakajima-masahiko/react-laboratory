@@ -13,6 +13,7 @@ import {
 import { migrateQuality, type Quality } from "./quality";
 import { skyChoices, type Sky } from "./sky";
 import { readTape, type Tape } from "./ghost";
+import { readRun } from "./replay";
 import { rivalOrder, type RivalId } from "./rivals";
 import { weatherOrder, type Weather } from "./weather";
 import { courses, northRidge, type Course, type CourseId } from "./courses";
@@ -104,27 +105,8 @@ function write(key: string, value: unknown) {
 const finite = (v: unknown, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 
-export function loadBest(course?: Course): Best | null {
-  const v = read(bestKey(course)) as Partial<Best> | null;
-  return v &&
-    finite(v.score, 1, 3600) &&
-    finite(v.time, 1, 3600) &&
-    finite(v.missed, 0, 99) &&
-    finite(v.topSpeed, 0, 200) &&
-    finite(v.falls, 0, 999) &&
-    Array.isArray(v.splits) &&
-    v.splits.length <= 99 &&
-    v.splits.every((t) => finite(t, 0, 3600))
-    ? {
-        score: v.score!,
-        time: v.time!,
-        missed: v.missed!,
-        topSpeed: v.topSpeed!,
-        falls: v.falls!,
-        splits: v.splits,
-      }
-    : null;
-}
+export const loadBest = (course?: Course): Best | null =>
+  readRun(read(bestKey(course)));
 // Saves and returns true when the run beats the stored best score.
 export function recordRun(run: Best, course?: Course, tape?: Tape): boolean {
   const best = loadBest(course);

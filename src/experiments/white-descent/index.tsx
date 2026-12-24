@@ -30,6 +30,9 @@ import {
 } from "./trial";
 import { RunAnalysis } from "./RunAnalysis";
 import { RunResult } from "./RunResult";
+import { ReplayList } from "./ReplayList";
+import { ReplayPlayer } from "./ReplayPlayer";
+import type { SavedRun } from "./replay";
 import type { Tape } from "./ghost";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
@@ -38,6 +41,7 @@ import { PauseMap } from "./PauseMap";
 import type { Interruption } from "./session";
 import {
   lazy,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -88,13 +92,26 @@ function FullCourse() {
   // After a pick from the map, focus returns to the course button of the
   // new game (the old one is gone with the old game).
   const [picked, setPicked] = useState(false);
+  // A saved run on show (#154) takes the game's place, so only one mountain
+  // is ever drawn. Closing it goes back to the list it was picked from.
+  const [replay, setReplay] = useState<SavedRun | null>(null);
+  const [listed, setListed] = useState(false);
+  const closeReplay = useCallback(() => setReplay(null), []);
+  if (replay) return <ReplayPlayer saved={replay} onClose={closeReplay} />;
   return (
     <CourseGame
       key={`${id}.${weather}`}
       course={conditions(courseById(id), weather)}
       picked={picked}
+      listed={listed}
+      onReplay={(run) => {
+        setPicked(false);
+        setListed(true);
+        setReplay(run);
+      }}
       onCourse={(id, weather) => {
         setPicked(true);
+        setListed(false);
         setCourse({ id, weather });
       }}
     />
@@ -109,10 +126,15 @@ const loadCourse = () => {
 function CourseGame({
   course: layout,
   picked,
+  listed,
   onCourse,
+  onReplay,
 }: {
   course: Course;
   picked: boolean;
+  // Opens with the list of saved runs, coming back from one.
+  listed: boolean;
+  onReplay: (run: SavedRun) => void;
   onCourse: (id: CourseId, weather: Weather) => void;
 }) {
   // Settings come back from the last visit (#151).
@@ -155,6 +177,7 @@ function CourseGame({
   // The pause card's map, in 3D or flat.
   const [solidMap, setSolidMap] = useState(saved.solidMap);
   const [rivalsOpen, setRivalsOpen] = useState(false);
+  const [replaysOpen, setReplaysOpen] = useState(listed);
   // The analysis of a finished race; closed again by the next run.
   const [analysed, setAnalysed] = useState<Tape | null>(null);
   const coursePick = useRef<HTMLButtonElement>(null);
@@ -208,6 +231,7 @@ function CourseGame({
     begin,
     count,
     result,
+    unsaved,
     course,
     placing,
     free,
@@ -337,6 +361,15 @@ function CourseGame({
         <span className="wd-location">
           {layout.name} <i /> {weather === "clear" ? "02" : weathers[weather].label}
         </span>
+        {(view.phase === "ready" || finished) && !count && (
+          <button
+            className="wd-replays-open"
+            aria-haspopup="dialog"
+            onClick={card(() => setReplaysOpen(true))}
+          >
+            リプレイ
+          </button>
+        )}
         <button
           className="wd-mute"
           aria-label="ミュート"
@@ -944,6 +977,14 @@ function CourseGame({
           onPick={onCourse}
           onClose={() => setMapOpen(false)}
         />
+      )}
+      {finished && unsaved && (
+        <div className="wd-unsaved" role="status">
+          この滑りはリプレイに保存できませんでした
+        </div>
+      )}
+      {replaysOpen && (view.phase === "ready" || finished) && !count && (
+        <ReplayList onPick={onReplay} onClose={() => setReplaysOpen(false)} />
       )}
       {rivalsOpen && view.phase === "ready" && (
         <RivalPicker
