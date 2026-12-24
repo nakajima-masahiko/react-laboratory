@@ -59,3 +59,5 @@
 - 本番ビルド（candle-core が要るため、この環境では不可）。
 
 動物の追加と称号は第3段階以降です。
+
+画像: `pc-birch-ride`（森の広い道）、`pc-birch-cut`（近道）、`pc-snowfield`（大雪原）、`phone-birch`・`phone-snowfield`（スマホの縦・横）。ほかの画像は第1段階のものです。
