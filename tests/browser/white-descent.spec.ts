@@ -1778,7 +1778,11 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
-  const card = page.getByTestId("wd-course-secret-valley");
+  // It is off the main mountain, on one of its own with its card.
+  const hidden = page.getByRole("region", { name: /裏の山/ });
+  await expect(hidden.locator(".wd-map-line")).toHaveCount(1);
+  await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
+  const card = hidden.getByTestId("wd-course-secret-valley");
   await expect(card).toContainText("裏");
   await expect(card).toContainText("上級 · 0.45 km");
   await card.click();

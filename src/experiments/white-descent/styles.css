@@ -1052,9 +1052,86 @@
   stroke-width: 6;
   opacity: 1;
 }
-/* The hidden course: a dotted line and a mark beside its name. */
+/* The secret courses: a mountain of their own by moonlight, the picture
+   running down into the night their cards stand in. */
+.wd-secret {
+  --wd-night: #111c3a;
+  position: relative;
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--wd-night);
+  color: var(--wd-snow);
+}
+.wd-secret svg {
+  display: block;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent);
+  mask-image: linear-gradient(#000 82%, transparent);
+}
+.wd-secret h3 {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 5px;
+  margin: 0;
+  color: var(--wd-snow);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px var(--wd-night);
+  pointer-events: none;
+}
+/* One character to a line, clear of the moon. Not writing-mode: some fonts
+   set kanji and kana on top of each other in it. */
+.wd-secret h3 span,
+.wd-secret h3 small {
+  width: 1em;
+  line-break: anywhere;
+}
+.wd-secret h3 small {
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 400;
+}
+/* Lanterns along the way down. */
 .wd-map-line[data-secret="true"] .wd-map-run {
-  stroke-dasharray: 1 7;
+  stroke: var(--wd-gold);
+  stroke-width: 3.4;
+  stroke-dasharray: 0.1 7;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 2.5px var(--wd-coral));
+}
+.wd-map-line[data-secret="true"][data-current="true"] .wd-map-run {
+  stroke-width: 5;
+  opacity: 1;
+}
+.wd-secret .wd-map-label {
+  fill: var(--wd-snow);
+  stroke: var(--wd-night);
+}
+.wd-secret .wd-map-list {
+  position: relative;
+  padding: 0 10px 10px;
+}
+.white-descent .wd-secret .wd-map-list button {
+  border-color: color-mix(in srgb, var(--wd-snow) 28%, transparent);
+  background: color-mix(in srgb, var(--wd-snow) 9%, transparent);
+}
+.white-descent .wd-secret .wd-map-list button[aria-pressed="true"] {
+  border-color: var(--wd-coral);
+}
+.wd-secret .wd-map-list em {
+  color: var(--wd-gold);
+}
+.wd-secret .wd-map-list mark {
+  background: var(--wd-gold);
+  color: var(--wd-night);
 }
 .wd-map-list mark {
   margin-left: 6px;
@@ -1160,6 +1237,14 @@
   }
   .wd-map-list span {
     display: none;
+  }
+  .wd-secret {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+  }
+  .wd-secret .wd-map-list span {
+    display: inline;
   }
 }
 /* #151 phase 3: the mode picker, title actions and the lesson prompt. */
