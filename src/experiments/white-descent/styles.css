@@ -1052,9 +1052,156 @@
   stroke-width: 6;
   opacity: 1;
 }
-/* The hidden course: a dotted line and a mark beside its name. */
+/* The secret courses: a snow park of their own, in the snow and sky of the
+   main drawing with the colours of the fair on it. */
+.wd-secret {
+  --wd-fair-blue: #2f6fd0;
+  --wd-fair-green: #2e9d62;
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.wd-park-art {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(#bfe3f5, #eef7fb);
+}
+/* The board at the gate. */
+.wd-secret h3 {
+  position: absolute;
+  top: 26px;
+  right: 10px;
+  margin: 0;
+  padding: 4px 10px 5px;
+  border: 2px solid var(--wd-white);
+  border-radius: 8px;
+  background: var(--wd-coral);
+  color: var(--wd-ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.wd-secret h3 small {
+  display: block;
+  margin-top: 1px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+/* Narrow phones: a smaller board, off the names of the courses. */
+@media (max-width: 374px) {
+  .wd-secret h3 {
+    top: 20px;
+    font-size: 13px;
+  }
+  .wd-secret h3 small {
+    display: none;
+  }
+}
+[data-paint="coral"] {
+  fill: var(--wd-coral);
+}
+[data-paint="gold"] {
+  fill: var(--wd-gold);
+}
+[data-paint="blue"] {
+  fill: var(--wd-fair-blue);
+}
+[data-paint="green"] {
+  fill: var(--wd-fair-green);
+}
+.wd-park-shade {
+  fill: var(--wd-frost);
+}
+.wd-park-cable,
+.wd-park-frame,
+.wd-park-rim {
+  fill: none;
+  stroke: var(--wd-shadow);
+}
+.wd-park-frame {
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.wd-park-rim {
+  stroke: var(--wd-coral);
+  stroke-width: 2.4;
+}
+/* A course is a coaster track: rail over sleepers. */
+.wd-park-ties {
+  fill: none;
+  stroke: var(--wd-shadow);
+  stroke-width: 9;
+  stroke-dasharray: 1.6 4.4;
+}
 .wd-map-line[data-secret="true"] .wd-map-run {
-  stroke-dasharray: 1 7;
+  opacity: 0.85;
+}
+.wd-park-sign {
+  fill: var(--wd-haze);
+  stroke: var(--wd-coral);
+  stroke-width: 1.6;
+}
+.wd-park-snow {
+  fill: var(--wd-white);
+}
+.wd-park-rock {
+  fill: var(--wd-bark);
+}
+.wd-park-ice {
+  fill: var(--wd-zenith);
+}
+.wd-park-leaf {
+  fill: var(--wd-fair-green);
+}
+.wd-park-sun {
+  fill: var(--wd-coral);
+}
+.wd-park-fur {
+  fill: var(--wd-bough);
+}
+.wd-park-hole {
+  fill: var(--wd-ink);
+}
+.wd-park-ink,
+.wd-park-dot {
+  fill: none;
+  stroke: var(--wd-ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.wd-park-dot {
+  stroke-width: 1.7;
+}
+.wd-park-trunk {
+  stroke: var(--wd-white);
+  stroke-width: 2.2;
+  stroke-dasharray: 2.4 0.7;
+}
+.wd-map-list .wd-park-rides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin: 3px 0;
+  opacity: 1;
+}
+.wd-map-list .wd-park-rides > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 1;
+}
+.wd-park-rides svg {
+  width: 22px;
+  height: 22px;
+}
+.wd-map-list mark {
+  background: var(--wd-gold);
+  color: var(--wd-night);
 }
 .wd-map-list mark {
   margin-left: 6px;
@@ -1160,6 +1307,20 @@
   }
   .wd-map-list span {
     display: none;
+  }
+  .wd-secret {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+  }
+  .wd-secret h3 {
+    right: calc(40% + 10px);
+  }
+  .wd-secret .wd-map-list .wd-park-rides {
+    display: flex;
+  }
+  .wd-secret .wd-park-rides > span {
+    display: inline-flex;
   }
 }
 /* #151 phase 3: the mode picker, title actions and the lesson prompt. */
