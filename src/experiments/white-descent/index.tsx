@@ -31,7 +31,8 @@ import {
 import { RunResult } from "./RunResult";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
-import { CourseOverview, MiniMap } from "./RideMap";
+import { MiniMap } from "./RideMap";
+import { PauseMap } from "./PauseMap";
 import type { Interruption } from "./session";
 import {
   lazy,
@@ -149,6 +150,8 @@ function CourseGame({
   const [ghost, setGhost] = useState(saved.ghost);
   // The small map while riding.
   const [miniMap, setMiniMap] = useState(saved.map);
+  // The pause card's map, in 3D or flat.
+  const [solidMap, setSolidMap] = useState(saved.solidMap);
   const [rivalsOpen, setRivalsOpen] = useState(false);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -282,6 +285,7 @@ function CourseGame({
       rivals: along,
       ghost,
       map: miniMap,
+      solidMap,
     });
   }, [
     cross,
@@ -302,6 +306,7 @@ function CourseGame({
     along,
     ghost,
     miniMap,
+    solidMap,
   ]);
   return (
     <main
@@ -568,7 +573,9 @@ function CourseGame({
               )}
             </p>
             {view.phase === "paused" && (
-              <CourseOverview
+              <PauseMap
+                solid={solidMap}
+                onSolid={setSolidMap}
                 race={descent}
                 course={layout}
                 field={field}

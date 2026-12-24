@@ -14,6 +14,8 @@ test.beforeAll(async () => {
   await mkdir(artifactRoot, { recursive: true });
 });
 const game = (page: Page) => page.getByTestId("white-descent");
+// The run's own canvas: the pause card's 3D map has another one.
+const slope = (page: Page) => game(page).locator(".wd-scene canvas");
 const snap = (page: Page) =>
   page.evaluate(() => window.__WHITE_DESCENT__!.snapshot());
 const start = async (
@@ -452,7 +454,7 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
   // Every preset mounts one scene and renders without errors.
   for (const v of values) {
     await sky.selectOption(v);
-    await expect(game(page).locator("canvas")).toHaveCount(1);
+    await expect(slope(page)).toHaveCount(1);
   }
   const auto = await sky.locator("option[value=auto]").textContent();
   expect(auto).toMatch(/^おまかせ（.+）$/);
@@ -475,7 +477,7 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
   await expect(sky).toHaveValue("auto");
   expect(await sky.locator("option[value=auto]").textContent()).toBe(auto);
   await expect(page.getByLabel("BGM")).toHaveValue("0.18");
-  await expect(game(page).locator("canvas")).toHaveCount(1);
+  await expect(slope(page)).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -489,7 +491,7 @@ test("full course camera views switch live and effects volume persists", async (
   });
   await page.goto("./#/experiments/white-descent");
   const view = page.getByLabel("視点");
-  const canvas = game(page).locator("canvas");
+  const canvas = slope(page);
   await expect(view).toBeVisible();
   expect(
     await view
@@ -532,7 +534,7 @@ test("full course graphics quality applies live and persists over pause and retr
   });
   await page.goto("./#/experiments/white-descent");
   const quality = page.getByLabel("画質");
-  const canvas = game(page).locator("canvas");
+  const canvas = slope(page);
   await expect(quality).toBeVisible();
   expect(
     await quality
@@ -2146,6 +2148,19 @@ test("the ride's maps: gates and position on the small one, the whole course on 
     await expect(whole).toContainText("通過 2");
     await expect(whole).toContainText("不通過 1");
     await expect(whole).toContainText(`残り ${gates.length - 3}`);
+    // In 3D, with everybody's pin on it, and the flat one a tap away.
+    const solid = whole.locator(".wd-solid-canvas canvas");
+    await expect(solid).toHaveAttribute("data-yaw", /./);
+    const frame = (await page.locator(".wd-solid-view").boundingBox())!;
+    const pins = await page.locator(".wd-pin").evaluateAll((els) =>
+      els.map((el) => ({ id: el.getAttribute("data-id"), box: el.getBoundingClientRect().toJSON() as DOMRect })),
+    );
+    expect(pins.map((p) => p.id), at).toEqual(["you", "falcon", "fox", "swan"]);
+    for (const { id, box: b } of pins)
+      expect(
+        b.left >= frame.x - 1 && b.right <= frame.x + frame.width + 1 && b.top >= frame.y - 1 && b.bottom <= frame.y + frame.height + 1,
+        `${at} pin ${id} on the map`,
+      ).toBe(true);
     for (const name of ["滑走を再開", "リトライ", "タイトルへ"])
       await expect(page.getByRole("button", { name, exact: true }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath(`overview-${at}.png`) });
@@ -2216,4 +2231,61 @@ test("the header's snow note covers neither the title, the course's name nor the
   await expect(game(page)).toHaveAttribute("data-phase", "paused");
   await expect(page.locator(".wd-location")).toBeVisible();
   await context.close();
+});
+
+test("the pause card's 3D map turns, gives way to the flat one, and hands its canvas back", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage["white-descent.settings.v1"] ??= JSON.stringify({ rivals: ["fox"], mode: "free" });
+  });
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const canvases = game(page).locator("canvas");
+  await expect(canvases).toHaveCount(1);
+  const pauseAt = async (seconds: number) => {
+    await page.evaluate((s) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.step(s);
+    }, seconds);
+    await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  };
+  await pauseAt(12);
+  const view = page.locator(".wd-solid-view"),
+    solid = view.locator("canvas");
+  await expect(solid).toHaveAttribute("data-yaw", /./);
+  await expect(view).toHaveAttribute("aria-label", /あなた \d+ m、Fox \d+ m/);
+  await expect(page.locator(".wd-pin-sight")).toHaveCount(3);
+  const yaw = async () => Number(await solid.getAttribute("data-yaw"));
+  // By drag and by key; the run stays as it is.
+  const before = await yaw(),
+    run = await snap(page);
+  const box = (await view.boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(yaw).toBeCloseTo(before + 0.9, 1);
+  await view.press("ArrowLeft");
+  await expect.poll(yaw).toBeCloseTo(before + 0.74, 1);
+  expect(await snap(page)).toEqual(run);
+  // The flat map, remembered; its canvas is gone with it, and after a resume.
+  await page.getByRole("button", { name: "平面で見る" }).click();
+  await expect(canvases).toHaveCount(1);
+  await expect(page.getByTestId("wd-overview").locator(".wd-rm-me")).toBeVisible();
+  await page.reload();
+  await expect(canvases).toHaveCount(1);
+  await pauseAt(5);
+  await page.getByRole("button", { name: "3Dで見る" }).click();
+  await expect(canvases).toHaveCount(2);
+  await page.getByRole("button", { name: "滑走を再開" }).click();
+  await expect(canvases).toHaveCount(1);
+  // No WebGL left for it: the flat map stands in.
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await expect(page.getByTestId("wd-overview").locator(".wd-rm-me")).toBeVisible();
+  await expect(canvases).toHaveCount(1);
 });

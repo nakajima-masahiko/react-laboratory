@@ -48,6 +48,13 @@ export class Recorder {
         8 * Number(input.brake),
     );
   }
+  /** The way skied so far. */
+  path(): { x: number; z: number }[] {
+    const out = [];
+    for (let i = 0; i < this.data.length; i += FIELDS)
+      out.push({ x: this.data[i] / 100, z: this.data[i + 2] / 100 });
+    return out;
+  }
   tape(score: number, time: number): Tape {
     return { v: 1, score, time, data: [...this.data] };
   }
