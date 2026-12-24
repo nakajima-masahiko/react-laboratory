@@ -28,10 +28,13 @@ import {
   type LessonStep,
   type RunMode,
 } from "./trial";
+import { RunAnalysis } from "./RunAnalysis";
 import { RunResult } from "./RunResult";
+import type { Tape } from "./ghost";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
-import { CourseOverview, MiniMap } from "./RideMap";
+import { MiniMap } from "./RideMap";
+import { PauseMap } from "./PauseMap";
 import type { Interruption } from "./session";
 import {
   lazy,
@@ -149,7 +152,11 @@ function CourseGame({
   const [ghost, setGhost] = useState(saved.ghost);
   // The small map while riding.
   const [miniMap, setMiniMap] = useState(saved.map);
+  // The pause card's map, in 3D or flat.
+  const [solidMap, setSolidMap] = useState(saved.solidMap);
   const [rivalsOpen, setRivalsOpen] = useState(false);
+  // The analysis of a finished race; closed again by the next run.
+  const [analysed, setAnalysed] = useState<Tape | null>(null);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (picked) coursePick.current?.focus();
@@ -282,6 +289,7 @@ function CourseGame({
       rivals: along,
       ghost,
       map: miniMap,
+      solidMap,
     });
   }, [
     cross,
@@ -302,6 +310,7 @@ function CourseGame({
     along,
     ghost,
     miniMap,
+    solidMap,
   ]);
   return (
     <main
@@ -441,18 +450,24 @@ function CourseGame({
         <div className="wd-feel" role="status">
           <i style={{ transform: `rotate(${view.edgeAngle}rad)` }} />
           <span>
-            {view.fallRemaining > 0
-              ? "転倒 · 自動復帰中"
-              : !view.grounded
-                ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
-                : (view.snow === "ice"
-                    ? "氷雪"
-                    : view.snow === "powder"
-                      ? "粉雪"
-                      : "圧雪") +
-                  "  /  " +
-                  Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
-                  "°"}
+            {view.valley?.slipping
+              ? "落下 · 難所の手前に戻ります"
+              : view.fallRemaining > 0
+                ? "転倒 · 自動復帰中"
+                : view.valley?.hare
+                  ? "白ウサギと接触 · 減速"
+                  : !view.grounded
+                    ? "AIR · " +
+                      (view.valley?.air ?? view.y - view.ground.height).toFixed(1) +
+                      " m"
+                    : (view.snow === "ice"
+                        ? "氷雪"
+                        : view.snow === "powder"
+                          ? "粉雪"
+                          : "圧雪") +
+                      "  /  " +
+                      Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
+                      "°"}
           </span>
         </div>
       )}
@@ -568,7 +583,9 @@ function CourseGame({
               )}
             </p>
             {view.phase === "paused" && (
-              <CourseOverview
+              <PauseMap
+                solid={solidMap}
+                onSolid={setSolidMap}
                 race={descent}
                 course={layout}
                 field={field}
@@ -887,6 +904,15 @@ function CourseGame({
                   </button>
                 )}
                 <div className="wd-actions">
+                  {result.tape && (
+                    <button
+                      className="wd-secondary"
+                      aria-haspopup="dialog"
+                      onClick={card(() => setAnalysed(result.tape))}
+                    >
+                      滑りを分析
+                    </button>
+                  )}
                   <button className="wd-secondary" onClick={card(toTitle)}>
                     タイトルへ
                   </button>
@@ -931,6 +957,14 @@ function CourseGame({
             setGhost(haunted);
           }}
           onClose={() => setRivalsOpen(false)}
+        />
+      )}
+      {finished && analysed && analysed === result.tape && (
+        <RunAnalysis
+          course={layout}
+          tape={analysed}
+          before={result.before}
+          onClose={() => setAnalysed(null)}
         />
       )}
       {perfOn && <PerfPanel probe={probe} />}

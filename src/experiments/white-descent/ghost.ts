@@ -48,6 +48,13 @@ export class Recorder {
         8 * Number(input.brake),
     );
   }
+  /** The way skied so far. */
+  path(): { x: number; z: number }[] {
+    const out = [];
+    for (let i = 0; i < this.data.length; i += FIELDS)
+      out.push({ x: this.data[i] / 100, z: this.data[i + 2] / 100 });
+    return out;
+  }
   tape(score: number, time: number): Tape {
     return { v: 1, score, time, data: [...this.data] };
   }
@@ -89,9 +96,13 @@ export function playTape(
   );
   const from = when(i),
     span = Math.max(1, when(i + 1) - from);
-  const f = Math.max(0, Math.min(1, (tick - from) / span));
   const a = i * FIELDS,
     b = a + FIELDS;
+  // Nobody skis 6 m in a tenth of a second: that was a skier set back after
+  // a fall over an edge. The ghost waits, then stands there too.
+  const leap =
+    Math.hypot(tape.data[b] - tape.data[a], tape.data[b + 2] - tape.data[a + 2]) > 600;
+  const f = leap ? 0 : Math.max(0, Math.min(1, (tick - from) / span));
   const at = (k: number) =>
     (tape.data[a + k] + (tape.data[b + k] - tape.data[a + k]) * f) / 100;
   const flags = tape.data[a + 5];
@@ -99,13 +110,20 @@ export function playTape(
   for (let k = i; k >= 0 && !(tape.data[k * FIELDS + 5] & 1); k--) air++;
   const x = at(0),
     z = at(2);
+  // Over the edge of a drop the height over the snow changes at a stroke:
+  // there the flight itself is followed.
+  const over = (k: number) =>
+    ground(tape.data[k] / 100, tape.data[k + 2] / 100) + tape.data[k + 1] / 100;
+  const step = Math.abs(tape.data[b + 1] - tape.data[a + 1]) > 300;
   return {
     x,
-    y: ground(x, z) + Math.max(0, at(1)),
+    y: step
+      ? Math.max(ground(x, z), over(a) + (over(b) - over(a)) * f)
+      : ground(x, z) + Math.max(0, at(1)),
     z,
     heading: at(3),
     lean: at(4),
-    speed:
+    speed: leap ? 0 :
       (Math.hypot(tape.data[b] - tape.data[a], tape.data[b + 2] - tape.data[a + 2]) /
         100) *
       (120 / span),

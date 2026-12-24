@@ -273,6 +273,7 @@ export function adventure(
         run.escape = undefined;
       }
     clock = r.time;
+    if (!runs.length) return { x: 0, z: 0, sign: 1, elapsed: 0 };
     const run = runs.find((c) => r.z < c.z + 9 && c.z - r.z < 125) ?? runs[0];
     if (run.from < 0 && r.z >= run.z - 95) run.from = r.time;
     const elapsed = run.from < 0 ? 0 : r.time - run.from;
@@ -283,6 +284,38 @@ export function adventure(
     if (!run.escape && elapsed > 0 && Math.hypot(r.x - x, r.z - run.z) < 11)
       run.escape = { x, at: r.time, sign: Math.sign(x - r.x) || run.sign };
     return { x, z: run.z, sign: run.escape?.sign ?? run.sign, elapsed };
+  }
+  // The white hare of a course that has one. Its place comes from the run's
+  // own clock through the engine, so what is seen is what can be touched.
+  const hare = full && r.course.hare ? new T.Group() : null;
+  const kicks: T.Object3D[] = [];
+  if (hare) {
+    scene.add(hare);
+    hare.scale.setScalar(2.1);
+    part(hare, 7, 0, 0.32, 0, 0.42, 0.26, 0.23, ball);
+    part(hare, 7, -0.24, 0.34, 0, 0.26, 0.27, 0.25, ball);
+    const head = part(hare, 7, 0.42, 0.52, 0, 0.19, 0.17, 0.16, ball);
+    for (const side of [-1, 1]) {
+      part(head, 7, -0.7, 1.25, side * 0.4, 0.3, 1.35, 0.3, ball).rotation.z = 0.5;
+      // Black tips, as a mountain hare keeps them in its winter coat.
+      part(head, 2, -1.2, 2.25, side * 0.4, 0.24, 0.45, 0.26, ball).rotation.z = 0.5;
+      part(head, 2, 0.6, 0.2, side * 0.72, 0.2, 0.22, 0.2, ball);
+      for (const x of [-0.36, 0.28])
+        kicks.push(part(hare, 7, x, 0.12, side * 0.13, 0.2, 0.08, 0.07, ball));
+    }
+    part(hare, 7, -0.52, 0.42, 0, 0.11, 0.11, 0.11, ball);
+  }
+  function bound() {
+    if (!hare) return;
+    const at = r.hare;
+    hare.visible = at !== null;
+    if (!at) return;
+    const next = r.course.hare!(r.time + 0.05) ?? at;
+    const beat = r.time * 9;
+    hare.position.set(at.x, r.ground(at.x, at.z) + 0.9 * Math.abs(Math.sin(beat)), at.z);
+    face(hare, next.x - at.x || 1, next.z - at.z);
+    hare.rotation.z = 0.25 * Math.cos(beat) * Math.sign(Math.sin(beat) || 1);
+    kicks.forEach((k, i) => (k.rotation.z = (i % 2 ? 1 : -1) * 0.7 * Math.sin(beat)));
   }
   let elapsed = 0;
   let resetPose: (() => void) | undefined;
@@ -296,6 +329,7 @@ export function adventure(
     cheer?: (rise: number) => void,
   ) => {
     animate();
+    bound();
     const f = full ? scenery() : r.fox;
     fox.visible = full
       ? f.elapsed > 0 && Math.abs(f.z - r.z) < 125 && r.z < f.z + 9

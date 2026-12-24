@@ -24,6 +24,7 @@ import {
   Descent,
   type Input,
 } from "./engine";
+import { gridCells } from "./grid";
 import { alpine as p } from "./palette";
 import type { CameraMode } from "./camera";
 import { gpuName, type PerfProbe } from "./perf";
@@ -103,8 +104,23 @@ export function mountDescent(
     iceBlue = new T.Color("#4fa3cf"),
     cloudTop = new T.Color("#ffffff"),
     cloudFold = new T.Color("#b9cfe6");
-  for (let z = -100; z < length + 300; z += CELL)
-    for (let x = -400; x < 400; x += CELL) {
+  // Triangles too steep to hold snow, by number: only on a course's own mesh.
+  const bare = new Set<number>();
+  const rock = new T.Color(p.bark),
+    deepIce = new T.Color("#2f86b8");
+  function* squares() {
+    for (let z = -100; z < length + 300; z += CELL)
+      for (let x = -400; x < 400; x += CELL)
+        yield [
+          [x, z],
+          [x + CELL, z],
+          [x, z + CELL],
+          [x + CELL, z + CELL],
+        ] as const;
+  }
+  {
+    for (const [a, b, c, d] of race.grid ? gridCells(race.grid) : squares()) {
+      const [x, z] = a;
       if (
         race.playful &&
         z >= ravine.start &&
@@ -113,16 +129,7 @@ export function mountDescent(
         x < ravine.half
       )
         continue;
-      for (const [dx, dz] of [
-        [0, 0],
-        [0, CELL],
-        [CELL, 0],
-        [CELL, 0],
-        [0, CELL],
-        [CELL, CELL],
-      ]) {
-        const xx = x + dx,
-          zz = z + dz;
+      for (const [xx, zz] of [a, c, b, b, c, d]) {
         positions.push(xx, race.terrain(xx, zz, race.seed), zz);
         const surface = race.trial
           ? trialSnow(xx, zz, race.trial)
@@ -170,7 +177,28 @@ export function mountDescent(
           colors.push(color.r * r, color.g * g, color.b * b);
         }
       }
+      if (race.grid)
+        for (let i = positions.length / 9 - 2; i < positions.length / 9; i++) {
+          const v = positions.slice(i * 9, i * 9 + 9);
+          const e = [v[3] - v[0], v[4] - v[1], v[5] - v[2]],
+            f = [v[6] - v[0], v[7] - v[1], v[8] - v[2]];
+          const nx = e[1] * f[2] - e[2] * f[1],
+            ny = e[2] * f[0] - e[0] * f[2],
+            nz = e[0] * f[1] - e[1] * f[0];
+          if (Math.abs(ny) > 0.6 * Math.hypot(nx, ny, nz)) continue;
+          // A cliff: bare rock or ice, each face a little lighter or darker.
+          bare.add(i);
+          const tone = race.course.cliff?.(v[0], v[2]) === "ice" ? deepIce : rock;
+          for (let k = 0; k < 3; k++) {
+            const [r, g, b] = glow(v[k * 3], v[k * 3 + 2]).lit;
+            const shade = 0.8 + 0.3 * Math.abs(Math.sin(v[2] * 1.7 + i));
+            colors[i * 9 + k * 3] = tone.r * shade * r;
+            colors[i * 9 + k * 3 + 1] = tone.g * shade * g;
+            colors[i * 9 + k * 3 + 2] = tone.b * shade * b;
+          }
+        }
     }
+  }
   const terrain = new T.BufferGeometry();
   terrain.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
   terrain.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -277,6 +305,7 @@ export function mountDescent(
         uv: number[] = [],
         tint: number[] = [];
       for (let i = 0; i < count; i += 3) {
+        if (bare.has(i / 3)) continue;
         const alpha = [0, 1, 2].map((k) => {
           const j = (i + k) * 3;
           return Math.abs(positions[j]) > race.half + 35
@@ -583,7 +612,9 @@ export function mountDescent(
       g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
       g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
       g.setIndex(index);
-      scene.add(new T.Mesh(g, rift));
+      // With its own mesh the crack is really there: no painted band.
+      if (race.grid) g.dispose();
+      else scene.add(new T.Mesh(g, rift));
       // Tall poles at both ends, and a matching pair on the crest before
       // it: the gap between them is the crack's width.
       for (const x of [c.left - 0.7, c.right + 0.7])
@@ -598,9 +629,25 @@ export function mountDescent(
         }
     }
   }
+  // Stakes along every edge with a drop beside it: coral beside the narrow
+  // way, blue beside the wide one. They stand on the last of the snow.
+  const wide = race.trial || !race.course.narrows ? dark : mat(p.zenith);
+  for (const n of (!race.trial && race.course.narrows) || [])
+    for (const l of n.ledges)
+      for (let z = n.start + 1; z < n.end; z += 14)
+        for (const [x, into] of [
+          [l.left(z), 0.35],
+          [l.right(z), -0.35],
+        ]) {
+          if (Math.abs(x) > race.half) continue;
+          const y = race.ground(x + into, z);
+          mesh(box, dark, scene, x + into, y + 0.6, z, 0.09, 1.2, 0.09);
+          mesh(box, l.kind === "wide" ? wide : jacket, scene, x + into, y + 1.05, z, 0.42, 0.3, 0.06);
+        }
   // Piste markers remain outside the safe, unobstructed corridor.
   for (let z = 0; z <= length; z += 100)
     for (const x of [-race.half - 3, race.half + 3]) {
+      if (race.overDrop(x, z)) continue;
       const y = race.ground(x, z);
       mesh(box, dark, scene, x, y + 1.2, z, 0.12, 2.4, 0.12);
       mesh(box, jacket, scene, x, y + 2.1, z, 0.65, 0.45, 0.08);
@@ -1164,7 +1211,8 @@ export function mountDescent(
     }
     const dx = Math.sin(followYaw),
       dz = Math.cos(followYaw);
-    const base = race.ground(race.x, race.z);
+    // Over a drop the camera stays at the height of the edge.
+    const base = race.rim(race.x, race.z);
     const portraitStart = race.phase === "ready" && camera.aspect < 0.84;
     // A lower eye line keeps the skier above the portrait ticket.
     const drop = sky && portraitStart ? 1.38 : 0;
@@ -1178,7 +1226,7 @@ export function mountDescent(
       );
       const ax = race.x + dx * 20,
         az = race.z + dz * 20;
-      target.set(ax, race.ground(ax, az) + 0.4, az);
+      target.set(ax, race.rim(ax, az) + 0.4, az);
     } else if (mode === "action") {
       // Portrait screens are narrow, so stand a little further back there.
       const back = (camera.aspect < 0.84 ? 6.6 : 5.4) - rush * 0.6;
@@ -1198,6 +1246,13 @@ export function mountDescent(
         race.z - dz * (8.2 - rush * 0.86),
       );
       target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
+    }
+    if (race.grid && mode !== "first") {
+      // On a slope of 35 degrees the snow behind the skier stands higher than
+      // the usual eye: keep above it, and look down along the slope.
+      const clear = { chase: 3.7, action: 2, drone: 7 }[mode];
+      cameraGoal.y = Math.max(cameraGoal.y, race.rim(cameraGoal.x, cameraGoal.z) + clear);
+      target.y = Math.min(target.y, race.rim(target.x, target.z) + 0.8);
     }
     camera.position.copy(cameraGoal);
     camera.lookAt(target);

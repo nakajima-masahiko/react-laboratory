@@ -15,6 +15,8 @@ test.beforeAll(async () => {
   await mkdir(artifactRoot, { recursive: true });
 });
 const game = (page: Page) => page.getByTestId("white-descent");
+// The run's own canvas: the pause card's 3D map has another one.
+const slope = (page: Page) => game(page).locator(".wd-scene canvas");
 const snap = (page: Page) =>
   page.evaluate(() => window.__WHITE_DESCENT__!.snapshot());
 const start = async (
@@ -453,7 +455,7 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
   // Every preset mounts one scene and renders without errors.
   for (const v of values) {
     await sky.selectOption(v);
-    await expect(game(page).locator("canvas")).toHaveCount(1);
+    await expect(slope(page)).toHaveCount(1);
   }
   const auto = await sky.locator("option[value=auto]").textContent();
   expect(auto).toMatch(/^おまかせ（.+）$/);
@@ -476,7 +478,7 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
   await expect(sky).toHaveValue("auto");
   expect(await sky.locator("option[value=auto]").textContent()).toBe(auto);
   await expect(page.getByLabel("BGM")).toHaveValue("0.18");
-  await expect(game(page).locator("canvas")).toHaveCount(1);
+  await expect(slope(page)).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -490,7 +492,7 @@ test("full course camera views switch live and effects volume persists", async (
   });
   await page.goto("./#/experiments/white-descent");
   const view = page.getByLabel("視点");
-  const canvas = game(page).locator("canvas");
+  const canvas = slope(page);
   await expect(view).toBeVisible();
   expect(
     await view
@@ -533,7 +535,7 @@ test("full course graphics quality applies live and persists over pause and retr
   });
   await page.goto("./#/experiments/white-descent");
   const quality = page.getByLabel("画質");
-  const canvas = game(page).locator("canvas");
+  const canvas = slope(page);
   await expect(quality).toBeVisible();
   expect(
     await quality
@@ -1772,6 +1774,74 @@ test("HEAVEN'S EDGE from the course map: off the kickers for gold, the broad cre
   expect(errors).toEqual([]);
 });
 
+test("SECRET VALLEY from the course map: over the edge and back, the safe way down, the jump for gold", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { secretValley } = await import("../../src/experiments/white-descent/courses");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-secret-valley");
+  await expect(card).toContainText("裏");
+  await expect(card).toContainText("上級 · 0.45 km");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "secret-valley");
+  const ride = (line: "fast" | "safe" | "straight") =>
+    page.evaluate(
+      ({ points, jumps, tuck, straight }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot();
+        for (let i = 0; i < 9000 && s.phase === "skiing"; i++) {
+          // Straight on: stop half-way down the drop.
+          if (straight && s.valley!.slipping && s.valley!.air < -1) break;
+          const t = straight ? { x: 0, z: 450 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 450 });
+          const err = straight ? 0 : Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
+          api.setInput({
+            steer: Math.max(-1, Math.min(1, err * 3)),
+            tuck,
+            brake: false,
+            jump: jumps.some((z) => s.z >= z && s.z < z + 2),
+          });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        return { time: s.time, falls: s.falls, z: s.z };
+      },
+      {
+        points: [
+          ...secretValley.gates,
+          ...(line === "straight" ? [] : secretValley.routes![line]),
+        ].sort((a, b) => a.z - b.z),
+        jumps: line === "fast" ? secretValley.routes!.jumps : [],
+        tuck: line === "fast",
+        straight: line === "straight",
+      },
+    );
+  await ride("straight");
+  await expect(page.getByText("落下 · 難所の手前に戻ります")).toBeVisible();
+  const back = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.stepTicks(130);
+    return api.snapshot();
+  });
+  expect(back).toMatchObject({ x: secretValley.narrows![0].back[0].x, falls: 1, phase: "skiing" });
+  expect(back.z).toBe(secretValley.narrows![0].back[0].z);
+  const safe = await ride("safe");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  expect(safe.falls).toBe(0);
+  expect(Math.abs(safe.time - 30)).toBeLessThan(2.5);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("3/3");
+  const fast = await ride("fast");
+  expect(fast.falls).toBe(0);
+  expect(fast.time).toBeLessThan(safe.time);
+  await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  expect(errors).toEqual([]);
+});
+
 test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best through retry and reload (#153)", async ({
   browser,
 }, info) => {
@@ -2151,6 +2221,19 @@ test("the ride's maps: gates and position on the small one, the whole course on 
     await expect(whole).toContainText("通過 2");
     await expect(whole).toContainText("不通過 1");
     await expect(whole).toContainText(`残り ${gates.length - 3}`);
+    // In 3D, with everybody's pin on it, and the flat one a tap away.
+    const solid = whole.locator(".wd-solid-canvas canvas");
+    await expect(solid).toHaveAttribute("data-yaw", /./);
+    const frame = (await page.locator(".wd-solid-view").boundingBox())!;
+    const pins = await page.locator(".wd-pin").evaluateAll((els) =>
+      els.map((el) => ({ id: el.getAttribute("data-id"), box: el.getBoundingClientRect().toJSON() as DOMRect })),
+    );
+    expect(pins.map((p) => p.id), at).toEqual(["you", "falcon", "fox", "swan"]);
+    for (const { id, box: b } of pins)
+      expect(
+        b.left >= frame.x - 1 && b.right <= frame.x + frame.width + 1 && b.top >= frame.y - 1 && b.bottom <= frame.y + frame.height + 1,
+        `${at} pin ${id} on the map`,
+      ).toBe(true);
     for (const name of ["滑走を再開", "リトライ", "タイトルへ"])
       await expect(page.getByRole("button", { name, exact: true }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath(`overview-${at}.png`) });
@@ -2221,4 +2304,162 @@ test("the header's snow note covers neither the title, the course's name nor the
   await expect(game(page)).toHaveAttribute("data-phase", "paused");
   await expect(page.locator(".wd-location")).toBeVisible();
   await context.close();
+});
+
+test("the pause card's 3D map turns, gives way to the flat one, and hands its canvas back", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage["white-descent.settings.v1"] ??= JSON.stringify({ rivals: ["fox"], mode: "free" });
+  });
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const canvases = game(page).locator("canvas");
+  await expect(canvases).toHaveCount(1);
+  const pauseAt = async (seconds: number) => {
+    await page.evaluate((s) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.step(s);
+    }, seconds);
+    await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  };
+  await pauseAt(12);
+  const view = page.locator(".wd-solid-view"),
+    solid = view.locator("canvas");
+  await expect(solid).toHaveAttribute("data-yaw", /./);
+  await expect(view).toHaveAttribute("aria-label", /あなた \d+ m、Fox \d+ m/);
+  await expect(page.locator(".wd-pin-sight")).toHaveCount(3);
+  const yaw = async () => Number(await solid.getAttribute("data-yaw"));
+  // By drag and by key; the run stays as it is.
+  const before = await yaw(),
+    run = await snap(page);
+  const box = (await view.boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(yaw).toBeCloseTo(before + 0.9, 1);
+  await view.press("ArrowLeft");
+  await expect.poll(yaw).toBeCloseTo(before + 0.74, 1);
+  expect(await snap(page)).toEqual(run);
+  // The flat map, remembered; its canvas is gone with it, and after a resume.
+  await page.getByRole("button", { name: "平面で見る" }).click();
+  await expect(canvases).toHaveCount(1);
+  await expect(page.getByTestId("wd-overview").locator(".wd-rm-me")).toBeVisible();
+  await page.reload();
+  await expect(canvases).toHaveCount(1);
+  await pauseAt(5);
+  await page.getByRole("button", { name: "3Dで見る" }).click();
+  await expect(canvases).toHaveCount(2);
+  await pressCard(page.getByRole("button", { name: "滑走を再開" }));
+  await expect(canvases).toHaveCount(1);
+  // No WebGL left for it: the flat map stands in.
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.getByRole("button", { name: "一時停止", exact: true }).click();
+  await expect(page.getByTestId("wd-overview").locator(".wd-rm-me")).toBeVisible();
+  await expect(canvases).toHaveCount(1);
+});
+
+test("the analysis of a finished race: speeds first, then against the best, on every size (#154)", async ({
+  browser,
+}, info) => {
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [820, 1106],
+    [1280, 720],
+  ]) {
+    const at = `${width}x${height}`;
+    const context = await browser.newContext({
+      baseURL: info.project.use.baseURL,
+      viewport: { width, height },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await expect(game(page).locator("canvas")).toHaveCount(1);
+    // Weaving down; the second run brakes between the gates 3 and 4.
+    const race = (slow: boolean) =>
+      page.evaluate(
+        ({ slow, from }) => {
+          const api = window.__WHITE_DESCENT__!;
+          api.clock("manual");
+          api.restart();
+          for (let i = 0; i < 12000 && api.snapshot().phase === "skiing"; i++) {
+            const s = api.snapshot();
+            const x = 14 * Math.sin((s.z / 130) * Math.PI);
+            const err = Math.atan2(x - s.x, 25) - s.heading;
+            api.setInput({
+              steer: Math.max(-1, Math.min(1, err * 3)),
+              tuck: true,
+              brake: slow && s.z > from && s.z < from + 30,
+            });
+            api.stepTicks(2);
+          }
+          api.setInput({ steer: 0, tuck: false, brake: false });
+          return api.snapshot().time;
+        },
+        { slow, from: gates[2].z + 30 },
+      );
+    const first = await race(false);
+    const open = page.getByRole("button", { name: "滑りを分析" });
+    const dialog = page.getByTestId("wd-analysis");
+    for (const name of ["リトライ", "滑りを分析", "タイトルへ"])
+      await expect(page.getByRole("button", { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
+    await open.click();
+    // Nothing to compare the first run with.
+    await expect(dialog.getByRole("button", { name: "ベストとの差" })).toHaveCount(0);
+    await expect(page.getByTestId("wd-an-note")).toContainText("一番速い区間");
+    // The game's retry key rests while it is open, Escape closes it.
+    await page.keyboard.press("r");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(game(page)).toHaveAttribute("data-phase", "finished");
+    await expect(open).toBeFocused();
+
+    const second = await race(true);
+    expect(second).toBeGreaterThan(first + 0.5);
+    await expect(page.getByTestId("wd-result")).toContainText(`滑走 ${second.toFixed(2)} 秒`);
+    await open.click();
+    await expect(page.getByTestId("wd-an-note")).toContainText("ゲート 3→4 で一番遅れました");
+    await expect(page.getByTestId("wd-an-note")).toContainText(
+      `ゴールでは +${(second - first).toFixed(1)} 秒`,
+    );
+    const runs = page.locator(".wd-an-map .wd-an-run");
+    await expect(runs).toHaveCount(gates.length + 1);
+    await expect(runs.nth(3)).toHaveAttribute("data-verdict", "lost");
+    await expect(runs.nth(0)).toHaveAttribute("data-verdict", "even");
+    // A touch on the map, the arrow keys and the list all read a place off.
+    const read = page.getByTestId("wd-an-read");
+    const map = (await page.getByTestId("wd-an-map").boundingBox())!;
+    await page.touchscreen.tap(map.x + map.width / 2, map.y + map.height / 2);
+    await expect(read).toContainText("900 m");
+    await page.getByRole("slider", { name: "コース上の位置" }).press("ArrowRight");
+    await expect(read).toContainText("910 m");
+    await page.locator(".wd-an-list button").first().click();
+    await expect(read).toContainText(`${Math.round((gates[2].z + gates[3].z) / 2)} m`);
+    // The map it is marked on is there to see.
+    await expect(page.getByTestId("wd-an-map")).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: info.outputPath(`analysis-${at}.png`) });
+    await dialog.getByRole("button", { name: "速さ", exact: true }).click();
+    await expect(page.getByTestId("wd-an-note")).toContainText("一番速い区間");
+    await page.getByText("すべての区間").click();
+    await expect(dialog.locator("tbody tr")).toHaveCount(gates.length + 1);
+    // Nothing runs out of the card sideways.
+    expect(
+      await page.locator(".wd-an").evaluate((el) => el.scrollWidth - el.clientWidth),
+      at,
+    ).toBeLessThanOrEqual(0);
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });

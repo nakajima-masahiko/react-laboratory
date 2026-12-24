@@ -5,6 +5,8 @@
 // as before.
 import { courseObstacles, snowAt, type Settings } from "./carving";
 import type { Weather } from "./weather";
+import type { Grid } from "./grid";
+import { secretValley } from "./secret-valley";
 import {
   cracks,
   gates,
@@ -23,7 +25,22 @@ export type CourseId =
   | "white-forest"
   | "snow-garden"
   | "frozen-canyon"
-  | "heavens-edge";
+  | "heavens-edge"
+  | "secret-valley";
+// A stretch where only the ledges can be stood on; beside them is a drop.
+// Whoever goes over an edge is set back at the first place of back, and from
+// the second time on at the next one, before the way round.
+export type Ledge = {
+  kind: "narrow" | "wide";
+  left: (z: number) => number;
+  right: (z: number) => number;
+};
+export type Narrows = {
+  start: number;
+  end: number;
+  ledges: Ledge[];
+  back: { x: number; z: number }[];
+};
 // A place to find beside the piste in Free Ride (#153 phase 6).
 export type Sight = {
   // Kept in storage: never reuse one for another place.
@@ -48,6 +65,16 @@ export type Course = {
   // Undefined: the engine's own vertexHeight (NORTH RIDGE, which the level
   // piste fixture of the harness replaces).
   terrain?: Terrain;
+  // Where the vertices of the mesh stand; absent: every 10 m.
+  grid?: Grid;
+  // Stretches with a drop beside them; absent: none.
+  narrows?: Narrows[];
+  // A hare that runs across: its place at a time of the run (s), or none.
+  hare?: (time: number) => { x: number; z: number } | null;
+  // What a cliff is made of at (x, z) (colour only, with a grid).
+  cliff?: (x: number, z: number) => "rock" | "ice";
+  // Off the beaten track: marked 裏 on the course map.
+  secret?: boolean;
   obstacles: (seed: number) => ReturnType<typeof courseObstacles>;
   cracks: Crack[];
   gates: Gate[];
@@ -72,7 +99,7 @@ export type Course = {
   kickerHalf?: number;
   // Rabbits and deer beside the piste (scenery only, never in the way).
   animals?: { kind: "rabbit" | "deer"; x: number; z: number }[];
-  // Where the fox runs across ahead of the skier (scenery only); one or more.
+  // Where the fox runs across ahead of the skier (scenery only).
   foxes: { z: number; sign: number }[];
   // The intended lines through the obstacles, as waypoints (#153). Absent
   // where steering for the gates is the line. jumps: where the fast line
@@ -675,6 +702,8 @@ export const courses: Course[] = [
   snowGarden,
   frozenCanyon,
   heavensEdge,
+  secretValley,
 ];
+export * from "./secret-valley";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;
