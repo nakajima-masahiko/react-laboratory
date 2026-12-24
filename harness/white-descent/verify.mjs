@@ -429,7 +429,6 @@ stage("release-guard", "npm", ["run", "test:browser:white-descent"], {
   browser: true,
   extraEnv: { WD_PRODUCTION: "1", WD_BROWSER_STAGE: "release" },
 });
-await settle();
 stage(
   "existing-browser",
   "npm",
@@ -444,7 +443,12 @@ stage(
     full: true,
     timeout: 600000,
     browser: true,
-    extraEnv: { WD_REGRESSION: "1", WD_BROWSER_STAGE: "regression" },
+    extraEnv: {
+      WD_REGRESSION: "1",
+      WD_BROWSER_STAGE: "regression",
+      WD_WORKERS: cpus >= 4 ? "2" : "1",
+      WD_PORT: "4174",
+    },
   },
 );
 await settle();
