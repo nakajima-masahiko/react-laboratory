@@ -3,6 +3,7 @@ import { cloudBank, fogRange, lamps, snowfall, snowLight } from "./weather-scene
 import type { Sight } from "./courses";
 import type { Field } from "./field";
 import { rivalScene, tag } from "./rival-scene";
+import type { Replay } from "./replay";
 import { AHEAD, sightAt, type FreeRide } from "./free-ride";
 import { buildSight } from "./sights-scene";
 import { skierRig } from "./skier-rig";
@@ -26,11 +27,11 @@ import {
 } from "./engine";
 import { gridCells } from "./grid";
 import { alpine as p } from "./palette";
-import type { CameraMode } from "./camera";
+import type { ReplayView } from "./camera";
 import { gpuName, type PerfProbe } from "./perf";
 export type SceneHooks = {
   // Read every frame, so a change applies without rebuilding the scene.
-  camera?: () => CameraMode;
+  camera?: () => ReplayView;
   quality?: () => Quality;
   // Whether the gates show (Free Ride and the lesson hide them).
   gates?: () => boolean;
@@ -41,6 +42,8 @@ export type SceneHooks = {
   field?: Field;
   // Tricks and places to find in Free Ride (#153 phase 6).
   free?: FreeRide;
+  // A saved run (#154): it places the skier instead of the physics.
+  replay?: Replay;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -942,12 +945,14 @@ export function mountDescent(
     disposed = false;
   const target = new T.Vector3(),
     cameraGoal = new T.Vector3();
-  let compact = false;
+  let compact = false,
+    short = false;
   const resize = () => {
     const { width, height: h } = host.getBoundingClientRect();
     renderer.setSize(width, h, false);
     camera.aspect = Math.max(1, width) / Math.max(1, h);
     compact = camera.aspect < 0.84 && h < 710;
+    short = h < 500;
     band?.paint(camera.aspect);
     camera.updateProjectionMatrix();
   };
@@ -1017,7 +1022,8 @@ export function mountDescent(
         applyLevel(auto ? auto.level : (q as Level), 1);
       } else if (auto?.frame(dt * 1000, now)) applyLevel(auto.level, auto.scale);
     }
-    if (shouldAdvance()) race.advance(dt, input);
+    if (hooks.replay) hooks.replay.advance(Math.min(dt, 0.1));
+    else if (shouldAdvance()) race.advance(dt, input);
     if (race.time < previousTime) {
       tracks.count = 0;
       trackIndex = 0;
@@ -1078,8 +1084,9 @@ export function mountDescent(
           runDt,
         );
       // Free Ride: the turn and the poses of a trick, over the usual ones.
-      if (hooks.free?.on) {
-        const { grab, spread, spin } = hooks.free.judge;
+      const trick = hooks.free?.on ? hooks.free.judge : hooks.replay?.trick;
+      if (trick) {
+        const { grab, spread, spin } = trick;
         skier.rotation.y += spin;
         pose.flex += (1 - pose.flex) * grab;
         pose.tuck += (0.15 - pose.tuck) * grab;
@@ -1177,7 +1184,7 @@ export function mountDescent(
       tracks.count = Math.min(1400, trackIndex);
       tracks.instanceMatrix.needsUpdate = true;
     }
-    const mode: CameraMode = race.trial
+    const mode: ReplayView = race.trial
       ? "chase"
       : (hooks.camera?.() ?? "chase");
     const blend = shouldAdvance()
@@ -1189,12 +1196,13 @@ export function mountDescent(
         ? 1
         : low
           ? 0
-          : { chase: 0.76, action: 0.92, drone: 0.4 }[mode];
+          : { chase: 0.76, action: 0.92, drone: 0.4, left: 0, right: 0 }[mode];
     followYaw += (race.travelHeading * follow - followYaw) * blend;
     const rush =
       (fx.camera || mode === "action") && !low
         ? Math.pow(race.speed / 28, 2)
         : 0;
+    const beside = mode === "left" || mode === "right";
     const fov =
       mode === "first"
         ? low
@@ -1202,6 +1210,8 @@ export function mountDescent(
           : 70 + race.speed * 0.36
         : mode === "drone"
           ? 50
+          : beside
+            ? 42
           : low
             ? 62
             : 55 + race.speed * 0.56 + 7 * rush;
@@ -1236,6 +1246,23 @@ export function mountDescent(
         race.z - dz * back,
       );
       target.set(race.x + dx * 15, base - 0.5, race.z + dz * 15);
+    } else if (beside) {
+      // Level with the skier, square to the fall line, so the edging, the
+      // knees and the height of a jump show. +x is the skier's right.
+      const side = mode === "right" ? 1 : -1;
+      const away = camera.aspect < 0.84 ? 11 : 8.5;
+      const x = race.x + side * away;
+      let eye = base + 1.5 + (race.y - base) * 0.35;
+      // Over any snow in between: a ridge, or the foot of a wall.
+      for (const u of [0.25, 0.5, 0.75, 1])
+        eye = Math.max(
+          eye,
+          race.y + 0.6 + (race.ground(race.x + side * away * u, race.z) - race.y) / u,
+        );
+      cameraGoal.set(x, eye, race.z);
+      // On a phone held sideways the controls cover the lower third.
+      const lift = short ? 0.9 : 0;
+      target.set(race.x, base + 0.9 - lift + (race.y - base) * 0.65, race.z + 0.8);
     } else if (mode === "drone") {
       cameraGoal.set(race.x - dx * 15, base + 10, race.z - dz * 15);
       target.set(race.x + dx * 9, base - 2, race.z + dz * 9);
@@ -1378,6 +1405,9 @@ export function mountDescent(
     band?.mesh.material.dispose();
     band?.texture.dispose();
     renderer.dispose();
+    // Going to and fro between the game and its replays makes a context each
+    // time; browsers allow about 16, so hand this one back at once.
+    renderer.forceContextLoss();
     renderer.domElement.remove();
   };
 }

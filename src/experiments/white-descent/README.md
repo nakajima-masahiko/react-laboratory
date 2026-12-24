@@ -36,6 +36,8 @@ SECRET VALLEY は「裏」の印が付いた約30秒の試作コースです。�
 
 フリーライドでは空中の技に得点が付き、コース脇の場所（山小屋・展望台など）を探せます。[技と探索の仕組み](../../../artifacts/white-descent-free/RESULTS.md)。
 
+レースとフリーライドを完走すると、滑りがこの端末に残ります（新しい順に50本）。タイトルか完走画面の右上「リプレイ」で選ぶと、再生・停止、位置の移動、0.25〜2倍速、横からを含む6つの視点で見返せます。[保存する内容と制限](../../../artifacts/white-descent-replay/RESULTS.md)。
+
 ## 設計
 
 - `engine.ts`: 純粋TS。メートル・秒、120 Hz固定ステップ。1フレーム最大0.1秒・12ステップ。超過分は破棄し復帰直後の暴走を防止。斜面法線への重力射影、摩擦と空気抵抗、水平速度上限23/28 m/s。板の向きと移動方位を分離。詳しくは[方式の比較](../../../docs/white-descent-carving/ADR.md)。
@@ -43,6 +45,7 @@ SECRET VALLEY は「裏」の印が付いた約30秒の試作コースです。�
 - `grid.ts`: コース専用の格子。10 m格子で表せない細い道のために、列を道の縁に沿わせる。使うコースだけがデータに `grid` を持ち、描画と接地は同じ三角形を使う。崖の縁と落下後に戻る場所は `narrows`。どちらも任意の項目で、無いコースの計算は変わらない。
 - `scene.ts`: Three.js追従カメラ、独自の雪山・樹木・人物・スキー板・コースマーカー・ゴール・リングバッファのシュプール。静的景物は材質別結合。pixel ratio上限1.5（描画が遅い場合は段階的に0.5まで自動低減）。RAF、ResizeObserver、イベント、geometry/material、rendererを解放。
 - `rivals.ts` / `field.ts` / `ghost.ts`: AIスキーヤーの操作、全員の進行と順位、自己ベストの記録と再生。いずれも純粋TSで、AIはプレイヤーと同じ `Descent` を入力だけで動かす。描画は `rival-scene.ts`。
+- `replay.ts` / `replay-store.ts`: 保存した滑り。`ghost.ts` の軌跡に空中姿勢と技を足し、`Descent` をその上に置いて `scene.ts` に描かせる（物理は動かさない）。保存先は IndexedDB で、自己ベストと設定（localStorage）とは別。画面は `ReplayList.tsx` / `ReplayPlayer.tsx`。
 - `tricks.ts` / `free-ride.ts`: フリーライドの技の採点と場所の発見。走りを見るだけで物理には触れない純粋TS。場所のデータは `courses.ts` の `sights`、形は `sights-scene.ts`。
 - `PauseMap.tsx` / `overview-scene.ts` / `overview-pins.ts`: 一時停止中の3D地図。コースの標高から作る縮小模型で、幅と起伏を長さより大きく誇張している。専用のrendererは停止中だけ存在し、向きか大きさが変わったときだけ描く。WebGLが使えないときは平面の地図（`RideMap.tsx`）に戻る。
 - `use-descent.ts`: SkiSessionにキーとpointer IDの管理を委譲。React表示更新は最大10Hz、物理・描画はReactの外。
