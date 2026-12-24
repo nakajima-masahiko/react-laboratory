@@ -24,7 +24,7 @@ export const PIT_IN = 54;
 export const PIT_OUT = 60;
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const smooth = (v: number) => {
+export const smooth = (v: number) => {
   const t = clamp(v, 0, 1);
   return t * t * (3 - 2 * t);
 };

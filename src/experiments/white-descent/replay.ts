@@ -1,5 +1,5 @@
 import type { Best } from "./records";
-import { courses, type CourseId } from "./courses";
+import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
 import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
 import type { TrickJudge } from "./tricks";
@@ -95,7 +95,10 @@ export function readSaved(value: unknown): SavedRun | null {
   )
     return null;
   const run = readRun(s.run),
-    tape = readTape(s.tape, course.length);
+    // Or a run from when the course ended higher up.
+    tape =
+      readTape(s.tape, course.length) ??
+      (course.once ? readTape(s.tape, course.once) : null);
   if (
     !run ||
     !tape ||
@@ -120,8 +123,14 @@ export function readSaved(value: unknown): SavedRun | null {
   };
 }
 
-/** Skied under other physics: the path stands, today's times may differ. */
-export const older = (s: SavedRun) => s.engine !== ENGINE_VERSION;
+/** Skied under other physics, or on the course as it once was: the path
+ *  stands, today's times may differ. */
+export const older = (s: SavedRun) => {
+  const { once } = courseById(s.course);
+  return (
+    s.engine !== ENGINE_VERSION || (!!once && s.tape.data[s.tape.data.length - TAPE + 2] / 100 < once + 1)
+  );
+};
 
 export const rates = [0.25, 0.5, 1, 2];
 

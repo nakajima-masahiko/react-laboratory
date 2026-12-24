@@ -79,6 +79,15 @@ export type Course = {
   pits?: Pit[];
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
+  // What stands on the piste as a tree; absent: firs.
+  woods?: "birch";
+  // Rows (z) beside which no trees grow (scenery only).
+  treeless?: (z: number) => boolean;
+  // Set when a course has changed so much that its old bests and ghosts no
+  // longer compare: new ones are kept beside them, under a name of their own.
+  edition?: string;
+  // How long it was before that (m): runs saved then can still be watched.
+  once?: number;
   // Off the beaten track: marked 裏 on the course map.
   secret?: boolean;
   obstacles: (seed: number) => ReturnType<typeof courseObstacles>;

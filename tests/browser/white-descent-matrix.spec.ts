@@ -10,6 +10,7 @@ import {
   type Page,
 } from "@playwright/test";
 import type { TestAPI } from "../../src/experiments/white-descent/use-descent";
+import { pressCard } from "./white-descent-card";
 declare global {
   interface Window {
     __WHITE_DESCENT__?: TestAPI;
@@ -55,8 +56,7 @@ const openSettings = async (page: Page) => {
 };
 const press = async (page: Page, name: string | RegExp, touch: boolean) => {
   const button = page.getByRole("button", { name, exact: true });
-  if (touch) await button.tap();
-  else await button.click();
+  await pressCard(button, touch ? "tap" : "click");
 };
 // Holds the pad (or the right arrow) for a moment and lets go.
 async function steer(page: Page, cdp: CDPSession | null) {
@@ -179,8 +179,7 @@ test("device matrix: start, ride, pause, rotate, finish and retry in nine sizes 
       path: `${artifactRoot}/${name}-result.jpg`,
       quality: 70,
     });
-    if (touch) await retry.tap();
-    else await retry.click();
+    await pressCard(retry, touch ? "tap" : "click");
     await expect(page.getByTestId("wd-countdown")).toBeVisible();
     await expect(game(page)).toHaveAttribute("data-phase", "skiing");
     expect((await snap(page)).time).toBeLessThan(1.5);

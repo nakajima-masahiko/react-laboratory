@@ -13,6 +13,23 @@
 - 落とし穴に落ちると、約1秒で穴のそばへはい出て転倒扱いになる。前の区間へは戻らない。
 - 物理（重力、摩擦、ジャンプの強さ）は通常コースと同じ。
 
+## クマの体
+
+`bear-pose.ts` が関節の位置、`bear-model.ts` が体の形。骨ごとに1つの形を付け、関節だけで曲がる。
+
+| 骨 | このモデル | ヒグマの公表値 |
+|---|---|---|
+| 上腕骨 | 44 cm | 最大 [43.9 cm](https://boneidentification.com/bones/brown-bear-humerus/) |
+| 前腕 | 33 cm | 橈骨 [31.2 cm](https://www.zin.ru/labs/theriology/staff/baryshnikov/references/baryshnikov_2015b.pdf)（カムチャツカの雄の標本 ZIN 32672） |
+| 大腿骨 | 50 cm | 最大 [51.5 cm](https://boneidentification.com/bones/brown-bear-femur/) |
+| すね | 35 cm | 脛骨 最大 [34.9 cm](https://boneidentification.com/bones/brown-bear-tibia/) |
+
+- すねが太ももよりずっと短く、かかとまで足裏全体で立つ（蹠行性）。前足・後足とも指は5本で、長い爪がある。
+- 肩の上の筋肉のこぶ、段のある額と長い鼻先、短い尾を付けた。胸の淡い模様、大きめの頭と丸い耳は愛らしさのための脚色。
+- 標本の写真は、この環境から開けず見ていない。関節の曲がり方と肉付きは一般的な解剖の知識による。
+
+![クマの正面・斜め・横・後ろと、尻もち・横歩き](bear-model.jpg)
+
 ## 仕掛けを別のコースで使う
 
 `Course` に `bears: [{ x, z, reach }]` と `pits: [{ x, z, r }]` を足す。穴の原は `pitField({ …, way, room })` で、通れる道を指定して作れる。

@@ -1,7 +1,8 @@
 import * as T from "three";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
-import { pitOpen } from "./traps";
+import { bearModel } from "./bear-model";
+import { pitOpen, smooth } from "./traps";
 
 // The bears and the pits of a course (traps.ts), drawn from the run itself:
 // what is seen is what can be touched.
@@ -15,94 +16,35 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const steps = [bearScenery(), pitScenery()];
 
   function bearScenery() {
-    const ball = new T.SphereGeometry(1, 14, 10);
-    const paint = (color: string) => {
-      const m = new T.MeshLambertMaterial({ color });
-      materials.push(m);
-      return m;
-    };
-    const fur = paint(p.bear),
-      pale = paint(p.muzzle),
-      dark = paint(p.dark);
-    const part = (
-      to: T.Object3D,
-      m: T.Material,
-      [x, y, z]: number[],
-      [a, b, c]: number[],
-    ) => {
-      const o = new T.Mesh(ball, m);
-      o.position.set(x, y, z);
-      o.scale.set(a, b, c);
-      to.add(o);
-      return o;
-    };
-    // Upright on its hind legs, facing up the hill (-z), arms spread wide.
+    if (!bears.length) return () => {};
+    const fur = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    materials.push(fur);
+    const make = bearModel(fur);
     const all = bears.map((b, i) => {
-      const g = new T.Group();
+      const { group, pose } = make();
       // Tall enough to be seen over the skier in front of the camera.
-      g.scale.setScalar(1.35);
-      scene.add(g);
-      const legs = [-1, 1].map((side) => {
-        const hip = new T.Group();
-        hip.position.set(side * 0.46, 0.85, 0);
-        g.add(hip);
-        part(hip, fur, [0, -0.35, 0], [0.36, 0.6, 0.4]);
-        part(hip, dark, [0, -0.78, -0.2], [0.32, 0.14, 0.44]);
-        return hip;
-      });
-      const top = new T.Group();
-      top.position.y = 0.9;
-      g.add(top);
-      part(top, fur, [0, 0.5, 0], [0.88, 1, 0.72]);
-      part(top, pale, [0, 0.45, -0.3], [0.58, 0.7, 0.5]);
-      const head = new T.Group();
-      head.position.set(0, 1.72, -0.12);
-      top.add(head);
-      part(head, fur, [0, 0, 0], [0.55, 0.5, 0.5]);
-      part(head, pale, [0, -0.12, -0.42], [0.27, 0.21, 0.28]);
-      part(head, dark, [0, -0.04, -0.68], [0.1, 0.08, 0.07]);
-      for (const side of [-1, 1]) {
-        part(head, fur, [side * 0.4, 0.42, 0.04], [0.2, 0.2, 0.12]);
-        part(head, pale, [side * 0.4, 0.42, -0.05], [0.11, 0.11, 0.06]);
-        part(head, dark, [side * 0.21, 0.1, -0.44], [0.065, 0.075, 0.05]);
-      }
-      const arms = [-1, 1].map((side) => {
-        const arm = new T.Group();
-        arm.position.set(side * 0.68, 1.12, 0);
-        top.add(arm);
-        part(arm, fur, [side * 0.5, 0, 0], [0.66, 0.27, 0.28]);
-        part(arm, dark, [side * 1.08, 0, -0.06], [0.2, 0.22, 0.2]);
-        return arm;
-      });
-      return { b, g, legs, top, head, arms, x: b.x, walk: i };
+      group.scale.setScalar(1.6);
+      scene.add(group);
+      return { b, group, pose, x: b.x, walk: i, moving: 0 };
     });
     return () => {
       for (const o of all) {
-        const { b, g } = o;
+        const { b, group: g } = o;
         g.visible = b.z > r.z - 25 && b.z < r.z + 260;
         if (!g.visible) continue;
-        const x = r.bearX(b),
-          still = r.options.lowMotion;
-        // It walks as far as it moves.
-        o.walk += (x - o.x) * 2.4;
-        const moving = Math.min(1, Math.abs(x - o.x) * 12);
+        const x = r.bearX(b);
+        // It walks as far as it moves, and stops softly.
+        o.walk += (x - o.x) * 2.6;
+        o.moving += (Math.min(1, Math.abs(x - o.x) * 14) - o.moving) * 0.2;
         o.x = x;
-        const t = still ? 0 : r.time * 3 + b.x;
         const since = r.sinceBear(b);
         // Run into, it sits down with a bump, and gets up again.
-        const down = since === null || since > 2.4 ? 0 : Math.sin(Math.PI * Math.min(1, since / 2.4)) ** 0.5;
-        g.position.set(x, r.ground(x, b.z) - 0.55 * down, b.z);
+        const down =
+          since === null ? 0 : smooth(since / 0.35) * (1 - smooth((since - 1.7) / 0.9));
+        g.position.set(x, r.ground(x, b.z), b.z);
         g.rotation.y = Math.max(-0.7, Math.min(0.7, Math.atan2(x - r.x, Math.max(4, b.z - r.z))));
-        o.top.rotation.set(0.3 * down, 0, 0.07 * Math.sin(t) * (1 - down));
-        o.head.rotation.set(0.15 * Math.sin(t * 0.7), 0, 0.16 * Math.sin(t * 0.9 + 1));
-        o.legs.forEach((l, k) => {
-          l.rotation.x = -1.35 * down;
-          l.rotation.z = (k ? 1 : -1) * 0.3 * moving * Math.sin(o.walk);
-        });
-        o.arms.forEach((a, k) => {
-          const side = k ? 1 : -1;
-          a.rotation.z = side * (0.45 + 0.28 * Math.sin(t * 1.4 + k * 1.3) + 0.5 * down * Math.sin(t * 6));
-        });
+        const still = r.options.lowMotion;
+        o.pose({ time: still ? 0 : r.time + b.x, walk: o.walk, moving: still ? 0 : o.moving, down });
       }
     };
   }

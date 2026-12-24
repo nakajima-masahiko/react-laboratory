@@ -352,7 +352,8 @@ export function mountDescent(
     sphere = new T.SphereGeometry(1, 12, 8),
     // Faceted rock with the same unit extent as the sphere it replaces, so
     // the drawn size still matches the collision radius and height.
-    crag = new T.IcosahedronGeometry(1, 1);
+    crag = new T.IcosahedronGeometry(1, 1),
+    tuft = new T.IcosahedronGeometry(1, 0);
   const granite = mat("#5f6c72"),
     pillar = mat("#8cc9e4");
   function mesh(
@@ -394,7 +395,7 @@ export function mountDescent(
       z = random() * (length + 180) - 40,
       h = 5 + random() * 9;
     // Nothing grows on the clouds.
-    if (!race.trial && race.course.clouds) continue;
+    if (!race.trial && (race.course.clouds || race.course.treeless?.(z))) continue;
     // Room for the places to find.
     if (!race.trial && race.course.sights.some((s) => near(s, x, z))) continue;
     const tree = new T.Group();
@@ -461,6 +462,10 @@ export function mountDescent(
       mesh(cone, snow, scene, x, y + h * 0.6, z, h * 0.18, h * 0.62, h * 0.18);
     }
   }
+  const birch =
+    !race.trial && race.course.woods === "birch"
+      ? { trunk: mat(p.birch), bough: mat(p.bough), frost: mat(p.frost) }
+      : null;
   const outcrops: { parent: T.Object3D; z: number }[] = [];
   for (const o of race.obstacles) {
     const parent = race.trial ? new T.Group() : scene;
@@ -529,6 +534,22 @@ export function mountDescent(
         o.height * 0.4,
         o.radius * 0.77,
       );
+    } else if (birch) {
+      // A birch: a pale trunk with dark scars, bare boughs, and a thin crown
+      // of frost one can see through between the trees.
+      const turn = o.id * 2.4,
+        tall = o.height * (0.9 + 0.25 * Math.abs(Math.sin(o.id * 5.1)));
+      mesh(box, birch.trunk, scene, o.x, o.base + tall * 0.45, o.z, 0.34, tall * 0.95, 0.34).rotation.y = turn;
+      for (let k = 0; k < 4; k++)
+        mesh(box, dark, scene, o.x, o.base + 0.7 + k * 1.25 + (o.id % 3) * 0.2, o.z, 0.37, 0.1, 0.37).rotation.y = turn;
+      for (let k = 0; k < 4; k++) {
+        const a = turn + k * 2.1,
+          h = tall * (0.5 + k * 0.11);
+        const bough = mesh(box, birch.bough, scene, o.x + Math.cos(a) * 0.6, o.base + h + 0.45, o.z + Math.sin(a) * 0.6, 0.09, 1.7, 0.09);
+        bough.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+        mesh(tuft, birch.frost, scene, o.x + Math.cos(a) * 1.05, o.base + h + 1, o.z + Math.sin(a) * 1.05, 0.6, 0.42, 0.6);
+      }
+      mesh(tuft, birch.frost, scene, o.x, o.base + tall, o.z, 0.7, 0.85, 0.7);
     } else {
       mesh(
         box,
@@ -1395,6 +1416,7 @@ export function mountDescent(
     box.dispose();
     sphere.dispose();
     crag.dispose();
+    tuft.dispose();
     materials.forEach((m) => m.dispose());
     tracks.dispose();
     spray.dispose();

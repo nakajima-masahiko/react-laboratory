@@ -4,10 +4,13 @@ import {
   mkdirSync,
   writeFileSync,
   readFileSync,
+  copyFileSync,
+  existsSync,
   createWriteStream,
 } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import { createHash } from "node:crypto";
+import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
 import { provenance } from "./provenance.mjs";
 const args = process.argv.slice(2),
@@ -66,6 +69,11 @@ const root = resolve(
 );
 mkdirSync(dirname(root), { recursive: true });
 mkdirSync(root); // Never silently reuse stale evidence.
+// Independent stages share the machine; `slots` bounds how many run at once.
+const cpus = availableParallelism();
+let slots = cpus;
+// Browser tests at once. A slow machine can be told to take fewer.
+const pages = Number(process.env.WD_WORKERS) || (cpus >= 4 ? 3 : 1);
 const env = {
   ...process.env,
   WD_PRODUCTION: "",
@@ -73,6 +81,11 @@ const env = {
   WD_BROWSER_STAGE: "ui",
   WD_BASE_URL: "",
   VITE_WHITE_DESCENT_TEST: "",
+  WD_WORKERS: String(pages),
+  WD_PORT: "",
+  // Recording every test costs a quarter of the CPU. A failure is recorded
+  // by the diagnosis run instead.
+  WD_TRACE: "off",
   WD_RUN_ID: runId,
   WD_ARTIFACT_ROOT: root,
 };
@@ -83,6 +96,7 @@ const report = {
   selection,
   provenance: provenance(),
   status: "running",
+  parallelism: { cpus, pages },
   startedAt: new Date().toISOString(),
   stages: [],
 };
@@ -92,11 +106,99 @@ const save = () =>
     JSON.stringify(report, null, 2) + "\n",
   );
 let blocked = false;
-async function stage(
+const launched = [];
+let running = 0;
+const waiting = [];
+const release = () => {
+  running--;
+  waiting.shift()?.();
+};
+/** Waits for every stage launched so far. */
+const settle = () => Promise.all(launched.splice(0));
+/** Queues a stage; call settle() before anything that depends on it. */
+function stage(...args) {
+  const done = runStage(...args);
+  launched.push(done);
+  return done;
+}
+function spawnLogged(command, argv, { stageEnv, timeout, logPath }) {
+  return new Promise((done) => {
+    const log = createWriteStream(logPath, { flags: "wx" });
+    let expired = false,
+      killer;
+    const child = spawn(command, argv, {
+      env: stageEnv,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: process.platform !== "win32",
+    });
+    child.stdout.pipe(log, { end: false });
+    child.stderr.pipe(log, { end: false });
+    const kill = (signal) => {
+      try {
+        if (process.platform !== "win32") process.kill(-child.pid, signal);
+        else child.kill(signal);
+      } catch {
+        /* already stopped */
+      }
+    };
+    const timer = setTimeout(() => {
+      expired = true;
+      kill("SIGTERM");
+      killer = setTimeout(() => kill("SIGKILL"), 2000);
+    }, timeout);
+    const finish = (result) => {
+      clearTimeout(timer);
+      clearTimeout(killer);
+      if (expired) kill("SIGKILL");
+      log.end(() => done({ ...result, expired }));
+    };
+    child.once("error", (error) => finish({ code: null, error: error.message }));
+    child.once("exit", (code, signal) => finish({ code, signal }));
+  });
+}
+/**
+ * Repeats only the failed browser tests, alone and with a trace, into their
+ * own folder. It explains a failure and never changes the stage's status.
+ */
+async function diagnose(entry, command, argv, stageEnv) {
+  const lastRun = join(
+    root,
+    "browser",
+    stageEnv.WD_BROWSER_STAGE,
+    "artifacts",
+    ".last-run.json",
+  );
+  if (!existsSync(lastRun)) return;
+  const folder = join(root, "diagnosis", entry.name);
+  mkdirSync(folder, { recursive: true });
+  copyFileSync(lastRun, join(folder, "last-run.json"));
+  const logPath = join(folder, "diagnosis.log");
+  const result = await spawnLogged(
+    command,
+    [...argv, ...(argv.includes("--") ? [] : ["--"]), "--last-failed"],
+    {
+      stageEnv: {
+        ...stageEnv,
+        WD_ARTIFACT_ROOT: folder,
+        WD_WORKERS: "1",
+        WD_TRACE: "on",
+        PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: join(folder, "last-run.json"),
+      },
+      timeout: 300000,
+      logPath,
+    },
+  );
+  entry.diagnosis = {
+    note: "failed tests repeated alone with a trace; not a retry",
+    passedAlone: !result.expired && result.code === 0,
+    log: logPath,
+  };
+}
+async function runStage(
   name,
   command,
   argv,
-  { full = false, timeout = 120000, extraEnv = {} } = {},
+  { full = false, timeout = 120000, extraEnv = {}, browser = false } = {},
 ) {
   const selected =
     (!full || options.level === "full") &&
@@ -116,46 +218,28 @@ async function stage(
   report.stages.push(entry);
   save();
   if (!selected || blocked) return;
+  if (running >= slots) await new Promise((resolve) => waiting.push(resolve));
+  running++;
+  // An earlier stage may have failed while this one waited.
+  if (blocked) return release();
   const start = performance.now(),
     logPath = join(root, `${name}.log`),
-    log = createWriteStream(logPath, { flags: "wx" });
+    stageEnv = { ...env, ...extraEnv };
   entry.status = "running";
+  entry.startedAt = new Date().toISOString();
   delete entry.reason;
   save();
-  let expired = false;
-  const child = spawn(command, argv, {
-    env: { ...env, ...extraEnv },
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: process.platform !== "win32",
+  const result = await spawnLogged(command, argv, {
+    stageEnv,
+    timeout,
+    logPath,
   });
-  child.stdout.pipe(log, { end: false });
-  child.stderr.pipe(log, { end: false });
-  const kill = (signal) => {
-    try {
-      if (process.platform !== "win32") process.kill(-child.pid, signal);
-      else child.kill(signal);
-    } catch {
-      /* already stopped */
-    }
-  };
-  let killer;
-  const timer = setTimeout(() => {
-    expired = true;
-    kill("SIGTERM");
-    killer = setTimeout(() => kill("SIGKILL"), 2000);
-  }, timeout);
-  const result = await new Promise((resolve) => {
-    child.once("error", (error) =>
-      resolve({ code: null, error: error.message }),
-    );
-    child.once("exit", (code, signal) => resolve({ code, signal }));
-  });
-  clearTimeout(timer);
-  clearTimeout(killer);
-  if (expired) kill("SIGKILL");
-  await new Promise((resolve) => log.end(resolve));
   Object.assign(entry, {
-    status: expired ? "timed-out" : result.code === 0 ? "passed" : "failed",
+    status: result.expired
+      ? "timed-out"
+      : result.code === 0
+        ? "passed"
+        : "failed",
     exitCode: result.code,
     signal: result.signal ?? null,
     error: result.error ?? null,
@@ -164,7 +248,15 @@ async function stage(
   });
   if (entry.status !== "passed") blocked = true;
   console.log(`${name}: ${entry.status} (${Math.round(entry.durationMs)}ms)`);
+  // On GitHub the console is easier to reach than the uploaded logs.
+  if (entry.status !== "passed")
+    console.log(readFileSync(logPath, "utf8").split("\n").slice(-60).join("\n"));
   save();
+  if (browser && entry.status === "failed") {
+    await diagnose(entry, command, argv, stageEnv);
+    save();
+  }
+  release();
 }
 // The lock is review friction and reproducibility, NOT an authorization/security boundary.
 try {
@@ -189,7 +281,42 @@ try {
   save();
 }
 const node = process.execPath;
-await stage("type-core", node, [
+// Checks without a browser: single-threaded and independent of each other.
+// The longest starts first.
+stage("carving-tests", node, [
+  "--test",
+  "harness/white-descent/carving-tests.mjs",
+  // Course data and line comparison (#153).
+  "harness/white-descent/course-tests.mjs",
+  "harness/white-descent/secret-tests.mjs",
+  "harness/white-descent/trap-tests.mjs",
+  // The full course's jointed skier, measured (#153).
+  "harness/white-descent/pose-tests.mjs",
+  // The AI skiers and the ghost (#153).
+  "harness/white-descent/rival-tests.mjs",
+  // Free Ride: tricks and places to find (#153).
+  "harness/white-descent/free-tests.mjs",
+  // Saved runs and their playback (#154).
+  "harness/white-descent/replay-tests.mjs",
+]);
+stage(
+  "trial-matrix",
+  node,
+  [
+    "harness/white-descent/cli.mjs",
+    "--trial",
+    join(root, "short"),
+    ...(options.level === "core" ? ["--fixed"] : []),
+  ],
+  { timeout: 300000 },
+);
+stage(
+  "comparison",
+  node,
+  ["harness/white-descent/carving-compare.mjs", join(root, "trials")],
+  { full: true, timeout: 240000 },
+);
+stage("type-core", node, [
   "node_modules/typescript/bin/tsc",
   "--ignoreConfig",
   "--noEmit",
@@ -207,55 +334,22 @@ await stage("type-core", node, [
   "src/experiments/white-descent/session.ts",
   "src/experiments/white-descent/controllers.ts",
 ]);
-await stage("lint", "npm", ["run", "lint"]);
-await stage("legacy-physics", "npm", ["run", "test:white-descent"]);
-await stage("harness-tests", "npm", ["run", "test:ski-harness"]);
-await stage("carving-tests", node, [
-  "--test",
-  "harness/white-descent/carving-tests.mjs",
-  // Course data and line comparison (#153).
-  "harness/white-descent/course-tests.mjs",
-  "harness/white-descent/secret-tests.mjs",
-  "harness/white-descent/trap-tests.mjs",
-  // The full course's jointed skier, measured (#153).
-  "harness/white-descent/pose-tests.mjs",
-  // The AI skiers and the ghost (#153).
-  "harness/white-descent/rival-tests.mjs",
-  // Free Ride: tricks and places to find (#153).
-  "harness/white-descent/free-tests.mjs",
-  // Saved runs and their playback (#154).
-  "harness/white-descent/replay-tests.mjs",
-]);
-await stage("feedback", node, [
+stage("lint", "npm", ["run", "lint"]);
+stage("legacy-physics", "npm", ["run", "test:white-descent"]);
+stage("harness-tests", "npm", ["run", "test:ski-harness"]);
+stage("feedback", node, [
   "harness/white-descent/feedback.mjs",
   join(root, "feedback"),
 ]);
-await stage("play", node, [
+stage("play", node, [
   "harness/white-descent/play.mjs",
   join(root, "play"),
 ]);
-await stage("trial-tests", node, [
+stage("trial-tests", node, [
   "--test",
   "harness/white-descent/trial-tests.mjs",
 ]);
-await stage(
-  "trial-matrix",
-  node,
-  [
-    "harness/white-descent/cli.mjs",
-    "--trial",
-    join(root, "short"),
-    ...(options.level === "core" ? ["--fixed"] : []),
-  ],
-  { timeout: 300000 },
-);
-await stage(
-  "comparison",
-  node,
-  ["harness/white-descent/carving-compare.mjs", join(root, "trials")],
-  { full: true, timeout: 240000 },
-);
-await stage("fixed-36", "npm", [
+stage("fixed-36", "npm", [
   "run",
   "ski:simulate",
   "--",
@@ -266,7 +360,7 @@ await stage("fixed-36", "npm", [
   "--out",
   join(root, "fixed.json"),
 ]);
-await stage(
+stage(
   "exploration-100",
   "npm",
   [
@@ -282,26 +376,42 @@ await stage(
   ],
   { full: true },
 );
-await stage("build-instrumented", "npm", ["run", "build"], {
+stage("existing-physics", "npm", ["run", "test:kart-rush"]);
+await settle();
+stage("build-instrumented", "npm", ["run", "build"], {
   full: true,
   extraEnv: { VITE_WHITE_DESCENT_TEST: "1" },
 });
-await stage("browser-feedback", "npm", ["run", "test:browser:white-descent"], {
+await settle();
+// Browser tests mostly wait for the real-time game, so several share the CPUs
+// (see playwright.white-descent.config.ts). The two trial groups draw little
+// and run side by side on their own ports.
+slots = pages >= 3 ? 2 : 1;
+stage("browser-feedback", "npm", ["run", "test:browser:white-descent"], {
   full: true,
   timeout: 900000,
+  browser: true,
   extraEnv: { WD_BROWSER_STAGE: "feedback" },
 });
-await stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
+stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
   full: true,
   timeout: 1000000,
-  extraEnv: { WD_BROWSER_STAGE: "trial" },
+  browser: true,
+  extraEnv: {
+    WD_BROWSER_STAGE: "trial",
+    WD_WORKERS: String(Math.min(2, pages)),
+    WD_PORT: "4174",
+  },
 });
+await settle();
 // #152 phase 4 added the device matrix and the leak test (about 3.5 min):
 // the group ran 15-19 min before, so 20 min no longer left headroom.
-await stage("browser-ui-parity", "npm", ["run", "test:browser:white-descent"], {
+stage("browser-ui-parity", "npm", ["run", "test:browser:white-descent"], {
   full: true,
   timeout: 1800000,
+  browser: true,
 });
+await settle();
 // Always restore the public build after an instrumented run, even if E2E failed.
 const previousBlock = blocked;
 if (
@@ -311,17 +421,18 @@ if (
   )
 )
   blocked = false;
-await stage("build-release", "npm", ["run", "build"], {
+stage("build-release", "npm", ["run", "build"], {
   full: true,
   extraEnv: { VITE_WHITE_DESCENT_TEST: "" },
 });
+await settle();
 blocked ||= previousBlock;
-await stage("release-guard", "npm", ["run", "test:browser:white-descent"], {
+stage("release-guard", "npm", ["run", "test:browser:white-descent"], {
   full: true,
+  browser: true,
   extraEnv: { WD_PRODUCTION: "1", WD_BROWSER_STAGE: "release" },
 });
-await stage("existing-physics", "npm", ["run", "test:kart-rush"]);
-await stage(
+stage(
   "existing-browser",
   "npm",
   [
@@ -334,13 +445,21 @@ await stage(
   {
     full: true,
     timeout: 600000,
-    extraEnv: { WD_REGRESSION: "1", WD_BROWSER_STAGE: "regression" },
+    browser: true,
+    extraEnv: {
+      WD_REGRESSION: "1",
+      WD_BROWSER_STAGE: "regression",
+      WD_WORKERS: String(Math.min(2, pages)),
+      WD_PORT: "4174",
+    },
   },
 );
-await stage("demo", node, ["harness/white-descent/demo.mjs"], {
+await settle();
+stage("demo", node, ["harness/white-descent/demo.mjs"], {
   full: true,
   timeout: 240000,
 });
+await settle();
 report.finishedAt = new Date().toISOString();
 report.status = report.stages.some((s) =>
   ["failed", "timed-out"].includes(s.status),

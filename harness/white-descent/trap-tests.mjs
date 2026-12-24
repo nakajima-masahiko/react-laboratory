@@ -167,3 +167,29 @@ test("a new run starts with every bear awake and nobody in a pit", () => {
   assert.deepEqual([r.snapshot().traps.pit, r.bumps, r.y], [false, 0, r.ground(0, 0)]);
   assert.ok(STEP > 0);
 });
+
+test("the drawn bear: no bone stretches, elbows and knees bend one way only, the soles stay on the snow", () => {
+  const { bearPose, bearBones, ANKLE } = core;
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let before;
+  for (let i = 0; i < 1200; i++) {
+    // Standing, walking sideways, sitting down and getting up again.
+    const down = Math.max(0, Math.min(1, Math.sin(i / 60) * 1.5)),
+      moving = down ? 0 : Math.max(0, Math.sin(i / 23));
+    const s = bearPose({ time: i / 60, walk: i / 9, moving, down });
+    for (const [limbs, a, b] of [[s.arms, bearBones.humerus, bearBones.forearm], [s.legs, bearBones.femur, bearBones.shin]])
+      for (const l of limbs) {
+        assert.ok(Math.abs(far(l.root, l.bend) - a) < 1e-9 && Math.abs(far(l.bend, l.end) - b) < 1e-9, `${i}`);
+      }
+    // A knee points forward of the line from hip to ankle, an elbow back or down.
+    for (const { root, bend, end } of s.legs) assert.ok(bend[2] < (root[2] + end[2]) / 2, `${i} knee`);
+    for (const { root, bend, end } of s.arms) assert.ok(bend[1] < (root[1] + end[1]) / 2, `${i} elbow`);
+    if (!down) {
+      const lows = s.legs.map((l) => l.end[1]);
+      assert.ok(Math.abs(Math.min(...lows) - ANKLE) < 0.02 && Math.max(...lows) < ANKLE + 0.14, `${i} ${lows}`);
+    }
+    const joints = [...s.arms, ...s.legs].flatMap((l) => [l.bend, l.end]);
+    if (before) joints.forEach((j, k) => assert.ok(far(j, before[k]) < 0.12, `${i}: a joint jumps`));
+    before = joints;
+  }
+});
