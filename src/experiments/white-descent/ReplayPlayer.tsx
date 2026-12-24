@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { cameraModes, cameraOrder, type CameraMode } from "./camera";
+import { replayOrder, replayViews, type ReplayView } from "./camera";
 import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { alpine } from "./palette";
@@ -23,7 +23,7 @@ export function ReplayPlayer({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [settings] = useState(loadSettings);
-  const [camera, setCamera] = useState<CameraMode>(settings.camera);
+  const [camera, setCamera] = useState<ReplayView>(settings.camera);
   const view = useRef(camera);
   useEffect(() => {
     view.current = camera;
@@ -100,7 +100,7 @@ export function ReplayPlayer({
       else if (e.code === "Space" && at !== "BUTTON" && at !== "A" && !e.repeat)
         replay.toggle();
       else if (e.code === "KeyV" && !e.repeat)
-        setCamera((c) => cameraOrder[(cameraOrder.indexOf(c) + 1) % cameraOrder.length]);
+        setCamera((c) => replayOrder[(replayOrder.indexOf(c) + 1) % replayOrder.length]);
       else return;
       e.preventDefault();
     };
@@ -182,11 +182,11 @@ export function ReplayPlayer({
           <select
             aria-label="視点"
             value={camera}
-            onChange={(e) => setCamera(e.target.value as CameraMode)}
+            onChange={(e) => setCamera(e.target.value as ReplayView)}
           >
-            {cameraOrder.map((k) => (
+            {replayOrder.map((k) => (
               <option key={k} value={k}>
-                {cameraModes[k]}
+                {replayViews[k]}
               </option>
             ))}
           </select>

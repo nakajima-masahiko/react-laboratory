@@ -8,3 +8,11 @@ export const cameraModes: Record<CameraMode, string> = {
   drone: "ドローン",
 };
 export const cameraOrder = Object.keys(cameraModes) as CameraMode[];
+// Views for watching a saved run only (#154): riding along beside the skier.
+export type ReplayView = CameraMode | "left" | "right";
+export const replayViews: Record<ReplayView, string> = {
+  ...cameraModes,
+  left: "横（左から）",
+  right: "横（右から）",
+};
+export const replayOrder = Object.keys(replayViews) as ReplayView[];
