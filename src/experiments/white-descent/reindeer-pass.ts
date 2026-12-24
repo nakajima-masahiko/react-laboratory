@@ -7,7 +7,7 @@ import { pitField, smooth, type Bridge, type Reindeer, type Snowman } from "./tr
 // hill the other way, on the second bridge too. The third has lost some of
 // its planks. On the left, past all of it, there is always a wide and slower
 // way round: the gorges end before it.
-const LENGTH = 1250;
+const LENGTH = 1280;
 const HALF = 62;
 /** The way round: its middle (x). */
 export const passRound = -40;
@@ -233,7 +233,7 @@ export const reindeerPass: Course = {
   cracks: passHoles.map((h) => ({ ...h, left: -DECK, right: DECK })),
   gates: [
     { x: 0, z: 62, half: 9 },
-    { x: -10, z: 320, half: 13 },
+    { x: -6, z: 320, half: 17 },
     { x: -10, z: 662, half: 13 },
     { x: -10, z: 995, half: 13 },
     { x: -10, z: 1212, half: 13 },
@@ -261,11 +261,13 @@ export const reindeerPass: Course = {
       ...round(376, 610),
       ...round(710, 944),
       ...round(1046, 1166),
+      // Straight again before the finish.
+      ...line([[-20, 1190], [0, 1232]]),
     ],
     fast: [
-      ...passRows.flatMap(({ x, z }) => [{ x, z: z - 6 }, { x, z: z + 4 }]),
-      ...line([[0, 370], [0, 455], [4, 508], [0, 533], [4, 550], [7, 561], [3, 582], [2.6, 606]]),
-      ...span(696, 828, 6).map((z) => ({ x: passWay(z), z })),
+      ...passRows.map(({ x, z }) => ({ x, z })),
+      ...line([[0, 370], [0, 455], [4, 508], [4, 550], [5, 566], [3, 590]]),
+      ...span(720, 804, 6).map((z) => ({ x: passWay(z), z })),
       ...line([[4, 840], [4, 874], [8, 900], [8, 922], [6, 944], [0, 1040], [0, 1125], [3.5, 1156], [3.5, 1168]]),
     ],
     jumps: passHoles.map((h) => h.start - 3.5),

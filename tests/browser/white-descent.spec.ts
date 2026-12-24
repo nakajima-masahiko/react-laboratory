@@ -2870,7 +2870,7 @@ test("REINDEER PASS from the course map: a snowman, a reindeer, off a bridge and
         const now = () =>
           until === "slipping" ? s.valley!.slipping : until !== null && s.traps![until] === true;
         while (s.phase === "skiing" && s.time < 130 && !now()) {
-          const t = points.find((p) => p.z > s.z) ?? { x: 0, z: 1250 };
+          const t = points.find((p) => p.z > s.z) ?? { x: 0, z: 1280 };
           const err = Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
           const jump = s.z >= (jumps[j] ?? Infinity);
           if (jump) j++;
