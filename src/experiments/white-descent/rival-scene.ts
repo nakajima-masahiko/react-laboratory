@@ -6,6 +6,7 @@ import { alpine as p } from "./palette";
 import { rivals, type RivalId } from "./rivals";
 import { skierRig } from "./skier-rig";
 import { Rhythm } from "./skier-rhythm";
+import { liftTags } from "./tags";
 
 // Drawing of the AI skiers and the ghost (#153 phase 5). Each has the
 // player's jointed rig, but the rigs only work out where the parts go: all
@@ -51,6 +52,9 @@ export function tag(text: string, colour: string) {
       fog: false,
     }),
   );
+  // The share of the picture the tag itself takes.
+  sprite.userData.width = w / canvas.width;
+  sprite.userData.lift = 0;
   return sprite;
 }
 
@@ -143,7 +147,8 @@ export function rivalScene(
     centre = new T.Vector3(),
     player = new T.Vector3(),
     line = new T.Line3(),
-    nearest = new T.Vector3();
+    nearest = new T.Vector3(),
+    up = new T.Vector3();
   let before = 0;
 
   function stance(who: (typeof people)[number], f: Figure, dt: number, low: boolean) {
@@ -179,6 +184,7 @@ export function rivalScene(
       const list = field.figures();
       const shown = list.length > 0;
       boxes.mesh.visible = balls.mesh.visible = shown;
+      const were = new Set([...tags.values()].filter((s) => s.visible));
       for (const s of tags.values()) s.visible = false;
       if (field.clock < before || !shown) {
         for (const who of people) {
@@ -249,6 +255,30 @@ export function rivalScene(
         s.position.set(f.x, f.y + 2.35 + toCamera * lens * 0.05, f.z);
         const size = lens * (camera.aspect < 0.84 ? 0.3 : 0.4);
         s.scale.set(size, size / 4, 1);
+      });
+      // Tags on top of each other: apart on the screen, moving there smoothly.
+      const named = [...tags.values()].filter((s) => s.visible);
+      camera.updateMatrixWorld();
+      const lifts = liftTags(
+        named.map((s) => {
+          centre.copy(s.position).project(camera);
+          return {
+            x: centre.x,
+            y: centre.y,
+            width: (s.scale.x * s.userData.width) / (lens * camera.aspect),
+            height: (s.scale.y * 0.82) / lens,
+            far: s.position.distanceTo(camera.position),
+          };
+        }),
+      );
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      named.forEach((s, i) => {
+        // Standing still, or new on the screen: straight there.
+        const now = dt > 0 && were.has(s) ? (s.userData.lift as number) : lifts[i];
+        const lift = now + (lifts[i] - now) * (1 - Math.exp(-dt * 10));
+        s.userData.lift = lift;
+        centre.copy(s.position).applyMatrix4(camera.matrixWorldInverse);
+        s.position.addScaledVector(up, lift * lens * -centre.z);
       });
       for (const { mesh, fade } of [boxes, balls]) {
         mesh.instanceMatrix.needsUpdate = true;

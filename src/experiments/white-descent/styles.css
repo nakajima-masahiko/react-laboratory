@@ -2027,6 +2027,243 @@
     display: none;
   }
 }
+/* The analysis of a finished race (#154). */
+.wd-an p,
+.wd-an h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.wd-an h3 {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.wd-an > small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.wd-an-tabs {
+  display: flex;
+  gap: 8px;
+}
+.white-descent .wd-an-tabs button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.white-descent .wd-an-tabs button[aria-pressed="true"] {
+  background: var(--wd-ink);
+  color: var(--wd-white);
+}
+.wd-an svg {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  /* A finger reads the picture sideways; up and down still scrolls. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wd-an text {
+  font-size: 10px;
+  fill: color-mix(in srgb, var(--wd-ink) 80%, transparent);
+  stroke: var(--wd-snow);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+.wd-an-map {
+  background: var(--wd-white);
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 18%, transparent);
+  border-radius: 8px;
+}
+.wd-an-map text {
+  text-anchor: middle;
+  stroke: var(--wd-white);
+}
+.wd-an-gate line {
+  stroke: color-mix(in srgb, var(--wd-ink) 32%, transparent);
+  stroke-width: 2;
+}
+.wd-an :is(polyline, polygon) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wd-an-run {
+  stroke-width: 5;
+}
+.wd-an [data-verdict="lost"] {
+  --mark: #c93434;
+}
+.wd-an [data-verdict="won"] {
+  --mark: #2370cd;
+}
+.wd-an [data-verdict="even"] {
+  --mark: #8f9ca0;
+}
+.wd-an-run[data-verdict] {
+  stroke: var(--mark);
+}
+.wd-an-best {
+  stroke: var(--wd-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.wd-an-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.wd-an-key span::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  margin-right: 5px;
+  border-top: 4px solid var(--mark);
+  vertical-align: middle;
+}
+.wd-an-key [data-verdict="best"]::before {
+  border-top: 2px dashed var(--wd-ink);
+}
+.wd-an-key em {
+  display: inline-flex;
+  align-items: center;
+  font-style: normal;
+}
+.wd-an-key i {
+  width: 13px;
+  height: 7px;
+}
+.wd-an-key em i:first-of-type {
+  margin-left: 5px;
+}
+.wd-an-key em i:last-of-type {
+  margin-right: 5px;
+}
+.wd-an-graph polygon {
+  fill: #c93434;
+  opacity: 0.1;
+}
+.wd-an-gap {
+  stroke: #c93434;
+  stroke-width: 2;
+}
+.wd-an-speed {
+  stroke: #2370cd;
+  stroke-width: 2;
+}
+.wd-an-tick line {
+  stroke: color-mix(in srgb, var(--wd-ink) 13%, transparent);
+}
+.wd-an-tick[data-zero="true"] line {
+  stroke: color-mix(in srgb, var(--wd-ink) 45%, transparent);
+}
+.wd-an-here {
+  stroke: var(--wd-ink);
+}
+.wd-an-dot {
+  fill: var(--wd-ink);
+  stroke: var(--wd-white);
+  stroke-width: 2;
+}
+.wd-an input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--wd-ink);
+}
+.wd-an .wd-an-read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-height: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-an-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.white-descent .wd-an-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--wd-ink) 15%, transparent);
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+}
+.wd-an-all summary {
+  min-height: 44px;
+  align-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wd-an table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-an :is(th, td) {
+  padding: 5px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--wd-ink) 12%, transparent);
+  text-align: right;
+  font-weight: 500;
+}
+.wd-an :is(th, td):first-child {
+  text-align: left;
+}
+.wd-an h3 {
+  color: inherit;
+}
+@media (max-height: 500px) {
+  .wd-map-card.wd-an {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wd-an > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  /* The finish card: retry, the analysis and the title in one row. */
+  .white-descent[data-phase="finished"] .wd-card .wd-primary {
+    min-width: 0;
+    padding-inline: 14px;
+    gap: 8px;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-left: 6px;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-secondary {
+    padding-inline: 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+/* Short phones held upright: the heading in one line leaves room for the
+   buttons. */
+@media (max-height: 690px) and (orientation: portrait) {
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    font-size: 24px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 br {
+    display: none;
+  }
+  .white-descent[data-phase="finished"] .wd-result dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 /* #154: the saved runs and their playback. */
 .wd-header:has(.wd-replays-open) .wd-brand {
   margin-right: auto;
