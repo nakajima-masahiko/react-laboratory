@@ -1776,11 +1776,16 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const { secretValley } = await import("../../src/experiments/white-descent/courses");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // A best from when the course was 450 m long: kept, and not compared.
+  const old = JSON.stringify({ score: 24, time: 24, missed: 0, topSpeed: 23, falls: 0, splits: [7, 18, 23] });
+  const oldKey = "white-descent.best.v2.secret-valley";
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [oldKey, old]);
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
   const card = page.getByTestId("wd-course-secret-valley");
   await expect(card).toContainText("裏");
-  await expect(card).toContainText("上級 · 0.45 km");
+  await expect(card).toContainText("上級 · 1.3 km");
+  await expect(card).toContainText("記録なし");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "secret-valley");
   const ride = (line: "fast" | "safe" | "straight") =>
@@ -1790,10 +1795,10 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
         api.clock("manual");
         api.restart();
         let s = api.snapshot();
-        for (let i = 0; i < 9000 && s.phase === "skiing"; i++) {
+        for (let i = 0; i < 14000 && s.phase === "skiing"; i++) {
           // Straight on: stop half-way down the drop.
           if (straight && s.valley!.slipping && s.valley!.air < -1) break;
-          const t = straight ? { x: 0, z: 450 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 450 });
+          const t = straight ? { x: 0, z: 1300 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 1300 });
           const err = straight ? 0 : Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
           api.setInput({
             steer: Math.max(-1, Math.min(1, err * 3)),
@@ -1828,12 +1833,15 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const safe = await ride("safe");
   await expect(game(page)).toHaveAttribute("data-phase", "finished");
   expect(safe.falls).toBe(0);
-  expect(Math.abs(safe.time - 30)).toBeLessThan(2.5);
-  await expect(page.getByTestId("wd-result-gates")).toContainText("3/3");
+  expect(Math.abs(safe.time - 69)).toBeLessThan(2.5);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("7/7");
   const fast = await ride("fast");
   expect(fast.falls).toBe(0);
-  expect(fast.time).toBeLessThan(safe.time);
+  expect(fast.time).toBeLessThan(safe.time - 3);
   await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
+  const kept = await page.evaluate((k) => [localStorage.getItem(k), localStorage.getItem(`${k}.1300`)], oldKey);
+  expect(kept[0]).toBe(old);
+  expect(JSON.parse(kept[1]!).time).toBeCloseTo(fast.time, 1);
   expect(errors).toEqual([]);
 });
 
