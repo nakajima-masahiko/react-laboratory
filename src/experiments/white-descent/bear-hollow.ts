@@ -72,7 +72,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、連続ジャンプ（試作）",
+  note: "クマの通せんぼ、落とし穴、連続ジャンプ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
