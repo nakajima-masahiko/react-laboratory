@@ -16,4 +16,7 @@ export const alpine = {
   white: "#ffffff",
   trail: "#a1bccb",
   dark: "#21353f",
+  birch: "#e9e4da",
+  bough: "#7a6a63",
+  frost: "#d3e2ee",
 };
