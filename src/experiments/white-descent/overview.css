@@ -1,0 +1,134 @@
+/* The pause card's map in 3D (PauseMap.tsx). */
+.wd-pausemap {
+  position: relative;
+  max-width: 560px;
+}
+.wd-solid-view {
+  position: relative;
+  /* What the rest of the card leaves on a laptop with the settings open. */
+  height: clamp(150px, calc(100vh - 560px), 280px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--wd-cerulean) 55%, var(--wd-snow)),
+    color-mix(in srgb, var(--wd-shadow) 40%, var(--wd-snow))
+  );
+  cursor: grab;
+  /* Sideways turns the model; up and down still scrolls the card. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wd-solid-view:active {
+  cursor: grabbing;
+}
+.wd-solid-view:focus-visible {
+  outline: 3px solid var(--wd-coral);
+  outline-offset: 2px;
+}
+.wd-solid-canvas,
+.wd-solid-canvas canvas,
+.wd-overview .wd-stems {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wd-overview .wd-stems {
+  border-radius: 0;
+  background: none;
+  pointer-events: none;
+}
+.wd-stems path {
+  fill: none;
+  stroke: var(--wd-ink);
+  stroke-width: 2;
+}
+.wd-stems circle {
+  fill: var(--wd-shadow);
+  stroke: var(--wd-white);
+  stroke-width: 1.5;
+}
+.wd-stems circle[data-id="you"] {
+  fill: var(--wd-ink);
+  stroke-width: 2;
+}
+.wd-pin,
+.wd-pin-sight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.wd-pin {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 3px;
+  border: 1.5px solid var(--wd-white);
+  border-radius: 99px;
+  background: var(--wd-shadow);
+  color: var(--wd-white);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.wd-pin[data-id="you"] {
+  background: var(--wd-ink);
+  z-index: 1;
+}
+/* Pale jackets carry dark letters. */
+.wd-pin:is([data-id="fox"], [data-id="ghost"]) {
+  color: var(--wd-ink);
+}
+.wd-overview .wd-pin svg {
+  width: 17px;
+  height: 17px;
+  border-radius: 0;
+  background: none;
+  fill: currentColor;
+}
+.wd-pin svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wd-pin-sight {
+  color: var(--wd-coral);
+  font-size: 17px;
+  font-weight: 700;
+  -webkit-text-stroke: 3px var(--wd-white);
+  paint-order: stroke;
+}
+.white-descent .wd-map-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0 10px;
+  background: color-mix(in srgb, var(--wd-snow) 88%, transparent);
+  color: var(--wd-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .wd-solid-view {
+    height: clamp(122px, calc(100vh - 492px), 220px);
+  }
+}
+@media (max-height: 500px) {
+  .wd-pausemap {
+    grid-column: 1;
+    grid-row: 3 / 5;
+  }
+  .wd-solid-view {
+    height: max(110px, calc(100vh - 257px));
+  }
+}

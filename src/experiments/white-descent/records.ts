@@ -62,6 +62,8 @@ export type Saved = {
   ghost: boolean;
   // The small map while riding.
   map: boolean;
+  // The pause card's map in 3D.
+  solidMap: boolean;
 };
 export const defaults: Saved = {
   cross: true,
@@ -82,6 +84,7 @@ export const defaults: Saved = {
   rivals: [],
   ghost: false,
   map: true,
+  solidMap: true,
 };
 
 function read(key: string): unknown {
@@ -173,6 +176,7 @@ export function loadSettings(): Saved {
       : defaults.rivals,
     ghost: pick(v.ghost, [true, false], defaults.ghost),
     map: pick(v.map, [true, false], defaults.map),
+    solidMap: pick(v.solidMap, [true, false], defaults.solidMap),
   };
 }
 export function saveSettings(s: Saved) {

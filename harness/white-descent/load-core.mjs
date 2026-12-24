@@ -20,6 +20,7 @@ const files = [
   "free-ride",
   // What the maps of a run draw.
   "ride-map",
+  "overview-pins",
   // The analysis of a finished race.
   "analysis",
   // Name tags kept apart.
@@ -118,6 +119,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "tricks.js")),
       ...require(join(dir, "free-ride.js")),
       ...require(join(dir, "ride-map.js")),
+      ...require(join(dir, "overview-pins.js")),
       ...require(join(dir, "tags.js")),
       ...require(join(dir, "analysis.js")),
       ...require(join(dir, "skier-pose.js")),

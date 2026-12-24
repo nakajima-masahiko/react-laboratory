@@ -809,3 +809,44 @@ test("ride map: every course's marks lie where the run meets them; gates read pa
     for (const c of m.cracks) assert.ok(c.left < c.right && c.right <= m.half);
   }
 });
+
+test("3D map: the name pins stay on the map, apart from each other and off the switch", () => {
+  const { placePins } = core;
+  const [width, height] = [285, 150];
+  const corner = { left: 197, top: 0, w: 88, h: 44 };
+  const over = (a, b) =>
+    Math.min(a.left + a.w, b.left + b.w) > Math.max(a.left, b.left) &&
+    Math.min(a.top + a.h, b.top + b.h) > Math.max(a.top, b.top);
+  // Four skiers a few pixels apart, anywhere on the map: also in its corners.
+  for (let x = 5; x < width; x += 20)
+    for (let y = 5; y < height; y += 15) {
+      const spots = ["you", "falcon", "fox", "swan"].map((id, i) => ({
+        id,
+        x: x + i * 3,
+        y: y - i,
+        w: 62,
+        h: 22,
+      }));
+      const pins = placePins(spots, width, height, [corner]);
+      assert.equal(pins.length, spots.length);
+      pins.forEach((p, i) => {
+        assert.ok(p.left >= 0 && p.top >= 0 && p.left + p.w <= width && p.top + p.h <= height);
+        for (const q of [corner, ...pins.slice(0, i)]) assert.ok(!over(p, q), `${x},${y} pin ${i}`);
+      });
+    }
+});
+
+test("the way skied so far is the recorded one, from the start to the skier", () => {
+  const r = new Descent(147),
+    tape = new core.Recorder();
+  const input = { steer: 0.2, tuck: false, brake: false };
+  r.start();
+  for (let i = 0; i < 1201; i++) {
+    r.step(input);
+    tape.sample(r, input);
+  }
+  const way = tape.path();
+  assert.equal(way.length, 101);
+  assert.ok(way[0].z < 1);
+  assert.ok(Math.abs(way.at(-1).z - r.z) < 0.01 && Math.abs(way.at(-1).x - r.x) < 0.01);
+});
