@@ -218,3 +218,39 @@ test("name tags: the nearest stays put, nobody's covers another's", () => {
       }
   }
 });
+test("the analysis of a race adds up to its clock and finds where it was slow (#154)", () => {
+  const { traceOf, sections, gapAt, verdict, seconds, alpineExpress } = core;
+  const skied = (course, slow) => {
+    const s = new SkiSession(147, undefined, course), field = new Field(s.race), r = s.race;
+    r.onStep = (input) => field.follow(input);
+    s.dispatch("start");
+    while (r.phase === "skiing") {
+      const input = steer(r);
+      s.setInput(r.z > slow && r.z < slow + 25 ? { ...input, brake: true, tuck: false } : input);
+      s.stepTicks(1);
+    }
+    return { r, tape: field.recorder.tape(1, r.time) };
+  };
+  for (const course of [northRidge, alpineExpress ?? snowGarden]) {
+    const slow = course.gates[1].z + 40;
+    const a = skied(course, Infinity), b = skied(course, slow);
+    assert.ok(b.r.time > a.r.time + 0.3, course.id);
+    const best = traceOf(a.tape), run = traceOf(b.tape);
+    const parts = sections(course, run, best);
+    assert.equal(parts.length, course.gates.length + 1);
+    // Every second lost is in one section, and only from the braking on.
+    const sum = parts.reduce((t, p) => t + p.lost, 0);
+    assert.ok(Math.abs(sum - (b.r.time - a.r.time)) < 1e-6);
+    assert.ok(Math.abs(gapAt(run, best, course.length) - (b.r.time - a.r.time)) < 1e-6);
+    assert.deepEqual(parts.slice(0, 2).map((p) => verdict(p.lost)), ["even", "even"]);
+    assert.ok(parts[2].lost > 0.3 && parts[2].speed < parts[2].best, `${parts[2].lost}`);
+    // The gates' own clock (the splits) agrees with the tape.
+    b.r.splits.forEach((t, i) => assert.ok(Math.abs(run.at(course.gates[i].z).time - t) < 0.05, `${i}`));
+    for (let z = 50; z < course.length - 20; z += 10) {
+      assert.ok(run.at(z).time < run.at(z + 10).time);
+      assert.ok(run.at(z).speed > 0 && run.at(z).speed < course.cap.tuck * 1.1);
+    }
+    assert.ok(sections(course, run, null).every((p) => p.lost === null && p.best === null));
+  }
+  assert.deepEqual([0.04, -0.04, 1.26, -3].map(seconds), ["±0.0", "±0.0", "+1.3", "−3.0"]);
+});

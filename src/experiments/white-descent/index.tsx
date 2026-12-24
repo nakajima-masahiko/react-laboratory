@@ -28,7 +28,9 @@ import {
   type LessonStep,
   type RunMode,
 } from "./trial";
+import { RunAnalysis } from "./RunAnalysis";
 import { RunResult } from "./RunResult";
+import type { Tape } from "./ghost";
 import { PerfPanel } from "./PerfPanel";
 import { perfPanelOn } from "./perf";
 import { MiniMap } from "./RideMap";
@@ -153,6 +155,8 @@ function CourseGame({
   // The pause card's map, in 3D or flat.
   const [solidMap, setSolidMap] = useState(saved.solidMap);
   const [rivalsOpen, setRivalsOpen] = useState(false);
+  // The analysis of a finished race; closed again by the next run.
+  const [analysed, setAnalysed] = useState<Tape | null>(null);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (picked) coursePick.current?.focus();
@@ -894,6 +898,15 @@ function CourseGame({
                   </button>
                 )}
                 <div className="wd-actions">
+                  {result.tape && (
+                    <button
+                      className="wd-secondary"
+                      aria-haspopup="dialog"
+                      onClick={card(() => setAnalysed(result.tape))}
+                    >
+                      滑りを分析
+                    </button>
+                  )}
                   <button className="wd-secondary" onClick={card(toTitle)}>
                     タイトルへ
                   </button>
@@ -938,6 +951,14 @@ function CourseGame({
             setGhost(haunted);
           }}
           onClose={() => setRivalsOpen(false)}
+        />
+      )}
+      {finished && analysed && analysed === result.tape && (
+        <RunAnalysis
+          course={layout}
+          tape={analysed}
+          before={result.before}
+          onClose={() => setAnalysed(null)}
         />
       )}
       {perfOn && <PerfPanel probe={probe} />}
