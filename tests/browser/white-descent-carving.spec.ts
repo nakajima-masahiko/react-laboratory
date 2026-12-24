@@ -203,6 +203,11 @@ test("matched candidate and camera frames at the same mid-carve tick", async ({
     await expect(page.getByTestId("wd-speed")).toHaveText(
       String(Math.round(state.speed * 3.6)),
     );
+    // The speed is React's, the view is the scene's: on a busy machine the
+    // text can be there before the steps are drawn.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
     const canvas = page.getByTestId("white-descent").locator("canvas");
     const fov = Number(await canvas.getAttribute("data-fov"));
     expect(Math.abs(fov - (low ? 62 : 55 + state.speed * 0.56))).toBeLessThan(
