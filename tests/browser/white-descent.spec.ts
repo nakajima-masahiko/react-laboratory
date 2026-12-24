@@ -2217,3 +2217,104 @@ test("the header's snow note covers neither the title, the course's name nor the
   await expect(page.locator(".wd-location")).toBeVisible();
   await context.close();
 });
+
+test("the analysis of a finished race: speeds first, then against the best, on every size (#154)", async ({
+  browser,
+}, info) => {
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [820, 1106],
+    [1280, 720],
+  ]) {
+    const at = `${width}x${height}`;
+    const context = await browser.newContext({
+      baseURL: info.project.use.baseURL,
+      viewport: { width, height },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await expect(game(page).locator("canvas")).toHaveCount(1);
+    // Weaving down; the second run brakes between the gates 3 and 4.
+    const race = (slow: boolean) =>
+      page.evaluate(
+        ({ slow, from }) => {
+          const api = window.__WHITE_DESCENT__!;
+          api.clock("manual");
+          api.restart();
+          for (let i = 0; i < 12000 && api.snapshot().phase === "skiing"; i++) {
+            const s = api.snapshot();
+            const x = 14 * Math.sin((s.z / 130) * Math.PI);
+            const err = Math.atan2(x - s.x, 25) - s.heading;
+            api.setInput({
+              steer: Math.max(-1, Math.min(1, err * 3)),
+              tuck: true,
+              brake: slow && s.z > from && s.z < from + 30,
+            });
+            api.stepTicks(2);
+          }
+          api.setInput({ steer: 0, tuck: false, brake: false });
+          return api.snapshot().time;
+        },
+        { slow, from: gates[2].z + 30 },
+      );
+    const first = await race(false);
+    const open = page.getByRole("button", { name: "滑りを分析" });
+    const dialog = page.getByTestId("wd-analysis");
+    for (const name of ["リトライ", "滑りを分析", "タイトルへ"])
+      await expect(page.getByRole("button", { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
+    await open.click();
+    // Nothing to compare the first run with.
+    await expect(dialog.getByRole("button", { name: "ベストとの差" })).toHaveCount(0);
+    await expect(page.getByTestId("wd-an-note")).toContainText("一番速い区間");
+    // The game's retry key rests while it is open, Escape closes it.
+    await page.keyboard.press("r");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(game(page)).toHaveAttribute("data-phase", "finished");
+    await expect(open).toBeFocused();
+
+    const second = await race(true);
+    expect(second).toBeGreaterThan(first + 0.5);
+    await expect(page.getByTestId("wd-result")).toContainText(`滑走 ${second.toFixed(2)} 秒`);
+    await open.click();
+    await expect(page.getByTestId("wd-an-note")).toContainText("ゲート 3→4 で一番遅れました");
+    await expect(page.getByTestId("wd-an-note")).toContainText(
+      `ゴールでは +${(second - first).toFixed(1)} 秒`,
+    );
+    const runs = page.locator(".wd-an-map .wd-an-run");
+    await expect(runs).toHaveCount(gates.length + 1);
+    await expect(runs.nth(3)).toHaveAttribute("data-verdict", "lost");
+    await expect(runs.nth(0)).toHaveAttribute("data-verdict", "even");
+    // A touch on the map, the arrow keys and the list all read a place off.
+    const read = page.getByTestId("wd-an-read");
+    const map = (await page.getByTestId("wd-an-map").boundingBox())!;
+    await page.touchscreen.tap(map.x + map.width / 2, map.y + map.height / 2);
+    await expect(read).toContainText("900 m");
+    await page.getByRole("slider", { name: "コース上の位置" }).press("ArrowRight");
+    await expect(read).toContainText("910 m");
+    await page.locator(".wd-an-list button").first().click();
+    await expect(read).toContainText(`${Math.round((gates[2].z + gates[3].z) / 2)} m`);
+    // The map it is marked on is there to see.
+    await expect(page.getByTestId("wd-an-map")).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: info.outputPath(`analysis-${at}.png`) });
+    await dialog.getByRole("button", { name: "速さ", exact: true }).click();
+    await expect(page.getByTestId("wd-an-note")).toContainText("一番速い区間");
+    await page.getByText("すべての区間").click();
+    await expect(dialog.locator("tbody tr")).toHaveCount(gates.length + 1);
+    // Nothing runs out of the card sideways.
+    expect(
+      await page.locator(".wd-an").evaluate((el) => el.scrollWidth - el.clientWidth),
+      at,
+    ).toBeLessThanOrEqual(0);
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+});
