@@ -24,7 +24,7 @@ FROZEN CANYON は氷の谷をうねりながら下る上級コースです。[�
 
 HEAVEN'S EDGE は雲の上の尾根を下る上級コースです。[コースの作りとライン比較](../../../artifacts/white-descent-courses/RESULTS-edge.md)。
 
-SECRET VALLEY は「裏」の印が付いた約30秒の試作コースです。急斜面、白ウサギの横断、幅11 mの断崖の道、氷河の裂け目が続き、断崖と裂け目には左に広い迂回路があります。[コースの作りと検証](../../../artifacts/white-descent-secret/RESULTS.md)。
+SECRET VALLEY は「裏」の印が付いた約1.3 km、1分あまりのコースです。急斜面、白ウサギの横断、幅11 mの断崖の道、氷河の裂け目、白樺の森、大雪原が続きます。断崖・裂け目・森には、広くて安全な道と、速い近道があります。[コースの作りと検証](../../../artifacts/white-descent-secret/RESULTS.md)。
 
 コースマップでは天候と時間帯（快晴・降雪・夕暮れ・ナイター）も選べます。見通しと雪質が変わり、記録は条件ごとに残ります。[条件の違いと比較](../../../artifacts/white-descent-weather/RESULTS.md)。
 

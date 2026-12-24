@@ -24,6 +24,7 @@ const BEST = "white-descent.best.v2";
 // Each condition other than clear weather keeps its own (#153 phase 4).
 const bestKey = (course: Course = northRidge) =>
   (course.id === northRidge.id ? BEST : `${BEST}.${course.id}`) +
+  (course.edition ? `.${course.edition}` : "") +
   (course.weather ? `.${course.weather}` : "");
 const SETTINGS = "white-descent.settings.v1";
 const LESSON = "white-descent.lesson.v1";
