@@ -69,6 +69,11 @@ const root = resolve(
 );
 mkdirSync(dirname(root), { recursive: true });
 mkdirSync(root); // Never silently reuse stale evidence.
+// Independent stages share the machine; `slots` bounds how many run at once.
+const cpus = availableParallelism();
+let slots = cpus;
+// Browser tests at once. A slow machine can be told to take fewer.
+const pages = Number(process.env.WD_WORKERS) || (cpus >= 4 ? 3 : 1);
 const env = {
   ...process.env,
   WD_PRODUCTION: "",
@@ -76,7 +81,7 @@ const env = {
   WD_BROWSER_STAGE: "ui",
   WD_BASE_URL: "",
   VITE_WHITE_DESCENT_TEST: "",
-  WD_WORKERS: "",
+  WD_WORKERS: String(pages),
   WD_PORT: "",
   // Recording every test costs a quarter of the CPU. A failure is recorded
   // by the diagnosis run instead.
@@ -84,9 +89,6 @@ const env = {
   WD_RUN_ID: runId,
   WD_ARTIFACT_ROOT: root,
 };
-// Independent stages share the machine; `slots` bounds how many run at once.
-const cpus = availableParallelism();
-let slots = cpus;
 const report = {
   schemaVersion: 1,
   runId,
@@ -94,7 +96,7 @@ const report = {
   selection,
   provenance: provenance(),
   status: "running",
-  parallelism: cpus,
+  parallelism: { cpus, pages },
   startedAt: new Date().toISOString(),
   stages: [],
 };
@@ -383,7 +385,7 @@ await settle();
 // Browser tests mostly wait for the real-time game, so several share the CPUs
 // (see playwright.white-descent.config.ts). The two trial groups draw little
 // and run side by side on their own ports.
-slots = cpus >= 4 ? 2 : 1;
+slots = pages >= 3 ? 2 : 1;
 stage("browser-feedback", "npm", ["run", "test:browser:white-descent"], {
   full: true,
   timeout: 900000,
@@ -396,7 +398,7 @@ stage("browser-trial", "npm", ["run", "test:browser:white-descent"], {
   browser: true,
   extraEnv: {
     WD_BROWSER_STAGE: "trial",
-    WD_WORKERS: cpus >= 4 ? "2" : "1",
+    WD_WORKERS: String(Math.min(2, pages)),
     WD_PORT: "4174",
   },
 });
@@ -446,7 +448,7 @@ stage(
     extraEnv: {
       WD_REGRESSION: "1",
       WD_BROWSER_STAGE: "regression",
-      WD_WORKERS: cpus >= 4 ? "2" : "1",
+      WD_WORKERS: String(Math.min(2, pages)),
       WD_PORT: "4174",
     },
   },
