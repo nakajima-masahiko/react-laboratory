@@ -3,6 +3,7 @@ import { cloudBank, fogRange, lamps, snowfall, snowLight } from "./weather-scene
 import type { Sight } from "./courses";
 import type { Field } from "./field";
 import { rivalScene, tag } from "./rival-scene";
+import type { Replay } from "./replay";
 import { AHEAD, sightAt, type FreeRide } from "./free-ride";
 import { buildSight } from "./sights-scene";
 import { skierRig } from "./skier-rig";
@@ -40,6 +41,8 @@ export type SceneHooks = {
   field?: Field;
   // Tricks and places to find in Free Ride (#153 phase 6).
   free?: FreeRide;
+  // A saved run (#154): it places the skier instead of the physics.
+  replay?: Replay;
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -970,7 +973,8 @@ export function mountDescent(
         applyLevel(auto ? auto.level : (q as Level), 1);
       } else if (auto?.frame(dt * 1000, now)) applyLevel(auto.level, auto.scale);
     }
-    if (shouldAdvance()) race.advance(dt, input);
+    if (hooks.replay) hooks.replay.advance(Math.min(dt, 0.1));
+    else if (shouldAdvance()) race.advance(dt, input);
     if (race.time < previousTime) {
       tracks.count = 0;
       trackIndex = 0;
@@ -1031,8 +1035,9 @@ export function mountDescent(
           runDt,
         );
       // Free Ride: the turn and the poses of a trick, over the usual ones.
-      if (hooks.free?.on) {
-        const { grab, spread, spin } = hooks.free.judge;
+      const trick = hooks.free?.on ? hooks.free.judge : hooks.replay?.trick;
+      if (trick) {
+        const { grab, spread, spin } = trick;
         skier.rotation.y += spin;
         pose.flex += (1 - pose.flex) * grab;
         pose.tuck += (0.15 - pose.tuck) * grab;

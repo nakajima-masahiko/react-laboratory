@@ -1,0 +1,243 @@
+import type { Best } from "./records";
+import { courses, type CourseId } from "./courses";
+import { ENGINE_VERSION, type Descent, type Input } from "./engine";
+import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
+import type { TrickJudge } from "./tricks";
+import { weatherOrder, type Weather } from "./weather";
+
+// Saved runs and their playback (#154, first stage). A run is kept as the
+// ghost's tape, the path and not the inputs, so it still shows what was
+// skied after the physics change. Beside it go the few numbers the ghost
+// has no use for: the pitch in the air and the pose of a trick.
+const TAPE = 6;
+const MOVES = 4;
+/** A longer run is not kept (s). */
+export const LONGEST = 600;
+
+export type SavedRun = {
+  v: 1;
+  // When it ended (ms since 1970).
+  at: number;
+  engine: string;
+  course: CourseId;
+  weather: Weather;
+  seed: number;
+  mode: "race" | "free";
+  run: Best;
+  // Free Ride's trick score.
+  tricks: number;
+  tape: Tape;
+  // Per sample of the tape, in 1/100: air pitch, spin, grab, spread.
+  moves: number[];
+};
+export type Trick = Pick<TrickJudge, "spin" | "grab" | "spread">;
+
+/** Takes the moves at the very steps the ghost's Recorder takes the path. */
+export class MoveRecorder {
+  private data: number[] = [];
+  sample(r: Descent, trick: Trick | null) {
+    if (r.tick === 1) this.data = [];
+    if ((r.tick - 1) % EVERY && r.phase !== "finished") return;
+    this.data.push(
+      Math.round(r.airPitch * 100),
+      Math.round((trick?.spin ?? 0) * 100),
+      Math.round((trick?.grab ?? 0) * 100),
+      Math.round((trick?.spread ?? 0) * 100),
+    );
+  }
+  get moves() {
+    return [...this.data];
+  }
+}
+
+const finite = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+/** A stored result, or null when its numbers make no sense. */
+export function readRun(value: unknown): Best | null {
+  const v = value as Partial<Best> | null;
+  return v &&
+    finite(v.score, 1, 3600) &&
+    finite(v.time, 1, 3600) &&
+    finite(v.missed, 0, 99) &&
+    finite(v.topSpeed, 0, 200) &&
+    finite(v.falls, 0, 999) &&
+    Array.isArray(v.splits) &&
+    v.splits.length <= 99 &&
+    v.splits.every((t) => finite(t, 0, 3600))
+    ? {
+        score: v.score!,
+        time: v.time!,
+        missed: v.missed!,
+        topSpeed: v.topSpeed!,
+        falls: v.falls!,
+        splits: v.splits,
+      }
+    : null;
+}
+
+/** A stored run, or null when it is not one that can be played. */
+export function readSaved(value: unknown): SavedRun | null {
+  const s = value as Partial<SavedRun> | null;
+  if (!s || typeof s !== "object" || s.v !== 1) return null;
+  const course = courses.find((c) => c.id === s.course);
+  if (
+    !course ||
+    !weatherOrder.includes(s.weather!) ||
+    (s.mode !== "race" && s.mode !== "free") ||
+    !Number.isSafeInteger(s.seed) ||
+    !finite(s.at, 0, 8.64e15) ||
+    !finite(s.tricks, 0, 1e6) ||
+    typeof s.engine !== "string"
+  )
+    return null;
+  const run = readRun(s.run),
+    tape = readTape(s.tape, course.length);
+  if (
+    !run ||
+    !tape ||
+    tape.time > LONGEST ||
+    !Array.isArray(s.moves) ||
+    s.moves.length / MOVES !== tape.data.length / TAPE ||
+    !s.moves.every((n) => Number.isSafeInteger(n) && Math.abs(n) < 1e5)
+  )
+    return null;
+  return {
+    v: 1,
+    at: s.at!,
+    engine: s.engine,
+    course: course.id,
+    weather: s.weather!,
+    seed: s.seed!,
+    mode: s.mode,
+    run,
+    tricks: s.tricks!,
+    tape,
+    moves: s.moves,
+  };
+}
+
+/** Skied under other physics: the path stands, today's times may differ. */
+export const older = (s: SavedRun) => s.engine !== ENGINE_VERSION;
+
+export const rates = [0.25, 0.5, 1, 2];
+
+// Plays a saved run by placing a Descent along it. The scene draws that
+// Descent as it draws a live one; its physics never runs.
+export class Replay {
+  time = 0;
+  playing = true;
+  rate = 1;
+  readonly trick: Trick = { spin: 0, grab: 0, spread: 0 };
+  readonly saved: SavedRun;
+  private race: Descent;
+  private input: Input;
+  constructor(saved: SavedRun, race: Descent, input: Input) {
+    this.saved = saved;
+    this.race = race;
+    this.input = input;
+    this.place();
+  }
+  get end() {
+    return this.saved.tape.time;
+  }
+  get ended() {
+    return this.time >= this.end;
+  }
+  toggle() {
+    if (!this.playing && this.ended) this.time = 0;
+    this.playing = !this.playing;
+    this.place();
+  }
+  seek(time: number) {
+    this.time = Math.max(0, Math.min(this.end, time));
+    if (this.ended) this.playing = false;
+    this.place();
+  }
+  /** Once per drawn frame. */
+  advance(dt: number) {
+    if (this.playing) this.seek(this.time + dt * this.rate);
+  }
+  private place() {
+    const { race, input } = this;
+    const f = this.figure();
+    race.phase = this.ended ? "finished" : "skiing";
+    race.time = this.time;
+    race.tick = Math.round(this.time * 120);
+    race.x = f.x;
+    race.y = f.y;
+    race.z = f.z;
+    race.heading = f.heading;
+    race.travelHeading = f.travel;
+    race.slipAngle = f.grounded ? f.heading - f.travel : 0;
+    race.speed = f.speed;
+    // The tape holds the lean as drawn, already softened at low speed.
+    race.edgeAngle = f.lean / Math.max(0.05, Math.min(1, f.speed / 9));
+    race.grounded = f.grounded;
+    race.airTime = f.airTime;
+    race.airPitch = f.airPitch;
+    race.fallRemaining = f.fallen ? 1 : 0;
+    input.tuck = f.tuck;
+    input.brake = f.brake;
+  }
+  /** The skier now. The ghost's path has a corner at every sample, which a
+   *  camera behind it would show, so here a smooth curve joins them. */
+  private figure(): Figure & { travel: number } {
+    const { tape, moves } = this.saved;
+    const { data } = tape;
+    const tick = Math.max(1, this.time * 120);
+    const f = playTape(tape, tick, (x, z) => this.race.ground(x, z));
+    const count = data.length / TAPE,
+      last = Math.round(tape.time * 120);
+    const when = (i: number) => (i === count - 1 ? last : i * EVERY + 1);
+    const i = Math.max(0, Math.min(count - 2, Math.floor((Math.min(tick, last) - 1) / EVERY)));
+    const span = Math.max(1, when(i + 1) - when(i));
+    const u = Math.max(0, Math.min(1, (tick - when(i)) / span));
+    const at = (k: number, field: number) => data[k * TAPE + field] / 100;
+    const mix = (field: number) => {
+      const a = moves[i * MOVES + field],
+        b = moves[(i + 1) * MOVES + field];
+      return (a + (b - a) * u) / 100;
+    };
+    // A finished turn ends at 0 again: go on round, not all the way back.
+    const spin = moves[i * MOVES + 1] / 100;
+    const on = moves[(i + 1) * MOVES + 1] / 100 - spin;
+    const turn = 2 * Math.PI;
+    this.trick.spin = spin + (on - turn * Math.round(on / turn)) * u;
+    this.trick.grab = mix(2);
+    this.trick.spread = mix(3);
+    // m/s along x or z at a sample, from its neighbours.
+    const rate = (k: number, field: number) => {
+      const a = Math.max(0, k - 1),
+        b = Math.min(count - 1, k + 1);
+      return ((at(b, field) - at(a, field)) / Math.max(1, when(b) - when(a))) * 120;
+    };
+    const [ax, bx, az, bz] = [rate(i, 0), rate(i + 1, 0), rate(i, 2), rate(i + 1, 2)];
+    const vx = ax + (bx - ax) * u,
+      vz = az + (bz - az) * u;
+    const speed = Math.hypot(vx, vz);
+    const down = (k: number) => Boolean(data[k * TAPE + 5] & 2);
+    let { x, z } = f;
+    // A fall stops dead: no curve through it.
+    if (!down(i) && !down(i + 1)) {
+      const h = span / 120;
+      const curve = (p: number, q: number, a: number, b: number) =>
+        p * (1 + 2 * u) * (1 - u) ** 2 +
+        a * h * u * (1 - u) ** 2 +
+        q * u * u * (3 - 2 * u) -
+        b * h * u * u * (1 - u);
+      x = curve(at(i, 0), at(i + 1, 0), ax, bx);
+      z = curve(at(i, 2), at(i + 1, 2), az, bz);
+    }
+    const over = f.y - this.race.ground(f.x, f.z);
+    return {
+      ...f,
+      x,
+      z,
+      y: this.race.ground(x, z) + over,
+      speed,
+      airPitch: mix(0),
+      travel: speed > 1 ? Math.atan2(vx, vz) : f.heading,
+    };
+  }
+}
