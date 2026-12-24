@@ -192,3 +192,29 @@ test("a broken or foreign tape is no ghost (#153)", () => {
   assert.equal(field.recorder.tape(1, 1).data.length, 6 * 20);
   assert.ok(new Descent(147).onStep === null);
 });
+test("name tags: the nearest stays put, nobody's covers another's", () => {
+  const { liftTags } = core;
+  const box = (x, y, far, width = 0.3) => ({ x, y, far, width, height: 0.08 });
+  // Apart, or one above the other already: nothing moves.
+  assert.deepEqual(liftTags([]), []);
+  assert.deepEqual(liftTags([box(-0.5, 0, 20), box(0.5, 0, 30), box(0.5, 0.2, 40)]), [0, 0, 0]);
+  let n = 7;
+  const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 4000; k++) {
+    const tags = Array.from({ length: 2 + (k % 3) }, () =>
+      box(rnd() - 0.5, rnd() * 0.2, 10 + rnd() * 100, 0.15 + rnd() * 0.3));
+    const up = liftTags(tags);
+    const near = tags.indexOf(tags.reduce((a, b) => (b.far < a.far ? b : a)));
+    assert.equal(up[near], 0);
+    assert.ok(up.every((v) => v >= 0 && v < 0.4), `${up}`);
+    for (let i = 0; i < tags.length; i++)
+      for (let j = 0; j < i; j++) {
+        const a = tags[i], b = tags[j];
+        assert.ok(
+          Math.abs(a.x - b.x) >= (a.width + b.width) / 2 ||
+            Math.abs(a.y + up[i] - b.y - up[j]) >= 0.08,
+          JSON.stringify({ tags, up }),
+        );
+      }
+  }
+});
