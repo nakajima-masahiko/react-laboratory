@@ -9,7 +9,8 @@ import {
   type Crack,
   crossGate,
 } from "./trial";
-import { northRidge, type Course, type Terrain } from "./courses";
+import { northRidge, type Course, type Narrows, type Terrain } from "./courses";
+import { gridSurface, type Grid } from "./grid";
 import {
   defaults,
   type Settings,
@@ -103,6 +104,7 @@ export type CoreEvent = {
     | "recover"
     | "plunge"
     | "fox"
+    | "hare"
     | "impact";
   tick: number;
   time: number;
@@ -138,6 +140,13 @@ export class Descent {
   readonly terrain: Terrain;
   // Half the piste's width (m): the boundary the skier cannot pass.
   readonly half: number;
+  // A course's own mesh and its stretches beside a drop. Trial pages and
+  // the ordinary courses have neither.
+  readonly grid?: Grid;
+  private narrows: Narrows[];
+  // Over the edge: where, for how many more ticks, and how often so far.
+  private lost: { at: Narrows; ticks: number } | null = null;
+  private slips = new Map<Narrows, number>();
   exitSpeed = 0;
   // Called after every step of a run (#153 phase 5): the other skiers and
   // the ghost recorder follow the run from here. Never read by the physics.
@@ -177,6 +186,8 @@ export class Descent {
   foxStart = -1;
   private escape?: { tick: number; x: number; sign: number };
   startled = false;
+  // When the hare was brushed (s), for the note on screen.
+  private startledAt = 0;
   get fox() {
     const elapsed = this.foxStart < 0 ? 0 : (this.tick - this.foxStart) * STEP;
     const stride = 8.3 + (Math.abs(this.seed) % 5) * 0.12;
@@ -225,6 +236,8 @@ export class Descent {
     this.terrain = course.terrain ?? vertexHeight;
     this.half = trial ? 65 : (course.half ?? 65);
     this.length = trial ? trialLength : course.length;
+    this.grid = trial ? undefined : course.grid;
+    this.narrows = (!trial && course.narrows) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -235,9 +248,30 @@ export class Descent {
   }
   /** Terrain height and surface of this course. */
   ground(x: number, z: number) {
+    if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed).height;
     return height(x, z, this.seed, this.terrain);
   }
+  /** The stretch whose drop lies under (x, z), if one does. */
+  overDrop(x: number, z: number) {
+    const n = this.narrows.find((n) => z >= n.start && z < n.end);
+    return n && !n.ledges.some((l) => x >= l.left(z) && x <= l.right(z)) ? n : null;
+  }
+  /** The snow at (x, z); over a drop, that of the nearest edge. */
+  rim(x: number, z: number) {
+    const n = this.overDrop(x, z);
+    if (!n) return this.ground(x, z);
+    const edges = n.ledges.flatMap((l) => [l.left(z), l.right(z)]);
+    return this.ground(
+      edges.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)),
+      z,
+    );
+  }
+  /** Where the hare is now, while it is on the run. */
+  get hare() {
+    return this.trial ? null : (this.course.hare?.(this.time) ?? null);
+  }
   surface(x: number, z: number) {
+    if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed);
     return surfaceAt(x, z, this.seed, this.terrain);
   }
   start() {
@@ -259,6 +293,8 @@ export class Descent {
     this.clearJump();
     this.obstacle = null;
     this.crack = null;
+    this.lost = null;
+    this.slips.clear();
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -323,6 +359,36 @@ export class Descent {
     this.speed = 0;
     this.emit("fall");
   }
+  private slip(at: Narrows) {
+    this.grounded = false;
+    this.verticalSpeed = Math.min(0, this.verticalSpeed);
+    this.lost = { at, ticks: 130 };
+    this.drops++;
+    this.emit("plunge");
+  }
+  // Down beside the edge, then back up before the hard part.
+  private tumble(lost: { at: Narrows; ticks: number }) {
+    this.airTime += STEP;
+    this.verticalSpeed -= 9.81 * STEP;
+    this.speed *= 0.97;
+    this.x += Math.sin(this.travelHeading) * this.speed * STEP;
+    this.z += Math.cos(this.travelHeading) * this.speed * STEP;
+    this.y = Math.max(this.ground(this.x, this.z), this.y + this.verticalSpeed * STEP);
+    if (--lost.ticks) return;
+    const { at } = lost,
+      times = this.slips.get(at) ?? 0,
+      back = at.back[Math.min(times, at.back.length - 1)];
+    this.slips.set(at, times + 1);
+    this.lost = null;
+    this.x = back.x;
+    this.z = back.z;
+    this.y = this.ground(back.x, back.z);
+    this.grounded = true;
+    this.verticalSpeed = this.airTime = this.airPitch = 0;
+    if (this.jumps + this.crests > this.landings) this.landings++;
+    this.clearJump();
+    this.fall();
+  }
   private recover() {
     // Slide around the outside of the contact circle before standing up.
     const o = this.obstacle;
@@ -368,7 +434,8 @@ export class Descent {
         if (this.jumps + this.crests > this.landings) this.landings++;
         this.fall();
       }
-    } else if (this.fallRemaining > 0) this.recover();
+    } else if (this.lost) this.tumble(this.lost);
+    else if (this.fallRemaining > 0) this.recover();
     else this.move(input, steer, jump, previous);
     if (this.playful) {
       if (this.foxStart < 0 && this.z >= 180) this.foxStart = this.tick;
@@ -385,6 +452,18 @@ export class Descent {
           this.emit("fox");
         }
       }
+    }
+    const hare = this.startled ? null : this.hare;
+    if (
+      hare &&
+      Math.hypot(this.x - hare.x, this.z - hare.z) < 1.4 &&
+      this.y - this.ground(this.x, this.z) < 0.85
+    ) {
+      // A brush with the hare: it runs on, the skier loses the rhythm.
+      this.startled = true;
+      this.startledAt = this.time;
+      this.speed *= 0.6;
+      this.emit("hare");
     }
     this.velocity = {
       x: (this.x - previous.x) / STEP,
@@ -436,6 +515,16 @@ export class Descent {
     }
     return 0;
   }
+  // Near an edge with a drop, simple steering points the tips back in.
+  private balance(target: number) {
+    const n = this.narrows.find((n) => this.z >= n.start && this.z < n.end);
+    const ledge = n?.ledges.find((l) => this.x >= l.left(this.z) && this.x <= l.right(this.z));
+    if (!ledge) return target;
+    const room = 2.4,
+      left = clamp(1 - (this.x - ledge.left(this.z)) / room, 0, 1),
+      right = clamp(1 - (ledge.right(this.z) - this.x) / room, 0, 1);
+    return target + (left - right) * 0.35;
+  }
   private move(
     input: Input,
     steer: number,
@@ -471,9 +560,10 @@ export class Descent {
     // point the tips back downhill, without moving the skier or adding energy.
     const guard = clamp((Math.abs(this.x) - (this.half - 17)) / 17, 0, 1);
     const outward = this.x * this.steering > 0;
-    const target =
+    let target =
       this.steering * (0.66 + pressure * 0.17) * (outward ? 1 - guard : 1) -
       Math.sign(this.x) * guard * 0.14;
+    if (this.narrows.length && !expert && this.grounded) target = this.balance(target);
     this.heading +=
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
     const n = this.surface(this.x, this.z).normal;
@@ -548,6 +638,14 @@ export class Descent {
       this.y += this.verticalSpeed * STEP - 4.905 * STEP * STEP;
       this.verticalSpeed -= 9.81 * STEP;
     } else this.y = floor.height;
+    // Over the edge of a ledge: skis on the snow slip off at once, a jump
+    // only once it is lower than the edge.
+    const drop = this.narrows.length ? this.overDrop(this.x, this.z) : null;
+    if (drop && (this.grounded || this.y < this.rim(this.x, this.z))) {
+      if (this.grounded) this.y = previous.y;
+      this.slip(drop);
+      return;
+    }
     if (this.playful && overGap(this.x, this.z)) {
       if (this.grounded || this.y <= floor.height) {
         this.grounded = false;
@@ -627,6 +725,16 @@ export class Descent {
               startled: this.startled,
               drops: this.drops,
               plungeTicks: this.plungeTicks,
+            },
+          }
+        : {}),
+      ...(this.narrows.length
+        ? {
+            valley: {
+              slipping: this.lost !== null,
+              // Height over the way itself, not over the bottom of a drop.
+              air: this.y - this.rim(this.x, this.z),
+              hare: this.startled && this.time - this.startledAt < 1.6,
             },
           }
         : {}),

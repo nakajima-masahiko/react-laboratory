@@ -21,6 +21,7 @@ const lines: Record<CourseId, string> = {
   "frozen-canyon":
     "M362 74 C 384 92, 340 104, 362 122 S 384 150, 360 164 S 344 190, 366 202 S 372 222, 360 230",
   "heavens-edge": "M258 60 C 268 84, 246 104, 262 126 S 246 160, 264 180 S 254 214, 268 230",
+  "secret-valley": "M20 146 C 34 158, 12 172, 26 186 S 16 212, 30 226",
   "alpine-express": "M300 26 C 306 90, 318 150, 312 230",
 };
 
@@ -76,6 +77,7 @@ export function CourseMap({
               key={c.id}
               className="wd-map-line"
               data-current={c.id === current}
+              data-secret={c.secret}
               onClick={() => pick(c.id)}
             >
               <path d={lines[c.id]} className="wd-map-hit" />
@@ -85,7 +87,7 @@ export function CourseMap({
           {courses.map((c) => {
             const [x, y] = lines[c.id].slice(1).split(/[ ,]/).map(Number);
             return (
-              <text key={c.id} x={Math.min(x, 346)} y={y - 7} className="wd-map-label" textAnchor="middle">
+              <text key={c.id} x={Math.max(48, Math.min(x, 346))} y={y - 7} className="wd-map-label" textAnchor="middle">
                 {c.name}
               </text>
             );
@@ -118,7 +120,10 @@ export function CourseMap({
                   onClick={() => pick(c.id)}
                 >
                   <i style={{ background: colour[c.difficulty] }} aria-hidden="true" />
-                  <b>{c.name}</b>
+                  <b>
+                    {c.name}
+                    {c.secret && <mark>裏</mark>}
+                  </b>
                   <small>
                     {c.difficulty} · {c.stats.km} km · {c.stats.drop} m · ~{c.stats.seconds} 秒
                   </small>

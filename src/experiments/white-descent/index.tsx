@@ -441,18 +441,24 @@ function CourseGame({
         <div className="wd-feel" role="status">
           <i style={{ transform: `rotate(${view.edgeAngle}rad)` }} />
           <span>
-            {view.fallRemaining > 0
-              ? "転倒 · 自動復帰中"
-              : !view.grounded
-                ? "AIR · " + (view.y - view.ground.height).toFixed(1) + " m"
-                : (view.snow === "ice"
-                    ? "氷雪"
-                    : view.snow === "powder"
-                      ? "粉雪"
-                      : "圧雪") +
-                  "  /  " +
-                  Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
-                  "°"}
+            {view.valley?.slipping
+              ? "落下 · 難所の手前に戻ります"
+              : view.fallRemaining > 0
+                ? "転倒 · 自動復帰中"
+                : view.valley?.hare
+                  ? "白ウサギと接触 · 減速"
+                  : !view.grounded
+                    ? "AIR · " +
+                      (view.valley?.air ?? view.y - view.ground.height).toFixed(1) +
+                      " m"
+                    : (view.snow === "ice"
+                        ? "氷雪"
+                        : view.snow === "powder"
+                          ? "粉雪"
+                          : "圧雪") +
+                      "  /  " +
+                      Math.round((Math.abs(view.edgeAngle) * 180) / Math.PI) +
+                      "°"}
           </span>
         </div>
       )}

@@ -9,6 +9,8 @@ const files = [
   "order",
   "trial",
   "carving",
+  "grid",
+  "secret-valley",
   // Course data (#153): NORTH RIDGE and the added courses.
   "courses",
   "weather",
@@ -107,6 +109,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "controllers.js")),
       ...require(join(dir, "quality.js")),
       ...require(join(dir, "courses.js")),
+      ...require(join(dir, "grid.js")),
       ...require(join(dir, "weather.js")),
       ...require(join(dir, "rivals.js")),
       ...require(join(dir, "ghost.js")),

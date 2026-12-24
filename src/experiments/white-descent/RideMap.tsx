@@ -29,13 +29,16 @@ const dot = (x: number, y: number, r: number) =>
 
 // What stands still on the small map: metres, x to the right, downhill up.
 const Ground = memo(function Ground({ marks }: { marks: Marks }) {
-  const { half, length, rocks, trees, cracks, kickers, floor } = marks;
+  const { half, length, rocks, trees, cracks, kickers, floor, drops } = marks;
   return (
     <>
       <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
       {floor.length > 0 && (
         <polyline className="wd-rm-floor" points={floor.map((p) => `${p.x},${-p.z}`).join(" ")} />
       )}
+      {drops.map((d, i) => (
+        <polygon key={i} className="wd-rm-drop" points={d.map((p) => `${p.x},${-p.z}`).join(" ")} />
+      ))}
       <path className="wd-rm-tree" d={trees.map((t) => dot(t.x, -t.z, 2.4)).join("")} />
       <path className="wd-rm-rock" d={rocks.map((r) => dot(r.x, -r.z, Math.max(3.2, r.r))).join("")} />
       {cracks.map((c) => (
@@ -167,6 +170,9 @@ export function CourseOverview({ race, course, field, gates, sights, found }: Om
             points={marks.floor.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")}
           />
         )}
+        {marks.drops.map((d, i) => (
+          <polygon key={i} className="wd-rm-drop" points={d.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")} />
+        ))}
         <rect className="wd-rm-done" x={X(0)} y={TALL / 2 - edge} width={X(race.z) - X(0)} height={2 * edge} />
         {marks.cracks.map((c) => (
           <rect key={c.start} className="wd-rm-crack" x={X(c.start)} y={Y(c.left)} width={9} height={(c.right - c.left) * across} />
