@@ -2,22 +2,23 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { courses, type Course, type CourseId } from "./courses";
 import { loadBest, loadSights } from "./records";
 import { conditions, weatherOrder, weathers, type Weather } from "./weather";
-import secretMountain from "./secret-mountain.webp";
+import { rides, stops } from "./secret-park";
+import { ParkScenery, RideSign } from "./SecretPark";
 
 // The course map (#153 phase 3): every course on one mountain, its line
 // drawn in the piste colour of its level, with the numbers and the best run
 // beside it. Tapping a line or a card picks that course, in the condition
 // chosen above the list (phase 4). Closing keeps a changed condition.
 // Courses marked secret are kept off that mountain: they have one of their
-// own under the list, by moonlight, painted by
-// artifacts/white-descent-secret/mountain/paint.py.
+// own under the list, a snow park with their rides on it (secret-park.ts).
 const colour: Record<Course["difficulty"], string> = {
   初級: "#2e9d62",
   中級: "#2f6fd0",
   上級: "#d23c3c",
 };
-// Where each course runs on its drawing (viewBox 400 x 240, or 400 x 270 for
-// a secret course): from its start near the ridge to its finish in the valley.
+// Where each course runs on its drawing (viewBox 400 x 240): from its start
+// near the ridge to its finish in the valley. The secret courses share the
+// drawing of the park, so theirs may cross those of the open ones here.
 const lines: Record<CourseId, string> = {
   "snow-garden": "M66 112 C 82 140, 56 168, 78 196 S 70 222, 92 230",
   "white-forest": "M150 70 L 136 96 L 162 120 L 136 146 L 162 172 L 140 200 L 156 228",
@@ -25,7 +26,7 @@ const lines: Record<CourseId, string> = {
   "frozen-canyon":
     "M362 74 C 384 92, 340 104, 362 122 S 384 150, 360 164 S 344 190, 366 202 S 372 222, 360 230",
   "heavens-edge": "M258 60 C 268 84, 246 104, 262 126 S 246 160, 264 180 S 254 214, 268 230",
-  "secret-valley": "M160 136 C 172 150, 150 164, 164 178 S 140 200, 158 214 S 186 236, 168 254",
+  "secret-valley": "M172 78 C 190 96, 140 108, 150 126 S 96 142, 104 168 S 64 196, 88 228",
   "alpine-express": "M300 26 C 306 90, 318 150, 312 230",
 };
 
@@ -53,7 +54,14 @@ function Lines({
           onClick={() => onPick(c.id)}
         >
           <path d={lines[c.id]} className="wd-map-hit" />
+          {c.secret && <path d={lines[c.id]} className="wd-park-ties" />}
           <path d={lines[c.id]} stroke={colour[c.difficulty]} className="wd-map-run" />
+          {c.secret &&
+            stops[c.id]?.map(([ride, x, y]) => (
+              <g key={ride} transform={`translate(${x} ${y})`}>
+                <RideSign ride={ride} />
+              </g>
+            ))}
         </g>
       ))}
       {of.map((c) => {
@@ -115,7 +123,20 @@ export function CourseMap({
           <small>
             {c.difficulty} · {c.stats.km} km · {c.stats.drop} m · ~{c.stats.seconds} 秒
           </small>
-          <span>{c.note}</span>
+          {c.secret && stops[c.id] ? (
+            <span className="wd-park-rides">
+              {stops[c.id]!.map(([ride]) => (
+                <span key={ride}>
+                  <svg viewBox="-11 -11 22 22" aria-hidden="true">
+                    <RideSign ride={ride} />
+                  </svg>
+                  {rides[ride]}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span>{c.note}</span>
+          )}
           <em>
             {best ? `自己ベスト ${best.score.toFixed(2)} 秒` : "記録なし"} · 発見{" "}
             {c.sights.filter((s) => found.includes(s.id)).length}/{c.sights.length}
@@ -163,13 +184,12 @@ export function CourseMap({
         </div>
         <ul className="wd-map-list">{open.map(card)}</ul>
         <section className="wd-secret" aria-labelledby="wd-secret-title">
-          <svg viewBox="0 0 400 270" aria-hidden="true">
-            <image href={secretMountain} width="400" height="270" />
+          <svg viewBox="0 0 400 240" aria-hidden="true" className="wd-park-art">
+            <ParkScenery />
             <Lines of={secret} current={current} onPick={pick} />
           </svg>
           <h3 id="wd-secret-title">
-            <span>裏の山</span>
-            <small>地図にない道</small>
+            裏の山<small>アトラクションマップ</small>
           </h3>
           <ul className="wd-map-list">{secret.map(card)}</ul>
         </section>

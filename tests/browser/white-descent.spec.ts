@@ -1787,6 +1787,8 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   await expect(hidden.locator(".wd-map-line")).toHaveCount(1);
   await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
   const card = hidden.getByTestId("wd-course-secret-valley");
+  // What it has in store, as the rides of the park.
+  await expect(card).toContainText("断崖の道");
   await expect(card).toContainText("裏");
   await expect(card).toContainText("上級 · 1.3 km");
   await expect(card).toContainText("記録なし");
