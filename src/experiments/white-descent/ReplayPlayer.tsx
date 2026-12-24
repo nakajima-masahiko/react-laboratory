@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import { replayOrder, replayViews, type ReplayView } from "./camera";
 import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
+import { behind, turn, zoom } from "./orbit";
 import { alpine } from "./palette";
 import { loadSettings } from "./records";
 import { older, rates, Replay, type SavedRun } from "./replay";
@@ -11,6 +19,7 @@ import { conditions, weathers } from "./weather";
 import { weatherSky } from "./weather-scene";
 
 const SKIP = 5;
+const NUDGE = 15; // pixels of drag one key press stands for
 
 // Watching a saved run (#154): the same mountain and skier as the game, put
 // along the recorded path. Nothing here can change a record.
@@ -28,6 +37,14 @@ export function ReplayPlayer({
   useEffect(() => {
     view.current = camera;
   }, [camera]);
+  const [orbit] = useState(behind);
+  // Any drag or zoom goes over to the free view, from where the camera is. The
+  // scene must see it before its next frame, or it would write over the angle.
+  const look360 = useCallback((change: () => void) => {
+    view.current = "free";
+    setCamera("free");
+    change();
+  }, []);
   const [{ race, input, replay }] = useState(() => {
     const course = conditions(courseById(saved.course), saved.weather);
     const race = new Descent(saved.seed, { lowMotion: settings.lowMotion }, undefined, course);
@@ -74,6 +91,7 @@ export function ReplayPlayer({
             quality: () => settings.quality,
             gates: () => saved.mode === "race",
             replay,
+            orbit,
           },
         );
       } catch {
@@ -86,7 +104,33 @@ export function ReplayPlayer({
       cancelAnimationFrame(scheduled);
       cleanup?.();
     };
-  }, [race, input, replay, look, saved, settings, sky]);
+  }, [race, input, replay, look, saved, settings, sky, orbit]);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const drag = (e: PointerEvent) => {
+    const from = fingers.current.get(e.pointerId);
+    if (!from) return;
+    const to = { x: e.clientX, y: e.clientY };
+    const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1];
+    fingers.current.set(e.pointerId, to);
+    if (to.x === from.x && to.y === from.y) return;
+    look360(() => {
+      if (!other) return turn(orbit, to.x - from.x, to.y - from.y);
+      // Two fingers: apart is closer.
+      const gap = (p: typeof to) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y));
+      zoom(orbit, gap(from) / gap(to));
+    });
+  };
+  const lift = (e: PointerEvent) => fingers.current.delete(e.pointerId);
+  useEffect(() => {
+    const el = host.current!;
+    // Not passive: a pinch on a trackpad would zoom the page.
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      look360(() => zoom(orbit, Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [orbit, look360]);
   const play = useRef<HTMLButtonElement>(null);
   useEffect(() => play.current?.focus(), []);
   useEffect(() => {
@@ -101,12 +145,19 @@ export function ReplayPlayer({
         replay.toggle();
       else if (e.code === "KeyV" && !e.repeat)
         setCamera((c) => replayOrder[(replayOrder.indexOf(c) + 1) % replayOrder.length]);
+      else if (e.ctrlKey || e.metaKey || e.altKey) return;
+      else if (e.code === "KeyA") look360(() => turn(orbit, NUDGE, 0));
+      else if (e.code === "KeyD") look360(() => turn(orbit, -NUDGE, 0));
+      else if (e.code === "KeyW") look360(() => turn(orbit, 0, NUDGE));
+      else if (e.code === "KeyS") look360(() => turn(orbit, 0, -NUDGE));
+      else if (e.key === "+" || e.key === "=") look360(() => zoom(orbit, 0.9));
+      else if (e.key === "-") look360(() => zoom(orbit, 1 / 0.9));
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [replay, onClose]);
+  }, [replay, onClose, orbit, look360]);
   const name = race.course.name;
   return (
     <main
@@ -121,7 +172,22 @@ export function ReplayPlayer({
         ) as CSSProperties
       }
     >
-      <div ref={host} className="wd-scene" />
+      <div
+        ref={host}
+        className="wd-scene wd-replay-scene"
+        onPointerDown={(e) => {
+          if (e.button !== 0 || fingers.current.size > 1) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }}
+        onPointerMove={drag}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+        onLostPointerCapture={lift}
+      />
+      {camera !== "free" && (
+        <p className="wd-replay-hint">ドラッグで視点を360度回せます</p>
+      )}
       <header className="wd-header wd-replay-head">
         <div>
           <b>{name}</b>
