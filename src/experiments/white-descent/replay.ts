@@ -2,6 +2,7 @@ import type { Best } from "./records";
 import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
 import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
+import type { Throw } from "./monkeys";
 import type { TrickJudge } from "./tricks";
 import { weatherOrder, type Weather } from "./weather";
 
@@ -32,6 +33,8 @@ export type SavedRun = {
   tape: Tape;
   // Per sample of the tape, in 1/100: air pitch, spin, grab, spread.
   moves: number[];
+  // Skied with the monkeys about: absent in runs from before they came.
+  monkeys?: true;
 };
 export type Trick = Pick<TrickJudge, "spin" | "grab" | "spread">;
 
@@ -120,6 +123,7 @@ export function readSaved(value: unknown): SavedRun | null {
     tricks: s.tricks!,
     tape,
     moves: s.moves,
+    ...(s.monkeys ? { monkeys: true as const } : {}),
   };
 }
 
@@ -147,26 +151,34 @@ export class Replay {
   constructor(saved: SavedRun, race: Descent, input: Input) {
     this.saved = saved;
     this.race = race;
+    this.race.friendly = !saved.monkeys;
     this.input = input;
     this.retouch();
     this.place();
   }
   // How far each comer had come, every other tick.
   private readonly fronts: (number | null)[][] = [];
+  // And the ball of each monkey.
+  private readonly balls: (Throw | null)[][] = [];
   // Whom this run ran into, from its path alone: a snowman stays whole until
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers) return;
+    const { comers, monkeys } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys) return;
     race.touched.clear();
     race.restart();
+    if (monkeys) race.rethrow([]);
     let down = false;
     for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
       const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
       if (comers) {
         race.approach(f.z, 2 / 120);
         this.fronts.push(comers.map((o) => race.come(o)));
+      }
+      if (monkeys) {
+        race.tease(f.x, f.z, 2 / 120);
+        this.balls.push(monkeys.map((m) => race.thrown(m)));
       }
       // A ball that knocks the skier over does so just as the fall begins; the
       // tape tells when only to a few hundredths of a second.
@@ -175,6 +187,8 @@ export class Replay {
       const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
       if (one) race.touched.set(one, tick / 120);
       if (down) continue;
+      const by = monkeys && race.pelted(f.x, f.y, f.z);
+      if (by) race.pelt(by, tick / 120);
       const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));
       if (met) race.touched.set(met.deer ?? met.snowman, tick / 120);
     }
@@ -206,6 +220,7 @@ export class Replay {
     race.time = this.time;
     race.tick = Math.round(this.time * 120);
     if (this.fronts.length) race.rewind(this.fronts[Math.min(this.fronts.length - 1, race.tick >> 1)]);
+    if (this.balls.length) race.rethrow(this.balls[Math.min(this.balls.length - 1, race.tick >> 1)]);
     race.x = f.x;
     race.y = f.y;
     race.z = f.z;

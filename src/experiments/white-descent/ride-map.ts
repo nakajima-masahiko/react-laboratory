@@ -28,6 +28,7 @@ export type Marks = {
   // Pits to steer round, and the bears that bar the way.
   pits: (Point & { r: number })[];
   bears: Point[];
+  monkeys: Point[];
   // Snowmen in the way, and the rope bridges.
   snowmen: (Point & { r: number })[];
   bridges: readonly Bridge[];
@@ -60,6 +61,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     })),
     pits: [...(course.pits ?? [])],
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
+    monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],
     furrows: (course.comers ?? []).filter((o) => o.kind === "ball"),

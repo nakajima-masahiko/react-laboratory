@@ -1,5 +1,6 @@
 import type { Course } from "./courses";
 import { gridCentre, type Grid } from "./grid";
+import { monkeyAt } from "./monkeys";
 import { pitField, smooth, type Bridge, type Reindeer, type Snowman } from "./traps";
 
 // REINDEER PASS: the fourth hidden course. Rows of snowmen to be threaded,
@@ -201,7 +202,7 @@ export const reindeerPass: Course = {
   id: "reindeer-pass",
   name: "REINDEER PASS",
   label: "トナカイ峠",
-  note: "つり橋、走ってくるトナカイ、雪だるまの関所",
+  note: "つり橋、走ってくるトナカイ、雪だるまの関所、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -227,6 +228,13 @@ export const reindeerPass: Course = {
       { x: passRound, z: end + 8 },
     ],
   })),
+  // Before the first and the last bridge, and down to the finish.
+  monkeys: [
+    monkeyAt(30, 342),
+    monkeyAt(30, 1016),
+    monkeyAt(30, 1238),
+    monkeyAt(-30, 1244, -4),
+  ],
   obstacles: () => firs,
   snowmen,
   reindeer: passDeer,

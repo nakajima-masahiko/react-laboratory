@@ -34,6 +34,17 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-8 3 Q-4 -3 0 1 T8 1 L7 6 Q0 9 -7 6 Z" className="wd-park-snow" />
     </>
   ),
+  monkey: (
+    <>
+      <circle cx="-5.8" r="2" className="wd-park-face" />
+      <circle cx="5.8" r="2" className="wd-park-face" />
+      <circle cy="0" r="6.4" className="wd-park-fur" />
+      <ellipse cy="1" rx="4.4" ry="4.4" className="wd-park-face" />
+      <path d="M-1.7 -.4v.1M1.7 -.4v.1" className="wd-park-dot" />
+      <path d="M-1.6 2.6 Q0 4 1.6 2.6" className="wd-park-ink" />
+      <circle cx="6.4" cy="-6.4" r="2.6" className="wd-park-snow" />
+    </>
+  ),
   bear: (
     <>
       <circle cx="-4" cy="-3.6" r="2.3" className="wd-park-fur" />

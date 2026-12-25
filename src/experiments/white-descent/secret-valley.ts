@@ -1,4 +1,5 @@
 import type { Course, Terrain } from "./courses";
+import { monkeyAt, weave } from "./monkeys";
 import { gridCentre, type Grid } from "./grid";
 
 // SECRET VALLEY: the hidden course, 1.3 km. A slope of 32-35 degrees, a
@@ -148,7 +149,7 @@ export const secretValley: Course = {
   id: "secret-valley",
   name: "SECRET VALLEY",
   label: "シークレットバレー",
-  note: "断崖の道、氷河、白樺の森、大雪原",
+  note: "断崖の道、氷河、白樺の森、サルのいる大雪原",
   difficulty: "上級",
   secret: true,
   // The first stage was 450 m long.
@@ -196,6 +197,16 @@ export const secretValley: Course = {
       ? null
       : { x: -36 + 18.5 * t + 1.6 * Math.sin(t * 4), z: 142 + 8 * t };
   },
+  // On the snowfield, on both sides of the kicker.
+  monkeys: [
+    monkeyAt(30, 1012),
+    monkeyAt(-30, 1048),
+    monkeyAt(30, 1056, 4),
+    monkeyAt(-30, 1090),
+    monkeyAt(30, 1214),
+    monkeyAt(-30, 1240),
+    monkeyAt(30, 1246, -4),
+  ],
   obstacles: () => layout,
   cracks: [valleyCrevasse],
   gates: [
@@ -247,6 +258,8 @@ export const secretValley: Course = {
     fast: [
       ...along(170, 340, valleyCentre),
       ...birchWoods.flatMap((w) => along(w.start + 10, w.end - 10, birchCut)),
+      ...weave({ x: 0, z: 962 }, { x: -9, z: 1106 }, -0.5, 4),
+      ...weave({ x: -8, z: 1142 }, { x: -4, z: 1286 }, 1),
     ],
     jumps: [valleyCrevasse.start - 4],
   },

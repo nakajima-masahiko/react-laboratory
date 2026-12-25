@@ -21,6 +21,7 @@ export const rides = {
   slide: "雪崩",
   eagle: "イヌワシ",
   leap: "谷越え",
+  monkey: "雪玉を投げるサル",
 };
 export type Ride = keyof typeof rides;
 
@@ -31,16 +32,19 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["cliff", 151, 128],
     ["crevasse", 120, 147],
     ["birch", 105, 176],
-    ["field", 82, 206],
+    ["field", 86, 198],
+    ["monkey", 86, 220],
   ],
   "bear-hollow": [
     ["bear", 224, 133],
-    ["pit", 213, 172],
-    ["jumps", 206, 209],
+    ["pit", 213, 174],
+    ["monkey", 202, 193],
+    ["jumps", 190, 215],
   ],
   "mirror-lake": [
-    ["lake", 50, 157],
-    ["hole", 36, 179],
+    ["lake", 50, 151],
+    ["monkey", 32, 170],
+    ["hole", 52, 182],
     ["fish", 50, 200],
     ["jumps", 34, 220],
   ],
@@ -48,6 +52,7 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["snowman", 304, 145],
     ["bridge", 296, 169],
     ["deer", 304, 194],
+    ["monkey", 302, 218],
   ],
   "avalanche-run": [
     ["hare", 174, 175],

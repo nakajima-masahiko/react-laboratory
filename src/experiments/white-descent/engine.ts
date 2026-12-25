@@ -33,6 +33,7 @@ import {
   type Snowman,
 } from "./traps";
 import { CREEP, strikes, type Comer } from "./comers";
+import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
   type Settings,
@@ -134,6 +135,7 @@ export type CoreEvent = {
     | "ball"
     | "slide"
     | "eagle"
+    | "monkey"
     | "impact";
   tick: number;
   time: number;
@@ -203,6 +205,16 @@ export class Descent {
   crashes = 0;
   pecks = 0;
   cries = 0;
+  // Macaques (monkeys.ts): the ball of each that has thrown, how many have,
+  // and how often one hit. Friendly ones only watch: in a replay of a run
+  // from before they were there.
+  private readonly monkeys: Monkey[];
+  private readonly balls = new Map<Monkey, Throw>();
+  private readonly pelting = new Map<Monkey, number>();
+  private readonly way = new Way();
+  friendly = false;
+  throws = 0;
+  pelts = 0;
   // A jump pressed on the way to the lip of a leap, kept for it.
   private poised = false;
   exitSpeed = 0;
@@ -302,6 +314,7 @@ export class Descent {
     this.reindeer = (!trial && course.reindeer) || [];
     this.snowmen = (!trial && course.snowmen) || [];
     this.comers = (!trial && course.comers) || [];
+    this.monkeys = (!trial && course.monkeys) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -369,10 +382,13 @@ export class Descent {
     this.slips.clear();
     this.pit = this.met = this.slap = null;
     this.bumps = this.slaps = this.nudges = this.knocks = 0;
-    this.crashes = this.pecks = this.cries = 0;
+    this.crashes = this.pecks = this.cries = this.throws = this.pelts = 0;
     this.poised = false;
     this.touched.clear();
     this.coming.clear();
+    this.balls.clear();
+    this.pelting.clear();
+    this.way.clear();
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -633,6 +649,57 @@ export class Descent {
     this.clearJump();
     this.fall();
   }
+  /** The ball this monkey has thrown, or null. */
+  thrown(m: Monkey) {
+    return this.balls.get(m) ?? null;
+  }
+  /** Seconds since this monkey's ball hit, or none. */
+  sincePelt(m: Monkey) {
+    const at = this.pelting.get(m);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Notes a hit at a time of the run (s). */
+  pelt(m: Monkey, time: number) {
+    this.pelting.set(m, time);
+  }
+  /** Puts the balls where they were in a saved run. */
+  rethrow(list: readonly (Throw | null)[]) {
+    this.monkeys.forEach((m, i) => {
+      const t = list[i];
+      if (t) this.balls.set(m, t);
+      else this.balls.delete(m);
+    });
+  }
+  /** Lets the monkeys throw at a skier at (x, z), and their balls fly on. */
+  tease(x: number, z: number, dt: number) {
+    if (this.friendly) return;
+    this.way.add(x, z);
+    const lane = this.way.ahead(THROW);
+    for (const m of this.monkeys) {
+      const t = this.balls.get(m),
+        next = t ? fly(t, z, dt) : throwAt(m, lane, z);
+      if (!next) continue;
+      if (!t) this.throws++;
+      this.balls.set(m, next);
+    }
+  }
+  /** The monkey whose ball hits a skier here, y over sea level, if any does. */
+  pelted(x: number, y: number, z: number) {
+    const feet = y - this.rim(x, z);
+    return this.monkeys.find((m) => {
+      const t = this.balls.get(m);
+      return t && !this.pelting.has(m) && hits(t, x, z, feet);
+    }) ?? null;
+  }
+  // A snowball breaks the rhythm and costs some speed, never a fall.
+  private stagger() {
+    const m = this.pelted(this.x, this.y, this.z);
+    if (!m) return;
+    this.pelt(m, this.time);
+    this.pelts++;
+    this.speed *= 0.65;
+    this.emit("monkey");
+  }
   /** Before the lip of a leap: near it, or poised to jump from it. */
   get leaping() {
     const l = this.trial ? undefined : this.course.leap;
@@ -722,6 +789,10 @@ export class Descent {
     if (this.comers.length) {
       this.approach(this.z, STEP);
       if (!this.lost && !this.fallRemaining) this.brave();
+    }
+    if (this.monkeys.length) {
+      this.tease(this.x, this.z, STEP);
+      if (!this.lost && !this.pit && !this.fallRemaining) this.stagger();
     }
     const hare = this.startled ? null : this.hare;
     if (
@@ -1046,6 +1117,7 @@ export class Descent {
             },
           }
         : {}),
+      ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6) } : {}),
       schemaVersion: 2,
       engineVersion: ENGINE_VERSION,
       tick: this.tick,
