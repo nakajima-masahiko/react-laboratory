@@ -1,3 +1,4 @@
+import type { PadVector } from "./pad-input";
 import { FORK_START, FORK_END, wrap } from "./track";
 import { TouchPad } from "./TouchPad";
 import type { CSSProperties } from "react";
@@ -68,9 +69,11 @@ export function RaceHud({
   race,
   auto,
   press,
+  setPad,
 }: {
   race: Race;
   auto: boolean;
+  setPad: (value: PadVector | null) => void;
   press: (key: string, down: boolean) => void;
 }) {
   const player = race.cars[0],
@@ -183,7 +186,7 @@ export function RaceHud({
       </div>
       {active && (
         <div className="abyss-touch" aria-label="タッチ操作">
-          <TouchPad press={press} auto={auto} />
+          <TouchPad onInput={setPad} auto={auto} />
         </div>
       )}
     </>

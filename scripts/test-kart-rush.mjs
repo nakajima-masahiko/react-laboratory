@@ -13,6 +13,7 @@ execFileSync(
   [
     resolve("node_modules/typescript/bin/tsc"),
     "src/experiments/kart-rush/engine.ts",
+    "src/experiments/kart-rush/pad-input.ts",
     "src/experiments/kart-rush/track.ts",
     "--ignoreConfig",
     "--target",
@@ -222,4 +223,25 @@ test("separated routes do not collide and merge preserves ranking progress", () 
   assert.equal(r.order()[0].id,0);
   assert.ok(r.cars[0].s>FORK_END);
   assert.equal(r.cars[0].route,0);
+});
+
+const {padInput}=require(join(output,"pad-input.js"));
+test("360 degree pad preserves angles, reverses steering and scales strength",()=>{
+  for(let degrees=0;degrees<360;degrees++){
+    const a=degrees*Math.PI/180,x=Math.cos(a)*.7,y=Math.sin(a)*.7;
+    const v=padInput({x,y,drift:false});
+    assert.ok(Math.abs(v.steer/(-x || 1) - (.7-.08)/.92/.7)<1e-8 || Math.abs(x)<1e-8);
+    assert.equal(v.drift,false);
+    assert.ok(v.throttle>=0 && v.brake>=0 && !(v.throttle>0 && v.brake>0));
+  }
+  const rightUp=padInput({x:.6,y:-.8,drift:false});
+  assert.ok(rightUp.steer<0 && rightUp.throttle>0 && rightUp.brake===0);
+  assert.ok(padInput({x:-1,y:0,drift:false}).steer>0);
+  assert.ok(Math.abs(padInput({x:.3,y:0,drift:false}).steer)<Math.abs(padInput({x:.8,y:0,drift:false}).steer));
+  assert.ok(Math.abs(padInput({x:.01,y:.01,drift:false}).steer)===0);
+});
+test("analog throttle and brake reach the actual simulation",()=>{
+  const speed=(throttle,brake)=>{const r=started();r.cars=[r.cars[0]];r.cars[0].speed=15;advance(r,.5,{...emptyInput(),throttle,brake});return r.cars[0].speed;};
+  assert.ok(speed(1,0)>speed(.5,0));assert.ok(speed(.5,0)>speed(0,0));
+  assert.ok(speed(0,.3)>speed(0,1));
 });

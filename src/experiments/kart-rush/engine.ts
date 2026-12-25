@@ -4,8 +4,8 @@ export type Difficulty = "easy" | "normal" | "hard";
 export type Phase = "ready" | "countdown" | "racing" | "paused" | "finished";
 export type Input = {
   steer: number;
-  throttle: boolean;
-  brake: boolean;
+  throttle: boolean | number;
+  brake: boolean | number;
   drift: boolean;
   use: boolean;
 };
@@ -219,8 +219,8 @@ export class Race {
       const top = (boosting ? 47 : 34) + (slip ? 3 : 0);
       car.speed = clamp(
         car.speed +
-          ((controls.throttle ? 13 : 0) -
-            (controls.brake ? 24 : 0) -
+          ((Number(controls.throttle) * 13) -
+            (Number(controls.brake) * 24) -
             2.1 -
             (controls.brake ? 0 : roadFrame(car.s, car.lane).slope * 9.8) -
             car.speed * 0.075) *
