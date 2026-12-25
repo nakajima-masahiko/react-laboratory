@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Course } from "./courses";
 import type { Tape } from "./ghost";
+import { rateOf } from "./pace";
 import {
   gapAt,
   ridden,
@@ -48,8 +49,8 @@ export function RunAnalysis({
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
-  const run = useMemo(() => traceOf(tape), [tape]);
-  const best = useMemo(() => before && traceOf(before), [before]);
+  const run = useMemo(() => traceOf(tape, rateOf(course)), [tape, course]);
+  const best = useMemo(() => before && traceOf(before, rateOf(course)), [before, course]);
   const parts = useMemo(() => sections(course, run, best), [course, run, best]);
   const snow = useMemo(() => ridden(course, tape), [course, tape]);
   const ways = useMemo(() => {

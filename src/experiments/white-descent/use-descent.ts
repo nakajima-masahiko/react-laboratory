@@ -214,7 +214,7 @@ export function useDescent(
   const trackLesson = useCallback(() => {
     if (modeRef.current !== "lesson" || race.phase !== "skiing") return;
     const clock = lessonClock.current;
-    const dt = Math.max(0, race.time - clock.time);
+    const dt = Math.max(0, race.time - clock.time) / race.pace;
     const jumped = race.jumps > clock.jumps;
     lessonClock.current = { time: race.time, jumps: race.jumps };
     const before = lessonRef.current;
@@ -226,7 +226,7 @@ export function useDescent(
       markLessonDone();
       setLearnt(true);
     }
-    setLesson({ ...after, doneAt: done ? race.time : -1 });
+    setLesson({ ...after, doneAt: done ? race.time / race.pace : -1 });
   }, [race, session]);
   // Every run starts its lesson (and its clock) afresh.
   const freshLesson = useCallback(() => {
@@ -252,7 +252,7 @@ export function useDescent(
           : {
               gate: race.gate,
               missed: race.missed.length,
-              split: race.splits.at(-1) ?? 0,
+              split: (race.splits.at(-1) ?? 0) / race.pace,
               lastMissed: race.missed.at(-1) === race.gate - 1,
             },
       );
@@ -262,16 +262,18 @@ export function useDescent(
     } else if (full && !recorded.current) {
       recorded.current = true;
       const kind = modeRef.current;
+      // On the clock, whatever the pace; the tape stays on the engine's.
+      const time = race.time / race.pace;
       const run = {
-        score: race.time + race.missed.length * GATE_PENALTY,
-        time: race.time,
+        score: time + race.missed.length * GATE_PENALTY,
+        time,
         missed: race.missed.length,
-        topSpeed: race.topSpeed * 3.6,
+        topSpeed: race.topSpeed * race.pace * 3.6,
         falls: race.falls,
-        splits: [...race.splits],
+        splits: race.splits.map((t) => t / race.pace),
       };
       // Only a race is scored; Free Ride and the lesson keep the best.
-      const tape = (kind === "race" && field?.recorder.tape(run.score, run.time)) || null;
+      const tape = (kind === "race" && field?.recorder.tape(run.score, race.time)) || null;
       const before = tape && loadGhost(race.course);
       const improved =
         kind === "race" && recordRun(run, race.course, tape ?? undefined);
@@ -280,18 +282,19 @@ export function useDescent(
       const { score, best: top } = free?.judge ?? { score: 0, best: null };
       const better = kind === "free" && recordTricks(score, race.course);
       const tricks = { score, top, best: loadTricks(race.course), improved: better };
-      if (field && kind !== "lesson" && run.time <= LONGEST)
+      if (field && kind !== "lesson" && race.time <= LONGEST)
         saveRun({
           v: 1,
           at: Date.now(),
           engine: ENGINE_VERSION,
           course: race.course.id,
           weather: race.course.weather ?? "clear",
+          ...(race.course.pace ? { pace: race.course.pace } : {}),
           seed: race.seed,
           mode: kind,
           run,
           tricks: kind === "free" ? score : 0,
-          tape: field.recorder.tape(run.score, run.time),
+          tape: field.recorder.tape(run.score, race.time),
           moves: moves.moves,
           monkeys: true,
         }).catch(() => setUnsaved(true));

@@ -11,6 +11,7 @@ export type Tape = {
   v: 1;
   // The score of the run it belongs to: a tape without its best is stale.
   score: number;
+  // On the engine's clock, like the samples (pace.ts); the score is real.
   time: number;
   data: number[];
 };

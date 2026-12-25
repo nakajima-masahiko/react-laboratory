@@ -42,7 +42,7 @@ export class Field {
   /** Once per drawn frame: the run-out after the finish, the line-up before. */
   frame(dt: number) {
     if (this.race.phase === "finished")
-      this.run(this.clock + Math.min(dt, 0.1) * 120);
+      this.run(this.clock + Math.min(dt, 0.1) * 120 * this.race.pace);
     else if (this.race.tick === 0 && this.clock) {
       this.clock = 0;
       for (const r of this.runs) r.reset();

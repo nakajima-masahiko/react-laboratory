@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { courses, type Course, type CourseId } from "./courses";
 import { loadBest, loadSights } from "./records";
 import { conditions, weatherOrder, weathers, type Weather } from "./weather";
+import { paced, paceOrder, paces, type Pace } from "./pace";
 import { rides, stops } from "./secret-park";
 import { ParkScenery, RideSign } from "./SecretPark";
 
@@ -83,12 +84,14 @@ function Lines({
 export function CourseMap({
   current,
   weather: before,
+  pace: paceBefore,
   onPick,
   onClose,
 }: {
   current: CourseId;
   weather: Weather;
-  onPick: (id: CourseId, weather: Weather) => void;
+  pace: Pace;
+  onPick: (id: CourseId, weather: Weather, pace: Pace) => void;
   onClose: () => void;
 }) {
   const first = useRef<HTMLButtonElement>(null);
@@ -99,8 +102,11 @@ export function CourseMap({
   }, []);
   const [found] = useState(loadSights);
   const [weather, setWeather] = useState(before);
+  const [pace, setPace] = useState(paceBefore);
   const pick = (id: CourseId) =>
-    id === current && weather === before ? onClose() : onPick(id, weather);
+    id === current && weather === before && pace === paceBefore
+      ? onClose()
+      : onPick(id, weather, pace);
   const close = () => pick(current);
   // The focus starts on the first card, or down on the secret course chosen.
   const start = secret.some((c) => c.id === current) ? current : open[0].id;
@@ -109,8 +115,9 @@ export function CourseMap({
     e.stopPropagation();
     close();
   };
-  const card = (c: Course) => {
-    const best = loadBest(conditions(c, weather));
+  const card = (base: Course) => {
+    const c = paced(conditions(base, weather), pace);
+    const best = loadBest(c);
     return (
       <li key={c.id}>
         <button
@@ -184,7 +191,20 @@ export function CourseMap({
               </button>
             ))}
           </div>
-          <p role="status">{weathers[weather].note}。記録は天候ごとに残ります。</p>
+          <p role="status">{weathers[weather].note}</p>
+          <div className="wd-paces" role="group" aria-label="滑る速さ">
+            {paceOrder.map((p) => (
+              <button
+                key={p}
+                aria-pressed={p === pace}
+                data-testid={`wd-pace-${p}`}
+                onClick={() => setPace(p)}
+              >
+                {paces[p].label}
+              </button>
+            ))}
+          </div>
+          <p role="status">{paces[pace].note}。記録は天候と速さごとに残ります。</p>
         </div>
         <ul className="wd-map-list">{open.map(card)}</ul>
         <section className="wd-secret" aria-labelledby="wd-secret-title">
