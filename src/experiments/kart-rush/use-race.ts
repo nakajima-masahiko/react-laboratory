@@ -1,3 +1,4 @@
+import { padInput, type PadVector } from "./pad-input";
 import type { VehicleId } from "./vehicles";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyInput, Race } from "./engine";
@@ -16,6 +17,7 @@ export function useRace() {
     [audio, setAudio] = useState(false),
     [auto, setAuto] = useState(true);
   const [vehicle, setVehicle] = useState<VehicleId>("manta");
+  const pad = useRef<PadVector | null>(null);
   const autoRef = useRef(auto);
   const options = useRef<SceneOptions>({ light: false, reducedMotion: false, vehicle: "manta" });
   useEffect(() => { options.current.vehicle = vehicle; }, [vehicle]);
@@ -31,6 +33,7 @@ export function useRace() {
     input.current.brake = has("ArrowDown") || has("KeyS");
     input.current.throttle = autoRef.current || has("ArrowUp") || has("KeyW");
     input.current.drift = has("Space") || has("ShiftLeft") || has("ShiftRight");
+    if (pad.current) Object.assign(input.current, padInput(pad.current));
   }, []);
   useEffect(() => {
     autoRef.current = auto;
@@ -38,8 +41,13 @@ export function useRace() {
   }, [auto, refresh]);
   const release = useCallback(() => {
     held.current.clear();
+    pad.current = null;
     Object.assign(input.current, emptyInput(), { throttle: autoRef.current });
   }, []);
+  const setPad = useCallback((value: PadVector | null) => {
+    pad.current = value;
+    refresh();
+  }, [refresh]);
   const press = useCallback(
     (key: string, down: boolean) => {
       if (key === "item") {
@@ -163,6 +171,7 @@ export function useRace() {
     auto,
     setAuto,
     press,
+    setPad,
     release,
     toggleAudio: async () => {
       try {

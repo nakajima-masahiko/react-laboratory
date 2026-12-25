@@ -66,7 +66,7 @@ for (const viewport of [
   }
 }
 
-test("one thumb can steer and drift diagonally, then release into boost", async ({
+test("one thumb can accelerate and steer with optional drift, then release into boost", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -82,6 +82,7 @@ test("one thumb can steer and drift diagonally, then release into boost", async 
     await expect
       .poll(async () => Number(await page.getByTestId("speed").textContent()))
       .toBeGreaterThan(60);
+    await page.getByRole("button", { name: "ドリフト", exact: true }).click();
     const pad = await page.getByRole("group", { name: "片手用十字パッド" }).boundingBox();
     expect(pad).not.toBeNull();
     const session = await context.newCDPSession(page);
@@ -90,6 +91,8 @@ test("one thumb can steer and drift diagonally, then release into boost", async 
       touchPoints: [{ id: 1, x: pad!.x + pad!.width * 0.15, y: pad!.y + pad!.height * 0.15 }],
     });
     await expect(page.getByRole("button", { name: "左へハンドル", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => Number(await page.getByRole("group", { name: "片手用十字パッド" }).getAttribute("data-steer"))).toBeGreaterThan(0.5);
+    await expect.poll(async () => Number(await page.getByRole("group", { name: "片手用十字パッド" }).getAttribute("data-throttle"))).toBeGreaterThan(0.5);
     await expect(page.getByRole("button", { name: "ドリフト", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(
       page.getByText("RELEASE TO BOOST", { exact: true }),
