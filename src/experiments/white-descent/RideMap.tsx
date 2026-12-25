@@ -5,6 +5,7 @@ import type { Field } from "./field";
 import { rivals } from "./rivals";
 import { deerAt } from "./traps";
 import { eagleAt, rollerAt } from "./comers";
+import { pairAt } from "./lake-life";
 import { ballAt, DOWN } from "./monkeys";
 import {
   MAP_AHEAD,
@@ -39,6 +40,9 @@ const kinMark = (at: readonly { x: number; y: number }[], r: number) =>
 // And where they do not move: side by side.
 const familyMark = (x: number, y: number, r: number) =>
   kinMark([{ x, y }, { x: x - r * 1.9, y: y + r * 0.5 }, { x: x + r * 1.9, y: y + r * 0.5 }], r);
+
+// Two foxes, paw in paw.
+const pairMark = (x: number, y: number, r: number) => bearMark(x - r * 1.1, y, r * 0.8) + bearMark(x + r * 1.1, y, r * 0.8);
 
 // A round head with an ear on each side.
 const monkeyMark = (x: number, y: number, r: number) => dot(x, y, r) + dot(x - r, y, r * 0.42) + dot(x + r, y, r * 0.42);
@@ -114,11 +118,13 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
     herd = useRef<SVGGElement>(null),
     flock = useRef<SVGGElement>(null),
     thrown = useRef<SVGGElement>(null),
-    bears = useRef<SVGGElement>(null);
+    bears = useRef<SVGGElement>(null),
+    foxes = useRef<SVGGElement>(null);
   const movers = (course.comers ?? []).filter((o) => o.kind === "ball" || o.kind === "eagle");
   const reindeer = course.reindeer ?? [],
     monkeys = course.monkeys ?? [],
-    families = course.families ?? [];
+    families = course.families ?? [],
+    pairs = course.pairs ?? [];
   const width = marks.half + MARGIN;
   // Its own clock, 30 times a second, straight into the SVG: the page does
   // not render again for it.
@@ -156,6 +162,11 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
       [...(bears.current?.children ?? [])].forEach((el, i) => {
         const kin = race.kin(course.families![i]).map((k) => ({ x: k.x, y: -k.z }));
         el.setAttribute("d", race.absent ? "" : kinMark(kin, 4));
+      });
+      [...(foxes.current?.children ?? [])].forEach((el, i) => {
+        const p = course.pairs![i],
+          at = pairAt(p, race.dance(p));
+        el.setAttribute("d", race.calm ? "" : pairMark(at.x, -at.z, 4));
       });
       const list = field?.figures() ?? [];
       [...(others.current?.children ?? [])].forEach((el, i) => {
@@ -210,6 +221,13 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
           <g ref={bears}>
             {families.map((f, i) => (
               <path key={i} className="wd-rm-bear" d={familyMark(f.x, -f.z, 4)} />
+            ))}
+          </g>
+        )}
+        {pairs.length > 0 && (
+          <g ref={foxes}>
+            {pairs.map((p, i) => (
+              <path key={i} className="wd-rm-bear" d={pairMark(p.x, -p.z, 4)} />
             ))}
           </g>
         )}
@@ -292,6 +310,7 @@ export function CourseOverview(props: OverviewProps) {
         <path className="wd-rm-pit" d={marks.pits.map((p) => dot(X(p.z), Y(p.x), p.r * across)).join("")} />
         <path className="wd-rm-bear" d={marks.bears.map((b) => bearMark(X(b.z), Y(b.x), 7)).join("")} />
         <path className="wd-rm-bear" d={marks.families.map((f) => familyMark(X(f.z), Y(f.x), 6)).join("")} />
+        <path className="wd-rm-bear" d={marks.pairs.map((f) => pairMark(X(f.z), Y(f.x), 7)).join("")} />
         <path className="wd-rm-monkey" d={marks.monkeys.map((m) => monkeyMark(X(m.z), Y(m.x), 7)).join("")} />
         {marks.kickers.map((z) => (
           <path key={z} className="wd-rm-kicker" d={`M${X(z) - 10} ${Y(-13)}L${X(z)} ${Y(0)}L${X(z) - 10} ${Y(13)}`} />

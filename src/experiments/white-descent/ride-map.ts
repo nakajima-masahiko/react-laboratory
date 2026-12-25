@@ -31,6 +31,8 @@ export type Marks = {
   monkeys: Point[];
   // Mother bears with cubs: the middle of where they wander.
   families: Point[];
+  // Pairs of foxes on the ice: the middle of their circle.
+  pairs: Point[];
   // Snowmen in the way, and the rope bridges.
   snowmen: (Point & { r: number })[];
   bridges: readonly Bridge[];
@@ -65,6 +67,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
     families: (course.families ?? []).map(({ x, z }) => ({ x, z })),
+    pairs: (course.pairs ?? []).map(({ x, z }) => ({ x, z })),
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],
     furrows: (course.comers ?? []).filter((o) => o.kind === "ball"),

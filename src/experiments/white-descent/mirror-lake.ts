@@ -1,4 +1,5 @@
 import type { Course } from "./courses";
+import { lordAt } from "./lake-life";
 import { monkeyAt } from "./monkeys";
 import { fishIn, pitField, smooth, type Fish } from "./traps";
 
@@ -118,7 +119,7 @@ export const mirrorLake: Course = {
   id: "mirror-lake",
   name: "MIRROR LAKE",
   label: "ミラーレイク",
-  note: "凍った湖、氷の割れ目、はねる魚、雪玉を投げるサル",
+  note: "凍った湖、氷の割れ目、はねる魚、湖の主、キツネのスケート、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -144,6 +145,13 @@ export const mirrorLake: Course = {
     monkeyAt(30, 1026),
     monkeyAt(-30, 1032, -4),
   ],
+  // On open ice each: the foxes before the holes begin, the lord behind them,
+  // before the ridges. It leaps over the way, which passes under it.
+  pairs: [
+    { x: 9, z: 196, round: 9, every: 8, offset: 1.5 },
+    { x: 8, z: 600, round: 9, every: 8, offset: 1.75 },
+  ],
+  lords: [lordAt(225, 341, -9, 9), lordAt(640, 787, 6, -13)],
   obstacles: () => firs,
   pits: holes.flat(),
   fish,
@@ -170,7 +178,8 @@ export const mirrorLake: Course = {
       { x: 0, z: 345 },
       { x: 0, z: 400 },
       ...along(way2, 595, 772),
-      { x: 0, z: 795 },
+      { x: -3.5, z: 790 },
+      { x: 0, z: 805 },
       { x: 0, z: 930 },
       // Aside, once the monkeys have thrown.
       { x: 3, z: 984 },
