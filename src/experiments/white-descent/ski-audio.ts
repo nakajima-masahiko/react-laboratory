@@ -108,14 +108,14 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     }
   };
   // A macaque as it throws: three quick rising chirps.
-  const chatter = (peak: number) => {
+  const chatter = (peak: number, high = 1) => {
     const t = context.currentTime;
     cry.gain.cancelScheduledValues(t);
     whistle.frequency.cancelScheduledValues(t);
     cry.gain.setValueAtTime(0, t);
     for (const at of [t, t + 0.11, t + 0.22]) {
-      whistle.frequency.setValueAtTime(780, at);
-      whistle.frequency.linearRampToValueAtTime(1380, at + 0.07);
+      whistle.frequency.setValueAtTime(780 * high, at);
+      whistle.frequency.linearRampToValueAtTime(1380 * high, at + 0.07);
       cry.gain.linearRampToValueAtTime(peak, at + 0.02);
       cry.gain.linearRampToValueAtTime(0, at + 0.09);
     }
@@ -293,8 +293,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       }
       if (r.pecks > pecks) scream(0.075);
       else if (r.cries > cries) scream(0.045);
-      // A macaque throws; its snowball bursts on the skier.
-      if (r.throws > throws) chatter(0.06);
+      // A macaque throws, or a cub with a deeper voice; its snowball bursts on the skier.
+      if (r.throws > throws) chatter(0.06, r.course.throwers ? 0.55 : 1);
       if (r.pelts > pelts) hit(thump.gain, 0.36, 0.08);
       // Off a bear's back: deep and springy. A tree shaken rustles; its snow
       // comes down soft and heavy.

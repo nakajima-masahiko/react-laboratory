@@ -519,7 +519,7 @@ function CourseGame({
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
                   : view.monkey
-                    ? "サルの雪玉が命中 · 減速"
+                    ? (layout.throwers ? "子グマ" : "サル") + "の雪玉が命中 · 減速"
                   : view.bearTricks?.snow
                     ? "枝の雪をかぶった · 減速"
                   : view.bearTricks?.bounce

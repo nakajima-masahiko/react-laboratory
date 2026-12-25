@@ -1,5 +1,6 @@
 import * as T from "three";
 import { blob, join, mix, rod, skin } from "./body-shapes";
+import { bearModel } from "./bear-model";
 import type { Descent } from "./engine";
 import { aim, BALL, ballAt, DOWN, seat, THROW, type Monkey } from "./monkeys";
 import { alpine as p } from "./palette";
@@ -8,8 +9,10 @@ import { smooth } from "./traps";
 // The Japanese macaque in its winter coat: thick grey-brown fur, pale below,
 // a bare red face and seat, a stump of a tail. It sits on its haunches with
 // its knees up, raises a snowball over its head, throws it, and is pleased
-// with itself when it hits. The balls and their marks on the snow are here too.
+// with itself when it hits. In BEAR HOLLOW bear cubs do the same. The balls and their marks on the snow are here too.
 const SCALE = 3.5;
+// A cub in its place: larger than those that walk, to be seen from as far.
+const CUB = 1.3;
 const PUFFS = 90;
 const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
 const UPPER = 0.17;
@@ -91,7 +94,11 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
     });
   const dusk = flat(0.34);
   materials.push(coat, snow, powder, dusk);
-  const shape = shapes(),
+  // Lighter than a grown bear, like the cubs of cubs-scene.ts.
+  const cubs = r.course.throwers === "cubs";
+  if (cubs) coat.color.setRGB(1.22, 1.16, 1.08);
+  const cub = cubs ? bearModel(coat) : null;
+  const shape = cubs ? null : shapes(),
     disc = new T.CircleGeometry(1, 20),
     hoop = new T.RingGeometry(0.78, 1, 28),
     round = new T.IcosahedronGeometry(1, 2);
@@ -120,12 +127,11 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
     o.rotation.set(Math.atan((r.rim(x, z - 1) - r.rim(x, z + 1)) / 2), 0, Math.atan((r.rim(x + 1, z) - r.rim(x - 1, z)) / 2));
     o.scale.setScalar(size);
   };
-  const all = monkeys.map(() => {
-    const whole = new T.Group(),
-      mark = flat(0);
-    materials.push(mark);
+  type Mood = { i: number; raise: number; swing: number; rest: number; glad: number };
+  // Whoever throws: its body, the ball it holds, and how it moves.
+  const macaque = (shape: ReturnType<typeof shapes>) => {
+    const whole = new T.Group();
     whole.scale.setScalar(SCALE);
-    scene.add(whole);
     const arms = [-1, 1].map((side) => {
       const upper = part(whole, shape.upper, side * 0.155, 0.4, -0.02),
         lower = part(upper, shape.lower, 0, -UPPER, 0);
@@ -134,12 +140,38 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
     part(whole, shape.trunk, 0, 0, 0);
     const held = part(arms[1].lower, round, 0, -0.26, 0, snow);
     held.scale.setScalar(BALL / SCALE);
+    const head = part(whole, shape.head, 0, 0.47, -0.03);
+    const move = ({ i, raise, swing, rest, glad }: Mood) => {
+      head.rotation.set(-0.06 - 0.1 * raise * (1 - rest), 0, r.options.lowMotion ? 0 : 0.1 * Math.sin(r.time * 1.3 + i * 2));
+      // Right arm: from the knee up behind the head, over, and down again.
+      const up = raise * (1 - rest);
+      arms[1].upper.rotation.x = 0.75 + up * (2.75 * (1 - swing) + 0.7 * swing) + glad * 2.2;
+      arms[1].lower.rotation.x = 0.35 + up * (0.55 * (1 - swing) - 0.25 * swing);
+      arms[0].upper.rotation.x = 0.75 + 0.5 * up + glad * 2.2;
+      arms[0].lower.rotation.x = 0.35;
+      for (const a of arms) a.upper.rotation.z = a.side * (0.1 + 0.3 * glad);
+    };
+    return { whole, held, move };
+  };
+  const young = (make: ReturnType<typeof bearModel>) => {
+    const { group: whole, pitch, face } = make();
+    whole.scale.setScalar(CUB);
+    face.scale.setScalar(1.3);
+    const held = part(whole, round, 0, 0, 0, snow);
+    held.scale.setScalar(BALL / CUB);
+    const move = ({ i, ...mood }: Mood) => {
+      held.position.set(...pitch({ ...mood, time: r.options.lowMotion ? 0 : r.time + i * 2 }));
+    };
+    return { whole, held, move };
+  };
+  const all = monkeys.map(() => {
+    const mark = flat(0),
+      body = cub ? young(cub) : macaque(shape!);
+    materials.push(mark);
+    scene.add(body.whole);
     return {
-      whole,
-      arms,
-      held,
+      ...body,
       mark,
-      head: part(whole, shape.head, 0, 0.47, -0.03),
       shadow: part(scene, disc, 0, 0, 0, dusk),
       ball: part(scene, round, 0, 0, 0, snow),
       below: part(scene, disc, 0, 0, 0, dusk),
@@ -172,14 +204,7 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
       o.whole.position.set(x, r.rim(x, m.z) + hop, m.z);
       o.whole.rotation.y = turn * 0.9;
       lay(o.shadow, x, m.z, 0.85 - hop * 0.25);
-      o.head.rotation.set(-0.06 - 0.1 * raise * (1 - rest), 0, calm ? 0 : 0.1 * Math.sin(r.time * 1.3 + i * 2));
-      // Right arm: from the knee up behind the head, over, and down again.
-      const up = raise * (1 - rest);
-      o.arms[1].upper.rotation.x = 0.75 + up * (2.75 * (1 - swing) + 0.7 * swing) + glad * 2.2;
-      o.arms[1].lower.rotation.x = 0.35 + up * (0.55 * (1 - swing) - 0.25 * swing);
-      o.arms[0].upper.rotation.x = 0.75 + 0.5 * up + glad * 2.2;
-      o.arms[0].lower.rotation.x = 0.35;
-      for (const a of o.arms) a.upper.rotation.z = a.side * (0.1 + 0.3 * glad);
+      o.move({ i, raise, swing, rest, glad });
       o.held.visible = !t && !r.friendly;
       if (t && b && b.u < DOWN && hit === null) {
         const y = r.rim(b.x, b.z) + b.up;

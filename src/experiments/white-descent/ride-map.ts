@@ -30,6 +30,8 @@ export type Marks = {
   pits: (Point & { r: number })[];
   bears: Point[];
   monkeys: Point[];
+  // Whether cubs throw in their place.
+  cubs: boolean;
   // Mother bears with cubs: the middle of where they wander.
   families: Point[];
   // Bears asleep, and those that shake a tree.
@@ -72,6 +74,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     })),
     pits: [...(course.pits ?? [])],
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
+    cubs: course.throwers === "cubs",
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
     families: (course.families ?? []).map(({ x, z }) => ({ x, z })),
     sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),

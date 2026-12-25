@@ -54,7 +54,7 @@ const eagleMark = "M0 6L-2 2L-9 3L-11 -1L-3 -3L-3 -7L3 -7L3 -3L11 -1L9 3L2 2Z";
 
 // What stands still on the small map: metres, x to the right, downhill up.
 const Ground = memo(function Ground({ marks }: { marks: Marks }) {
-  const { half, length, rocks, trees, cracks, pits, bears, monkeys, snowmen, bridges, furrows, slides, kickers, floor, drops, sleepers, shakers, road, roadHalf } = marks;
+  const { half, length, rocks, trees, cracks, pits, bears, monkeys, snowmen, bridges, furrows, slides, kickers, floor, drops, sleepers, shakers, road, roadHalf, cubs } = marks;
   return (
     <>
       <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
@@ -82,7 +82,7 @@ const Ground = memo(function Ground({ marks }: { marks: Marks }) {
       <path className="wd-rm-pit" d={pits.map((p) => dot(p.x, -p.z, p.r)).join("")} />
       <path className="wd-rm-bear" d={bears.map((b) => bearMark(b.x, -b.z, 5)).join("")} />
       <path className="wd-rm-bear" d={sleepers.map((s) => nap(s.x, -s.z, 4)).join("") + shakers.map((s) => bearMark(s.x, -s.z, 4)).join("")} />
-      <path className="wd-rm-monkey" d={monkeys.map((m) => monkeyMark(m.x, -m.z, 5)).join("")} />
+      <path className={cubs ? "wd-rm-bear" : "wd-rm-monkey"} d={monkeys.map((m) => (cubs ? bearMark : monkeyMark)(m.x, -m.z, 5)).join("")} />
       {cracks.map((c) => (
         <rect
           key={c.start}
@@ -307,7 +307,7 @@ export function CourseOverview(props: OverviewProps) {
         <path className="wd-rm-bear" d={marks.bears.map((b) => bearMark(X(b.z), Y(b.x), 7)).join("")} />
         <path className="wd-rm-bear" d={marks.families.map((f) => familyMark(X(f.z), Y(f.x), 6)).join("")} />
         <path className="wd-rm-bear" d={marks.sleepers.map((s) => nap(X(s.z), Y(s.x), 6)).join("") + marks.shakers.map((s) => bearMark(X(s.z), Y(s.x), 6)).join("")} />
-        <path className="wd-rm-monkey" d={marks.monkeys.map((m) => monkeyMark(X(m.z), Y(m.x), 7)).join("")} />
+        <path className={marks.cubs ? "wd-rm-bear" : "wd-rm-monkey"} d={marks.monkeys.map((m) => (marks.cubs ? bearMark : monkeyMark)(X(m.z), Y(m.x), 7)).join("")} />
         {marks.kickers.map((z) => (
           <path key={z} className="wd-rm-kicker" d={`M${X(z) - 10} ${Y(-13)}L${X(z)} ${Y(0)}L${X(z) - 10} ${Y(13)}`} />
         ))}

@@ -1,8 +1,9 @@
 import { bearBones, bearPose, limb, type BearPose, type V } from "./bear-pose";
 import { WRIST, type WalkPose } from "./bear-walk";
 
-// The same skeleton twice more: flat on its belly, fast asleep with the chin
-// on its paws, and upright with both forepaws against a tree. Metres; y up
+// The same skeleton three times more: flat on its belly, fast asleep with the
+// chin on its paws; upright with both forepaws against a tree; and a cub that
+// sits on the snow and throws a snowball. Metres; y up
 // from the snow, -z where it faces.
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const HIP = 0.2;
@@ -65,5 +66,34 @@ export function shovePose({ time, push, look }: { time: number; push: number; lo
     ),
     wrist: [-0.5, -0.5],
     head: { nod: 0.05 + 0.05 * push, turn: look, tilt: 0.08 * push },
+  };
+}
+
+export type Pitch = {
+  time: number;
+  // The ball lifted behind the head, the arm swung over, and down again.
+  raise: number;
+  swing: number;
+  rest: number;
+  // Both paws up: it has hit.
+  glad: number;
+};
+/** Sitting, the right paw (+x) with the ball. */
+export function pitchPose({ time, raise, swing, rest, glad }: Pitch): BearPose {
+  const s = bearPose({ time, walk: 0, moving: 0, down: 1 }),
+    up = raise * (1 - rest);
+  const to = (a: V, b: V, t: number): V => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  const arms = s.arms.map((l, k) => {
+    const side = sides[k];
+    // The other paw points where the ball will go.
+    const aim: V = k ? to([0.62, 1.82, 0.72], [0.36, 1.5, -0.5], swing) : [-0.42, 1.42, -0.5];
+    const paw = to(to(l.end, aim, up), [side * 0.62, 1.9, 0], glad);
+    return limb(l.root, paw, bearBones.humerus, bearBones.forearm, [side * 0.8, mix(-0.2, 0.1, up), 0.5]);
+  });
+  return {
+    ...s,
+    arms,
+    wrist: s.wrist.map((w) => mix(w, 0, Math.max(up, glad))),
+    head: { nod: mix(s.head.nod, -0.12, Math.max(up, glad)), turn: 0, tilt: mix(s.head.tilt, 0, up) },
   };
 }

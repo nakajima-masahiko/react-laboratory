@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, bearHollow: c, hollowLips, hollowWay, hollowRound, medal, pitAt } = core;
-const { BACK, onBack, buried, shakerBear, snowfall, napPose, shovePose, bearBones: b, conditions, weatherOrder } = core;
+const { BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, shovePose, bearBones: b, conditions, weatherOrder } = core;
 const { Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder, RivalRun, rivalOrder } = core;
 const none = { steer: 0, tuck: false, brake: false };
 const seeds = [147, 1, 23, 100041, 339056];
@@ -25,6 +25,14 @@ test("only BEAR HOLLOW has them; no other course's snapshot changes", () => {
     assert.equal("bearTricks" in new Descent(147, {}, undefined, o).snapshot(), has, o.id);
   }
   assert.deepEqual([c.sleepers.length, c.shakers.length], [2, 3]);
+});
+
+test("here cubs throw the snowballs, from where the macaques of the other courses would", () => {
+  for (const o of courses) assert.equal(o.throwers, o === c ? "cubs" : undefined, o.id);
+  assert.equal(c.monkeys.length, 6);
+  // The ball goes up behind the head, then over and forward.
+  const [, ready] = pitchPose({ time: 0, raise: 1, swing: 0, rest: 0, glad: 0 }).arms, [, gone] = pitchPose({ time: 0, raise: 1, swing: 1, rest: 0, glad: 0 }).arms;
+  assert.ok(ready.end[1] > ready.root[1] + 0.3 && ready.end[2] > ready.root[2] && gone.end[2] < gone.root[2] - 0.3);
 });
 
 test("the fork: a wood on both sides of the road, none on it, no pit on it, and a belt between the two ways", () => {
@@ -237,7 +245,8 @@ test("the drawn bears: no bone stretches, asleep nothing is under the snow, and 
   let paws;
   for (let i = 0; i <= 200; i++) {
     const push = Math.sin(i / 9), nap = napPose({ time: i / 20, up: i / 200 }), shove = shovePose({ time: i / 20, push, look: 0 });
-    for (const s of [nap, shove])
+    const u = i / 200, throws = pitchPose({ time: i / 20, raise: Math.min(1, u * 4), swing: Math.max(0, Math.min(1, u * 8 - 3)), rest: Math.max(0, u * 2 - 1), glad: i % 3 ? 0 : u });
+    for (const s of [nap, shove, throws])
       for (const [limbs, one, two] of [[s.arms, b.humerus, b.forearm], [s.legs, b.femur, b.shin]])
         for (const l of limbs) assert.ok(Math.abs(len(l.root, l.bend) - one) < 1e-9 && Math.abs(len(l.bend, l.end) - two) < 1e-9, `${i}`);
     for (const l of [...nap.arms, ...nap.legs]) for (const at of [l.root, l.bend, l.end]) assert.ok(at[1] > 0.05, `${i}: ${at}`);

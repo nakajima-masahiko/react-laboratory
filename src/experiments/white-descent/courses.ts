@@ -103,6 +103,8 @@ export type Course = {
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.
   monkeys?: Monkey[];
+  // Bear cubs sit in their places and throw instead.
+  throwers?: "cubs";
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.
   families?: Family[];
   // Bears asleep that one bounces off, bears that shake a tree, and where the

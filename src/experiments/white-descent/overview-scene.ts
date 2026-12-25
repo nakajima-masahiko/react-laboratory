@@ -194,7 +194,7 @@ export function mountOverview(
     for (const q of marks.road) flat(track, q.x, q.z, 6.6 * along, 2 * marks.roadHalf * across);
   }
   if (marks.monkeys.length) {
-    const face = paint(p.macaqueFace);
+    const face = marks.cubs ? brown : paint(p.macaqueFace);
     for (const m of marks.monkeys) bar(face, place(m.x, m.z, 0.1), 0.09, 0.2, 0.12);
   }
   if (marks.bridges.length) {

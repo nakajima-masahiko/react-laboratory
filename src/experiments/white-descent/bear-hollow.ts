@@ -100,7 +100,7 @@ for (let row = 0, z = hollowFork.split; z <= hollowFork.join; row++, z += 7.5)
     if (x > -22 || Math.abs(x - hollowFork.road(at)) < hollowFork.half + 1.6) continue;
     // The old way round, straight down, stays open as well.
     if (Math.abs(x - hollowRound) < 2.4) continue;
-    // Clear of the monkey that sits there.
+    // Clear of the cub that sits there.
     if (Math.hypot(x + 30, at - 400) < 5) continue;
     // And of the bear with a tree of its own.
     if (hollowShakers.some((s) => Math.hypot(x - s.x, at - s.z) < 5)) continue;
@@ -128,7 +128,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げるサル、親子グマ",
+  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -147,6 +147,7 @@ export const bearHollow: Course = {
   },
   obstacles: () => hill,
   // Between the bears and the pits, before the jumps, and after them.
+  throwers: "cubs",
   monkeys: [
     monkeyAt(30, 344),
     monkeyAt(-30, 370),

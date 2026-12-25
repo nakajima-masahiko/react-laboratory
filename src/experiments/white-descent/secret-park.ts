@@ -22,6 +22,7 @@ export const rides = {
   eagle: "イヌワシ",
   leap: "谷越え",
   monkey: "雪玉を投げるサル",
+  thrower: "雪玉を投げる子グマ",
   cubs: "親子グマ",
   fork: "分かれ道",
   nap: "大グマのジャンプ台",
@@ -42,7 +43,7 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
   "bear-hollow": [
     ["shake", 236, 118],
     ["bear", 217, 132],
-    ["monkey", 236, 146],
+    ["thrower", 236, 146],
     ["fork", 216, 160],
     ["pit", 235, 174],
     ["jumps", 214, 188],

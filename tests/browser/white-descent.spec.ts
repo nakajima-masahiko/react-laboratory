@@ -3281,11 +3281,11 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
   const card = page.getByTestId("wd-course-bear-hollow");
-  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ"]) await expect(card).toContainText(name);
+  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ"]) await expect(card).toContainText(name);
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Through these points, from the start, until one of the things happens.
-  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce") =>
+  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "ball") =>
     page.evaluate(
       ({ points, until }) => {
         const api = window.__WHITE_DESCENT__!;
@@ -3295,6 +3295,7 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
         const there = () =>
           until === "ahead" ? s.fork === "ahead"
           : until === "taken" ? typeof s.fork === "object" && s.fork !== null
+          : until === "ball" ? s.monkey
           : s.bearTricks![until];
         while (s.phase === "skiing" && s.time < 130 && !there()) {
           const [x, z] = points.find((p) => p[1] > s.z) ?? [0, 1110],
@@ -3311,6 +3312,9 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   const pill = page.locator(".wd-feel");
   expect(await ride([[9, 82]], "snow")).toEqual({ there: true, falls: 0 });
   await expect(pill).toContainText("枝の雪をかぶった");
+  // Past the bears and straight on: a cub's snowball.
+  expect(await ride([[10, 122], [10, 136], [0, 187], [0, 201], [0, 255], [0, 275], [0, 380]], "ball")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("子グマの雪玉が命中");
   const { bearHollow } = await import("../../src/experiments/white-descent/courses");
   const safe = bearHollow.routes!.safe.map((p): [number, number] => [p.x, p.z]);
   expect(await ride(safe, "ahead")).toEqual({ there: true, falls: 0 });
