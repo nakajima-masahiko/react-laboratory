@@ -1,0 +1,248 @@
+// The fork of BEAR HOLLOW, the bears asleep that one bounces off, and those
+// that shake a tree (bear-tricks.ts).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { core, lines, ride } from "./course-lines.mjs";
+
+const { Descent, courses, bearHollow: c, hollowLips, hollowWay, hollowRound, medal, pitAt } = core;
+const { BACK, onBack, buried, shakerBear, snowfall, napPose, shovePose, bearBones: b, conditions, weatherOrder } = core;
+const { Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder, RivalRun, rivalOrder } = core;
+const none = { steer: 0, tuck: false, brake: false };
+const seeds = [147, 1, 23, 100041, 339056];
+const put = (x, z, speed, options = {}) => {
+  const r = new Descent(147, options, undefined, c);
+  r.start();
+  Object.assign(r, { x, z, speed, y: r.ground(x, z) });
+  return r;
+};
+const clean = (r) => [r.falls, r.drops, r.snapshot().collisions.strikes];
+const { fork } = c;
+
+test("only BEAR HOLLOW has them; no other course's snapshot changes", () => {
+  for (const o of courses) {
+    const has = o === c;
+    assert.deepEqual([Boolean(o.fork), Boolean(o.sleepers), Boolean(o.shakers)], [has, has, has], o.id);
+    assert.equal("bearTricks" in new Descent(147, {}, undefined, o).snapshot(), has, o.id);
+  }
+  assert.deepEqual([c.sleepers.length, c.shakers.length], [2, 3]);
+});
+
+test("the fork: a wood on both sides of the road, none on it, no pit on it, and a belt between the two ways", () => {
+  const trees = c.obstacles(147).filter((o) => o.type === "tree" && o.z > fork.split - 5 && o.z < fork.join + 5);
+  assert.ok(trees.length > 60);
+  for (const o of trees) assert.ok(Math.abs(o.x - fork.road(o.z)) > fork.half + 1, `${o.x} ${o.z}`);
+  for (let z = fork.split; z <= fork.join; z++)
+    for (let d = -fork.half; d <= fork.half; d++) assert.equal(pitAt(c.pits, fork.road(z) + d, z), null);
+  // Trees near either edge all the way, so that the bends show; where the road
+  // comes near the edge of the run, the trees beyond that do it.
+  for (let z = fork.split + 8; z < fork.join - 8; z += 4)
+    for (const side of [-1, 1])
+      if (Math.abs(fork.road(z) + side * fork.half) < c.half - 9) assert.ok(trees.some((o) => Math.abs(o.z - z) < 14 && (o.x - fork.road(o.z)) * side > 0 && Math.abs(o.x - fork.road(o.z)) < fork.half + 9), `${z} ${side}`);
+  // Straight down on the left, as before there was a wood, is open too.
+  assert.ok(trees.every((o) => Math.abs(o.x - hollowRound) > 2));
+  // It bends, and the short cut stays clear of the wood.
+  const xs = Array.from({ length: 175 }, (_, i) => fork.road(fork.split + i));
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 14);
+  for (let z = fork.split; z <= fork.join; z++) assert.ok(trees.every((o) => Math.hypot(o.x - hollowWay(z), o.z - z) > 8));
+});
+
+test("the road is slower and safe, the short cut faster: the same tucked run through both", () => {
+  for (const assistance of ["beginner", "expert"])
+    for (const seed of seeds) {
+      const time = {};
+      for (const line of ["safe", "fast"]) {
+        const r = new Descent(seed, { assistance }, undefined, c), press = lines[line](c);
+        r.start();
+        let from = 0;
+        while (r.z < fork.to) {
+          if (r.z < fork.signs) from = r.time;
+          r.step(press(r));
+        }
+        assert.deepEqual(clean(r), [0, 0, 0], `${line} ${assistance} ${seed}`);
+        time[line] = r.time - from;
+      }
+      assert.ok(time.safe > time.fast + 2, `${assistance} ${seed}: ${JSON.stringify(time)}`);
+    }
+});
+
+test("onto a bear asleep: high up, over the next cleft, down before the lip after it, and never a fall", () => {
+  for (const s of c.sleepers)
+    for (const assistance of ["beginner", "expert"])
+      for (const speed of [17, 20, 24, 28])
+        for (const dx of [-2, 0, 2])
+          for (const input of [none, { ...none, tuck: true }]) {
+            const at = `${s.z} ${assistance} ${speed} ${dx}`, r = put(s.x + dx, s.z - 12, speed, { assistance });
+            while (!r.bounces && r.z < s.z + 5) r.step(input);
+            assert.equal(r.bounces, 1, at);
+            assert.ok(r.snapshot().bearTricks.bounce, at);
+            const from = r.z, start = r.time, v = r.speed;
+            let top = 0;
+            while (!r.grounded) (r.step(input), (top = Math.max(top, r.y - r.ground(r.x, r.z))));
+            assert.ok(top > 3.5 && top < 7, `${at}: ${top} m`);
+            assert.ok(r.time - start > 1.7 && r.time - start < 2.5, `${at}: ${r.time - start} s`);
+            assert.ok(r.speed > v * 0.9, `${at}: ${v} to ${r.speed}`);
+            assert.deepEqual(clean(r), [0, 0, 0], at);
+            // At any speed one arrives with, the cleft lies behind.
+            if (speed >= 20) {
+              const lip = hollowLips.find((z) => z > s.z), next = hollowLips.find((z) => z > lip);
+              assert.ok(r.z > lip + 6.5 && r.z < next - 3, `${at}: ${from} to ${r.z}`);
+            }
+          }
+});
+
+test("from the air too, while low enough; past it, or high over it, nothing; and a hard landing elsewhere is still a fall", () => {
+  const [s] = c.sleepers;
+  for (const up of [0.2, 1, 1.8]) {
+    const r = put(s.x, s.z - BACK.deep - 0.3, 20);
+    Object.assign(r, { grounded: false, y: r.ground(r.x, r.z) + up, verticalSpeed: -8 });
+    while (!r.bounces && r.z < s.z + 3) r.step(none);
+    assert.deepEqual([r.bounces, r.falls], [1, 0], `${up}`);
+  }
+  for (const [x, up] of [[s.x + BACK.half + 0.4, 0], [s.x - BACK.half - 0.4, 0], [s.x, 4]]) {
+    const r = put(x, s.z - 3, 24);
+    if (up) Object.assign(r, { grounded: false, y: r.ground(x, r.z) + up });
+    while (r.z < s.z + 3) r.step(none);
+    assert.equal(r.bounces, 0, `${x} ${up}`);
+  }
+  assert.ok(onBack(s, s.x, s.z, 0) && !onBack(s, s.x, s.z, BACK.tall));
+  const r = put(-40, 700, 15);
+  Object.assign(r, { grounded: false, y: r.ground(-40, 700) + 12 });
+  while (!r.grounded) r.step(none);
+  assert.equal(r.falls, 1);
+  // Once down from a bear, the next landing counts as ever.
+  const q = put(s.x, s.z - 6, 20);
+  while (!q.landings) q.step(none);
+  Object.assign(q, { grounded: false, y: q.ground(q.x, q.z) + 12, verticalSpeed: 0, x: -40 });
+  while (!q.grounded) q.step(none);
+  assert.equal(q.falls, 1);
+});
+
+test("the middle stays free: neither bears asleep nor falling snow for one who goes on between them", () => {
+  for (const s of c.sleepers) {
+    assert.ok(Math.abs(s.x) - BACK.half > 5);
+    for (const f of c.families) assert.ok(Math.abs(f.z - s.z) > f.along + 10);
+    for (const o of c.cracks) assert.ok(s.z - BACK.deep > o.end + 5 || s.z + BACK.deep < o.start - 5);
+  }
+  for (const w of weatherOrder)
+    for (const seed of [147, 1, 23]) {
+      const course = conditions(c, w);
+      for (const line of ["safe", "fast"]) {
+        const r = new Descent(seed, {}, undefined, course), press = lines[line](course);
+        r.start();
+        while (r.phase === "skiing") r.step(press(r));
+        assert.deepEqual([r.dumps, r.bounces], [0, 0], `${w} ${seed} ${line}`);
+      }
+      for (const id of rivalOrder) {
+        const run = new RivalRun(id, course, seed);
+        run.start();
+        while (run.race.phase === "skiing") run.step();
+        assert.deepEqual([run.race.dumps, run.race.bounces], [0, 0], `${w} ${seed} ${id}`);
+      }
+    }
+  for (const [line, prize] of [["safe", "silver"], ["fast", "gold"]])
+    for (const seed of seeds) assert.equal(medal(ride(c, seed, line).score, c.medals), prize, `${line} ${seed}`);
+});
+
+test("a shaken tree: seen to shake for 2.5 s, its snow down on one side; under it slowed once, beside it never", () => {
+  for (const s of c.shakers) {
+    const start = Math.max(0, s.z - 85);
+    // On the road one follows its bends.
+    const lane = (x, z) => (s.z > fork.split && s.z < fork.join ? x + fork.road(Math.max(fork.split, z)) - fork.road(s.z) : x);
+    for (const speed of [14, 21, 28]) {
+      const at = `${s.z} ${speed}`;
+      const go = (x) => {
+        const r = put(lane(x, start), start, speed);
+        let begun = null, before = 0, after = 0;
+        while (r.z < s.z + s.to.r + 2) {
+          assert.ok(r.time < 20, at);
+          Object.assign(r, { x: lane(x, r.z), speed, heading: 0, travelHeading: 0 });
+          before = r.speed;
+          r.step(none);
+          if (r.shakes && begun === null) begun = r.time;
+          if (r.dumps && !after) (after = r.speed, assert.ok(r.time - begun >= 2.4 && r.snapshot().bearTricks.snow, `${at} ${r.time - begun}`), assert.ok(after < 0.65 * before, at));
+        }
+        return r;
+      };
+      assert.equal(go(s.to.x).dumps, 1, at);
+      // The other side, a skier's width from the edge of it.
+      const other = Math.sign(s.to.x - s.x);
+      const r = go(s.to.x + other * (s.to.r + 0.7));
+      assert.deepEqual([r.shakes, r.dumps, ...clean(r)], [1, 0, 0, 0, 0], at);
+    }
+    // Room to that side: for one on the road, half of it.
+    const edge = s.to.x + Math.sign(s.to.x - s.x) * s.to.r;
+    if (s.z > fork.split && s.z < fork.join) assert.ok(Math.abs(edge - (fork.road(s.z) + Math.sign(s.to.x - s.x) * fork.half)) > 7);
+    // One who stops lets it come down, and goes on past it.
+    const r = put(s.to.x, s.z - 30, 12);
+    r.rustle(s.z - 60, 0);
+    for (let i = 0; i < 120 * 8; i++) r.step({ ...none, brake: true });
+    assert.equal(snowfall(s, r.shook(s)).down, 1);
+    assert.equal(buried(s, r.shook(s), s.to.x, s.z), false);
+    while (r.z < s.z + 4) r.step(none);
+    assert.deepEqual([r.dumps, r.falls], [0, 0]);
+  }
+});
+
+test("into the bear by its tree: turned aside, never stuck", () => {
+  for (const s of c.shakers)
+    for (const speed of [4, 14, 26]) {
+      const b = shakerBear(s), r = put(b.x, b.z - 4, speed);
+      while (r.z < b.z + 4) {
+        r.step(none);
+        assert.ok(r.time < 9, `${s.z} ${speed}`);
+      }
+    }
+});
+
+test("at every pace a retry is the same run, and its replay shows the bounces and the snow; one from before has neither", () => {
+  for (const p of paceOrder) {
+    const home = paced(c, p), r = new Descent(147, {}, undefined, home), tape = new Recorder(), moves = new MoveRecorder(), live = [];
+    const goals = [...home.sleepers.map((s) => ({ x: s.x, z: s.z })), ...home.shakers.map((s) => ({ x: s.to.x, z: s.z }))].sort((a, b) => a.z - b.z);
+    const run = (record) => {
+      r.start();
+      while (r.phase === "skiing") {
+        const t = goals.find((g) => g.z + 2 > r.z && g.z - 75 < r.z) ?? { x: r.z < 380 || r.z > 560 ? -8 : fork.road(r.z + 14), z: r.z + 20 };
+        const x = r.z > 350 && r.z < 555 && r.z < 465 ? fork.road(Math.max(fork.split, r.z + 14)) : t.x;
+        const input = { ...none, steer: Math.max(-1, Math.min(1, (Math.atan2(x - r.x, Math.max(12, Math.min(24, t.z - r.z))) - r.heading) * 3)), jump: r.grounded && hollowLips.some((z) => r.z > z - 4 && r.z < z) };
+        r.step(input);
+        if (record) (tape.sample(r, input), moves.sample(r, null), r.tick % 60 || live.push([r.time, home.shakers.map((s) => r.shook(s))]));
+      }
+      return [r.time, r.bounces, r.shakes, r.dumps];
+    };
+    const first = run(false);
+    assert.ok(first[1] === 2 && first[2] === 3 && first[3] >= 2, `${p} ${first}`);
+    assert.deepEqual(run(true), first);
+    const saved = {
+      v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", ...(home.pace ? { pace: p } : {}), seed: 147, mode: "race", tricks: 0,
+      run: { score: r.time / r.pace, time: r.time / r.pace, missed: 0, topSpeed: 90, falls: r.falls, splits: [] },
+      tape: tape.tape(r.time / r.pace, r.time), moves: moves.moves, monkeys: true, families: true, bearTricks: true,
+    };
+    const race = new Descent(147, {}, undefined, home), replay = new Replay(readSaved(JSON.parse(JSON.stringify(saved))), race, { ...none });
+    replay.seek(r.time / r.pace);
+    const near = (a, b, at) => (b === null ? assert.equal(a, null, at) : assert.ok(a !== null && Math.abs(a - b) < 0.2, `${at}: ${a} ${b}`));
+    for (const s of home.sleepers) near(race.sinceBounce(s), r.sinceBounce(s), `${p} bounce ${s.z}`);
+    for (const s of home.shakers) near(race.sinceDump(s), r.sinceDump(s), `${p} snow ${s.z}`);
+    for (const [time, come] of [...live, ...[...live].reverse()]) {
+      replay.seek(time / r.pace);
+      home.shakers.forEach((s, i) => assert.ok(come[i] === null || Math.abs((race.shook(s) ?? come[i] - 1) - come[i]) < 1.5, `${p} ${time} ${s.z}`));
+    }
+    const old = new Descent(147, {}, undefined, home);
+    new Replay(readSaved({ ...saved, bearTricks: undefined }), old, { ...none }).seek(r.time / r.pace);
+    assert.ok(old.alone && home.sleepers.every((s) => old.sinceBounce(s) === null) && home.shakers.every((s) => old.shook(s) === null && old.sinceDump(s) === null));
+  }
+});
+
+test("the drawn bears: no bone stretches, asleep nothing is under the snow, and the paws stay on the bark", () => {
+  const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  let paws;
+  for (let i = 0; i <= 200; i++) {
+    const push = Math.sin(i / 9), nap = napPose({ time: i / 20, up: i / 200 }), shove = shovePose({ time: i / 20, push, look: 0 });
+    for (const s of [nap, shove])
+      for (const [limbs, one, two] of [[s.arms, b.humerus, b.forearm], [s.legs, b.femur, b.shin]])
+        for (const l of limbs) assert.ok(Math.abs(len(l.root, l.bend) - one) < 1e-9 && Math.abs(len(l.bend, l.end) - two) < 1e-9, `${i}`);
+    for (const l of [...nap.arms, ...nap.legs]) for (const at of [l.root, l.bend, l.end]) assert.ok(at[1] > 0.05, `${i}: ${at}`);
+    const now = shove.arms.map((l) => l.end);
+    if (paws) now.forEach((e, k) => assert.ok(len(e, paws[k]) < 1e-6, `${i}: a paw slips`));
+    paws = now;
+  }
+});

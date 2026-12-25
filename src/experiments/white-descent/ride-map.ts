@@ -1,4 +1,5 @@
 import { sightAt } from "./free-ride";
+import type { Fork } from "./bear-tricks";
 import type { Course } from "./courses";
 import type { Gate } from "./trial";
 import { snowmanSize, type Bridge } from "./traps";
@@ -31,6 +32,12 @@ export type Marks = {
   monkeys: Point[];
   // Mother bears with cubs: the middle of where they wander.
   families: Point[];
+  // Bears asleep, and those that shake a tree.
+  sleepers: Point[];
+  shakers: Point[];
+  // The forest road of a fork, and half its width.
+  road: Point[];
+  roadHalf: number;
   // Snowmen in the way, and the rope bridges.
   snowmen: (Point & { r: number })[];
   bridges: readonly Bridge[];
@@ -45,6 +52,8 @@ export type Marks = {
   // The floor of a winding course, every 20 m.
   floor: Point[];
 };
+const along = ({ split, join, road }: Fork) =>
+  Array.from({ length: Math.ceil((join - split) / 6) + 1 }, (_, i) => Math.min(join, split + i * 6)).map((z) => ({ x: road(z), z }));
 export function courseMarks(race: Descent, course: Course): Marks {
   const { half, obstacles } = race;
   const inside = obstacles.filter((o) => Math.abs(o.x) <= half + MARGIN);
@@ -65,6 +74,10 @@ export function courseMarks(race: Descent, course: Course): Marks {
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
     families: (course.families ?? []).map(({ x, z }) => ({ x, z })),
+    sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),
+    shakers: (course.shakers ?? []).map(({ x, z }) => ({ x, z })),
+    road: course.fork ? along(course.fork) : [],
+    roadHalf: course.fork?.half ?? 0,
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],
     furrows: (course.comers ?? []).filter((o) => o.kind === "ball"),

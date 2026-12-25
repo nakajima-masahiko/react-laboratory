@@ -4,6 +4,8 @@ import { alpine as p } from "./palette";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
 import { cubScenery } from "./cubs-scene";
+import { shakerScenery, sleeperScenery } from "./bear-tricks-scene";
+import { forkScenery } from "./fork-scene";
 import { bridgeScenery } from "./bridge-scene";
 import { deerScenery } from "./reindeer-model";
 import { snowmanScenery } from "./snowman-scene";
@@ -23,7 +25,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const bears = r.trial ? [] : (r.course.bears ?? []);
   const pits = r.trial ? [] : (r.course.pits ?? []);
   const fish = r.trial ? [] : (r.course.fish ?? []);
-  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [] } = r.trial ? {} : r.course;
+  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], sleepers = [], shakers = [], fork } = r.trial ? {} : r.course;
   if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families].some((list) => list.length)) return null;
   const steps = [bearScenery()];
   if (bridges.length) steps.push(bridgeScenery(scene, r, bridges, materials));
@@ -31,6 +33,9 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   if (reindeer.length) steps.push(deerScenery(scene, r, reindeer, materials));
   if (monkeys.length) steps.push(monkeyScenery(scene, r, monkeys, materials));
   if (families.length) steps.push(cubScenery(scene, r, families, materials));
+  if (sleepers.length) steps.push(sleeperScenery(scene, r, sleepers, materials));
+  if (shakers.length) steps.push(shakerScenery(scene, r, shakers, materials));
+  if (fork) forkScenery(scene, r, fork, materials);
   if (comers.length) {
     const some = <K extends (typeof comers)[number]["kind"]>(kind: K) =>
       comers.filter((o): o is Extract<(typeof comers)[number], { kind: K }> => o.kind === kind);

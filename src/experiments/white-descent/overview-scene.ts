@@ -181,11 +181,17 @@ export function mountOverview(
   for (const c of marks.cracks)
     flat(dark, (c.left + c.right) / 2, (c.start + c.end) / 2, 0.07, (c.right - c.left) * across);
   for (const h of marks.pits) flat(dark, h.x, h.z, 0.03, h.r * 2 * across);
-  const brown = marks.bears.length || marks.families.length ? paint(p.bear) : dark;
+  const brown = marks.bears.length || marks.families.length || marks.sleepers.length ? paint(p.bear) : dark;
   for (const b of marks.bears) bar(brown, place(b.x, b.z, 0.14), 0.1, 0.28, 0.14);
   for (const f of marks.families) {
     bar(brown, place(f.x, f.z, 0.09), 0.2, 0.15, 0.13);
     for (const side of [-1, 1]) bar(brown, place(f.x + side * 5, f.z + 6, 0.05), 0.1, 0.08, 0.07);
+  }
+  for (const s of marks.sleepers) bar(brown, place(s.x, s.z, 0.08), 0.13, 0.15, 0.34);
+  for (const s of marks.shakers) bar(brown, place(s.x, s.z - 5, 0.12), 0.09, 0.24, 0.12);
+  if (marks.road.length) {
+    const track = paint(p.white);
+    for (const q of marks.road) flat(track, q.x, q.z, 6.6 * along, 2 * marks.roadHalf * across);
   }
   if (marks.monkeys.length) {
     const face = paint(p.macaqueFace);

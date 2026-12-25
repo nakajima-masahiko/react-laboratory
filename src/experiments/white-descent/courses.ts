@@ -13,6 +13,7 @@ import { mirrorLake } from "./mirror-lake";
 import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import type { Comer } from "./comers";
+import type { Fork, Shaker, Sleeper } from "./bear-tricks";
 import type { Family } from "./cubs";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
@@ -104,6 +105,11 @@ export type Course = {
   monkeys?: Monkey[];
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.
   families?: Family[];
+  // Bears asleep that one bounces off, bears that shake a tree, and where the
+  // way divides (bear-tricks.ts).
+  sleepers?: Sleeper[];
+  shakers?: Shaker[];
+  fork?: Fork;
   // A lip to leap from, right of left: a jump pressed from here on is kept
   // until the skis are at its edge (z).
   leap?: { from: number; z: number; left: number };

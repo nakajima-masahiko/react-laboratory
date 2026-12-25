@@ -3273,3 +3273,51 @@ test("REINDEER PASS: straight on, a monkey's snowball hits and slows the skier, 
   await expect(page.getByText("サルの雪玉が命中 · 減速")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the back of a bear asleep", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-bear-hollow");
+  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ"]) await expect(card).toContainText(name);
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
+  // Through these points, from the start, until one of the things happens.
+  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce") =>
+    page.evaluate(
+      ({ points, until }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        api.restart();
+        let s = api.snapshot();
+        const there = () =>
+          until === "ahead" ? s.fork === "ahead"
+          : until === "taken" ? typeof s.fork === "object" && s.fork !== null
+          : s.bearTricks![until];
+        while (s.phase === "skiing" && s.time < 130 && !there()) {
+          const [x, z] = points.find((p) => p[1] > s.z) ?? [0, 1110],
+            err = Math.atan2(x - s.x, Math.max(14, z - s.z)) - s.heading;
+          api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: false, brake: false, jump: [690, 740].some((lip) => s.z > lip - 4 && s.z < lip - 2) });
+          api.stepTicks(1);
+          s = api.snapshot();
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        return { there: there(), falls: s.falls };
+      },
+      { points, until },
+    );
+  const pill = page.locator(".wd-feel");
+  expect(await ride([[9, 82]], "snow")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("枝の雪をかぶった");
+  const { bearHollow } = await import("../../src/experiments/white-descent/courses");
+  const safe = bearHollow.routes!.safe.map((p): [number, number] => [p.x, p.z]);
+  expect(await ride(safe, "ahead")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("← 林道 ／ 近道 →");
+  expect(await ride(safe, "taken")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText(/林道 \d+\.\d 秒/);
+  expect(await ride([...safe.filter((p) => p[1] < 600), [-3, 676], [4, 742], [8.5, 777]], "bounce")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("ボヨーン！");
+  expect(errors).toEqual([]);
+});

@@ -33,6 +33,9 @@ const dot = (x: number, y: number, r: number) =>
 const bearMark = (x: number, y: number, r: number) =>
   dot(x, y, r) + dot(x - r * 0.8, y - r * 0.8, r * 0.42) + dot(x + r * 0.8, y - r * 0.8, r * 0.42);
 
+// A bear on its side, asleep: long, with its head at one end.
+const nap = (x: number, y: number, r: number) =>
+  `M${x - 1.5 * r} ${y}a${1.5 * r} ${r * 0.8} 0 1 0 ${3 * r} 0a${1.5 * r} ${r * 0.8} 0 1 0 ${-3 * r} 0` + bearMark(x - 1.9 * r, y, r * 0.7);
 // A mother and two cubs, as they stand on the page.
 const kinMark = (at: readonly { x: number; y: number }[], r: number) =>
   at.map((k, i) => bearMark(k.x, k.y, i ? r * 0.55 : r)).join("");
@@ -51,12 +54,15 @@ const eagleMark = "M0 6L-2 2L-9 3L-11 -1L-3 -3L-3 -7L3 -7L3 -3L11 -1L9 3L2 2Z";
 
 // What stands still on the small map: metres, x to the right, downhill up.
 const Ground = memo(function Ground({ marks }: { marks: Marks }) {
-  const { half, length, rocks, trees, cracks, pits, bears, monkeys, snowmen, bridges, furrows, slides, kickers, floor, drops } = marks;
+  const { half, length, rocks, trees, cracks, pits, bears, monkeys, snowmen, bridges, furrows, slides, kickers, floor, drops, sleepers, shakers, road, roadHalf } = marks;
   return (
     <>
       <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
       {floor.length > 0 && (
         <polyline className="wd-rm-floor" points={floor.map((p) => `${p.x},${-p.z}`).join(" ")} />
+      )}
+      {road.length > 0 && (
+        <polyline className="wd-rm-floor" style={{ strokeWidth: 2 * roadHalf }} points={road.map((p) => `${p.x},${-p.z}`).join(" ")} />
       )}
       {drops.map((d, i) => (
         <polygon key={i} className="wd-rm-drop" points={d.map((p) => `${p.x},${-p.z}`).join(" ")} />
@@ -75,6 +81,7 @@ const Ground = memo(function Ground({ marks }: { marks: Marks }) {
       <path className="wd-rm-rock" d={rocks.map((r) => dot(r.x, -r.z, Math.max(3.2, r.r))).join("")} />
       <path className="wd-rm-pit" d={pits.map((p) => dot(p.x, -p.z, p.r)).join("")} />
       <path className="wd-rm-bear" d={bears.map((b) => bearMark(b.x, -b.z, 5)).join("")} />
+      <path className="wd-rm-bear" d={sleepers.map((s) => nap(s.x, -s.z, 4)).join("") + shakers.map((s) => bearMark(s.x, -s.z, 4)).join("")} />
       <path className="wd-rm-monkey" d={monkeys.map((m) => monkeyMark(m.x, -m.z, 5)).join("")} />
       {cracks.map((c) => (
         <rect
@@ -269,6 +276,13 @@ export function CourseOverview(props: OverviewProps) {
             points={marks.floor.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")}
           />
         )}
+        {marks.road.length > 0 && (
+          <polyline
+            className="wd-rm-floor"
+            style={{ strokeWidth: 2 * marks.roadHalf * across }}
+            points={marks.road.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")}
+          />
+        )}
         {marks.drops.map((d, i) => (
           <polygon key={i} className="wd-rm-drop" points={d.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")} />
         ))}
@@ -292,6 +306,7 @@ export function CourseOverview(props: OverviewProps) {
         <path className="wd-rm-pit" d={marks.pits.map((p) => dot(X(p.z), Y(p.x), p.r * across)).join("")} />
         <path className="wd-rm-bear" d={marks.bears.map((b) => bearMark(X(b.z), Y(b.x), 7)).join("")} />
         <path className="wd-rm-bear" d={marks.families.map((f) => familyMark(X(f.z), Y(f.x), 6)).join("")} />
+        <path className="wd-rm-bear" d={marks.sleepers.map((s) => nap(X(s.z), Y(s.x), 6)).join("") + marks.shakers.map((s) => bearMark(X(s.z), Y(s.x), 6)).join("")} />
         <path className="wd-rm-monkey" d={marks.monkeys.map((m) => monkeyMark(X(m.z), Y(m.x), 7)).join("")} />
         {marks.kickers.map((z) => (
           <path key={z} className="wd-rm-kicker" d={`M${X(z) - 10} ${Y(-13)}L${X(z)} ${Y(0)}L${X(z) - 10} ${Y(13)}`} />

@@ -4,6 +4,7 @@ import { alpine as p } from "./palette";
 import { blob, skin } from "./body-shapes";
 import { bearBones, bearPose, type BearMood, type BearPose, type Limb, type V } from "./bear-pose";
 import { walkPose, type Walk, type WalkPose } from "./bear-walk";
+import { napPose, shovePose } from "./bear-nap";
 
 // A brown bear, built round its bones (bear-pose.ts): one mesh a bone, each
 // a skin of rings (body-shapes.ts), so it bends at the joints and nowhere else.
@@ -11,8 +12,9 @@ import { walkPose, type Walk, type WalkPose } from "./bear-walk";
 /** Where the head sits on the trunk, standing upright. */
 const NECK: V = [0, 1.4, -0.07];
 
-/** walker: one that is seen from behind and above, on all fours. */
-export function bearModel(material: T.Material, walker = false) {
+/** walker: one that is seen from behind and above, on all fours; asleep:
+ *  with its eyes shut. */
+export function bearModel(material: T.Material, walker = false, asleep = false) {
   const fur = new T.Color(p.bear),
     gold = new T.Color(p.bearLight),
     legs = new T.Color(p.bearDark),
@@ -75,7 +77,9 @@ export function bearModel(material: T.Material, walker = false) {
     blob(fur, [side * 0.235, 0.255, 0.03], [0.115, 0.12, 0.06], -side * 0.35),
     blob(pale, [side * 0.235, 0.25, -0.022], [0.066, 0.072, 0.03], -side * 0.35),
   ];
-  const eye = (side: number) => [
+  const eye = (side: number) => asleep
+    ? [-1, 0, 1].map((i) => blob(pad, [side * 0.128 + i * 0.026, 0.066 + 0.011 * Math.abs(i), -0.24], [0.017, 0.008, 0.02], i * 0.4))
+    : [
     blob(pad, [side * 0.125, 0.075, -0.215], [0.04, 0.045, 0.034]),
     blob(white, [side * 0.125 + 0.012, 0.094, -0.244], [0.011, 0.011, 0.008]),
   ];
@@ -228,6 +232,11 @@ export function bearModel(material: T.Material, walker = false) {
         const s = walkPose(w);
         set(s, s);
       },
+      nap: (n: Parameters<typeof napPose>[0]) => {
+        const s = napPose(n);
+        set(s, s);
+      },
+      shove: (n: Parameters<typeof shovePose>[0]) => set(shovePose(n)),
       face,
     };
   };

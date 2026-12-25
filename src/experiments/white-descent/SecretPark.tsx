@@ -67,6 +67,33 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M3.4 4v.1M5.8 4v.1M4.6 5.6v.1" className="wd-park-dot" />
     </>
   ),
+  fork: (
+    <>
+      <path d="M0 8 V2 Q0 -2 -5 -4.4 M0 2 Q0 -2 5 -4.4" className="wd-park-trunk" />
+      <path d="M-8.6 -5.8 L-3.6 -8 L-4 -2.6 Z M8.6 -5.8 L3.6 -8 L4 -2.6 Z" className="wd-park-hole" />
+    </>
+  ),
+  nap: (
+    <>
+      <ellipse cx="1.2" cy="4" rx="6.8" ry="3.8" className="wd-park-fur" />
+      <circle cx="-7" cy="1.6" r="1.3" className="wd-park-fur" />
+      <circle cx="-3" cy="1.6" r="1.3" className="wd-park-fur" />
+      <circle cx="-5" cy="4.4" r="3.2" className="wd-park-fur" />
+      <path d="M-6.8 4.2h1.2M-4.4 4.2h1.2" className="wd-park-ink" />
+      <path d="M0 -8.4 H5.2 L0 -3 H5.2" className="wd-park-ink" />
+    </>
+  ),
+  shake: (
+    <>
+      <path d="M3 -8.4 L8 4 H-2 Z" className="wd-park-leaf" />
+      <path d="M3 -8.4 L5 -3.4 H1 Z" className="wd-park-snow" />
+      <path d="M3 4 V8" className="wd-park-trunk" />
+      <circle cx="-5.8" cy="1" r="1.3" className="wd-park-fur" />
+      <circle cx="-2" cy="1" r="1.3" className="wd-park-fur" />
+      <circle cx="-4" cy="4" r="3.4" className="wd-park-fur" />
+      <circle cx="-4.6" cy="-5" r="1.7" className="wd-park-snow" />
+    </>
+  ),
   pit: (
     <>
       <ellipse cy="1" rx="7.6" ry="4.6" className="wd-park-ice" />

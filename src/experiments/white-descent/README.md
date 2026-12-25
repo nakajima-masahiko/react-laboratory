@@ -60,6 +60,7 @@ AVALANCHE RUN は「裏」の印が付いた約1.3 km、55〜65秒のコース�
 - `comers.ts`: 前方からやって来るもの（雪玉、雪崩、イヌワシ、カモシカ、ユキウサギ）の位置と当たり判定。コースの `comers` に並べる。見た目は `tumble-scene.ts`、`eagle-model.ts`、`serow-model.ts`、`hare-model.ts`。ひづめの動物の体の組み立ては `hoofed.ts` で、トナカイと共通。
 - `monkeys.ts` / `monkey-model.ts`: 雪玉を投げるニホンザル（`monkeys`）。滑る人の進み方から着く場所を読み、72 m手前で45度に投げる。[置き方と数値](../../../artifacts/white-descent-monkeys/RESULTS.md)。
 - `cubs.ts` / `bear-walk.ts` / `cubs-scene.ts`: 子グマを連れて四つ足で歩き回る母グマ（`families`）。位置は滑走の時計だけで決まる。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
+- `bear-tricks.ts` / `bear-nap.ts` / `bear-tricks-scene.ts`: 眠る大グマのジャンプ台（`sleepers`）と、木を揺するクマ（`shakers`）。`fork-scene.ts` は分かれ道（`fork`）の林道と標識。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
 - `lake-scene.ts`: 凍った湖の見た目（氷、割れ目、氷の盛り上がり、魚と水しぶき）。コースのデータに `lake` を書くと、`pits` は落とし穴でなく氷の割れ目として描かれる。魚は `fish` に、はね出す場所と戻る場所を書く。位置は滑走の時刻だけで決まる。
 - `scene.ts`: Three.js追従カメラ、独自の雪山・樹木・人物・スキー板・コースマーカー・ゴール・リングバッファのシュプール。静的景物は材質別結合。pixel ratio上限1.5（描画が遅い場合は段階的に0.5まで自動低減）。RAF、ResizeObserver、イベント、geometry/material、rendererを解放。
 - `rivals.ts` / `field.ts` / `ghost.ts`: AIスキーヤーの操作、全員の進行と順位、自己ベストの記録と再生。いずれも純粋TSで、AIはプレイヤーと同じ `Descent` を入力だけで動かす。描画は `rival-scene.ts`。

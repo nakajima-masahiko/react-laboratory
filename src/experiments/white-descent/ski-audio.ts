@@ -89,7 +89,10 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     pecks = 0,
     cries = 0,
     throws = 0,
-    pelts = 0;
+    pelts = 0,
+    bounces = 0,
+    shakes = 0,
+    dumps = 0;
   const scream = (peak: number) => {
     const t = context.currentTime;
     cry.gain.cancelScheduledValues(t);
@@ -116,6 +119,17 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       cry.gain.linearRampToValueAtTime(peak, at + 0.02);
       cry.gain.linearRampToValueAtTime(0, at + 0.09);
     }
+  };
+  // Off the back of a bear: one low call that springs up and wobbles.
+  const boing = (peak: number) => {
+    const t = context.currentTime;
+    cry.gain.cancelScheduledValues(t);
+    whistle.frequency.cancelScheduledValues(t);
+    cry.gain.setValueAtTime(0, t);
+    cry.gain.linearRampToValueAtTime(peak, t + 0.015);
+    cry.gain.linearRampToValueAtTime(0, t + 0.6);
+    whistle.frequency.setValueAtTime(130, t);
+    for (let i = 1; i <= 8; i++) whistle.frequency.linearRampToValueAtTime(170 + i * 34 + (i % 2 ? 90 : -40), t + i * 0.07);
   };
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
@@ -226,8 +240,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.throws < throws || r.pelts < pelts)
-        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = throws = pelts = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.throws < throws || r.pelts < pelts || r.bounces < bounces || r.shakes < shakes || r.dumps < dumps)
+        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = throws = pelts = bounces = shakes = dumps = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -282,6 +296,17 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       // A macaque throws; its snowball bursts on the skier.
       if (r.throws > throws) chatter(0.06);
       if (r.pelts > pelts) hit(thump.gain, 0.36, 0.08);
+      // Off a bear's back: deep and springy. A tree shaken rustles; its snow
+      // comes down soft and heavy.
+      if (r.bounces > bounces) boing(0.16);
+      if (r.shakes > shakes) hit(thump.gain, 0.16, 0.3);
+      if (r.dumps > dumps) {
+        hit(thump.gain, 0.4, 0.2);
+        hit(boom.gain, 0.24, 0.2);
+      }
+      bounces = r.bounces;
+      shakes = r.shakes;
+      dumps = r.dumps;
       throws = r.throws;
       pelts = r.pelts;
       crashes = r.crashes;

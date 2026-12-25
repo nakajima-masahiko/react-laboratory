@@ -520,6 +520,14 @@ function CourseGame({
                     ? "ユキウサギと接触 · 減速"
                   : view.monkey
                     ? "サルの雪玉が命中 · 減速"
+                  : view.bearTricks?.snow
+                    ? "枝の雪をかぶった · 減速"
+                  : view.bearTricks?.bounce
+                    ? "ボヨーン！"
+                  : view.fork === "ahead"
+                    ? "← 林道 ／ 近道 →"
+                  : view.fork
+                    ? (view.fork.road ? "林道 " : "近道 ") + view.fork.seconds.toFixed(1) + " 秒"
                   : view.traps?.leap && view.grounded
                     ? view.traps.leap === "poised"
                       ? "踏み切り準備よし"

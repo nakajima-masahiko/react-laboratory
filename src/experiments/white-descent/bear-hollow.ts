@@ -1,9 +1,10 @@
 import type { Course } from "./courses";
+import type { Fork, Shaker } from "./bear-tricks";
 import { family } from "./cubs";
 import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
-// BEAR HOLLOW: the second hidden course, a trial. Three kinds of trap, one
+// BEAR HOLLOW: the second hidden course. Three kinds of trap, one
 // after the other: bears that bar the gaps between the rocks, a field of
 // pits, and a row of clefts to be jumped in rhythm. On the left, past all of
 // them, there is always a wide and slower way round.
@@ -72,6 +73,40 @@ for (const { z, x, half } of hollowBars)
       });
     }
 
+/** The fork: on the left a road that winds down through a wood, on the right
+ *  the short way straight over the pits. */
+export const hollowFork: Fork = {
+  signs: 384,
+  split: 392,
+  join: 566,
+  to: 604,
+  between: -21,
+  half: 8,
+  road: (z) => -43 - 8 * Math.sin(((z - 392) / 174) * 3 * Math.PI),
+};
+/** The bears that shake a tree: one on the road, one before the jumps. */
+export const hollowShakers: Shaker[] = [
+  { x: 15.5, z: 82, to: { x: 9.6, r: 5.2 } },
+  { x: hollowFork.road(482) + 9.4, z: 482, to: { x: hollowFork.road(482) + 5.4, r: 3.8 } },
+  { x: 12.4, z: 664, to: { x: 5.4, r: 6.2 } },
+];
+// The wood: firs on both sides of the road, close enough to show its bends,
+// and a belt of them between the road and the pits.
+const wood: ReturnType<Course["obstacles"]> = [];
+for (let row = 0, z = hollowFork.split; z <= hollowFork.join; row++, z += 7.5)
+  for (let i = 0; i < 7; i++) {
+    const x = -59 + i * 6 + (row % 2) * 3 + Math.sin(row * 5.3 + i * 9.1) * 0.9,
+      at = z + Math.sin(row * 3.7 + i * 6.3) * 1.6;
+    if (x > -22 || Math.abs(x - hollowFork.road(at)) < hollowFork.half + 1.6) continue;
+    // The old way round, straight down, stays open as well.
+    if (Math.abs(x - hollowRound) < 2.4) continue;
+    // Clear of the monkey that sits there.
+    if (Math.hypot(x + 30, at - 400) < 5) continue;
+    // And of the bear with a tree of its own.
+    if (hollowShakers.some((s) => Math.hypot(x - s.x, at - s.z) < 5)) continue;
+    wood.push({ id: rocks.length + wood.length, type: "tree", x: Math.round(x * 10) / 10, z: Math.round(at * 10) / 10, radius: 0.5, height: 5 });
+  }
+
 const round = (from: number, to: number) => {
   const legs = Math.ceil((to - from) / 60);
   return Array.from({ length: legs + 1 }, (_, i) => ({
@@ -79,11 +114,21 @@ const round = (from: number, to: number) => {
     z: from + ((to - from) * i) / legs,
   }));
 };
+// Trees that are shaken stand in the way like any other.
+const shaken = hollowShakers.map(({ x, z }, i) => ({
+  id: rocks.length + wood.length + i,
+  type: "tree" as const,
+  x,
+  z,
+  radius: 0.6,
+  height: 8,
+}));
+const hill = [...rocks, ...wood, ...shaken];
 export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、連続ジャンプ、雪玉を投げるサル、親子グマ",
+  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げるサル、親子グマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -100,7 +145,7 @@ export const bearHollow: Course = {
       lift(x, z)
     );
   },
-  obstacles: () => rocks,
+  obstacles: () => hill,
   // Between the bears and the pits, before the jumps, and after them.
   monkeys: [
     monkeyAt(30, 344),
@@ -112,6 +157,13 @@ export const bearHollow: Course = {
   ],
   bears,
   families,
+  // Between the jumps, where no family wanders.
+  sleepers: [
+    { x: 8.5, z: 777 },
+    { x: -8.5, z: 877 },
+  ],
+  shakers: hollowShakers,
+  fork: hollowFork,
   pits,
   cracks: hollowLips.map((z, k) => ({
     start: z + 1,
@@ -136,7 +188,7 @@ export const bearHollow: Course = {
   kickerHalf: LANE + 1.5,
   foxes: [],
   routes: {
-    safe: [...round(122, 272), ...round(392, 564), ...round(682, 1002)],
+    safe: [...round(122, 272), ...Array.from({ length: 23 }, (_, i) => 392 + i * 8).map((z) => ({ x: hollowFork.road(z), z })), ...round(682, 1002)],
     fast: [
       { x: 10, z: 122 },
       { x: 10, z: 136 },
