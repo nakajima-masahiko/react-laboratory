@@ -72,8 +72,8 @@ function along({ way, long }: Family, metres: number) {
 // Each cub trots after its mother, falls back and catches up, and strays to
 // the side: metres behind her, to the right, and how much both change.
 const TRAIL = [
-  { back: 2.9, more: 0.5, side: 0.5, stray: 0.35, beat: 0.62, from: 0 },
-  { back: 5.1, more: 0.55, side: -0.5, stray: 0.4, beat: 0.47, from: 2 },
+  { back: 2.9, more: 0.5, side: 0.4, stray: 0.3, beat: 0.62, from: 0 },
+  { back: 5.1, more: 0.55, side: -0.4, stray: 0.3, beat: 0.47, from: 2 },
 ];
 // Now nearly standing, now quicker: how much, and how often.
 const VARY = 0.7,
