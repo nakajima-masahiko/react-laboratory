@@ -84,7 +84,7 @@ function spline(t: number): Point {
   return {
     x: axis(0),
     z: axis(1),
-    y: 3 + 3 * Math.sin(t * Math.PI * 2) - 1.8 * Math.sin(t * Math.PI * 4),
+    y: 10 + 11 * Math.sin(t * Math.PI * 2) - 7 * Math.sin(t * Math.PI * 4),
   };
 }
 const count = 1400;
@@ -114,20 +114,26 @@ export function sample(s: number) {
     f = (distance - a.s) / (b.s - a.s),
     dx = b.x - a.x,
     dz = b.z - a.z,
-    len = Math.hypot(dx, dz);
+    prev = TRACK[(lo - 1 + count) % count],
+    next = TRACK[(hi + 1) % count],
+    tangentX = (b.x - prev.x) * (1 - f) + (next.x - a.x) * f,
+    tangentZ = (b.z - prev.z) * (1 - f) + (next.z - a.z) * f,
+    len = Math.hypot(tangentX, tangentZ);
   return {
     x: a.x + dx * f,
     z: a.z + dz * f,
     y: a.y + (b.y - a.y) * f,
-    tx: dx / len,
-    tz: dz / len,
-    nx: dz / len,
-    nz: -dx / len,
+    tx: tangentX / len,
+    tz: tangentZ / len,
+    nx: tangentZ / len,
+    nz: -tangentX / len,
   };
 }
 export function position(s: number, lateral = 0) {
   const p = sample(s);
-  return { x: p.x + p.nx * lateral, y: p.y, z: p.z + p.nz * lateral };
+  const blend = forkBlend(s);
+  const offset = lateral < 0 ? lateral * (1 - 0.45 * blend) - 8 * blend : lateral + 60 * blend;
+  return { x: p.x + p.nx * offset, y: p.y + Math.tan(bankAt(s)) * lateral, z: p.z + p.nz * offset };
 }
 export function curvature(s: number) {
   const a = sample(s - 3),
@@ -150,3 +156,25 @@ export const MAP_PATH =
         `${i ? "L" : "M"}${((p.x + 280) / 570) * 220 + 10},${((p.z + 260) / 500) * 170 + 10}`,
     )
     .join(" ") + " Z";
+
+// Both branches share normalized race progress; physical distance differs.
+export const FORK_START = LENGTH * 0.18;
+export const FORK_END = LENGTH * 0.29;
+export function forkBlend(s: number) {
+  const u = (wrap(s) - FORK_START) / (FORK_END - FORK_START);
+  return u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0;
+}
+export function bankAt(s: number) {
+  return Math.max(-0.22, Math.min(0.22, curvature(s) * -10));
+}
+export function roadFrame(s: number, lane = 0) {
+  const a = position(s - 0.5, lane), b = position(s + 0.5, lane);
+  const horizontal = Math.hypot(b.x - a.x, b.z - a.z);
+  return { yaw: Math.atan2(b.x - a.x, b.z - a.z), pitch: -Math.atan2(b.y - a.y, horizontal),
+    metric: Math.max(0.5, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)), slope: (b.y - a.y) / Math.max(0.5, horizontal) };
+}
+export const BOOST_PADS = [
+  { s: LENGTH * 0.10, lane: -4.5 },
+  { s: LENGTH * 0.46, lane: 4.5 },
+  { s: LENGTH * 0.89, lane: -4.5 },
+];

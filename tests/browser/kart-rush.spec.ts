@@ -19,6 +19,11 @@ for (const viewport of [
       await expect(game.locator("canvas")).toBeVisible();
       await page.getByRole("button", { name: "軽量", exact: true }).click();
       await page.getByLabel("難易度").selectOption("easy");
+      for (const vehicle of ["manta", "prototype", "shark", "deepsea", "neon"]) {
+        await page.getByLabel("車両を選ぶ").selectOption(vehicle);
+        await expect(game).toHaveAttribute("data-vehicle", vehicle);
+      }
+      await page.getByLabel("車両を選ぶ").selectOption("prototype");
       await page.getByRole("button", { name: "レースをはじめる" }).click();
       await expect(game).toHaveAttribute("data-phase", "racing");
       await expect
@@ -41,6 +46,7 @@ for (const viewport of [
         .getByRole("button", { name: "スタート画面へ", exact: true })
         .click();
       await expect(game).toHaveAttribute("data-phase", "ready");
+      await expect(page.getByLabel("車両を選ぶ")).toHaveValue("prototype");
       if (viewport.width <= 900) {
         await page.getByRole("button", { name: "レースをはじめる" }).click();
         await expect(
@@ -60,7 +66,7 @@ for (const viewport of [
   }
 }
 
-test("tablet can steer and drift with two fingers, then release into boost", async ({
+test("one thumb can steer and drift diagonally, then release into boost", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -76,26 +82,15 @@ test("tablet can steer and drift with two fingers, then release into boost", asy
     await expect
       .poll(async () => Number(await page.getByTestId("speed").textContent()))
       .toBeGreaterThan(60);
-    const left = await page
-      .getByRole("button", { name: "左へハンドル", exact: true })
-      .boundingBox();
-    const drift = await page
-      .getByRole("button", { name: "ドリフト", exact: true })
-      .boundingBox();
-    expect(left).not.toBeNull();
-    expect(drift).not.toBeNull();
+    const pad = await page.getByRole("group", { name: "片手用十字パッド" }).boundingBox();
+    expect(pad).not.toBeNull();
     const session = await context.newCDPSession(page);
     await session.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [
-        { id: 1, x: left!.x + left!.width / 2, y: left!.y + left!.height / 2 },
-        {
-          id: 2,
-          x: drift!.x + drift!.width / 2,
-          y: drift!.y + drift!.height / 2,
-        },
-      ],
+      touchPoints: [{ id: 1, x: pad!.x + pad!.width * 0.15, y: pad!.y + pad!.height * 0.15 }],
     });
+    await expect(page.getByRole("button", { name: "左へハンドル", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "ドリフト", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(
       page.getByText("RELEASE TO BOOST", { exact: true }),
     ).toBeVisible();
@@ -104,6 +99,15 @@ test("tablet can steer and drift with two fingers, then release into boost", asy
       touchPoints: [],
     });
     await expect(page.getByText("BOOST ACTIVE", { exact: true })).toBeVisible();
+    const padGroup = page.getByRole("group", { name: "片手用十字パッド" });
+    await expect(padGroup.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ id: 1, x: pad!.x + pad!.width * 0.8, y: pad!.y + pad!.height * 0.8 }],
+    });
+    await expect(page.getByRole("button", { name: "ブレーキ", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await expect(padGroup.locator('[aria-pressed="true"]')).toHaveCount(0);
     await page.getByRole("button", { name: "操作方法", exact: true }).click();
     await page.keyboard.press("Escape");
     await expect(

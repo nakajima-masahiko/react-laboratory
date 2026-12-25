@@ -1,6 +1,8 @@
+import { VEHICLES, type VehicleId } from "./vehicles";
 import * as T from "three";
 import { Race, STEP, PICKUPS, type Input } from "./engine";
 import {
+  BOOST_PADS, FORK_START, FORK_END, forkBlend, bankAt, roadFrame,
   COLORS as C,
   CAR_COLORS,
   WATER_COLORS,
@@ -13,7 +15,7 @@ import {
 } from "./track";
 import { kart, material } from "./models";
 import { buildScenery } from "./scenery";
-export type SceneOptions = { light: boolean; reducedMotion: boolean };
+export type SceneOptions = { light: boolean; reducedMotion: boolean; vehicle: VehicleId };
 function ribbon(left: number, right: number, height: number, mat: T.Material) {
   const vertices: number[] = [],
     indices: number[] = [];
@@ -34,7 +36,35 @@ function ribbon(left: number, right: number, height: number, mat: T.Material) {
   return new T.Mesh(geo, mat);
 }
 function buildTrack(scene: T.Scene) {
-  scene.add(ribbon(-ROAD_HALF, ROAD_HALF, 0, material(C.road)));
+  scene.add(ribbon(-ROAD_HALF, -0.001, 0, material(C.road)), ribbon(0.001, ROAD_HALF, 0, material(C.road)));
+  // Inner rails follow the separated edges and converge at each end.
+  for (const lane of [-0.001, 0.001]) {
+    const points = Array.from({length: 100}, (_, i) => {
+      const p = position(FORK_START + (FORK_END - FORK_START) * i / 99, lane);
+      return new T.Vector3(p.x, p.y + 0.55, p.z);
+    });
+    scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 100, 0.15, 5, false), material(lane < 0 ? C.gold : C.cyan, true)));
+  }
+  for (const pad of BOOST_PADS) {
+    for (let i = 0; i < 6; i++) {
+      const s = pad.s - 5 + i;
+      const p = position(s, pad.lane), frame = roadFrame(s, pad.lane);
+      const mesh = new T.Mesh(new T.BoxGeometry(3.4, 0.06, 0.6), material(i % 2 ? C.cyan : C.white, true));
+      mesh.position.set(p.x, p.y + 0.07, p.z);
+      mesh.rotation.order = 'YXZ'; mesh.rotation.set(frame.pitch, frame.yaw, bankAt(s));
+      scene.add(mesh);
+    }
+  }
+  for (const lane of [-4, 4]) {
+    // Direction markers start before the fork so the choice is visible in advance.
+    for (let i = 0; i < 5; i++) {
+      const s = FORK_START - 28 + i * 4, p = position(s, lane);
+      const arrow = new T.Mesh(new T.ConeGeometry(0.8, 2, 3), material(lane < 0 ? C.gold : C.cyan, true));
+      arrow.position.set(p.x, p.y + 0.2, p.z);
+      arrow.rotation.set(Math.PI / 2, 0, -roadFrame(s, lane).yaw);
+      scene.add(arrow);
+    }
+  }
   scene.add(
     ribbon(-ROAD_HALF - 0.7, -ROAD_HALF, 0.04, material(C.metal)),
     ribbon(ROAD_HALF, ROAD_HALF + 0.7, 0.04, material(C.metal)),
@@ -90,11 +120,12 @@ function buildTrack(scene: T.Scene) {
   for (let i = 0; i <= archCount; i++) {
     const s = (i / archCount) * LENGTH,
       p = sample(s);
+    const radius = 11.7 + 61 * forkBlend(s);
     for (let j = 0; j <= archSegments; j++) {
       const a = (j / archSegments) * Math.PI,
-        lane = Math.cos(a) * 11.7;
+        lane = Math.cos(a) * radius;
       const x = p.x + p.nx * lane,
-        y = p.y + Math.sin(a) * 11.7 + 0.1,
+        y = p.y + Math.sin(a) * radius + 0.1,
         z = p.z + p.nz * lane;
       glassVertices.push(x, y, z);
       if (j < archSegments) {
@@ -103,9 +134,9 @@ function buildTrack(scene: T.Scene) {
           x,
           y,
           z,
-          p.x + p.nx * Math.cos(b) * 11.7,
-          p.y + Math.sin(b) * 11.7 + 0.1,
-          p.z + p.nz * Math.cos(b) * 11.7,
+          p.x + p.nx * Math.cos(b) * radius,
+          p.y + Math.sin(b) * radius + 0.1,
+          p.z + p.nz * Math.cos(b) * radius,
         );
       }
       if (i < archCount && j < archSegments) {
@@ -175,6 +206,7 @@ function buildTrack(scene: T.Scene) {
       const p = position(s, lane);
       const mesh = new T.Mesh(geo, mat);
       mesh.position.set(p.x, p.y + 1.7, p.z);
+      if (lane === 0 && forkBlend(s) > 0.01) mesh.visible = false;
       scene.add(mesh);
       boxes.push(mesh);
     }
@@ -217,6 +249,13 @@ export function mountRace(
       scene.add(model.root);
       return model;
     });
+  const playerModels = VEHICLES.map(({ id, color }) => {
+    const model = kart(color, id);
+    model.root.visible = false;
+    scene.add(model.root);
+    return model;
+  });
+  const originalPlayer = cars[0];
   const pulseMaterial = material(C.cyan, true),
     pulseGeometry = new T.SphereGeometry(0.7, 10, 6),
     pulseMeshes: T.Mesh[] = [];
@@ -285,17 +324,21 @@ export function mountRace(
     const water = new T.Color(WATER_COLORS[sectionAt(player.s)]);
     (scene.background as T.Color).lerp(water, Math.min(1, dt * 0.5));
     scene.fog!.color.copy(scene.background as T.Color);
+    originalPlayer.root.visible = false;
+    playerModels.forEach(model => { model.root.visible = false; });
+    cars[0] = playerModels[VEHICLES.findIndex(vehicle => vehicle.id === options.vehicle)];
     cars.forEach((model, i) => {
       const car = race.cars[i],
         p = position(car.s, car.lane),
-        t = sample(car.s);
+        t = roadFrame(car.s, car.lane);
       const behindPlayer = wrap(player.s - car.s + LENGTH / 2) - LENGTH / 2;
       model.root.visible = i === 0 || behindPlayer < 4 || behindPlayer > 20;
       model.root.position.set(p.x, p.y + 0.03, p.z);
+      model.root.rotation.order = "YXZ";
       model.root.rotation.set(
-        0,
-        Math.atan2(t.tx, t.tz) + car.heading,
-        car.drift > 0 ? -car.heading * 0.16 : 0,
+        t.pitch,
+        t.yaw + car.heading,
+        bankAt(car.s) + (car.drift > 0 ? -car.heading * 0.16 : 0),
       );
       model.jets.visible = car.boost > 0;
       model.jets.scale.z = 1 + Math.sin(visual * 40) * 0.18;
@@ -304,9 +347,9 @@ export function mountRace(
     const p = position(player.s, player.lane),
       behind = position(
         player.s - (race.phase === "ready" ? 13 : 10),
-        player.lane * 0.6,
+        player.lane,
       ),
-      ahead = position(player.s + 16, player.lane * 0.3);
+      ahead = position(player.s + 16, player.lane);
     const targetPosition = new T.Vector3(
       behind.x,
       behind.y + (race.phase === "ready" ? 6 : 5),
