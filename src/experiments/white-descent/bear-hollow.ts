@@ -48,7 +48,7 @@ const LANE = 19;
 const families = [
   family({ x: 10, z: 727, across: 5, along: 2.8, offset: 3 }),
   family({ x: -10, z: 827, across: 5, along: 2.8, offset: 11 }),
-  family({ x: 0, z: 901, across: 13, along: 1.6, offset: 6 }),
+  family({ x: 0, z: 901, across: 13, along: 1.6, offset: 21 }),
   family({ x: 10, z: 977, across: 5, along: 2.8, offset: 17 }),
 ];
 const lift = (x: number, z: number) =>
