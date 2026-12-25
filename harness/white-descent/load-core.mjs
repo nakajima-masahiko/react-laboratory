@@ -16,6 +16,8 @@ const files = [
   "bear-hollow",
   "mirror-lake",
   "reindeer-pass",
+  "comers",
+  "avalanche-run",
   "bear-pose",
   "reindeer-pose",
   // Course data (#153): NORTH RIDGE and the added courses.
@@ -125,6 +127,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "courses.js")),
       ...require(join(dir, "grid.js")),
       ...require(join(dir, "traps.js")),
+      ...require(join(dir, "comers.js")),
       ...require(join(dir, "bear-pose.js")),
       ...require(join(dir, "reindeer-pose.js")),
       ...require(join(dir, "weather.js")),

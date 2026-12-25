@@ -32,6 +32,7 @@ import {
   type Reindeer,
   type Snowman,
 } from "./traps";
+import { CREEP, strikes, type Comer } from "./comers";
 import {
   defaults,
   type Settings,
@@ -130,6 +131,9 @@ export type CoreEvent = {
     | "fish"
     | "reindeer"
     | "snowman"
+    | "ball"
+    | "slide"
+    | "eagle"
     | "impact";
   tick: number;
   time: number;
@@ -188,10 +192,19 @@ export class Descent {
   // Reindeer and snowmen run into, and when (s): each only once a run.
   private readonly reindeer: Reindeer[];
   private readonly snowmen: Snowman[];
-  readonly touched = new Map<Reindeer | Snowman, number>();
+  readonly touched = new Map<Reindeer | Snowman | Comer, number>();
   // How often either was, for the sound.
   nudges = 0;
   knocks = 0;
+  // What comes from ahead (comers.ts), and how far each one that is under way
+  // has come. Then how often one struck, and how many eagles have cried.
+  private readonly comers: Comer[];
+  private readonly coming = new Map<Comer, number>();
+  crashes = 0;
+  pecks = 0;
+  cries = 0;
+  // A jump pressed on the way to the lip of a leap, kept for it.
+  private poised = false;
   exitSpeed = 0;
   // Called after every step of a run (#153 phase 5): the other skiers and
   // the ghost recorder follow the run from here. Never read by the physics.
@@ -288,6 +301,7 @@ export class Descent {
     this.fish = (!trial && course.fish) || [];
     this.reindeer = (!trial && course.reindeer) || [];
     this.snowmen = (!trial && course.snowmen) || [];
+    this.comers = (!trial && course.comers) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -355,7 +369,10 @@ export class Descent {
     this.slips.clear();
     this.pit = this.met = this.slap = null;
     this.bumps = this.slaps = this.nudges = this.knocks = 0;
+    this.crashes = this.pecks = this.cries = 0;
+    this.poised = false;
     this.touched.clear();
+    this.coming.clear();
     this.edgeAngle =
       this.travelHeading =
       this.slipAngle =
@@ -551,12 +568,83 @@ export class Descent {
     this.speed *= met.deer ? 0.55 : 0.4;
     this.emit(met.deer ? "reindeer" : "snowman");
   }
+  /** How far one from ahead has come (comers.ts), or null: not under way. */
+  come(o: Comer) {
+    return this.coming.get(o) ?? null;
+  }
+  /** Puts them where they were in a saved run; restart: all of them waiting. */
+  rewind(fronts: readonly (number | null)[]) {
+    this.restart();
+    this.comers.forEach((o, i) => {
+      const at = fronts[i];
+      if (at !== null) this.coming.set(o, at);
+    });
+  }
+  restart() {
+    this.coming.clear();
+  }
+  /** How loud the snow that is under way rumbles for the skier, 0..1. */
+  get rumble() {
+    return this.comers.reduce((most, o) => {
+      const p = this.come(o);
+      if (p === null || p <= o.at || !(o.kind === "ball" || o.kind === "slide") || p >= o.by) return most;
+      const z = o.kind === "ball" ? o.meet.z : o.z,
+        size = o.kind === "ball" ? 0.25 + o.r / 8 : 1;
+      return Math.max(most, size * clamp(1 - Math.abs(z - this.z) / 130, 0, 1));
+    }, 0);
+  }
+  /** Lets them come on, for a skier at z and dt seconds more. */
+  approach(z: number, dt: number) {
+    for (const o of this.comers) {
+      const p = this.coming.get(o);
+      if (p === undefined) {
+        if (z < o.at) continue;
+        if (o.kind === "eagle") this.cries++;
+      }
+      this.coming.set(o, p === undefined ? z : Math.max(z, p + CREEP * dt));
+    }
+  }
+  /** The one that strikes a skier here, y over sea level, if any does. */
+  struck(x: number, y: number, z: number, slack = 0) {
+    const feet = y - this.rim(x, z);
+    return this.comers.find((o) => !this.touched.has(o) && strikes(o, this.come(o), x, z, feet, slack)) ?? null;
+  }
+  // A snowball bowls the skier over, an avalanche takes most of the speed,
+  // and an eagle or a hare only brushes past.
+  private brave() {
+    const o = this.struck(this.x, this.y, this.z);
+    if (!o || o.kind === "serow") return;
+    this.touched.set(o, this.time);
+    this.emit(o.kind);
+    if (o.kind === "eagle" || o.kind === "hare") {
+      if (o.kind === "eagle") this.pecks++;
+      this.speed *= 0.65;
+      return;
+    }
+    this.crashes++;
+    if (o.kind === "slide") {
+      this.speed *= 0.3;
+      return;
+    }
+    this.y = this.ground(this.x, this.z);
+    this.grounded = true;
+    this.verticalSpeed = this.airTime = this.airPitch = 0;
+    if (this.jumps + this.crests > this.landings) this.landings++;
+    this.clearJump();
+    this.fall();
+  }
+  /** Before the lip of a leap: near it, or poised to jump from it. */
+  get leaping() {
+    const l = this.trial ? undefined : this.course.leap;
+    if (!l || this.z < l.from || this.z >= l.z || this.x <= l.left) return null;
+    return this.poised ? "poised" : "near";
+  }
   /** Seconds since this one was run into, or none. */
-  since(o: Reindeer | Snowman) {
+  since(o: Reindeer | Snowman | Comer) {
     const at = this.touched.get(o);
     return at === undefined || at > this.time ? null : this.time - at;
   }
-  private lately(list: readonly (Reindeer | Snowman)[]) {
+  private lately(list: readonly (Reindeer | Snowman | Comer)[]) {
     return list.some((o) => (this.since(o) ?? 9) < 1.6);
   }
   /** Down in a pit: where the skier fell in and how long ago (s), or none. */
@@ -631,6 +719,10 @@ export class Descent {
     if (this.bears.length && !this.pit) this.meet();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
     if ((this.reindeer.length || this.snowmen.length) && !this.lost && !this.fallRemaining) this.run();
+    if (this.comers.length) {
+      this.approach(this.z, STEP);
+      if (!this.lost && !this.fallRemaining) this.brave();
+    }
     const hare = this.startled ? null : this.hare;
     if (
       hare &&
@@ -797,6 +889,12 @@ export class Descent {
     this.z = Math.min(this.length, this.z + vz * STEP);
     let floor = this.surface(this.x, this.z);
     if (this.grounded) {
+      const leap = this.leaping;
+      if (leap) {
+        this.poised ||= jump;
+        jump = this.poised && this.z + vz * STEP >= this.course.leap!.z;
+      }
+      if (jump || !leap) this.poised = false;
       const tangentY = -(vx * n.x + vz * n.z) / n.y;
       const after = floor.normal;
       const separation = vx * after.x + tangentY * after.y + vz * after.z;
@@ -925,7 +1023,7 @@ export class Descent {
             },
           }
         : {}),
-      ...(this.bears.length || this.pits.length || this.reindeer.length || this.snowmen.length
+      ...(this.bears.length || this.pits.length || this.reindeer.length || this.snowmen.length || this.comers.length
         ? {
             traps: {
               pit: this.pit !== null,
@@ -936,6 +1034,15 @@ export class Descent {
                 : {}),
               ...(this.reindeer.length ? { reindeer: this.lately(this.reindeer) } : {}),
               ...(this.snowmen.length ? { snowman: this.lately(this.snowmen) } : {}),
+              ...(this.comers.length
+                ? {
+                    ball: this.lately(this.comers.filter((o) => o.kind === "ball")),
+                    slide: this.lately(this.comers.filter((o) => o.kind === "slide")),
+                    eagle: this.lately(this.comers.filter((o) => o.kind === "eagle")),
+                    hare: this.lately(this.comers.filter((o) => o.kind === "hare")),
+                    leap: this.leaping,
+                  }
+                : {}),
             },
           }
         : {}),

@@ -3,6 +3,7 @@ import type { Course } from "./courses";
 import type { Gate } from "./trial";
 import { snowmanSize, type Bridge } from "./traps";
 import type { Descent } from "./engine";
+import { slideFront } from "./comers";
 
 // The maps of a run: a small one while riding and the whole course on the
 // pause card. Both read the run and change nothing in it.
@@ -30,6 +31,9 @@ export type Marks = {
   // Snowmen in the way, and the rope bridges.
   snowmen: (Point & { r: number })[];
   bridges: readonly Bridge[];
+  // The ways of the snowballs, and what an avalanche will cover.
+  furrows: { from: Point; to: Point; r: number }[];
+  slides: Point[][];
   // Rows (z), each across the middle.
   kickers: number[];
   sights: (Point & { id: string })[];
@@ -58,6 +62,17 @@ export function courseMarks(race: Descent, course: Course): Marks {
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],
+    furrows: (course.comers ?? []).filter((o) => o.kind === "ball"),
+    slides: (course.comers ?? [])
+      .filter((o) => o.kind === "slide")
+      .map((s) => {
+        const ends = [-1, -0.5, 0, 0.5, 1].map((v) => s.z + v * s.half);
+        return [
+          ...ends.map((z) => ({ x: slideFront(s, 1, z), z })),
+          { x: s.start, z: ends[4] },
+          { x: s.start, z: ends[0] },
+        ];
+      }),
     kickers: course.kickers,
     sights: course.sights.map((s) => ({ id: s.id, ...sightAt(s, half) })),
     drops: (course.narrows ?? []).flatMap((n) => {

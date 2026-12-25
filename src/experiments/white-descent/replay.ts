@@ -151,15 +151,30 @@ export class Replay {
     this.retouch();
     this.place();
   }
+  // How far each comer had come, every other tick.
+  private readonly fronts: (number | null)[][] = [];
   // Whom this run ran into, from its path alone: a snowman stays whole until
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    if (!race.course.reindeer && !race.course.snowmen) return;
+    const { comers } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers) return;
     race.touched.clear();
+    race.restart();
+    let down = false;
     for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
       const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
-      if (f.fallen) continue;
+      if (comers) {
+        race.approach(f.z, 2 / 120);
+        this.fronts.push(comers.map((o) => race.come(o)));
+      }
+      // A ball that knocks the skier over does so just as the fall begins; the
+      // tape tells when only to a few hundredths of a second.
+      const begun = f.fallen && !down;
+      down = f.fallen;
+      const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
+      if (one) race.touched.set(one, tick / 120);
+      if (down) continue;
       const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));
       if (met) race.touched.set(met.deer ?? met.snowman, tick / 120);
     }
@@ -190,6 +205,7 @@ export class Replay {
     race.phase = this.ended ? "finished" : "skiing";
     race.time = this.time;
     race.tick = Math.round(this.time * 120);
+    if (this.fronts.length) race.rewind(this.fronts[Math.min(this.fronts.length - 1, race.tick >> 1)]);
     race.x = f.x;
     race.y = f.y;
     race.z = f.z;

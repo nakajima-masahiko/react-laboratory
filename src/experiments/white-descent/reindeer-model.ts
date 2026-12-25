@@ -1,16 +1,15 @@
 import * as T from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { blob, skin } from "./body-shapes";
+import { blob, bone, join, mix, rod, skin } from "./body-shapes";
 import type { V } from "./bear-pose";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
-import { deerBones, deerPose, STRIDE, type DeerLeg } from "./reindeer-pose";
+import { hoofed } from "./hoofed";
+import { deerBones, deerPose, STRIDE } from "./reindeer-pose";
 import { deerAt, smooth, type Reindeer } from "./traps";
 
 // The reindeer of a course: one instanced mesh for each part of the body, so
 // a whole herd costs a few draw calls. The joints are in reindeer-pose.ts.
 const SCALE = 1.55;
-const NECK: V = [0, 1.02, -0.56];
 
 function shapes() {
   const coat = new T.Color(p.deer),
@@ -20,20 +19,6 @@ function shapes() {
     red = new T.Color(p.coral),
     gold = new T.Color(p.gold),
     white = new T.Color(p.white);
-  const mix = (a: T.Color, b: T.Color, t: number) => a.clone().lerp(b, Math.max(0, Math.min(1, t)));
-  const join = (parts: T.BufferGeometry[]) => {
-    const g = mergeGeometries(parts, false)!;
-    parts.forEach((o) => o.dispose());
-    return g;
-  };
-  // A tapering rod from a to b.
-  const rod = (a: V, b: V, from: number, to: number, c: T.Color) => {
-    const way = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const g = skin([[0, 0, 0, from, from], [way.length(), 0, 0, to, to]], () => c);
-    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()));
-    g.translate(...a);
-    return g;
-  };
   // The trunk, built upright and laid down: [forward, across, up, w, h].
   const torso = skin(
     [
@@ -123,12 +108,6 @@ function shapes() {
   for (const g of face) g.translate(...crown);
   const muzzle: V = [crown[0], crown[1] + on(0, 0.445, -0.015)[1], crown[2] + on(0, 0.445, -0.015)[2]];
   const { fore, hind } = deerBones;
-  // Each bone hangs from its joint along -y.
-  const bone = (long: number, rings: [number, number, number][], tone: (v: number) => T.Color) =>
-    skin(
-      rings.map(([v, w, d]) => [-v * long, 0, 0, w, d]),
-      (y) => tone(-y / long),
-    );
   const shade = (from: number, to: number) => (v: number) => mix(coat, dark, from + (to - from) * v);
   // The cannon, a pale cuff over broad dark hooves that spread on the snow.
   const cannon = (long: number) =>
@@ -154,46 +133,15 @@ function shapes() {
 export function deerScenery(scene: T.Scene, r: Descent, herd: readonly Reindeer[], materials: T.Material[]) {
   const coat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   materials.push(coat);
-  const shape = shapes();
-  const part = (name: keyof typeof shape, count: number) => {
-    const m = new T.InstancedMesh(shape[name], coat, count);
-    m.frustumCulled = false;
-    scene.add(m);
-    return m;
-  };
-  const n = herd.length,
-    body = part("torso", n),
-    head = part("head", n),
-    // One of them is known for its nose: it leads the way over the bridge.
-    famous = herd.findIndex((d) => !d.weave),
-    nose = part("nose", 1);
-  const legs = (["fore", "hind"] as const).map((kind) => ({
-    kind,
-    upper: part(`${kind}Upper`, 2 * n),
-    lower: part(`${kind}Lower`, 2 * n),
-    cannon: part(`${kind}Cannon`, 2 * n),
-  }));
-  const all = [body, head, nose, ...legs.flatMap((l) => [l.upper, l.lower, l.cannon])];
-  const gone = new T.Matrix4().makeScale(0, 0, 0);
-  const deer = new T.Matrix4(),
-    trunk = new T.Matrix4(),
-    local = new T.Matrix4(),
-    turn = new T.Euler(),
-    q = new T.Quaternion(),
-    at = new T.Vector3(),
-    size = new T.Vector3(),
-    one = new T.Vector3(1, 1, 1),
-    x = new T.Vector3(),
-    y = new T.Vector3(),
-    z = new T.Vector3();
+  const { nose: tip, ...shape } = shapes();
+  const { put, hide, done } = hoofed(scene, shape, herd.length, coat);
+  // One of them is known for its nose: it leads the way over the bridge.
+  const famous = herd.findIndex((d) => !d.weave),
+    nose = new T.InstancedMesh(tip, coat, 1),
+    gone = new T.Matrix4().makeScale(0, 0, 0);
+  nose.frustumCulled = false;
+  scene.add(nose);
   const state = herd.map((_, i) => ({ ran: i * 0.37, run: 0, z: 0 }));
-  const put = (m: T.InstancedMesh, i: number, a: V, b: V) => {
-    // From a down to b, its front as near as may be to where it is going.
-    y.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]).normalize();
-    x.set(1, 0, 0).addScaledVector(y, -y.x).normalize();
-    z.crossVectors(x, y);
-    m.setMatrixAt(i, local.makeBasis(x, y, z).setPosition(...a).premultiply(deer));
-  };
   return () => {
     herd.forEach((d, i) => {
       const s = state[i],
@@ -202,10 +150,7 @@ export function deerScenery(scene: T.Scene, r: Descent, herd: readonly Reindeer[
       if (here.z < r.z - 25 || here.z > r.z + 210) {
         s.z = here.z;
         s.run = 0;
-        for (const m of [body, head]) m.setMatrixAt(i, gone);
-        for (const l of legs)
-          for (const m of [l.upper, l.lower, l.cannon])
-            for (const k of [0, 1]) m.setMatrixAt(2 * i + k, gone);
+        hide(i);
         if (i === famous) nose.setMatrixAt(0, gone);
         return;
       }
@@ -216,32 +161,24 @@ export function deerScenery(scene: T.Scene, r: Descent, herd: readonly Reindeer[
         s.ran += moved / (STRIDE * SCALE);
         s.run += (Math.min(1, moved * 12) - s.run) * 0.15;
       }
-      const pose = deerPose(s.ran, r.options.lowMotion ? 0 : s.run);
       const slope = (r.ground(here.x, here.z - 1.2) - r.ground(here.x, here.z + 1.2)) / 2.4;
       // Touched, it leaps over the skier and runs on.
       const since = r.since(d),
         u = since === null ? 1 : Math.min(1, since / 0.8),
         leap = 3.4 * Math.sqrt(u) * (1 - u) * 1.9;
-      at.set(here.x, r.ground(here.x, here.z) + leap, here.z);
-      const ahead = Math.max(0.05, here.z - next.z);
-      turn.set(Math.atan(slope) + 0.5 * smooth(u * 6) * (0.5 - u) * (u < 1 ? 1 : 0), Math.atan2(here.x - next.x, ahead), 0, "YXZ");
-      deer.compose(at, q.setFromEuler(turn), size.setScalar(SCALE));
-      // The trunk rocks about its middle.
-      turn.set(pose.rock, 0, 0);
-      trunk.compose(at.set(0, pose.up, 0), q.setFromEuler(turn), one).premultiply(deer);
-      body.setMatrixAt(i, trunk);
-      const look = Math.max(-0.5, Math.min(0.5, Math.atan2(here.x - r.x, Math.max(6, here.z - r.z))));
-      turn.set(-pose.nod, look * (1 - s.run * 0.6), 0, "YXZ");
-      local.compose(at.set(...NECK), q.setFromEuler(turn), one).premultiply(trunk);
-      head.setMatrixAt(i, local);
-      if (i === famous) nose.setMatrixAt(0, local);
-      for (const l of legs)
-        pose[l.kind].forEach((leg: DeerLeg, k) => {
-          put(l.upper, 2 * i + k, leg.root, leg.bend);
-          put(l.lower, 2 * i + k, leg.bend, leg.heel);
-          put(l.cannon, 2 * i + k, leg.heel, leg.hoof);
-        });
+      const ahead = Math.max(0.05, here.z - next.z),
+        look = Math.max(-0.5, Math.min(0.5, Math.atan2(here.x - r.x, Math.max(6, here.z - r.z))));
+      const head = put(i, {
+        at: [here.x, r.ground(here.x, here.z) + leap, here.z],
+        pitch: Math.atan(slope) + 0.5 * smooth(u * 6) * (0.5 - u) * (u < 1 ? 1 : 0),
+        yaw: Math.atan2(here.x - next.x, ahead),
+        scale: SCALE,
+        pose: deerPose(s.ran, r.options.lowMotion ? 0 : s.run),
+        look: look * (1 - s.run * 0.6),
+      });
+      if (i === famous) nose.setMatrixAt(0, head);
     });
-    for (const m of all) m.instanceMatrix.needsUpdate = true;
+    done();
+    nose.instanceMatrix.needsUpdate = true;
   };
 }

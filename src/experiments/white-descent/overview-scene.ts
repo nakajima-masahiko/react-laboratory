@@ -192,6 +192,17 @@ export function mountOverview(
     crowd(new T.SphereGeometry(0.5, 8, 6), p.sky, marks.snowmen, 0.1, 0.04);
     crowd(new T.SphereGeometry(0.5, 8, 6), p.white, marks.snowmen, 0.065, 0.11);
   }
+  if (marks.furrows.length) {
+    crowd(new T.IcosahedronGeometry(0.5, 1), p.white, marks.furrows.map((f) => f.from), 0.24, 0.12);
+    const track = paint(p.shadow);
+    for (const f of marks.furrows)
+      for (let i = 0; i < 12; i++)
+        flat(track, f.from.x + ((f.to.x - f.from.x) * i) / 12, f.from.z + ((f.to.z - f.from.z) * i) / 12, 0.04, 4.6 * across);
+    for (const s of marks.slides) {
+      const x = (s[2].x + s[5].x) / 2;
+      flat(track, x, (s[0].z + s[4].z) / 2, (s[4].z - s[0].z) * along, Math.abs(s[2].x - s[5].x) * across);
+    }
+  }
   for (const z of marks.kickers) flat(blue, 0, z, 0.06, 26 * across);
 
   if (gates)

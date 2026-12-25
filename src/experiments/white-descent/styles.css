@@ -1931,6 +1931,13 @@
 .wd-rm-bridge {
   fill: var(--wd-bough);
 }
+.wd-rm-slide {
+  fill: color-mix(in srgb, var(--wd-ink) 24%, transparent);
+}
+.wd-rm-furrow {
+  fill: none;
+  stroke: color-mix(in srgb, var(--wd-ink) 38%, transparent);
+}
 .wd-rm-snowman {
   fill: var(--wd-white);
   stroke: var(--wd-ink);

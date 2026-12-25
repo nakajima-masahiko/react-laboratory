@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { V } from "./bear-pose";
 
 // The shapes the animals' bodies are built from (bear-model.ts,
@@ -72,3 +73,26 @@ export function blob(color: T.Color, [x, y, z]: V, [a, b, c]: V, turn = 0) {
   );
   return g;
 }
+/** Between two colours, t of the way from a to b. */
+export const mix = (a: T.Color, b: T.Color, t: number) => a.clone().lerp(b, Math.max(0, Math.min(1, t)));
+/** Parts made into one. */
+export const join = (parts: T.BufferGeometry[]) => {
+  const g = mergeGeometries(parts, false)!;
+  parts.forEach((o) => o.dispose());
+  return g;
+};
+/** A tapering rod from a to b. */
+export const rod = (a: V, b: V, from: number, to: number, c: T.Color) => {
+  const way = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const g = skin([[0, 0, 0, from, from], [way.length(), 0, 0, to, to]], () => c);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()));
+  g.translate(...a);
+  return g;
+};
+/** A bone that hangs from its joint along -y: [along it (0..1), half its
+ *  width, half its depth] for each ring, and its colour along it. */
+export const bone = (long: number, rings: [number, number, number][], tone: (v: number) => T.Color) =>
+  skin(
+    rings.map(([v, w, d]) => [-v * long, 0, 0, w, d]),
+    (y) => tone(-y / long),
+  );
