@@ -5,6 +5,7 @@
 // as before.
 import { courseObstacles, snowAt, type Settings } from "./carving";
 import type { Weather } from "./weather";
+import type { Pace } from "./pace";
 import type { Grid } from "./grid";
 import { secretValley } from "./secret-valley";
 import { bearHollow } from "./bear-hollow";
@@ -156,6 +157,8 @@ export type Course = {
   sights: Sight[];
   // The condition it is skied in (weather.ts); absent in clear weather.
   weather?: Weather;
+  // How fast it is skied (pace.ts); absent at the standard pace.
+  pace?: Pace;
   // The title's numbers: km, metres of drop, about how many seconds.
   stats: { km: string; drop: number; seconds: number };
 };

@@ -2,6 +2,7 @@ import type { Best } from "./records";
 import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
 import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
+import { paceOrder, paces, type Pace } from "./pace";
 import type { Throw } from "./monkeys";
 import type { TrickJudge } from "./tricks";
 import { weatherOrder, type Weather } from "./weather";
@@ -25,6 +26,8 @@ export type SavedRun = {
   engine: string;
   course: CourseId;
   weather: Weather;
+  // Absent for a run at the standard pace, as in every run from before.
+  pace?: Pace;
   seed: number;
   mode: "race" | "free";
   run: Best;
@@ -92,6 +95,7 @@ export function readSaved(value: unknown): SavedRun | null {
   if (
     !course ||
     !weatherOrder.includes(s.weather!) ||
+    (s.pace !== undefined && !paceOrder.includes(s.pace)) ||
     (s.mode !== "race" && s.mode !== "free") ||
     !Number.isSafeInteger(s.seed) ||
     !finite(s.at, 0, 8.64e15) ||
@@ -119,6 +123,7 @@ export function readSaved(value: unknown): SavedRun | null {
     engine: s.engine,
     course: course.id,
     weather: s.weather!,
+    ...(s.pace ? { pace: s.pace } : {}),
     seed: s.seed!,
     mode: s.mode,
     run,
@@ -149,10 +154,14 @@ export class Replay {
   rate = 1;
   readonly trick: Trick = { spin: 0, grab: 0, spread: 0 };
   readonly saved: SavedRun;
+  // time and end are real seconds; the tape and the Descent keep the
+  // engine's own, this many to a real one (pace.ts).
+  readonly pace: number;
   private race: Descent;
   private input: Input;
   constructor(saved: SavedRun, race: Descent, input: Input) {
     this.saved = saved;
+    this.pace = paces[saved.pace ?? "standard"].rate;
     this.race = race;
     this.race.friendly = !saved.monkeys;
     this.race.absent = !saved.families;
@@ -205,7 +214,7 @@ export class Replay {
     }
   }
   get end() {
-    return this.saved.tape.time;
+    return this.saved.tape.time / this.pace;
   }
   get ended() {
     return this.time >= this.end;
@@ -228,8 +237,8 @@ export class Replay {
     const { race, input } = this;
     const f = this.figure();
     race.phase = this.ended ? "finished" : "skiing";
-    race.time = this.time;
-    race.tick = Math.round(this.time * 120);
+    race.time = this.time * this.pace;
+    race.tick = Math.round(race.time * 120);
     if (this.fronts.length) race.rewind(this.fronts[Math.min(this.fronts.length - 1, race.tick >> 1)]);
     if (this.balls.length) race.rethrow(this.balls[Math.min(this.balls.length - 1, race.tick >> 1)]);
     race.x = f.x;
@@ -253,7 +262,7 @@ export class Replay {
   private figure(): Figure & { travel: number } {
     const { tape, moves } = this.saved;
     const { data } = tape;
-    const tick = Math.max(1, this.time * 120);
+    const tick = Math.max(1, this.time * this.pace * 120);
     const f = playTape(tape, tick, (x, z) => this.race.ground(x, z));
     const count = data.length / TAPE,
       last = Math.round(tape.time * 120);

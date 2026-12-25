@@ -6,6 +6,7 @@ import type { Orbit } from "./orbit";
 import { Replay, type SavedRun } from "./replay";
 import { mountDescent } from "./scene";
 import type { Sky } from "./sky";
+import { paced } from "./pace";
 import { conditions } from "./weather";
 
 // A saved run as a video file (#154). Every frame is drawn at its own moment
@@ -115,7 +116,10 @@ export async function filmReplay({
 }): Promise<Blob> {
   const codec = await findCodec(shape);
   signal.throwIfAborted();
-  const course = conditions(courseById(saved.course), saved.weather);
+  const course = paced(
+    conditions(courseById(saved.course), saved.weather),
+    saved.pace ?? "standard",
+  );
   const race = new Descent(saved.seed, { lowMotion }, undefined, course);
   const input = emptyInput();
   const replay = new Replay(saved, race, input);

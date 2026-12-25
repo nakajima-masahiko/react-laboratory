@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { core, ride } from "./course-lines.mjs";
 
 const { Descent, courses, bearHollow: c, hollowLips, hollowRound, medal } = core;
-const { kinAt, bodyOf, nearest, touchedKin, HALT, STROLL, Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION } = core;
+const { kinAt, bodyOf, nearest, touchedKin, HALT, STROLL, Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder } = core;
 const none = { steer: 0, tuck: false, brake: false };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const put = (x, z, speed, time = 0) => {
@@ -127,9 +127,9 @@ test("the autopilot meets none of them, on the safe way, over the jumps, and wit
     }
 });
 
-test("a retry is the same run; its replay has them where they were, the bump and all; one from before has none", () => {
-  for (const at of [0, 1, 2]) {
-    const r = new Descent(147, {}, undefined, c), tape = new Recorder(), moves = new MoveRecorder(), live = [];
+test("at every pace a retry is the same run; its replay has them where they were, the bump and all; one from before has none", () => {
+  for (const p of paceOrder) for (const at of [0, 1, 2]) {
+    const home = paced(c, p), r = new Descent(147, {}, undefined, home), tape = new Recorder(), moves = new MoveRecorder(), live = [];
     const run = (record) => {
       r.start();
       while (r.phase === "skiing") {
@@ -149,19 +149,19 @@ test("a retry is the same run; its replay has them where they were, the bump and
     assert.ok(first[1] > 0, `${at} ${first}`);
     assert.deepEqual(run(true), first);
     const saved = {
-      v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", seed: 147, mode: "race", tricks: 0,
-      run: { score: r.time, time: r.time, missed: 0, topSpeed: 90, falls: r.falls, splits: [] },
-      tape: tape.tape(r.time, r.time), moves: moves.moves, monkeys: true, families: true,
+      v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", ...(home.pace ? { pace: p } : {}), seed: 147, mode: "race", tricks: 0,
+      run: { score: r.time / r.pace, time: r.time / r.pace, missed: 0, topSpeed: 90, falls: r.falls, splits: [] },
+      tape: tape.tape(r.time / r.pace, r.time), moves: moves.moves, monkeys: true, families: true,
     };
-    const race = new Descent(147, {}, undefined, c), replay = new Replay(readSaved(JSON.parse(JSON.stringify(saved))), race, { ...none });
-    replay.seek(r.time);
-    for (const [f, name] of each) assert.equal(race.hug(f)?.who, r.hug(f)?.who, `${name} ${at}`);
+    const race = new Descent(147, {}, undefined, home), replay = new Replay(readSaved(JSON.parse(JSON.stringify(saved))), race, { ...none });
+    replay.seek(r.time / r.pace);
+    for (const [f, name] of each) assert.equal(race.hug(f)?.who, r.hug(f)?.who, `${name} ${at} ${p}`);
     for (const [time, mothers] of [...live, ...[...live].reverse()]) {
-      replay.seek(time);
+      replay.seek(time / r.pace);
       c.families.forEach((f, i) => assert.ok(far(race.kin(f)[0], mothers[i]) < 0.6, `${at} ${time} ${f.z}`));
     }
-    const old = new Descent(147, {}, undefined, c);
-    new Replay(readSaved({ ...saved, families: undefined }), old, { ...none }).seek(r.time);
+    const old = new Descent(147, {}, undefined, home);
+    new Replay(readSaved({ ...saved, families: undefined }), old, { ...none }).seek(r.time / r.pace);
     assert.ok(old.absent && c.families.every((f) => old.hug(f) === null));
   }
 });

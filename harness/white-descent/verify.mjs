@@ -300,6 +300,8 @@ stage("carving-tests", node, [
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
   "harness/white-descent/rival-tests.mjs",
+  // The three paces a run can be skied at.
+  "harness/white-descent/pace-tests.mjs",
   // Free Ride: tricks and places to find (#153).
   "harness/white-descent/free-tests.mjs",
   // Saved runs and their playback (#154).

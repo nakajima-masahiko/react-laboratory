@@ -10,6 +10,7 @@ import { replayOrder, replayViews, type ReplayView } from "./camera";
 import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { behind, turn, zoom } from "./orbit";
+import { paced, paces } from "./pace";
 import { ReplayFilm } from "./ReplayFilm";
 import { alpine } from "./palette";
 import { loadSettings } from "./records";
@@ -47,7 +48,10 @@ export function ReplayPlayer({
     change();
   }, []);
   const [{ race, input, replay }] = useState(() => {
-    const course = conditions(courseById(saved.course), saved.weather);
+    const course = paced(
+      conditions(courseById(saved.course), saved.weather),
+      saved.pace ?? "standard",
+    );
     const race = new Descent(saved.seed, { lowMotion: settings.lowMotion }, undefined, course);
     const input = emptyInput();
     return { race, input, replay: new Replay(saved, race, input) };
@@ -58,7 +62,7 @@ export function ReplayPlayer({
       time: replay.time,
       playing: replay.playing,
       rate: replay.rate,
-      speed: Math.round(race.speed * 3.6),
+      speed: Math.round(race.speed * race.pace * 3.6),
     }),
     [replay, race],
   );
@@ -205,6 +209,7 @@ export function ReplayPlayer({
           <small>
             <span>リプレイ · </span>
             {weathers[saved.weather].label} ·{" "}
+            {saved.pace && `${paces[saved.pace].label} · `}
             {saved.mode === "race"
               ? `${saved.run.score.toFixed(2)} 秒`
               : `${saved.tricks.toLocaleString("en-US")} 点`}

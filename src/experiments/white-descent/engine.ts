@@ -11,6 +11,7 @@ import {
 } from "./trial";
 import { northRidge, type Course, type Narrows, type Terrain } from "./courses";
 import { gridSurface, type Grid } from "./grid";
+import { rateOf } from "./pace";
 import {
   BEAR,
   BEAR_TALL,
@@ -170,6 +171,8 @@ export class Descent {
   // terrain and speed limits, and their own obstacles.
   readonly course: Course;
   readonly terrain: Terrain;
+  // Seconds of this clock per real second (pace.ts); 1 on trial pages.
+  readonly pace: number;
   // Half the piste's width (m): the boundary the skier cannot pass.
   readonly half: number;
   // A course's own mesh and its stretches beside a drop. Trial pages and
@@ -309,6 +312,7 @@ export class Descent {
   ) {
     this.trial = trial;
     this.course = course;
+    this.pace = trial ? 1 : rateOf(course);
     this.terrain = course.terrain ?? vertexHeight;
     this.half = trial ? 65 : (course.half ?? 65);
     this.length = trial ? trialLength : course.length;
@@ -471,14 +475,15 @@ export class Descent {
   advance(delta: number, input: Input) {
     if (this.phase !== "skiing" || !Number.isFinite(delta) || delta <= 0)
       return;
-    this.accumulator += Math.min(delta, 0.1);
+    this.accumulator += Math.min(delta, 0.1) * this.pace;
+    const most = 12 * this.pace;
     let count = 0;
-    while (this.accumulator + 1e-10 >= STEP && count < 12) {
+    while (this.accumulator + 1e-10 >= STEP && count < most) {
       this.step(input);
       this.accumulator = Math.max(0, this.accumulator - STEP);
       count++;
     }
-    if (count === 12) this.accumulator = 0;
+    if (count === most) this.accumulator = 0;
   }
   private fall() {
     this.falls++;
@@ -761,7 +766,7 @@ export class Descent {
     return at === undefined || at > this.time ? null : this.time - at;
   }
   private lately(list: readonly (Reindeer | Snowman | Comer)[]) {
-    return list.some((o) => (this.since(o) ?? 9) < 1.6);
+    return list.some((o) => (this.since(o) ?? 9) < 1.6 * this.pace);
   }
   /** Down in a pit: where the skier fell in and how long ago (s), or none. */
   get sunk() {
@@ -1140,7 +1145,7 @@ export class Descent {
               slipping: this.lost !== null,
               // Height over the way itself, not over the bottom of a drop.
               air: this.y - this.rim(this.x, this.z),
-              hare: this.startled && this.time - this.startledAt < 1.6,
+              hare: this.startled && this.time - this.startledAt < 1.6 * this.pace,
             },
           }
         : {}),
@@ -1150,10 +1155,10 @@ export class Descent {
               pit: this.pit !== null,
               air: this.y - this.ground(this.x, this.z),
               bear:
-                (this.met !== null && this.time - this.met.time < 1.6) ||
-                this.families.some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6),
+                (this.met !== null && this.time - this.met.time < 1.6 * this.pace) ||
+                this.families.some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
               ...(this.fish.length
-                ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 }
+                ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 * this.pace }
                 : {}),
               ...(this.reindeer.length ? { reindeer: this.lately(this.reindeer) } : {}),
               ...(this.snowmen.length ? { snowman: this.lately(this.snowmen) } : {}),
@@ -1169,7 +1174,7 @@ export class Descent {
             },
           }
         : {}),
-      ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6) } : {}),
+      ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6 * this.pace) } : {}),
       schemaVersion: 2,
       engineVersion: ENGINE_VERSION,
       tick: this.tick,
