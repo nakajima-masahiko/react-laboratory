@@ -99,6 +99,26 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-6 7 Q-3 4.6 0 7 T6 7" className="wd-park-ink" />
     </>
   ),
+  lord: (
+    <>
+      <path d="M-8.4 7 Q-9 -6.6 3 -6.4 Q8 -5.6 8.4 -.6 Q3 -2.6 0 .4 Q-3 3.6 -2.4 7 Z" className="wd-park-hole" />
+      <path d="M2 -1.6 Q5 -2.4 8 -1" className="wd-park-ink" />
+      <circle cx="4" cy="-4" r="1.3" className="wd-park-snow" />
+      <path d="M4.2 -4v.1" className="wd-park-dot" />
+      <path d="M-8.6 7.4 Q-5.6 5 -2.8 7.4 T3 7.4 T8.6 7.4" className="wd-park-ink" />
+    </>
+  ),
+  skaters: (
+    <>
+      {[-4.4, 4.4].map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M-3.4 -2 L-3 -7 L0 -4.6 L3 -7 L3.4 -2 L0 3.4 Z" className="wd-park-sun" />
+          <path d="M-1.4 -1.6v.1M1.4 -1.6v.1M0 2.4v.1" className="wd-park-dot" />
+        </g>
+      ))}
+      <path d="M-7 6 Q0 3.6 7 6 M-5 8 Q0 6.4 5 8" className="wd-park-ink" />
+    </>
+  ),
   snowman: (
     <>
       <circle cy="3.4" r="4.6" className="wd-park-snow" />

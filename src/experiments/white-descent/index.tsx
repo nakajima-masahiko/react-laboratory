@@ -508,6 +508,10 @@ function CourseGame({
                     ? "クマと接触 · 減速"
                   : view.traps?.fish
                     ? "魚とごつん · 減速"
+                  : view.traps?.lord
+                    ? "湖の主とごつん · 減速"
+                  : view.traps?.foxes
+                    ? "キツネのペアとごつん · 減速"
                   : view.traps?.reindeer
                     ? "トナカイと接触 · 減速"
                   : view.traps?.snowman

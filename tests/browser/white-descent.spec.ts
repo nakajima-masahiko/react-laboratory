@@ -2961,6 +2961,63 @@ test("replays: broken records are passed over, 50 are kept, blocked or full stor
   await context.close();
 });
 
+test("MIRROR LAKE: into the skating foxes, then into the hole the lord of the lake has broken", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  await page.getByTestId("wd-course-mirror-lake").click();
+  await expect(game(page)).toHaveAttribute("data-course", "mirror-lake");
+  const { mirrorLake } = await import("../../src/experiments/white-descent/courses");
+  const pair = mirrorLake.pairs![0],
+    lord = mirrorLake.lords![0];
+  const met = await page.evaluate(
+    ({ pair }) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      let s = api.snapshot();
+      while (s.z < pair.z + 20 && !s.traps!.foxes) {
+        // To where they will be, slowly over the ice.
+        const a = ((s.time + pair.offset + Math.max(0, (pair.z - s.z) / 25)) / pair.every) * 2 * Math.PI;
+        const x = s.z < 100 ? 0 : pair.x + pair.round * Math.cos(a),
+          z = s.z < 100 ? 100 : Math.max(s.z + 3, pair.z + pair.round * Math.sin(a));
+        const err = Math.atan2(x - s.x, Math.max(6, z - s.z)) - s.heading;
+        api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: s.z < 120, brake: s.z > 140 && s.speed > 12 });
+        api.stepTicks(1);
+        s = api.snapshot();
+      }
+      return { foxes: s.traps!.foxes, falls: s.falls };
+    },
+    { pair },
+  );
+  expect(met).toEqual({ foxes: true, falls: 0 });
+  await expect(page.getByText("キツネのペアとごつん · 減速")).toBeVisible();
+  // Between the holes of the field, then straight at the one it broke.
+  const way = [...mirrorLake.routes!.fast.filter((p) => p.z < 330), { x: lord.out.x, z: lord.out.z }];
+  const fallen = await page.evaluate(
+    ({ way }) => {
+      const api = window.__WHITE_DESCENT__!;
+      api.restart();
+      let s = api.snapshot();
+      while (s.z < 350 && !s.traps!.pit) {
+        const t = way.find((p) => p.z > s.z) ?? way[way.length - 1];
+        const err = Math.atan2(t.x - s.x, Math.max(6, t.z - s.z)) - s.heading;
+        api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: s.z < 300, brake: false });
+        api.stepTicks(1);
+        s = api.snapshot();
+      }
+      return { pit: s.traps!.pit, x: s.x, z: s.z };
+    },
+    { way },
+  );
+  expect(fallen.pit).toBe(true);
+  expect(Math.hypot(fallen.x - lord.out.x, fallen.z - lord.out.z)).toBeLessThan(4);
+  await expect(page.getByText("湖に落ちた · 復帰中")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("MIRROR LAKE from the course map: a fish in the face, into a hole and out, then the fast way for gold", async ({
   page,
 }) => {
