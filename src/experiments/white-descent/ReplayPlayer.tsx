@@ -10,6 +10,7 @@ import { replayOrder, replayViews, type ReplayView } from "./camera";
 import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { behind, turn, zoom } from "./orbit";
+import { paced, paces } from "./pace";
 import { alpine } from "./palette";
 import { loadSettings } from "./records";
 import { older, rates, Replay, type SavedRun } from "./replay";
@@ -46,7 +47,10 @@ export function ReplayPlayer({
     change();
   }, []);
   const [{ race, input, replay }] = useState(() => {
-    const course = conditions(courseById(saved.course), saved.weather);
+    const course = paced(
+      conditions(courseById(saved.course), saved.weather),
+      saved.pace ?? "standard",
+    );
     const race = new Descent(saved.seed, { lowMotion: settings.lowMotion }, undefined, course);
     const input = emptyInput();
     return { race, input, replay: new Replay(saved, race, input) };
@@ -57,7 +61,7 @@ export function ReplayPlayer({
       time: replay.time,
       playing: replay.playing,
       rate: replay.rate,
-      speed: Math.round(race.speed * 3.6),
+      speed: Math.round(race.speed * race.pace * 3.6),
     }),
     [replay, race],
   );
@@ -139,8 +143,8 @@ export function ReplayPlayer({
       if (e.code === "Escape") return onClose();
       // The bar's own controls keep their keys.
       if (at === "INPUT" || at === "SELECT") return;
-      if (e.code === "ArrowLeft") replay.seek(replay.time - SKIP);
-      else if (e.code === "ArrowRight") replay.seek(replay.time + SKIP);
+      if (e.code === "ArrowLeft") replay.seek(replay.time - SKIP * replay.pace);
+      else if (e.code === "ArrowRight") replay.seek(replay.time + SKIP * replay.pace);
       else if (e.code === "Space" && at !== "BUTTON" && at !== "A" && !e.repeat)
         replay.toggle();
       else if (e.code === "KeyV" && !e.repeat)
@@ -193,6 +197,7 @@ export function ReplayPlayer({
           <b>{name}</b>
           <small>
             リプレイ · {weathers[saved.weather].label} ·{" "}
+            {saved.pace && `${paces[saved.pace].label} · `}
             {saved.mode === "race"
               ? `${saved.run.score.toFixed(2)} 秒`
               : `${saved.tricks.toLocaleString("en-US")} 点`}
@@ -205,7 +210,7 @@ export function ReplayPlayer({
         <input
           type="range"
           aria-label="再生位置"
-          aria-valuetext={`${now.time.toFixed(1)} 秒`}
+          aria-valuetext={`${(now.time / replay.pace).toFixed(1)} 秒`}
           min={0}
           max={replay.end}
           step="any"
@@ -216,7 +221,7 @@ export function ReplayPlayer({
             const by = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
             if (!by) return;
             e.preventDefault();
-            act(() => replay.seek(replay.time + by * SKIP));
+            act(() => replay.seek(replay.time + by * SKIP * replay.pace));
           }}
         />
         <div>
@@ -229,7 +234,8 @@ export function ReplayPlayer({
             {now.playing ? "Ⅱ" : "▶"}
           </button>
           <span data-testid="wd-replay-time">
-            {now.time.toFixed(1)} <small>/ {replay.end.toFixed(1)} 秒</small>
+            {(now.time / replay.pace).toFixed(1)}{" "}
+            <small>/ {(replay.end / replay.pace).toFixed(1)} 秒</small>
           </span>
           <span className="wd-replay-speed">
             {now.speed} <small>km/h</small>

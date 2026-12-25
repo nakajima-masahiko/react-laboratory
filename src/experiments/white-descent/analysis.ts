@@ -1,5 +1,6 @@
 import type { Course } from "./courses";
 import { EVERY, type Tape } from "./ghost";
+import { rateOf } from "./pace";
 
 // Reading a finished race back from its tape (#154): where time was lost or
 // won against the best run before it, and how fast each part was skied.
@@ -7,7 +8,8 @@ import { EVERY, type Tape } from "./ghost";
 export type Moment = { time: number; x: number; speed: number };
 export type Trace = { at: (z: number) => Moment; time: number };
 
-export function traceOf(tape: Tape): Trace {
+/** pace: how many of the tape's seconds pass in a real one (rateOf). */
+export function traceOf(tape: Tape, pace = 1): Trace {
   const n = tape.data.length / 6;
   const points: { z: number; time: number; x: number; speed: number }[] = [];
   let furthest = -Infinity;
@@ -16,10 +18,10 @@ export function traceOf(tape: Tape): Trace {
     // The first time each place was reached: a skier can slide back.
     if (z <= furthest) continue;
     furthest = z;
-    const time = i === n - 1 ? tape.time : (i * EVERY + 1) / 120;
+    const time = (i === n - 1 ? tape.time : (i * EVERY + 1) / 120) / pace;
     const a = Math.max(0, i - 2),
       b = Math.min(n - 1, i + 2);
-    const when = (k: number) => (k === n - 1 ? tape.time : (k * EVERY + 1) / 120);
+    const when = (k: number) => (k === n - 1 ? tape.time : (k * EVERY + 1) / 120) / pace;
     const way = (k: number, f: number) => tape.data[k * 6 + f] / 100;
     points.push({
       z,
@@ -31,7 +33,7 @@ export function traceOf(tape: Tape): Trace {
     });
   }
   return {
-    time: tape.time,
+    time: tape.time / pace,
     at(z) {
       let low = 0,
         high = points.length - 1;
@@ -114,7 +116,8 @@ const LEAP = 6;
 /** The snow skied, from the path and the course's own snow in its weather:
  *  nothing more is recorded, so any tape can be read. */
 export function ridden(course: Course, tape: Tape): Ridden {
-  const n = tape.data.length / 6;
+  const n = tape.data.length / 6,
+    pace = rateOf(course);
   const spans: Ridden["spans"] = [];
   const sums = new Map<Under, { way: number; time: number }>();
   let furthest = 0;
@@ -126,7 +129,7 @@ export function ridden(course: Course, tape: Tape): Ridden {
     const under: Under = flags & 1 ? course.snow((x + toX) / 200, (z + toZ) / 200) : "air";
     const sum = sums.get(under) ?? { way: 0, time: 0 };
     sum.way += way;
-    sum.time += i === n - 2 ? tape.time - (i * EVERY + 1) / 120 : EVERY / 120;
+    sum.time += (i === n - 2 ? tape.time - (i * EVERY + 1) / 120 : EVERY / 120) / pace;
     sums.set(under, sum);
     // As in the trace, the first time each place was reached.
     if (toZ / 100 <= furthest) continue;

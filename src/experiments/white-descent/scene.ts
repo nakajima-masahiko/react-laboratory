@@ -1229,7 +1229,7 @@ export function mountDescent(
       ? "chase"
       : (hooks.camera?.() ?? "chase");
     const blend = shouldAdvance()
-      ? 1 - Math.exp(-Math.min(dt, 0.1) * (mode === "first" ? 10 : 6))
+      ? 1 - Math.exp(-Math.min(dt, 0.1) * race.pace * (mode === "first" ? 10 : 6))
       : 1;
     // How closely each view turns with the skis. First person always follows.
     const follow =
@@ -1239,23 +1239,25 @@ export function mountDescent(
           ? 0
           : { chase: 0.76, action: 0.92, drone: 0.4, left: 0, right: 0, free: 0 }[mode];
     followYaw += (race.travelHeading * follow - followYaw) * blend;
+    // A faster pace also looks it, up to a lens that is still a lens.
+    const felt = Math.max(race.speed, Math.min(36, race.speed * Math.sqrt(race.pace)));
     const rush =
       (fx.camera || mode === "action") && !low
-        ? Math.pow(race.speed / 28, 2)
+        ? Math.pow(felt / 28, 2)
         : 0;
     const beside = mode === "left" || mode === "right";
     const fov =
       mode === "first"
         ? low
           ? 68
-          : 70 + race.speed * 0.36
+          : 70 + felt * 0.36
         : mode === "drone" || mode === "free"
           ? 50
           : beside
             ? 42
           : low
             ? 62
-            : 55 + race.speed * 0.56 + 7 * rush;
+            : 55 + felt * 0.56 + 7 * rush;
     if (Math.abs(camera.fov - fov) > 0.025) {
       camera.fov += blend * (fov - camera.fov);
       camera.updateProjectionMatrix();

@@ -2984,3 +2984,97 @@ test("AVALANCHE RUN from the course map: into a ball, an avalanche and an eagle,
   await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
   expect(errors).toEqual([]);
 });
+
+test("the pace by touch: three to pick, real times and speeds, a best for each, kept in the replay", async ({
+  browser,
+}, info) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const open = page.getByTestId("wd-course-open"),
+    north = page.getByTestId("wd-course-north-ridge"),
+    toTitle = () => pressCard(page.getByRole("button", { name: "タイトルへ" }), "tap");
+  // Straight down, 13 gates missed. The engine's own seconds.
+  const finish = () =>
+    page.evaluate(() => {
+      const api = window.__WHITE_DESCENT__!;
+      api.clock("manual");
+      api.restart();
+      api.setInput({ steer: 0, tuck: true, brake: false });
+      for (let i = 0; i < 200 && api.snapshot().phase === "skiing"; i++)
+        api.stepTicks(120);
+      api.setInput({ steer: 0, tuck: false, brake: false });
+      return api.snapshot().time;
+    });
+  await expect(game(page)).toHaveAttribute("data-pace", "standard");
+  const time = await finish();
+  await expect(page.getByTestId("wd-result-score")).toContainText((time + 39).toFixed(2));
+  await toTitle();
+  for (const [p, label, rate] of [
+    ["fast", "高速", 1.25],
+    ["extreme", "超高速", 1.5],
+  ] as const) {
+    await open.tap();
+    const choice = page.getByTestId(`wd-pace-${p}`);
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.tap();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(north).toContainText("記録なし");
+    await page.getByRole("button", { name: "閉じる" }).tap();
+    await expect(game(page)).toHaveAttribute("data-pace", p);
+    await expect(open).toContainText(label);
+    await expect(page.getByTestId("wd-best")).toHaveCount(0);
+    // The very same run, in less time on the clock.
+    expect(await finish()).toBe(time);
+    const score = (time / rate + 39).toFixed(2);
+    await expect(page.getByTestId("wd-result-score")).toContainText(score);
+    await expect(page.locator(".wd-card")).toContainText(`${label}の`);
+    await expect(page.getByTestId("wd-result")).toContainText(`${Math.round(28 * 3.6 * rate)} km/h`);
+    await toTitle();
+    await expect(page.getByTestId("wd-best")).toContainText(score);
+  }
+  // It stays for the next visit, and the standard best is as it was.
+  await page.reload();
+  await expect(game(page)).toHaveAttribute("data-pace", "extreme");
+  // In real time the clock on screen keeps up with the one on the wall.
+  await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing", { timeout: 10_000 });
+  const shown = () =>
+    page.evaluate(() => [
+      performance.now() / 1000,
+      window.__WHITE_DESCENT__!.snapshot().time / 1.5,
+    ]);
+  const [w0, t0] = await shown();
+  await page.waitForTimeout(3000);
+  const [w1, t1] = await shown();
+  expect(Math.abs(t1 - t0 - (w1 - w0))).toBeLessThan(0.5);
+  await page.getByRole("button", { name: "一時停止" }).tap();
+  await toTitle();
+  await page.getByRole("button", { name: "リプレイ" }).tap();
+  const items = page.getByTestId("wd-replay-item");
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText("超高速");
+  await expect(items.nth(1)).toContainText("高速");
+  await expect(items.nth(2)).not.toContainText("高速");
+  await items.nth(0).getByRole("button").first().tap();
+  await expect(page.getByTestId("wd-replay")).toContainText("超高速");
+  await expect(page.getByTestId("wd-replay-time")).toContainText(`/ ${(time / 1.5).toFixed(1)} 秒`);
+  await page.getByRole("button", { name: "閉じる" }).tap();
+  await page.getByTestId("wd-replays").getByRole("button", { name: "閉じる" }).tap();
+  await open.tap();
+  await page.getByTestId("wd-pace-standard").tap();
+  await expect(north).toContainText(`${(time + 39).toFixed(2)} 秒`);
+  await north.tap();
+  await expect(game(page)).toHaveAttribute("data-pace", "standard");
+  expect(errors).toEqual([]);
+  await context.close();
+});

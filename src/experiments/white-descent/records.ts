@@ -16,16 +16,19 @@ import { readTape, type Tape } from "./ghost";
 import { readRun } from "./replay";
 import { rivalOrder, type RivalId } from "./rivals";
 import { weatherOrder, type Weather } from "./weather";
+import { paceOrder, type Pace } from "./pace";
 import { courses, northRidge, type Course, type CourseId } from "./courses";
 
 // v2 scores gates (#151 phase 2); a v1 time-only best is not comparable.
 const BEST = "white-descent.best.v2";
 // One best per course (#153). NORTH RIDGE keeps the key it always had.
-// Each condition other than clear weather keeps its own (#153 phase 4).
+// Each condition other than clear weather keeps its own (#153 phase 4), and
+// so does each pace above the standard one.
 const bestKey = (course: Course = northRidge) =>
   (course.id === northRidge.id ? BEST : `${BEST}.${course.id}`) +
   (course.edition ? `.${course.edition}` : "") +
-  (course.weather ? `.${course.weather}` : "");
+  (course.weather ? `.${course.weather}` : "") +
+  (course.pace ? `.${course.pace}` : "");
 const SETTINGS = "white-descent.settings.v1";
 const LESSON = "white-descent.lesson.v1";
 
@@ -59,6 +62,8 @@ export type Saved = {
   course: CourseId;
   // The condition picked with it (#153 phase 4).
   weather: Weather;
+  // How fast it is skied.
+  pace: Pace;
   // Who skis along (#153 phase 5).
   rivals: RivalId[];
   ghost: boolean;
@@ -83,6 +88,7 @@ export const defaults: Saved = {
   padZone: "standard",
   course: "north-ridge",
   weather: "clear",
+  pace: "standard",
   rivals: [],
   ghost: false,
   map: true,
@@ -154,6 +160,7 @@ export function loadSettings(): Saved {
       defaults.course,
     ),
     weather: pick(v.weather, weatherOrder, defaults.weather),
+    pace: pick(v.pace, paceOrder, defaults.pace),
     rivals: Array.isArray(v.rivals)
       ? rivalOrder.filter((id) => (v.rivals as unknown[]).includes(id))
       : defaults.rivals,
@@ -166,11 +173,12 @@ export function saveSettings(s: Saved) {
   write(SETTINGS, s);
 }
 
-// Free Ride (#153 phase 6): the best trick score per course and condition,
+// Free Ride (#153 phase 6): the best trick score per course, condition and pace,
 // and the places found so far, by id.
 const TRICKS = "white-descent.tricks.v1";
 const SIGHTS = "white-descent.sights.v1";
-const trickKey = (course: Course) => `${course.id}.${course.weather ?? "clear"}`;
+const trickKey = (course: Course) => 
+  `${course.id}.${course.weather ?? "clear"}` + (course.pace ? `.${course.pace}` : "");
 const tricks = () => {
   const v = read(TRICKS);
   return v && typeof v === "object" ? (v as Record<string, unknown>) : {};

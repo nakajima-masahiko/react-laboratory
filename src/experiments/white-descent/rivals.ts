@@ -184,10 +184,11 @@ export class RivalRun {
   get result(): Finish | null {
     const r = this.race;
     if (r.phase !== "finished") return null;
+    const time = r.time / r.pace;
     return {
-      time: r.time,
+      time,
       missed: r.missed.length,
-      score: r.time + r.missed.length * GATE_PENALTY,
+      score: time + r.missed.length * GATE_PENALTY,
     };
   }
 }
@@ -195,7 +196,7 @@ export class RivalRun {
 const known = new Map<string, Finish | null>();
 /** How a rival's run ends on this course: the very run it will ski. */
 export function forecast(id: RivalId, course: Course, seed: number) {
-  const key = [id, course.id, course.weather, seed].join();
+  const key = [id, course.id, course.weather, course.pace, seed].join();
   if (!known.has(key)) {
     const run = new RivalRun(id, course, seed);
     run.start();

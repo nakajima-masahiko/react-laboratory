@@ -2,6 +2,7 @@ import type { Best } from "./records";
 import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
 import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
+import { paceOrder, paces, type Pace } from "./pace";
 import type { TrickJudge } from "./tricks";
 import { weatherOrder, type Weather } from "./weather";
 
@@ -24,6 +25,8 @@ export type SavedRun = {
   engine: string;
   course: CourseId;
   weather: Weather;
+  // Absent for a run at the standard pace, as in every run from before.
+  pace?: Pace;
   seed: number;
   mode: "race" | "free";
   run: Best;
@@ -87,6 +90,7 @@ export function readSaved(value: unknown): SavedRun | null {
   if (
     !course ||
     !weatherOrder.includes(s.weather!) ||
+    (s.pace !== undefined && !paceOrder.includes(s.pace)) ||
     (s.mode !== "race" && s.mode !== "free") ||
     !Number.isSafeInteger(s.seed) ||
     !finite(s.at, 0, 8.64e15) ||
@@ -114,6 +118,7 @@ export function readSaved(value: unknown): SavedRun | null {
     engine: s.engine,
     course: course.id,
     weather: s.weather!,
+    ...(s.pace ? { pace: s.pace } : {}),
     seed: s.seed!,
     mode: s.mode,
     run,
@@ -142,10 +147,13 @@ export class Replay {
   rate = 1;
   readonly trick: Trick = { spin: 0, grab: 0, spread: 0 };
   readonly saved: SavedRun;
+  // The bar shows real seconds; time and end are on the engine's clock.
+  readonly pace: number;
   private race: Descent;
   private input: Input;
   constructor(saved: SavedRun, race: Descent, input: Input) {
     this.saved = saved;
+    this.pace = paces[saved.pace ?? "standard"].rate;
     this.race = race;
     this.input = input;
     this.retouch();
@@ -197,7 +205,7 @@ export class Replay {
   }
   /** Once per drawn frame. */
   advance(dt: number) {
-    if (this.playing) this.seek(this.time + dt * this.rate);
+    if (this.playing) this.seek(this.time + dt * this.rate * this.pace);
   }
   private place() {
     const { race, input } = this;

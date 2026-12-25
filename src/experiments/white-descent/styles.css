@@ -1271,6 +1271,10 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
+.wd-weather > .wd-paces {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+}
 .white-descent .wd-weather button {
   min-height: 44px;
   padding: 4px 2px;

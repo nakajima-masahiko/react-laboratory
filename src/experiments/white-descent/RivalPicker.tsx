@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Course } from "./courses";
 import { forecast, rivalOrder, rivals, type RivalId } from "./rivals";
+import { paces } from "./pace";
 import { weathers } from "./weather";
 
 // Who to ski with (#153 phase 5): any of the AI skiers and the ghost of the
@@ -68,6 +69,7 @@ export function RivalPicker({
         </header>
         <p>
           {course.name} · {weathers[course.weather ?? "clear"].label}
+          {course.pace && ` · ${paces[course.pace].label}`}
           。同じ雪、同じ物理で滑ります。ぶつかることはありません。
         </p>
         <ul className="wd-map-list">

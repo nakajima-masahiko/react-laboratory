@@ -222,15 +222,17 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       );
       // Full course: powder hushes and darkens the bed, ice thins it.
       const soft = !full ? 1 : r.snow === "powder" ? 0.62 : r.snow === "ice" ? 1.25 : 1;
-      fade(bed.frequency, (270 + speed * 680) * soft);
-      fade(blade.frequency, (r.snow === "ice" ? 2750 : 1410) + speed * 1240);
+      // A faster pace sounds higher, not louder.
+      const heard = speed * r.pace;
+      fade(bed.frequency, (270 + heard * 680) * soft);
+      fade(blade.frequency, (r.snow === "ice" ? 2750 : 1410) + heard * 1240);
       fade(wash.gain, 0.22 * speed * (full && r.snow === "powder" ? 1.2 : 1));
       fade(edge.gain, 0.35 * speed * bite);
       if (!full) return;
       // Wind rises with the square of speed and opens up in the air.
       const rush = r.phase === "skiing" ? Math.min(1, r.speed / 28) : 0;
       const gusting = 0.85 + 0.15 * Math.sin(r.time * 0.9) * Math.sin(r.time * 2.3);
-      fade(gust.frequency, 520 + rush * 1500 + (r.grounded ? 0 : 380));
+      fade(gust.frequency, 520 + rush * r.pace * 1500 + (r.grounded ? 0 : 380));
       fade(wind.gain, 0.2 * rush * rush * gusting * (r.grounded ? 1 : 1.45));
       fade(ambience.gain, r.phase === "skiing" ? 0.05 + 0.5 * r.rumble : 0);
       if (r.landings > landings) {

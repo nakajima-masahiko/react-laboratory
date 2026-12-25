@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { courseById } from "./courses";
 import { older } from "./replay";
 import { deleteRun, KEEP, listRuns, type Kept } from "./replay-store";
+import { paces } from "./pace";
 import { weathers } from "./weather";
 
 const day = new Intl.DateTimeFormat("ja-JP", {
@@ -97,6 +98,7 @@ export function ReplayList({
                   </em>
                   <small>
                     {day.format(r.at)} · {weathers[r.weather].label} ·{" "}
+                    {r.pace && `${paces[r.pace].label} · `}
                     {r.mode === "race" ? "レース" : "フリーライド"}
                     {older(r) && " · 以前の版"}
                   </small>

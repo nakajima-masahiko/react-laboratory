@@ -8,6 +8,7 @@ import { rivals as cast, type RivalId } from "./rivals";
 import type { FreeView } from "./free-ride";
 import { conditions, weathers, type Weather } from "./weather";
 import { weatherSky } from "./weather-scene";
+import { paced, paces, rateOf, type Pace } from "./pace";
 import { alpine } from "./palette";
 import { pickSky, skies, skyChoices, type Sky } from "./sky";
 import type { Edition } from "./edition";
@@ -85,9 +86,10 @@ export default function WhiteDescent() {
 // game afresh for it: terrain, gates and the best run all change.
 function FullCourse() {
   // The condition (#153 phase 4) is picked with it and stays through retries.
-  const [{ id, weather }, setCourse] = useState<{
+  const [{ id, weather, pace }, setCourse] = useState<{
     id: CourseId;
     weather: Weather;
+    pace: Pace;
   }>(loadCourse);
   // After a pick from the map, focus returns to the course button of the
   // new game (the old one is gone with the old game).
@@ -100,8 +102,8 @@ function FullCourse() {
   if (replay) return <ReplayPlayer saved={replay} onClose={closeReplay} />;
   return (
     <CourseGame
-      key={`${id}.${weather}`}
-      course={conditions(courseById(id), weather)}
+      key={`${id}.${weather}.${pace}`}
+      course={paced(conditions(courseById(id), weather), pace)}
       picked={picked}
       listed={listed}
       onReplay={(run) => {
@@ -109,17 +111,17 @@ function FullCourse() {
         setListed(true);
         setReplay(run);
       }}
-      onCourse={(id, weather) => {
+      onCourse={(id, weather, pace) => {
         setPicked(true);
         setListed(false);
-        setCourse({ id, weather });
+        setCourse({ id, weather, pace });
       }}
     />
   );
 }
 const loadCourse = () => {
-  const { course: id, weather } = loadSettings();
-  return { id, weather };
+  const { course: id, weather, pace } = loadSettings();
+  return { id, weather, pace };
 };
 // #162 adopted the cross pad, the sky gradient and the BGM. The full course
 // defaults to them; the horizontal handle stays selectable.
@@ -135,7 +137,7 @@ function CourseGame({
   // Opens with the list of saved runs, coming back from one.
   listed: boolean;
   onReplay: (run: SavedRun) => void;
-  onCourse: (id: CourseId, weather: Weather) => void;
+  onCourse: (id: CourseId, weather: Weather, pace: Pace) => void;
 }) {
   // Settings come back from the last visit (#151).
   const [saved] = useState(loadSettings);
@@ -187,6 +189,7 @@ function CourseGame({
   // The chosen background belongs to clear weather; the other conditions
   // bring their own sky.
   const weather = layout.weather ?? "clear";
+  const pace = layout.pace ?? "standard";
   const sky =
     weather !== "clear"
       ? weatherSky[weather]
@@ -252,7 +255,13 @@ function CourseGame({
     race: descent,
     field,
   } = useDescent(undefined, undefined, false, muted, edition);
-  const condition = weather === "clear" ? "" : `${weathers[weather].label}の `;
+  // The run's clock and speed as the player reads them (pace.ts).
+  const rate = rateOf(layout);
+  const clock = view.time / rate;
+  const condition =
+    [weather !== "clear" && weathers[weather].label, layout.pace && paces[pace].label]
+      .filter(Boolean)
+      .join("・") + (weather === "clear" && !layout.pace ? "" : "の ");
   const playing = view.phase === "skiing";
   const race = mode === "race";
   const finished = view.phase === "finished";
@@ -310,6 +319,7 @@ function CourseGame({
       padZone,
       course: layout.id,
       weather,
+      pace,
       rivals: along,
       ghost,
       map: miniMap,
@@ -331,6 +341,7 @@ function CourseGame({
     padZone,
     layout.id,
     weather,
+    pace,
     along,
     ghost,
     miniMap,
@@ -344,6 +355,7 @@ function CourseGame({
       data-mode={mode}
       data-course={layout.id}
       data-weather={weather}
+      data-pace={pace}
       data-map={playing && miniMap}
       data-hand={padSide}
       style={
@@ -360,6 +372,7 @@ function CourseGame({
         </a>
         <span className="wd-location">
           {layout.name} <i /> {weather === "clear" ? "02" : weathers[weather].label}
+          {layout.pace && ` · ${paces[pace].label}`}
         </span>
         {(view.phase === "ready" || finished) && !count && (
           <button
@@ -396,7 +409,7 @@ function CourseGame({
         <section className="wd-hud" aria-label="滑走情報">
           <div className="wd-speed">
             <strong data-testid="wd-speed">
-              {Math.round(view.speed * 3.6)}
+              {Math.round(view.speed * rate * 3.6)}
             </strong>
             <span>KM/H</span>
           </div>
@@ -453,7 +466,7 @@ function CourseGame({
           <div className="wd-time">
             <span>RUN TIME</span>
             <b>
-              {view.time.toFixed(1)} <small>s</small>
+              {clock.toFixed(1)} <small>s</small>
             </b>
           </div>
           <div
@@ -542,15 +555,15 @@ function CourseGame({
           </span>
         </div>
       )}
-      {playing && view.time < 0.7 && (
+      {playing && clock < 0.7 && (
         <div className="wd-countdown wd-go" aria-hidden="true">
           <span>GO</span>
         </div>
       )}
       {playing &&
         mode === "lesson" &&
-        view.time >= 0.7 &&
-        (lessonStep || view.time - lesson.doneAt < 4) && (
+        clock >= 0.7 &&
+        (lessonStep || clock - lesson.doneAt < 4) && (
           <LessonPrompt step={lessonStep} lesson={lesson} cross={cross} />
         )}
       {playing && free?.next && (
@@ -561,8 +574,8 @@ function CourseGame({
           <b>{free.next.name}</b> {free.next.metres} m
         </div>
       )}
-      {playing && free && <FreeNews view={free} time={view.time} cross={cross} />}
-      {playing && race && course.gate > 0 && view.time - course.split < 1.6 && (
+      {playing && free && <FreeNews view={free} time={clock} pace={rate} cross={cross} />}
+      {playing && race && course.gate > 0 && clock - course.split < 1.6 && (
         <div
           className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
           role="status"
@@ -670,10 +683,10 @@ function CourseGame({
                   onClick={card(() => setMapOpen(true))}
                 >
                   <small>
-                    {layout.difficulty} · {layout.stats.km} km · {weathers[weather].label}
+                    {layout.difficulty} · {layout.stats.km} km · {weathers[weather].label} · {paces[pace].label}
                   </small>
                   <b>{layout.name}</b>
-                  <span>コース・天候 ›</span>
+                  <span>コース・天候・速さ ›</span>
                 </button>
                 <button
                   className="wd-course-pick wd-rival-pick"
@@ -994,6 +1007,7 @@ function CourseGame({
         <CourseMap
           current={layout.id}
           weather={weather}
+          pace={pace}
           onPick={onCourse}
           onClose={() => setMapOpen(false)}
         />
@@ -1121,9 +1135,19 @@ function LessonPrompt({
 
 // Free Ride's news (#153 phase 6): a landed trick, a place reached, or in
 // the first seconds how to do either.
-function FreeNews({ view, time, cross }: { view: FreeView; time: number; cross: boolean }) {
+function FreeNews({
+  view,
+  time,
+  pace,
+  cross,
+}: {
+  view: FreeView;
+  time: number;
+  pace: number;
+  cross: boolean;
+}) {
   const { last, sight, sightAt } = view;
-  const place = sight && time - sightAt < 3.2 && (!last || sightAt >= last.at - 1.2);
+  const place = sight && time - sightAt / pace < 3.2 && (!last || sightAt >= last.at - 1.2);
   if (place)
     return (
       <div className="wd-lesson wd-news" role="status" data-testid="wd-sight">
@@ -1132,7 +1156,7 @@ function FreeNews({ view, time, cross }: { view: FreeView; time: number; cross: 
         <span>{sight.note}</span>
       </div>
     );
-  if (last && time - last.at < 2)
+  if (last && time - last.at / pace < 2)
     return (
       <div className="wd-split" role="status" data-testid="wd-trick">
         {last.name} <b>+{last.points}</b>
