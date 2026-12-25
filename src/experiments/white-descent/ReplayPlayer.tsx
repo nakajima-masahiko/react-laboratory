@@ -11,6 +11,7 @@ import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { behind, turn, zoom } from "./orbit";
 import { paced, paces } from "./pace";
+import { ReplayFilm } from "./ReplayFilm";
 import { alpine } from "./palette";
 import { loadSettings } from "./records";
 import { older, rates, Replay, type SavedRun } from "./replay";
@@ -71,6 +72,14 @@ export function ReplayPlayer({
     setNow(look());
   };
   const [error, setError] = useState("");
+  // Making a video of it. The view rests meanwhile: a phone need not hold and
+  // draw two mountains.
+  const [filming, setFilming] = useState(false);
+  const film = useRef<HTMLButtonElement>(null);
+  const endFilm = useCallback(() => {
+    setFilming(false);
+    film.current?.focus();
+  }, []);
   const [sky] = useState(() =>
     saved.weather !== "clear"
       ? weatherSky[saved.weather]
@@ -79,6 +88,7 @@ export function ReplayPlayer({
         : settings.sky,
   );
   useEffect(() => {
+    if (filming) return;
     let cleanup: (() => void) | undefined;
     const scheduled = requestAnimationFrame(() => {
       try {
@@ -108,7 +118,7 @@ export function ReplayPlayer({
       cancelAnimationFrame(scheduled);
       cleanup?.();
     };
-  }, [race, input, replay, look, saved, settings, sky, orbit]);
+  }, [race, input, replay, look, saved, settings, sky, orbit, filming]);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const drag = (e: PointerEvent) => {
     const from = fingers.current.get(e.pointerId);
@@ -138,13 +148,14 @@ export function ReplayPlayer({
   const play = useRef<HTMLButtonElement>(null);
   useEffect(() => play.current?.focus(), []);
   useEffect(() => {
+    if (filming) return;
     const down = (e: KeyboardEvent) => {
       const at = e.target instanceof HTMLElement ? e.target.tagName : "";
       if (e.code === "Escape") return onClose();
       // The bar's own controls keep their keys.
       if (at === "INPUT" || at === "SELECT") return;
-      if (e.code === "ArrowLeft") replay.seek(replay.time - SKIP * replay.pace);
-      else if (e.code === "ArrowRight") replay.seek(replay.time + SKIP * replay.pace);
+      if (e.code === "ArrowLeft") replay.seek(replay.time - SKIP);
+      else if (e.code === "ArrowRight") replay.seek(replay.time + SKIP);
       else if (e.code === "Space" && at !== "BUTTON" && at !== "A" && !e.repeat)
         replay.toggle();
       else if (e.code === "KeyV" && !e.repeat)
@@ -161,7 +172,7 @@ export function ReplayPlayer({
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [replay, onClose, orbit, look360]);
+  }, [replay, onClose, orbit, look360, filming]);
   const name = race.course.name;
   return (
     <main
@@ -196,7 +207,8 @@ export function ReplayPlayer({
         <div>
           <b>{name}</b>
           <small>
-            リプレイ · {weathers[saved.weather].label} ·{" "}
+            <span>リプレイ · </span>
+            {weathers[saved.weather].label} ·{" "}
             {saved.pace && `${paces[saved.pace].label} · `}
             {saved.mode === "race"
               ? `${saved.run.score.toFixed(2)} 秒`
@@ -204,13 +216,26 @@ export function ReplayPlayer({
             {older(saved) && " · 以前の版の記録"}
           </small>
         </div>
+        <button
+          ref={film}
+          className="wd-film-open"
+          onClick={() => {
+            act(() => {
+              if (replay.playing) replay.toggle();
+            });
+            setError("");
+            setFilming(true);
+          }}
+        >
+          動画を保存
+        </button>
         <button onClick={onClose}>閉じる</button>
       </header>
       <section className="wd-replay-bar" aria-label="再生の操作">
         <input
           type="range"
           aria-label="再生位置"
-          aria-valuetext={`${(now.time / replay.pace).toFixed(1)} 秒`}
+          aria-valuetext={`${now.time.toFixed(1)} 秒`}
           min={0}
           max={replay.end}
           step="any"
@@ -221,7 +246,7 @@ export function ReplayPlayer({
             const by = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
             if (!by) return;
             e.preventDefault();
-            act(() => replay.seek(replay.time + by * SKIP * replay.pace));
+            act(() => replay.seek(replay.time + by * SKIP));
           }}
         />
         <div>
@@ -234,8 +259,7 @@ export function ReplayPlayer({
             {now.playing ? "Ⅱ" : "▶"}
           </button>
           <span data-testid="wd-replay-time">
-            {(now.time / replay.pace).toFixed(1)}{" "}
-            <small>/ {(replay.end / replay.pace).toFixed(1)} 秒</small>
+            {now.time.toFixed(1)} <small>/ {replay.end.toFixed(1)} 秒</small>
           </span>
           <span className="wd-replay-speed">
             {now.speed} <small>km/h</small>
@@ -264,6 +288,20 @@ export function ReplayPlayer({
           </select>
         </div>
       </section>
+      {filming && (
+        <ReplayFilm
+          saved={saved}
+          at={now.time}
+          end={replay.end}
+          rate={now.rate}
+          view={camera}
+          onView={setCamera}
+          orbit={orbit}
+          sky={sky}
+          lowMotion={settings.lowMotion}
+          onClose={endFilm}
+        />
+      )}
       {error && (
         <div className="wd-error" role="alert">
           {error}

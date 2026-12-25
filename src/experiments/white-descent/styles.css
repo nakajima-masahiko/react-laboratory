@@ -1164,6 +1164,9 @@
 .wd-park-fur {
   fill: var(--wd-bough);
 }
+.wd-park-face {
+  fill: var(--wd-macaqueFace);
+}
 .wd-park-hole {
   fill: var(--wd-ink);
 }
@@ -1932,6 +1935,11 @@
 .wd-rm-bear {
   fill: var(--wd-bear);
 }
+.wd-rm-monkey {
+  fill: var(--wd-macaqueFace);
+  stroke: var(--wd-macaqueDark);
+  stroke-width: 1.4;
+}
 .wd-rm-bridge {
   fill: var(--wd-bough);
 }
@@ -2639,10 +2647,12 @@
   opacity: 0.8;
 }
 .white-descent .wd-replay-play {
+  flex: none;
   width: 52px;
   padding: 0;
 }
 .wd-replay-bar select {
+  min-width: 58px;
   min-height: 44px;
   padding: 0 6px;
   border: 1px solid color-mix(in srgb, var(--wd-ink) 25%, transparent);
@@ -2651,6 +2661,97 @@
   color: var(--wd-ink);
   font: inherit;
   font-size: 13px;
+}
+/* Making a video of a replay. */
+.white-descent .wd-replay-head .wd-film-open {
+  margin-left: auto;
+}
+.white-descent .wd-film-open + button {
+  margin-left: 0;
+}
+.wd-replay-head:has(.wd-film-open) {
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .white-descent .wd-replay-head button {
+    padding: 10px;
+  }
+  .wd-replay-head > div {
+    padding: 6px 8px;
+  }
+  .wd-replay-head b,
+  .wd-replay-head small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wd-replay-head small span {
+    display: none;
+  }
+}
+.wd-film:focus {
+  outline: none;
+}
+.wd-film-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.wd-film-options label {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.wd-film-options select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 25%, transparent);
+  border-radius: 4px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  font: inherit;
+  font-size: 14px;
+}
+.white-descent .wd-film-go {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--wd-ink);
+  border-radius: 4px;
+  background: var(--wd-ink);
+  color: var(--wd-white);
+  font-weight: 700;
+  text-decoration: none;
+}
+.wd-film-screen {
+  justify-self: center;
+  max-width: 100%;
+  height: min(46vh, 420px);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--wd-haze);
+}
+.wd-film-screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* As .wd-scene canvas. */
+  transform: scaleX(-1);
+}
+.wd-film progress {
+  width: 100%;
+  accent-color: var(--wd-coral);
+}
+.wd-film-done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wd-film-done > * {
+  flex: 1 1 120px;
 }
 @media (max-width: 480px) {
   .wd-replay-bar > div {

@@ -49,6 +49,13 @@ export type SceneHooks = {
   replay?: Replay;
   // Where the free view stands; the other views leave their place in it.
   orbit?: Orbit;
+  // Filming (#154): pictures of this size, each drawn only when asked for, so
+  // many seconds after the last. Nothing runs by itself.
+  film?: {
+    width: number;
+    height: number;
+    ready: (draw: (dt: number) => HTMLCanvasElement) => void;
+  };
 };
 export function mountDescent(
   host: HTMLDivElement,
@@ -63,11 +70,12 @@ export function mountDescent(
   const length = race.length;
   const fx = effects(race.trial?.variant);
   const renderer = new T.WebGLRenderer({
-    antialias: false,
+    // A film has fewer pixels than the screen, so its edges would show steps.
+    antialias: Boolean(hooks.film),
     powerPreference: "high-performance",
   });
   if (hooks.probe) hooks.probe.renderer = gpuName(renderer.getContext());
-  let resolution = Math.min(devicePixelRatio, race.trial ? 1 : 1.5);
+  let resolution = hooks.film ? 1 : Math.min(devicePixelRatio, race.trial ? 1 : 1.5);
   renderer.setPixelRatio(resolution);
   renderer.setClearColor(p.sky);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -987,7 +995,7 @@ export function mountDescent(
   let compact = false,
     short = false;
   const resize = () => {
-    const { width, height: h } = host.getBoundingClientRect();
+    const { width, height: h } = hooks.film ?? host.getBoundingClientRect();
     renderer.setSize(width, h, false);
     camera.aspect = Math.max(1, width) / Math.max(1, h);
     compact = camera.aspect < 0.84 && h < 710;
@@ -1030,7 +1038,7 @@ export function mountDescent(
   function applyLevel(next: Level, scale = 1) {
     const set = levelSettings[next];
     level = next;
-    resolution = Math.min(devicePixelRatio, set.dpr) * scale;
+    resolution = hooks.film ? 1 : Math.min(devicePixelRatio, set.dpr) * scale;
     renderer.setPixelRatio(resolution);
     resize();
     (scene.fog as T.Fog).far = Math.min(set.fog, fogFar);
@@ -1041,14 +1049,14 @@ export function mountDescent(
   // A hidden tab draws nothing (#152): the loop stops and starts again,
   // without a time jump, when the tab is shown.
   const visibility = () => {
-    if (disposed || document.hidden || frame) return;
+    if (disposed || document.hidden || frame || hooks.film) return;
     previous = performance.now();
     frame = requestAnimationFrame(animate);
   };
   document.addEventListener("visibilitychange", visibility);
   function animate(now: number) {
     frame = 0;
-    if (disposed || document.hidden) return;
+    if (disposed || (document.hidden && !hooks.film)) return;
     const dt = Math.max(0, (now - previous) / 1000);
     previous = now;
     hooks.probe?.push(dt * 1000);
@@ -1438,9 +1446,14 @@ export function mountDescent(
       update();
       hud = now;
     }
-    frame = requestAnimationFrame(animate);
+    if (!hooks.film) frame = requestAnimationFrame(animate);
   }
-  frame = requestAnimationFrame(animate);
+  if (hooks.film)
+    hooks.film.ready((dt) => {
+      animate(previous + dt * 1000);
+      return renderer.domElement;
+    });
+  else frame = requestAnimationFrame(animate);
   return () => {
     disposed = true;
     cancelAnimationFrame(frame);

@@ -294,6 +294,7 @@ stage("carving-tests", node, [
   "harness/white-descent/lake-tests.mjs",
   "harness/white-descent/reindeer-tests.mjs",
   "harness/white-descent/avalanche-tests.mjs",
+  "harness/white-descent/monkey-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
@@ -304,6 +305,7 @@ stage("carving-tests", node, [
   "harness/white-descent/free-tests.mjs",
   // Saved runs and their playback (#154).
   "harness/white-descent/replay-tests.mjs",
+  "harness/white-descent/mp4-tests.mjs",
 ]);
 stage(
   "trial-matrix",

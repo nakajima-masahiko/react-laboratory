@@ -183,6 +183,10 @@ export function mountOverview(
   for (const h of marks.pits) flat(dark, h.x, h.z, 0.03, h.r * 2 * across);
   const brown = marks.bears.length ? paint(p.bear) : dark;
   for (const b of marks.bears) bar(brown, place(b.x, b.z, 0.14), 0.1, 0.28, 0.14);
+  if (marks.monkeys.length) {
+    const face = paint(p.macaqueFace);
+    for (const m of marks.monkeys) bar(face, place(m.x, m.z, 0.1), 0.09, 0.2, 0.12);
+  }
   if (marks.bridges.length) {
     const planks = paint(p.plank);
     for (const b of marks.bridges)

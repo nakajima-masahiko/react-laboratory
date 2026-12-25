@@ -1010,3 +1010,9 @@
   .abyss-pad-group p { display: none; }
 }
 .abyss-route-hint { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); max-width: 88%; width: max-content; padding: var(--ar-space) calc(var(--ar-space) * 2); border-radius: var(--ar-radius); background: var(--ar-panel); color: var(--ar-gold); font-size: 12px; text-align: center; pointer-events: none; }
+.abyss-dpad { border-radius: 50%; }
+.abyss-pad-thumb { position: absolute; width: 24px; height: 24px; border: 2px solid var(--ar-white); background: var(--ar-cyan); opacity: 0.8; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.abyss-pad-drift { width: 100%; margin-bottom: var(--ar-space); min-height: 32px; }
+.abyss-pad-drift[aria-pressed="true"] { color: var(--ar-ink); background: var(--ar-cyan); }
+@media (pointer: coarse), (max-width: 900px) { .abyss-bottom-hud { bottom: 310px; } }
+@media (max-height: 500px) { .abyss-bottom-hud { bottom: 28px; right: 230px; } }

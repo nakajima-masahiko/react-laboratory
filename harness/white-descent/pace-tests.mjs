@@ -123,6 +123,7 @@ test("a saved run keeps its pace and plays in the time it took; one from before 
       assert.equal(kept.pace, p === "standard" ? undefined : p);
       assert.equal("pace" in kept, p !== "standard");
       const replay = new Replay(kept, new Descent(147, {}, undefined, c), emptyInput());
+      assert.ok(Math.abs(replay.end - run.real) < 0.05);
       let frames = 0;
       while (!replay.ended && frames < 60 * 240) {
         replay.advance(1 / 60);

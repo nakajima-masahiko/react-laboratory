@@ -82,7 +82,7 @@ export function StartScreen({
         <p className="abyss-control-hint">
           ← → ハンドル · SPACE ドリフト · E アイテム
           <br />
-          十字パッドで片手操作 · 斜め上でドリフト
+          十字パッドで片手操作 · 360°ドラッグ対応
         </p>
       </div>
       <aside className="abyss-course-card">
@@ -137,16 +137,16 @@ export function RaceMenus({
               <dt>ハンドル</dt>
               <dd>← → / A D / 十字パッドの左右</dd>
               <dt>アクセル・ブレーキ</dt>
-              <dd>↑ ↓ / W S（タッチは自動アクセル＋十字パッドの下でブレーキ）</dd>
+              <dd>↑ ↓ / W S（タッチは十字パッドの上で加速・下でブレーキ）</dd>
               <dt>ドリフト</dt>
-              <dd>SPACE / SHIFT / 十字パッドの上</dd>
+              <dd>SPACE / SHIFT / ドリフトONで操舵</dd>
               <dt>アイテム</dt>
               <dd>E / アイテム欄をタップ</dd>
               <dt>一時停止</dt>
               <dd>ESC / Ⅱ</dd>
             </dl>
             <p className="abyss-small">
-              十字パッドは斜め上でハンドル＋ドリフト。指を離すと解除します。金色のゲートでアイテムを獲得。相手のすぐ後ろではスリップストリームで速度アップ。
+              十字パッドは上で加速、下でブレーキ、左右でハンドル。斜め方向は同時操作し、中心から遠いほど強く入力します。ドリフトONで曲がるとドリフトし、指を離すと解除します。金色のゲートでアイテムを獲得。相手のすぐ後ろではスリップストリームで速度アップ。
             </p>
             <button
               className="abyss-primary"

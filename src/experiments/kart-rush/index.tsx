@@ -18,6 +18,7 @@ export default function AbyssRush() {
     auto,
     setAuto,
     press,
+    setPad,
     release,
     toggleAudio,
     retry,
@@ -120,7 +121,7 @@ export default function AbyssRush() {
         />
       )}
       {race.phase !== "ready" && (
-        <RaceHud race={race} auto={auto} press={press} />
+        <RaceHud race={race} auto={auto} press={press} setPad={setPad} />
       )}
       <footer className="abyss-footer">
         <span>ABYSS MARINE RACING / ORIGINAL CIRCUIT</span>

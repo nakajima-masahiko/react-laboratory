@@ -2721,6 +2721,134 @@ test("replay by keyboard, and to the end; the list keeps the game's keys out (#1
   await expect(game(page)).toHaveAttribute("data-phase", "ready");
   await expect(page.getByTestId("wd-best")).toBeVisible();
 });
+test("a replay made into a video: the speed, part and shape asked for, the right way round, saved as a file (#154)", async ({
+  browser,
+}, info) => {
+  // The film's own proportions, so its pictures compare with the screen.
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+    baseURL: info.project.use.baseURL,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("./#/experiments/white-descent");
+  await expect(game(page).locator("canvas")).toBeVisible();
+  await skiThrough(page);
+  await replaysButton(page).tap();
+  await page.getByRole("button", { name: /を再生$/ }).tap();
+  const replay = page.getByTestId("wd-replay"),
+    film = page.getByTestId("wd-film");
+  await expect(replay.locator("canvas")).toBeVisible();
+  await page.getByRole("button", { name: "停止" }).tap();
+  // From the side the two ways round differ most.
+  await page.getByLabel("視点").selectOption("left");
+  await page.getByLabel("再生位置").fill("20");
+  // The view has come to rest: the lens stops within 0.025 degrees of its goal.
+  await expect(replay.locator("canvas")).toHaveAttribute("data-fov", /^42\.0[0-2]$/);
+  const shot = (await page.screenshot({ type: "png" })).toString("base64");
+  const small = (await targets(page)).filter((t) => t.w < 44 || t.h < 44 || !t.inside);
+  expect(small).toEqual([]);
+
+  const open = page.getByRole("button", { name: "動画を保存" });
+  await page.getByLabel("視点").selectOption("chase");
+  await open.tap();
+  // The view can be picked here as well.
+  const view = page.getByLabel("動画の視点");
+  await expect(view).toHaveValue("chase");
+  await view.selectOption("left");
+  // Only the film's own mountain is ever drawn beside this.
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByLabel("動画の速度").selectOption("0.5");
+  await expect(page.getByTestId("wd-film-size")).not.toContainText("できる動画: 5秒");
+  await page.getByLabel("範囲").selectOption({ label: "20.0秒から10秒間" });
+  await expect(page.getByTestId("wd-film-size")).toContainText("できる動画: 20秒");
+  await page.getByRole("button", { name: "動画を作る" }).tap();
+  await expect(film).toHaveAttribute("data-stage", "making");
+  await expect(page.locator("canvas")).toHaveCount(1);
+  // Escape does not throw the work away; its button does.
+  await page.keyboard.press("Escape");
+  await expect(film).toHaveAttribute("data-stage", "making");
+  await page.getByRole("button", { name: "中止" }).tap();
+  await expect(film).toHaveAttribute("data-stage", "asking");
+  await expect(page.locator("canvas")).toHaveCount(0);
+
+  await page.getByLabel("動画の速度").selectOption("2");
+  await expect(page.getByTestId("wd-film-size")).toContainText("できる動画: 5秒");
+  await page.getByRole("button", { name: "動画を作る" }).tap();
+  await expect(film).toHaveAttribute("data-stage", "made", { timeout: 120_000 });
+  await expect(page.locator("canvas")).toHaveCount(0);
+  const seen = await film.locator("video").evaluate(async (video: HTMLVideoElement, shot) => {
+    video.pause();
+    const image = new Image();
+    image.src = `data:image/png;base64,${shot}`;
+    await image.decode();
+    await new Promise((done) => {
+      video.onseeked = done;
+      video.currentTime = 0.001;
+    });
+    // The middle of the picture, clear of the head and the bar.
+    const [w, h] = [90, 160],
+      top = 45,
+      rows = 60;
+    const read = (source: CanvasImageSource, flip: boolean) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d")!;
+      if (flip) ctx.setTransform(-1, 0, 0, 1, w, 0);
+      ctx.drawImage(source, 0, 0, w, h);
+      return ctx.getImageData(0, top, w, rows).data;
+    };
+    const screen = read(image, false);
+    const off = (flip: boolean) => {
+      const data = read(video, flip);
+      return data.reduce((n, v, i) => n + Math.abs(v - screen[i]), 0) / data.length;
+    };
+    return {
+      width: video.videoWidth,
+      height: video.videoHeight,
+      seconds: video.duration,
+      same: off(false),
+      turned: off(true),
+    };
+  }, shot);
+  expect([seen.width, seen.height]).toEqual([720, 1280]);
+  expect(seen.seconds).toBeCloseTo(5, 2);
+  // Not mirrored.
+  expect(seen.same).toBeLessThan(seen.turned * 0.6);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "端末に保存" }).tap(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^WHITE-DESCENT_NORTH-RIDGE_\d{8}-\d{4}_x2\.mp4$/);
+  // Closed, the replay is back where it stood.
+  await page.keyboard.press("Escape");
+  await expect(film).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await expect(replay.locator("canvas")).toHaveCount(1);
+  await expect(page.getByTestId("wd-replay-time")).toContainText("20.0");
+  expect(errors).toEqual([]);
+  await context.close();
+});
+test("without an encoder the page says so, and the replay goes on (#154)", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "VideoEncoder");
+  });
+  await page.goto("./#/experiments/white-descent");
+  await expect(game(page).locator("canvas")).toBeVisible();
+  await skiThrough(page);
+  await replaysButton(page).click();
+  await page.getByRole("button", { name: /を再生$/ }).click();
+  await page.getByRole("button", { name: "動画を保存" }).click();
+  await expect(page.getByTestId("wd-film").getByRole("alert")).toContainText("動画を作れません");
+  await expect(page.getByRole("button", { name: "動画を作る" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("wd-replay").locator("canvas")).toBeVisible();
+});
 test("replays: broken records are passed over, 50 are kept, blocked or full storage leaves the game alone (#154)", async ({
   browser,
 }, info) => {
@@ -3068,6 +3196,13 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
   await items.nth(0).getByRole("button").first().tap();
   await expect(page.getByTestId("wd-replay")).toContainText("超高速");
   await expect(page.getByTestId("wd-replay-time")).toContainText(`/ ${(time / 1.5).toFixed(1)} 秒`);
+  // A video of it is as long as the run was, and a second at the finish.
+  await page.getByRole("button", { name: "動画を保存" }).tap();
+  const long = Math.round(Math.round((time / 1.5 + 1) * 30) / 30);
+  await expect(page.getByTestId("wd-film-size")).toContainText(
+    long < 60 ? `${long}秒` : `${Math.floor(long / 60)}分${long % 60 ? `${long % 60}秒` : ""}・`,
+  );
+  await page.getByTestId("wd-film").getByRole("button", { name: "閉じる" }).tap();
   await page.getByRole("button", { name: "閉じる" }).tap();
   await page.getByTestId("wd-replays").getByRole("button", { name: "閉じる" }).tap();
   await open.tap();
@@ -3077,4 +3212,32 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
   await expect(game(page)).toHaveAttribute("data-pace", "standard");
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test("REINDEER PASS: straight on, a monkey's snowball hits and slows the skier, who stays up", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-reindeer-pass");
+  await expect(card).toContainText("雪玉を投げるサル");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "reindeer-pass");
+  const met = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    api.restart();
+    api.setInput({ steer: 0, tuck: false, brake: false });
+    let s = api.snapshot(),
+      before = s;
+    while (s.phase === "skiing" && s.time < 60 && !s.monkey) {
+      before = s;
+      api.stepTicks(1);
+      s = api.snapshot();
+    }
+    return { hit: s.monkey, slower: s.speed < before.speed * 0.7, down: s.fallRemaining > 0 };
+  });
+  expect(met).toEqual({ hit: true, slower: true, down: false });
+  await expect(page.getByText("サルの雪玉が命中 · 減速")).toBeVisible();
+  expect(errors).toEqual([]);
 });
