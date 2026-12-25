@@ -293,6 +293,7 @@ export function useDescent(
           tricks: kind === "free" ? score : 0,
           tape: field.recorder.tape(run.score, run.time),
           moves: moves.moves,
+          monkeys: true,
         }).catch(() => setUnsaved(true));
       setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }

@@ -1,4 +1,5 @@
 import type { Course } from "./courses";
+import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
 // BEAR HOLLOW: the second hidden course, a trial. Three kinds of trap, one
@@ -72,7 +73,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、連続ジャンプ",
+  note: "クマの通せんぼ、落とし穴、連続ジャンプ、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -90,6 +91,15 @@ export const bearHollow: Course = {
     );
   },
   obstacles: () => rocks,
+  // Between the bears and the pits, before the jumps, and after them.
+  monkeys: [
+    monkeyAt(30, 344),
+    monkeyAt(-30, 370),
+    monkeyAt(30, 636),
+    monkeyAt(-30, 660),
+    monkeyAt(30, 1068),
+    monkeyAt(-30, 1074, -4),
+  ],
   bears,
   pits,
   cracks: hollowLips.map((z, k) => ({

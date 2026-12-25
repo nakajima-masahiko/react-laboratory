@@ -2984,3 +2984,31 @@ test("AVALANCHE RUN from the course map: into a ball, an avalanche and an eagle,
   await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
   expect(errors).toEqual([]);
 });
+
+test("REINDEER PASS: straight on, a monkey's snowball hits and slows the skier, who stays up", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-reindeer-pass");
+  await expect(card).toContainText("雪玉を投げるサル");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "reindeer-pass");
+  const met = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    api.restart();
+    api.setInput({ steer: 0, tuck: false, brake: false });
+    let s = api.snapshot(),
+      before = s;
+    while (s.phase === "skiing" && s.time < 60 && !s.monkey) {
+      before = s;
+      api.stepTicks(1);
+      s = api.snapshot();
+    }
+    return { hit: s.monkey, slower: s.speed < before.speed * 0.7, down: s.fallRemaining > 0 };
+  });
+  expect(met).toEqual({ hit: true, slower: true, down: false });
+  await expect(page.getByText("サルの雪玉が命中 · 減速")).toBeVisible();
+  expect(errors).toEqual([]);
+});

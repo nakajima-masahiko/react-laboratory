@@ -1164,6 +1164,9 @@
 .wd-park-fur {
   fill: var(--wd-bough);
 }
+.wd-park-face {
+  fill: var(--wd-macaqueFace);
+}
 .wd-park-hole {
   fill: var(--wd-ink);
 }
@@ -1927,6 +1930,11 @@
 }
 .wd-rm-bear {
   fill: var(--wd-bear);
+}
+.wd-rm-monkey {
+  fill: var(--wd-macaqueFace);
+  stroke: var(--wd-macaqueDark);
+  stroke-width: 1.4;
 }
 .wd-rm-bridge {
   fill: var(--wd-bough);

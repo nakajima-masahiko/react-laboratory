@@ -1,4 +1,5 @@
 import type { Course } from "./courses";
+import { monkeyAt } from "./monkeys";
 import { fishIn, pitField, smooth, type Fish } from "./traps";
 
 // MIRROR LAKE: the third hidden course. Down a snow slope onto a
@@ -117,7 +118,7 @@ export const mirrorLake: Course = {
   id: "mirror-lake",
   name: "MIRROR LAKE",
   label: "ミラーレイク",
-  note: "凍った湖、氷の割れ目、はねる魚",
+  note: "凍った湖、氷の割れ目、はねる魚、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -133,6 +134,16 @@ export const mirrorLake: Course = {
     return 2650 - lakeDrop(z) + rough * (1 - flat) + (out / 80) ** 2 * 9 * (1 - flat) + lift(x, z);
   },
   lake: onLake,
+  // On the slope between the lakes, and on the last one.
+  monkeys: [
+    monkeyAt(30, 458),
+    monkeyAt(-30, 482),
+    monkeyAt(30, 512, -4),
+    monkeyAt(30, 554),
+    monkeyAt(-30, 554, -4),
+    monkeyAt(30, 1026),
+    monkeyAt(-30, 1032, -4),
+  ],
   obstacles: () => firs,
   pits: holes.flat(),
   fish,
@@ -161,6 +172,8 @@ export const mirrorLake: Course = {
       ...along(way2, 595, 772),
       { x: 0, z: 795 },
       { x: 0, z: 930 },
+      // Aside, once the monkeys have thrown.
+      { x: 3, z: 984 },
     ],
     jumps: lakeRidges.map((z) => z - 3),
   },
