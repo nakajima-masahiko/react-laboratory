@@ -2,12 +2,17 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { alpine as p } from "./palette";
 import { blob, skin } from "./body-shapes";
-import { bearBones, bearPose, type BearMood, type Limb, type V } from "./bear-pose";
+import { bearBones, bearPose, type BearMood, type BearPose, type Limb, type V } from "./bear-pose";
+import { walkPose, type Walk, type WalkPose } from "./bear-walk";
 
 // A brown bear, built round its bones (bear-pose.ts): one mesh a bone, each
 // a skin of rings (body-shapes.ts), so it bends at the joints and nowhere else.
 
-export function bearModel(material: T.Material) {
+/** Where the head sits on the trunk, standing upright. */
+const NECK: V = [0, 1.4, -0.07];
+
+/** walker: one that is seen from behind and above, on all fours. */
+export function bearModel(material: T.Material, walker = false) {
   const fur = new T.Color(p.bear),
     gold = new T.Color(p.bearLight),
     legs = new T.Color(p.bearDark),
@@ -41,12 +46,12 @@ export function bearModel(material: T.Material) {
       (y, x, z) => {
         // Sun-bleached over the hump, darker below; the pale collar that
         // many young bears wear shows on the chest.
-        const c = shade(shade(fur, legs, (0.15 - y) * 1.2), gold, z * (y - 0.45) * 1.3);
+        const c = shade(shade(fur, legs, (0.15 - y) * 1.2), gold, (walker ? Math.max(0, z) * Math.max(0.12, y - 0.45) : z * (y - 0.45)) * 1.3);
         return z < -0.55 && y > 0.8 && y < 1.05 && Math.abs(x) < 0.75 ? shade(c, pale, 0.75) : c;
       },
     ),
     // The tail: hardly there.
-    blob(fur, [0, -0.06, 0.45], [0.08, 0.09, 0.08]),
+    blob(fur, walker ? [0, -0.2, 0.24] : [0, -0.06, 0.45], [0.08, 0.09, 0.08]),
   ]);
 
   // The skull along -z: a broad brow, wide cheeks, a clear step down to a
@@ -190,12 +195,13 @@ export function bearModel(material: T.Material) {
       z.crossVectors(x, y);
       m.quaternion.setFromRotationMatrix(turn.makeBasis(x, y, z));
     };
-    const pose = (mood: BearMood) => {
-      const s = bearPose(mood);
+    const roll = new T.Quaternion(),
+      flip = new T.Euler();
+    const set = (s: BearPose, on4?: WalkPose) => {
       body.position.set(...s.hips);
       body.rotation.set(s.lean, 0, s.sway, "ZXY");
       // The head keeps level whatever the trunk does.
-      face.position.set(0, 1.4, -0.07).applyQuaternion(body.quaternion).add(body.position);
+      face.position.set(...(on4?.neck ?? NECK)).applyQuaternion(body.quaternion).add(body.position);
       face.rotation.set(-s.head.nod, s.head.turn, s.head.tilt, "YXZ");
       const hang = ([a, b, end]: T.Mesh[], l: Limb, front: V, tip: number) => {
         bone(a, l.root, l.bend, front);
@@ -203,13 +209,26 @@ export function bearModel(material: T.Material) {
         end.position.set(...l.end);
         end.quaternion.copy(b.quaternion).multiply(bend.setFromAxisAngle(right, tip));
       };
-      s.arms.forEach((l, k) => hang(arms[k], l, [0, 0, -1], s.wrist[k]));
+      s.arms.forEach((l, k) => {
+        hang(arms[k], l, [0, 0, -1], s.wrist[k]);
+        // On all fours the pads are on the snow and the claws point ahead,
+        // turned in a little.
+        if (on4) arms[k][2].quaternion.slerp(roll.setFromEuler(flip.set(on4.paws[k], Math.PI, (k ? -1 : 1) * 0.2)), on4.flat);
+      });
       s.legs.forEach((l, k) => {
         hang(feet[k], l, [0, 0.3, -1], 0);
         // Flat on the snow whatever the shin does, the toes a little out.
         feet[k][2].rotation.set(s.foot[k], (k ? -1 : 1) * 0.22, 0, "YXZ");
       });
     };
-    return { group, pose };
+    return {
+      group,
+      pose: (mood: BearMood) => set(bearPose(mood)),
+      walk: (w: Walk) => {
+        const s = walkPose(w);
+        set(s, s);
+      },
+      face,
+    };
   };
 }

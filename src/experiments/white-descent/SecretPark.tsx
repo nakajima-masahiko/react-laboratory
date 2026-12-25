@@ -54,6 +54,19 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-2.2 -.6v.1M2.2 -.6v.1M0 2.4v.1" className="wd-park-dot" />
     </>
   ),
+  cubs: (
+    <>
+      <circle cx="-5" cy="-4.8" r="1.8" className="wd-park-fur" />
+      <circle cx="1.4" cy="-4.8" r="1.8" className="wd-park-fur" />
+      <circle cx="-1.8" cy="-1" r="4.8" className="wd-park-fur" />
+      <ellipse cx="-1.8" cy=".6" rx="2.2" ry="1.6" className="wd-park-snow" />
+      <path d="M-3.6 -2v.1M0 -2v.1M-1.8 .2v.1" className="wd-park-dot" />
+      <circle cx="2.4" cy="2" r="1.2" className="wd-park-fur" />
+      <circle cx="6.8" cy="2" r="1.2" className="wd-park-fur" />
+      <circle cx="4.6" cy="4.6" r="3.2" className="wd-park-fur" />
+      <path d="M3.4 4v.1M5.8 4v.1M4.6 5.6v.1" className="wd-park-dot" />
+    </>
+  ),
   pit: (
     <>
       <ellipse cy="1" rx="7.6" ry="4.6" className="wd-park-ice" />

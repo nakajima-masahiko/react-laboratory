@@ -35,6 +35,8 @@ export type SavedRun = {
   moves: number[];
   // Skied with the monkeys about: absent in runs from before they came.
   monkeys?: true;
+  // The same for the mother bears with their cubs.
+  families?: true;
 };
 export type Trick = Pick<TrickJudge, "spin" | "grab" | "spread">;
 
@@ -124,6 +126,7 @@ export function readSaved(value: unknown): SavedRun | null {
     tape,
     moves: s.moves,
     ...(s.monkeys ? { monkeys: true as const } : {}),
+    ...(s.families ? { families: true as const } : {}),
   };
 }
 
@@ -152,6 +155,7 @@ export class Replay {
     this.saved = saved;
     this.race = race;
     this.race.friendly = !saved.monkeys;
+    this.race.absent = !saved.families;
     this.input = input;
     this.retouch();
     this.place();
@@ -164,8 +168,8 @@ export class Replay {
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys) return;
+    const { comers, monkeys, families } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
@@ -187,6 +191,13 @@ export class Replay {
       const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
       if (one) race.touched.set(one, tick / 120);
       if (down) continue;
+      if (families) {
+        race.time = tick / 120;
+        // The tape shows the skier only once held in front of a bear, but
+        // also that the speed is gone: whoever just brushed past keeps it.
+        const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z));
+        if (soon.speed < f.speed * 0.75) race.embrace(f.x, f.z, f.y - race.ground(f.x, f.z), 0.3);
+      }
       const by = monkeys && race.pelted(f.x, f.y, f.z);
       if (by) race.pelt(by, tick / 120);
       const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));

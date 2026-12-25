@@ -294,6 +294,7 @@ export function useDescent(
           tape: field.recorder.tape(run.score, run.time),
           moves: moves.moves,
           monkeys: true,
+          families: true,
         }).catch(() => setUnsaved(true));
       setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }

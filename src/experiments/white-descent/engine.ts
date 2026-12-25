@@ -33,6 +33,7 @@ import {
   type Snowman,
 } from "./traps";
 import { CREEP, strikes, type Comer } from "./comers";
+import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
@@ -213,6 +214,11 @@ export class Descent {
   private readonly pelting = new Map<Monkey, number>();
   private readonly way = new Way();
   friendly = false;
+  // Mother bears with cubs (cubs.ts), and which of a family was run into (0:
+  // the mother) and when (s), once a run. Absent: a replay from before them.
+  private readonly families: Family[];
+  private readonly hugged = new Map<Family, { who: number; time: number }>();
+  absent = false;
   throws = 0;
   pelts = 0;
   // A jump pressed on the way to the lip of a leap, kept for it.
@@ -315,6 +321,7 @@ export class Descent {
     this.snowmen = (!trial && course.snowmen) || [];
     this.comers = (!trial && course.comers) || [];
     this.monkeys = (!trial && course.monkeys) || [];
+    this.families = (!trial && course.families) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -355,6 +362,31 @@ export class Descent {
   sinceBear(b: Bear) {
     return this.met?.bear === b ? this.time - this.met.time : null;
   }
+  /** The mother (0) and the cubs of a family now; they stand still for a
+   *  while once one of them was run into. */
+  kin(f: Family) {
+    const met = this.hug(f)?.time;
+    return kinAt(f, met === undefined ? this.time : Math.max(met, this.time - HALT));
+  }
+  /** Who of a family was run into, and when, as far as it has happened. */
+  hug(f: Family) {
+    const met = this.hugged.get(f);
+    return met && met.time <= this.time ? met : null;
+  }
+  /** Notes at a time of the run (s) whom a skier at (x, z) runs into. */
+  embrace(x: number, z: number, feet: number, slack = 0) {
+    if (this.absent) return null;
+    for (const f of this.families) {
+      if (!about(f, z)) continue;
+      const kin = this.kin(f),
+        who = touchedKin(kin, x, z, feet, slack);
+      if (who < 0) continue;
+      const first = !this.hug(f);
+      if (first) this.hugged.set(f, { who, time: this.time });
+      return { who, at: kin[who], first };
+    }
+    return null;
+  }
   surface(x: number, z: number) {
     if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed);
     return surfaceAt(x, z, this.seed, this.terrain);
@@ -388,6 +420,7 @@ export class Descent {
     this.coming.clear();
     this.balls.clear();
     this.pelting.clear();
+    this.hugged.clear();
     this.way.clear();
     this.edgeAngle =
       this.travelHeading =
@@ -540,6 +573,22 @@ export class Descent {
       this.y = Math.max(this.y, this.ground(this.x, this.z));
       if (this.grounded) this.y = this.ground(this.x, this.z);
     }
+  }
+  // The same with a mother bear or a cub, whose body is longer than wide.
+  private cuddle() {
+    const met = this.embrace(this.x, this.z, this.y - this.ground(this.x, this.z));
+    if (!met) return;
+    if (met.first) {
+      this.bumps++;
+      this.speed *= met.who ? 0.5 : 0.3;
+      this.emit("bear");
+    }
+    this.x += (Math.sign(this.x - met.at.x) || 1) * 5 * STEP;
+    const body = nearest(met.at, met.who, this.x, this.z),
+      deep = Math.sqrt(Math.max(0, bodyOf(met.who).near ** 2 - (this.x - body.x) ** 2));
+    if (this.z < body.z) this.z = Math.min(this.z, body.z - deep);
+    this.y = Math.max(this.y, this.ground(this.x, this.z));
+    if (this.grounded) this.y = this.ground(this.x, this.z);
   }
   // A fish in the face: it flies on, the skier loses a little speed.
   private splash() {
@@ -784,6 +833,7 @@ export class Descent {
       }
     }
     if (this.bears.length && !this.pit) this.meet();
+    if (this.families.length && !this.lost && !this.fallRemaining) this.cuddle();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
     if ((this.reindeer.length || this.snowmen.length) && !this.lost && !this.fallRemaining) this.run();
     if (this.comers.length) {
@@ -1099,7 +1149,9 @@ export class Descent {
             traps: {
               pit: this.pit !== null,
               air: this.y - this.ground(this.x, this.z),
-              bear: this.met !== null && this.time - this.met.time < 1.6,
+              bear:
+                (this.met !== null && this.time - this.met.time < 1.6) ||
+                this.families.some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6),
               ...(this.fish.length
                 ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 }
                 : {}),
