@@ -288,6 +288,7 @@ stage("carving-tests", node, [
   "harness/white-descent/carving-tests.mjs",
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
+  "harness/white-descent/condition-tests.mjs",
   "harness/white-descent/secret-tests.mjs",
   "harness/white-descent/trap-tests.mjs",
   "harness/white-descent/lake-tests.mjs",
