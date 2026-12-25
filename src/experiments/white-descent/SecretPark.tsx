@@ -90,6 +90,34 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-6 0 V-7 M6 0 V-7 M-6 -6.6 Q0 -.6 6 -6.6 M-6 0 Q0 3.4 6 0 M-3 -4.4 V1.2 M0 -3.6 V1.7 M3 -4.4 V1.2" className="wd-park-ink" />
     </>
   ),
+  ball: (
+    <>
+      <path d="M-8.4 -6 L-3 -2.4 M-8.6 -1.4 L-4.6 .6" className="wd-park-ink" />
+      <circle cx="1.6" cy="1" r="6" className="wd-park-snow" />
+      <path d="M-1.4 -1 Q1 -3.6 4 -2 M.2 4 Q3 5 5 2.4" className="wd-park-ink" />
+    </>
+  ),
+  slide: (
+    <>
+      <path d="M-8.6 6 L6 -8 L8.6 6 Z" className="wd-park-rock" />
+      <circle cx="3.6" cy="-2.4" r="2.6" className="wd-park-snow" />
+      <circle cx="-.4" cy="1" r="3.2" className="wd-park-snow" />
+      <circle cx="-4.6" cy="4.4" r="3" className="wd-park-snow" />
+      <circle cx="2.4" cy="5" r="2.8" className="wd-park-snow" />
+    </>
+  ),
+  eagle: (
+    <>
+      <path d="M0 -3 Q4 -6.4 9 -4 L7.4 -2 L7 .4 L5 .2 L2 2.6 L2.4 6.4 L0 7.4 L-2.4 6.4 L-2 2.6 L-5 .2 L-7 .4 L-7.4 -2 L-9 -4 Q-4 -6.4 0 -3 Z" className="wd-park-fur" />
+      <circle cy="-3.4" r="2" className="wd-park-sun" />
+    </>
+  ),
+  leap: (
+    <>
+      <path d="M-9 0 L-4.4 1 L-3.4 8 L-8 7 Z M9 3 L4.4 3 L3.4 8 L8 7 Z" className="wd-park-rock" />
+      <path d="M-6 -2 Q0 -10 5.4 -1.4 M5.8 -5.2 V-1 H1.8" className="wd-park-ink" />
+    </>
+  ),
   deer: (
     <>
       <path d="M-1.6 -2 L-4.6 -4.4 L-6.8 -8 M-4.6 -4.4 L-7.4 -4.2 M1.6 -2 L4.6 -4.4 L6.8 -8 M4.6 -4.4 L7.4 -4.2" className="wd-park-ink" />

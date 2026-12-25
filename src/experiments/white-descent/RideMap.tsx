@@ -4,6 +4,7 @@ import type { Descent } from "./engine";
 import type { Field } from "./field";
 import { rivals } from "./rivals";
 import { deerAt } from "./traps";
+import { eagleAt, rollerAt } from "./comers";
 import {
   MAP_AHEAD,
   MAP_BEHIND,
@@ -34,9 +35,12 @@ const bearMark = (x: number, y: number, r: number) =>
 // A narrow head under two antlers.
 const deerMark = "M-2.4 0L2.4 0L1.4 7L-1.4 7ZM-1.6 0L-6 -3L-5.4 -8L-3.6 -4L0 -1L3.6 -4L5.4 -8L6 -3L1.6 0Z";
 
+// A bird from above, its head down the map: toward the skier.
+const eagleMark = "M0 6L-2 2L-9 3L-11 -1L-3 -3L-3 -7L3 -7L3 -3L11 -1L9 3L2 2Z";
+
 // What stands still on the small map: metres, x to the right, downhill up.
 const Ground = memo(function Ground({ marks }: { marks: Marks }) {
-  const { half, length, rocks, trees, cracks, pits, bears, snowmen, bridges, kickers, floor, drops } = marks;
+  const { half, length, rocks, trees, cracks, pits, bears, snowmen, bridges, furrows, slides, kickers, floor, drops } = marks;
   return (
     <>
       <rect className="wd-rm-snow" x={-half} y={-length} width={2 * half} height={length + 60} />
@@ -45,6 +49,12 @@ const Ground = memo(function Ground({ marks }: { marks: Marks }) {
       )}
       {drops.map((d, i) => (
         <polygon key={i} className="wd-rm-drop" points={d.map((p) => `${p.x},${-p.z}`).join(" ")} />
+      ))}
+      {slides.map((s, i) => (
+        <polygon key={i} className="wd-rm-slide" points={s.map((p) => `${p.x},${-p.z}`).join(" ")} />
+      ))}
+      {furrows.map((f, i) => (
+        <path key={i} className="wd-rm-furrow" strokeWidth={f.r} d={`M${f.from.x} ${-f.from.z}L${f.to.x} ${-f.to.z}`} />
       ))}
       {bridges.map((b) => (
         <rect key={b.start} className="wd-rm-bridge" x={b.x - b.half} y={-b.end} width={2 * b.half} height={b.end - b.start} />
@@ -89,7 +99,9 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
   const world = useRef<SVGGElement>(null),
     me = useRef<SVGGElement>(null),
     others = useRef<SVGGElement>(null),
-    herd = useRef<SVGGElement>(null);
+    herd = useRef<SVGGElement>(null),
+    flock = useRef<SVGGElement>(null);
+  const movers = (course.comers ?? []).filter((o) => o.kind === "ball" || o.kind === "eagle");
   const reindeer = course.reindeer ?? [];
   const width = marks.half + MARGIN;
   // Its own clock, 30 times a second, straight into the SVG: the page does
@@ -108,6 +120,15 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
       );
       [...(herd.current?.children ?? [])].forEach((el, i) => {
         const at = deerAt(course.reindeer![i], race.z);
+        el.setAttribute("transform", `translate(${at.x.toFixed(1)} ${(-at.z).toFixed(1)})`);
+      });
+      [...(flock.current?.children ?? [])].forEach((el, i) => {
+        const o = course.comers!.filter((c) => c.kind === "ball" || c.kind === "eagle")[i],
+          come = race.come(o),
+          at = o.kind === "ball" ? rollerAt(o, come) : eagleAt(o, come);
+        // An eagle shows once it is on its way, a ball until it is gone.
+        const shown = o.kind === "ball" ? !("u" in at && at.u >= 1) : come !== null;
+        el.setAttribute("visibility", shown ? "visible" : "hidden");
         el.setAttribute("transform", `translate(${at.x.toFixed(1)} ${(-at.z).toFixed(1)})`);
       });
       const list = field?.figures() ?? [];
@@ -146,6 +167,17 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
             {reindeer.map((d, i) => (
               <path key={i} className="wd-rm-bear" d={deerMark} transform={`translate(${d.x} ${-deerAt(d, race.z).z})`} />
             ))}
+          </g>
+        )}
+        {movers.length > 0 && (
+          <g ref={flock}>
+            {movers.map((o, i) =>
+              o.kind === "ball" ? (
+                <circle key={i} className="wd-rm-snowman" r={Math.max(4, o.r * 1.5)} visibility="hidden" />
+              ) : (
+                <path key={i} className="wd-rm-bear" d={eagleMark} visibility="hidden" />
+              ),
+            )}
           </g>
         )}
         <g ref={others}>{field && <Others field={field} r={7} />}</g>
@@ -203,6 +235,15 @@ export function CourseOverview(props: OverviewProps) {
         <rect className="wd-rm-done" x={X(0)} y={TALL / 2 - edge} width={X(race.z) - X(0)} height={2 * edge} />
         {marks.cracks.map((c) => (
           <rect key={c.start} className="wd-rm-crack" x={X(c.start)} y={Y(c.left)} width={9} height={(c.right - c.left) * across} />
+        ))}
+        {marks.slides.map((s, i) => (
+          <polygon key={i} className="wd-rm-slide" points={s.map((p) => `${X(p.z)},${Y(p.x)}`).join(" ")} />
+        ))}
+        {marks.furrows.map((f, i) => (
+          <g key={i}>
+            <path className="wd-rm-furrow" strokeWidth={f.r * across} d={`M${X(f.from.z)} ${Y(f.from.x)}L${X(f.to.z)} ${Y(f.to.x)}`} />
+            <circle className="wd-rm-snowman" cx={X(f.from.z)} cy={Y(f.from.x)} r={3 + f.r} />
+          </g>
         ))}
         {marks.bridges.map((b) => (
           <rect key={b.start} className="wd-rm-bridge" x={X(b.start)} y={Y(b.x - b.half)} width={X(b.end) - X(b.start)} height={2 * b.half * across} />

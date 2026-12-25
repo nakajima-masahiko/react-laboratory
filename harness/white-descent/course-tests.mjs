@@ -48,7 +48,7 @@ test("NORTH RIDGE is the locked baseline: same constants, same objects (#153)", 
     assert.deepEqual(northRidge.obstacles(seed), obstacles(seed));
   assert.deepEqual(
     courses.map((c) => c.id),
-    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon", "heavens-edge", "secret-valley", "bear-hollow", "mirror-lake", "reindeer-pass"],
+    ["north-ridge", "alpine-express", "white-forest", "snow-garden", "frozen-canyon", "heavens-edge", "secret-valley", "bear-hollow", "mirror-lake", "reindeer-pass", "avalanche-run"],
   );
 });
 
@@ -766,7 +766,8 @@ for (const w of weatherOrder.slice(1))
         for (const r of Object.values(by)) {
           // Beside a drop, whoever keeps steering over the edge is set back
           // before it every time: these two lines aim at it on purpose.
-          if (c.narrows && ["boundary", "crash"].includes(r.line)) assert.ok(r.drops > 5, `${at} ${r.line}`);
+          // (AVALANCHE RUN has a single drop: past it one must come down.)
+          if (c.narrows && c !== core.avalancheRun && ["boundary", "crash"].includes(r.line)) assert.ok(r.drops > 5, `${at} ${r.line}`);
           else assert.ok(r.finished, `${at} ${r.line}`);
         }
         for (const name of ["safe", "fast"])

@@ -17,6 +17,10 @@ export const rides = {
   snowman: "雪だるまの関所",
   bridge: "つり橋",
   deer: "走ってくるトナカイ",
+  ball: "巨大雪玉",
+  slide: "雪崩",
+  eagle: "イヌワシ",
+  leap: "谷越え",
 };
 export type Ride = keyof typeof rides;
 
@@ -44,5 +48,11 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["snowman", 304, 145],
     ["bridge", 296, 169],
     ["deer", 304, 194],
+  ],
+  "avalanche-run": [
+    ["ball", 170, 176],
+    ["slide", 161, 192],
+    ["eagle", 176, 207],
+    ["leap", 163, 224],
   ],
 };

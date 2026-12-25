@@ -105,6 +105,8 @@ export function rivalPolicy(course: Course, me: Rival): (r: Descent) => Input {
     for (const k of course.kickers)
       if (r.z > k - 7 && r.z < k && course.cracks.some((c) => c.start > k && c.start < k + 20 && Math.abs(r.x) < c.right))
         jump = r.grounded;
+    // Those on the fast line leap where there is a lip to leap from.
+    if (r.leaping === "near" && me.line === "fast") jump = r.grounded;
     if (!hill.length) hill = [...r.obstacles].sort((a, b) => a.z - b.z);
     while (passed < hill.length && hill[passed].z <= r.z + 1) passed++;
     const sight = Math.min(goal.z, r.z + r.speed * 2.2);

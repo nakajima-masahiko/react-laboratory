@@ -488,7 +488,7 @@ function CourseGame({
               : view.traps?.pit
               ? (layout.lake ? "湖に落ちた" : "落とし穴") + " · 復帰中"
               : view.fallRemaining > 0
-                ? "転倒 · 自動復帰中"
+                ? (view.traps?.ball ? "雪玉に激突" : "転倒") + " · 自動復帰中"
                 : view.valley?.hare
                   ? "白ウサギと接触 · 減速"
                   : view.traps?.bear
@@ -499,6 +499,14 @@ function CourseGame({
                     ? "トナカイと接触 · 減速"
                   : view.traps?.snowman
                     ? "雪だるまに激突 · 減速"
+                  : view.traps?.slide
+                    ? "雪崩に巻かれた · 減速"
+                  : view.traps?.eagle
+                    ? "イヌワシと接触 · 減速"
+                  : view.traps?.leap && view.grounded
+                    ? view.traps.leap === "poised"
+                      ? "踏み切り準備よし"
+                      : "谷だ！ ジャンプ"
                   : !view.grounded
                     ? "AIR · " +
                       (view.valley?.air ?? view.traps?.air ?? view.y - view.ground.height).toFixed(1) +

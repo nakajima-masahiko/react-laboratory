@@ -60,7 +60,15 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
   // A low sine under the filtered noise gives the landing its weight.
   const body = context.createOscillator();
   body.frequency.value = 64;
+  // The cry of an eagle: a high whistle, silent until one comes.
+  const cry = context.createGain(),
+    whistle = context.createOscillator();
+  cry.gain.value = 0;
+  whistle.type = "triangle";
+  whistle.frequency.value = 2300;
   if (full) {
+    whistle.connect(cry).connect(out);
+    whistle.start();
     loop.connect(gust).connect(wind).connect(out);
     loop.connect(hum).connect(ambience).connect(out);
     loop.connect(thud).connect(thump).connect(out);
@@ -68,7 +76,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     body.start();
   }
   const gains = full
-    ? [wash, edge, wind, ambience, thump, boom]
+    ? [wash, edge, wind, ambience, thump, boom, cry]
     : [wash, edge];
   let landings = 0,
     falls = 0,
@@ -76,7 +84,24 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     bumps = 0,
     slaps = 0,
     nudges = 0,
-    knocks = 0;
+    knocks = 0,
+    crashes = 0,
+    pecks = 0,
+    cries = 0;
+  const scream = (peak: number) => {
+    const t = context.currentTime;
+    cry.gain.cancelScheduledValues(t);
+    whistle.frequency.cancelScheduledValues(t);
+    cry.gain.setValueAtTime(0, t);
+    // Two calls, each falling at its end.
+    for (const at of [t, t + 0.42]) {
+      whistle.frequency.setValueAtTime(2250, at);
+      whistle.frequency.linearRampToValueAtTime(2750, at + 0.09);
+      whistle.frequency.linearRampToValueAtTime(1750, at + 0.34);
+      cry.gain.linearRampToValueAtTime(peak, at + 0.04);
+      cry.gain.linearRampToValueAtTime(0, at + 0.34);
+    }
+  };
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
     const t = context.currentTime;
@@ -186,8 +211,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks)
-        landings = falls = drops = bumps = slaps = nudges = knocks = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries)
+        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -207,7 +232,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       const gusting = 0.85 + 0.15 * Math.sin(r.time * 0.9) * Math.sin(r.time * 2.3);
       fade(gust.frequency, 520 + rush * 1500 + (r.grounded ? 0 : 380));
       fade(wind.gain, 0.2 * rush * rush * gusting * (r.grounded ? 1 : 1.45));
-      fade(ambience.gain, r.phase === "skiing" ? 0.05 : 0);
+      fade(ambience.gain, r.phase === "skiing" ? 0.05 + 0.5 * r.rumble : 0);
       if (r.landings > landings) {
         const impact = Math.min(1, 0.3 + r.lastImpactSpeed / 9);
         hit(thump.gain, 0.32 * impact, 0.07);
@@ -230,6 +255,16 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       // Into a reindeer: like a bear, only lighter. A snowman: a burst of snow.
       if (r.nudges > nudges) hit(boom.gain, 0.26, 0.14);
       if (r.knocks > knocks) hit(thump.gain, 0.4, 0.13);
+      // Snow that comes down on the skier; an eagle that comes, or is touched.
+      if (r.crashes > crashes) {
+        hit(thump.gain, 0.46, 0.22);
+        hit(boom.gain, 0.36, 0.3);
+      }
+      if (r.pecks > pecks) scream(0.075);
+      else if (r.cries > cries) scream(0.045);
+      crashes = r.crashes;
+      pecks = r.pecks;
+      cries = r.cries;
       nudges = r.nudges;
       knocks = r.knocks;
       bumps = r.bumps;
@@ -240,7 +275,10 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     close() {
       void stopChord();
       if (effectsEnabled || full) loop.stop();
-      if (full) body.stop();
+      if (full) {
+        body.stop();
+        whistle.stop();
+      }
       track?.stop();
       void context.close().catch(() => {});
     },

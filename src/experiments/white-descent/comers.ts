@@ -1,0 +1,140 @@
+// What comes at the skier from ahead: great snowballs that roll down from the
+// side and cross the run, avalanches that pour onto it, golden eagles that
+// fly up the hill, and the serows that bolt before a snowball does. Like the
+// bears and reindeer of traps.ts they are where they are for a skier at a
+// given place, so everyone meets them at the same spot and can learn it. But
+// a rolling ball does not stop for a skier who does: once under way each
+// comes on at CREEP at least. The engine keeps that one number for each, "how
+// far it has come", written as the z of a skier who never slowed down.
+type Spot = { x: number; z: number };
+/** at: the skier's z when it gets going. */
+export type Roller = {
+  kind: "ball";
+  from: Spot;
+  to: Spot;
+  // Where it meets the skier, and its radius (m).
+  meet: Spot;
+  r: number;
+  at: number;
+  // When it is at the end of its way, and what becomes of it there.
+  by: number;
+  end: "burst" | "fall";
+};
+/** An avalanche out of the slope on one side. It stops at x and lies there. */
+export type Slide = {
+  kind: "slide";
+  side: -1 | 1;
+  start: number;
+  x: number;
+  z: number;
+  // Half its width along the run (m).
+  half: number;
+  at: number;
+  by: number;
+};
+export type Eagle = {
+  kind: "eagle";
+  // Where the two meet, and how high over the snow it flies there (m).
+  x: number;
+  z: number;
+  up: number;
+  at: number;
+};
+/** A serow that stands by the way of a snowball and runs before it comes. */
+export type Serow = { kind: "serow"; x: number; z: number; at: number };
+export type Comer = Roller | Slide | Eagle | Serow;
+
+/** The least pace at which one that is under way comes on (m/s). */
+export const CREEP = 14;
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (v: number) => {
+  const t = clamp(v);
+  return t * t * (3 - 2 * t);
+};
+// A ball gathers speed over the first quarter of its time, then keeps it.
+const GATHER = 0.25;
+const rolled = (u: number) =>
+  (u < GATHER ? (u * u) / (2 * GATHER) : u - GATHER / 2) / (1 - GATHER / 2);
+const rolledBack = (share: number) => {
+  const d = share * (1 - GATHER / 2);
+  return d < GATHER / 2 ? Math.sqrt(2 * GATHER * d) : d + GATHER / 2;
+};
+
+/** A ball that meets the skier at (x, z), having set off `lead` metres before. */
+export function rollerTo(o: {
+  x: number;
+  z: number;
+  r: number;
+  // Where it lies at first and where it ends (x).
+  start: number;
+  stop: number;
+  lead: number;
+  // Metres down the run for every metre across it.
+  skew?: number;
+  end?: Roller["end"];
+}): Roller {
+  const skew = o.skew ?? 0.36,
+    run = Math.abs(o.x - o.start),
+    rest = Math.abs(o.stop - o.x),
+    at = o.z - o.lead;
+  return {
+    kind: "ball",
+    from: { x: o.start, z: o.z - skew * run },
+    to: { x: o.stop, z: o.z + skew * rest },
+    meet: { x: o.x, z: o.z },
+    r: o.r,
+    at,
+    by: at + o.lead / rolledBack(run / (run + rest)),
+    end: o.end ?? "burst",
+  };
+}
+/** Where a ball is for a skier who has come as far as p, or lies waiting (null). */
+export function rollerAt(b: Roller, p: number | null) {
+  const u = p === null ? 0 : clamp((p - b.at) / (b.by - b.at)),
+    s = rolled(u),
+    dx = b.to.x - b.from.x,
+    dz = b.to.z - b.from.z;
+  // way: how far it has rolled (m).
+  return { x: b.from.x + dx * s, z: b.from.z + dz * s, u, way: Math.hypot(dx, dz) * s };
+}
+/** How far an avalanche has come: 0 up on the slope, 1 at rest. */
+export const slideShare = (s: Slide, p: number | null) =>
+  p === null ? 0 : smooth((p - s.at) / (s.by - s.at));
+/** Its front (x) at a place along the run: a tongue, longest in the middle. */
+export const slideFront = (s: Slide, share: number, z: number) =>
+  s.start + (s.x - s.start) * share + s.side * 6 * ((z - s.z) / s.half) ** 2;
+/** Metres an eagle flies for every metre the skier comes nearer. */
+export const EAGLE_PACE = 0.5;
+/** Where an eagle is, its height over the snow (up), and how far off (ahead). */
+export function eagleAt(e: Eagle, p: number | null) {
+  const ahead = e.z - (p ?? e.at);
+  return {
+    x: e.x,
+    z: e.z + EAGLE_PACE * ahead,
+    // Down out of the sky, level as it meets the skier, and up again.
+    up: e.up + 24 * smooth((ahead - 40) / 80) + 14 * smooth((-ahead - 4) / 50),
+    ahead,
+  };
+}
+/** Where a serow is; run: 0 standing, 1 in full flight. */
+export function serowAt(s: Serow, p: number | null) {
+  const u = p === null ? 0 : clamp((p - s.at) / 70);
+  return { x: s.x + 5 * smooth(u), z: s.z + 52 * rolled(u) * (1 - 0.12 * u), run: u > 0 && u < 1 ? smooth(u * 8) * smooth((1 - u) * 5) : 0 };
+}
+/** Whether a skier with the skis this high over the snow (feet) touches it;
+ *  slack: or comes that near to a ball (m). */
+export function strikes(o: Comer, p: number | null, x: number, z: number, feet: number, slack = 0) {
+  if (p === null || o.kind === "serow") return false;
+  if (o.kind === "ball") {
+    const b = rollerAt(o, p);
+    return b.u > 0 && b.u < 1 && feet < 1.7 * o.r && Math.hypot(b.x - x, b.z - z) < o.r + 0.35 + slack;
+  }
+  if (o.kind === "slide") {
+    const share = slideShare(o, p);
+    if (!share || Math.abs(z - o.z) >= o.half || feet > 2.2) return false;
+    return (x - slideFront(o, share, z)) * o.side > 0 && (o.start - x) * o.side > 0;
+  }
+  const e = eagleAt(o, p);
+  // From below the skis to over the head, between the tips of its wings.
+  return Math.abs(e.x - x) < 1.8 && Math.abs(e.z - z) < 1.2 && e.up > feet - 0.4 && e.up < feet + 2;
+}
