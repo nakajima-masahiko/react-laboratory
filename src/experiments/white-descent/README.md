@@ -46,7 +46,7 @@ AVALANCHE RUN は「裏」の印が付いた約1.3 km、55〜65秒のコース�
 
 フリーライドでは空中の技に得点が付き、コース脇の場所（山小屋・展望台など）を探せます。[技と探索の仕組み](../../../artifacts/white-descent-free/RESULTS.md)。
 
-レースとフリーライドを完走すると、滑りがこの端末に残ります（新しい順に50本）。タイトルか完走画面の右上「リプレイ」で選ぶと、再生・停止、位置の移動、0.25〜2倍速、横からを含む視点の切り替えで見返せます。画面のドラッグで視点をスキーヤーのまわりに360度回し、2本指の開閉かホイールで寄れます（キーボードは A D W S と + −）。[保存する内容と制限](../../../artifacts/white-descent-replay/RESULTS.md)。
+レースとフリーライドを完走すると、滑りがこの端末に残ります（新しい順に50本）。タイトルか完走画面の右上「リプレイ」で選ぶと、再生・停止、位置の移動、0.25〜2倍速、横からを含む視点の切り替えで見返せます。画面のドラッグで視点をスキーヤーのまわりに360度回し、2本指の開閉かホイールで寄れます（キーボードは A D W S と + −）。右上の「動画を保存」で、速度（0.25〜2倍）・範囲・視点・縦横を選んで MP4 の動画にし、端末に保存できます。[保存する内容と制限](../../../artifacts/white-descent-replay/RESULTS.md)。
 
 ## 設計
 
@@ -60,6 +60,7 @@ AVALANCHE RUN は「裏」の印が付いた約1.3 km、55〜65秒のコース�
 - `scene.ts`: Three.js追従カメラ、独自の雪山・樹木・人物・スキー板・コースマーカー・ゴール・リングバッファのシュプール。静的景物は材質別結合。pixel ratio上限1.5（描画が遅い場合は段階的に0.5まで自動低減）。RAF、ResizeObserver、イベント、geometry/material、rendererを解放。
 - `rivals.ts` / `field.ts` / `ghost.ts`: AIスキーヤーの操作、全員の進行と順位、自己ベストの記録と再生。いずれも純粋TSで、AIはプレイヤーと同じ `Descent` を入力だけで動かす。描画は `rival-scene.ts`。
 - `replay.ts` / `replay-store.ts`: 保存した滑り。`ghost.ts` の軌跡に空中姿勢と技を足し、`Descent` をその上に置いて `scene.ts` に描かせる（物理は動かさない）。保存先は IndexedDB で、自己ベストと設定（localStorage）とは別。画面は `ReplayList.tsx` / `ReplayPlayer.tsx`。
+- `film.ts` / `mp4.ts` / `ReplayFilm.tsx`: リプレイの動画。`scene.ts` を `film` 付きで開くと自分では動かず、頼まれたコマだけを描く。1コマずつ描いて WebCodecs（H.264）で圧縮するので、遅い端末でもコマ落ちしない。`mp4.ts` は圧縮済みのコマを MP4 に並べる純粋TS。画面の canvas は CSS で左右を反転して見せているため、動画では描き写すときに反転する。
 - `tricks.ts` / `free-ride.ts`: フリーライドの技の採点と場所の発見。走りを見るだけで物理には触れない純粋TS。場所のデータは `courses.ts` の `sights`、形は `sights-scene.ts`。
 - `PauseMap.tsx` / `overview-scene.ts` / `overview-pins.ts`: 一時停止中の3D地図。コースの標高から作る縮小模型で、幅と起伏を長さより大きく誇張している。専用のrendererは停止中だけ存在し、向きか大きさが変わったときだけ描く。WebGLが使えないときは平面の地図（`RideMap.tsx`）に戻る。
 - `use-descent.ts`: SkiSessionにキーとpointer IDの管理を委譲。React表示更新は最大10Hz、物理・描画はReactの外。
