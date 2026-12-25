@@ -1,7 +1,10 @@
+import { VEHICLES, type VehicleId } from "./vehicles";
 import { clock, type Difficulty, type Race } from "./engine";
 import { SECTIONS } from "./track";
 import { MiniMap } from "./RaceHud";
 export function StartScreen({
+  vehicle,
+  setVehicle,
   race,
   difficulty,
   setDifficulty,
@@ -9,6 +12,8 @@ export function StartScreen({
   setAuto,
   start,
 }: {
+  vehicle: VehicleId;
+  setVehicle: (vehicle: VehicleId) => void;
   race: Race;
   difficulty: Difficulty;
   setDifficulty: (v: Difficulty) => void;
@@ -42,6 +47,13 @@ export function StartScreen({
             <b>01</b> OCEAN
           </span>
         </div>
+        <div className="abyss-vehicle-picker">
+          <label htmlFor="abyss-vehicle">車両を選ぶ</label>
+          <select id="abyss-vehicle" value={vehicle} onChange={e => setVehicle(e.target.value as VehicleId)}>
+            {VEHICLES.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+          <p>{VEHICLES.find(v => v.id === vehicle)?.description} 全車両、走行性能は共通です。</p>
+        </div>
         <div className="abyss-settings">
           <label>
             難易度
@@ -70,7 +82,7 @@ export function StartScreen({
         <p className="abyss-control-hint">
           ← → ハンドル · SPACE ドリフト · E アイテム
           <br />
-          タッチ操作対応 · 横画面がおすすめ
+          十字パッドで片手操作 · 斜め上でドリフト
         </p>
       </div>
       <aside className="abyss-course-card">
@@ -123,18 +135,18 @@ export function RaceMenus({
             </p>
             <dl>
               <dt>ハンドル</dt>
-              <dd>← → / A D / 画面の左右ボタン</dd>
+              <dd>← → / A D / 十字パッドの左右</dd>
               <dt>アクセル・ブレーキ</dt>
-              <dd>↑ ↓ / W S（自動アクセルONが標準）</dd>
+              <dd>↑ ↓ / W S（タッチは自動アクセル＋十字パッドの下でブレーキ）</dd>
               <dt>ドリフト</dt>
-              <dd>SPACE / SHIFT / DRIFT</dd>
+              <dd>SPACE / SHIFT / 十字パッドの上</dd>
               <dt>アイテム</dt>
               <dd>E / アイテム欄をタップ</dd>
               <dt>一時停止</dt>
               <dd>ESC / Ⅱ</dd>
             </dl>
             <p className="abyss-small">
-              金色のゲートでアイテムを獲得。相手のすぐ後ろではスリップストリームで速度アップ。
+              十字パッドは斜め上でハンドル＋ドリフト。指を離すと解除します。金色のゲートでアイテムを獲得。相手のすぐ後ろではスリップストリームで速度アップ。
             </p>
             <button
               className="abyss-primary"

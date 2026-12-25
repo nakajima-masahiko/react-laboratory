@@ -1,3 +1,5 @@
+import { FORK_START, FORK_END, wrap } from "./track";
+import { TouchPad } from "./TouchPad";
 import type { CSSProperties } from "react";
 import { clock, ITEM_NAMES, type Race } from "./engine";
 import {
@@ -16,6 +18,10 @@ export function MiniMap({
   race: Race;
   large?: boolean;
 }) {
+  const forkPaths = [-4, 4].map(lane => Array.from({length: 50}, (_, i) => {
+    const p = mapPoint(FORK_START + (FORK_END - FORK_START) * i / 49, lane);
+    return `${i ? 'L' : 'M'}${p.x},${p.y}`;
+  }).join(' '));
   return (
     <div className={`abyss-map ${large ? "abyss-map-large" : ""}`}>
       <div className="abyss-map-caption">
@@ -25,6 +31,7 @@ export function MiniMap({
       <svg viewBox="0 0 240 200" role="img" aria-label="海底コースと6台の位置">
         <path d={MAP_PATH} className="abyss-map-bed" />
         <path d={MAP_PATH} className="abyss-map-line" />
+        {forkPaths.map((d, i) => <path key={i} d={d} fill="none" stroke={i ? "var(--ar-cyan)" : "var(--ar-gold)"} strokeWidth="2" />)}
         {Array.from({ length: 6 }, (_, i) => {
           const p = mapPoint((LENGTH * i) / 6);
           return (
@@ -37,7 +44,7 @@ export function MiniMap({
           .slice()
           .reverse()
           .map((car) => {
-            const p = mapPoint(car.s);
+            const p = mapPoint(car.s, car.lane);
             return (
               <circle
                 key={car.id}
@@ -57,54 +64,6 @@ export function MiniMap({
     </div>
   );
 }
-function TouchButton({
-  label,
-  text,
-  control,
-  press,
-  className = "",
-}: {
-  label: string;
-  text: string;
-  control: string;
-  press: (key: string, down: boolean) => void;
-  className?: string;
-}) {
-  return (
-    <button
-      className={`abyss-touch-button ${className}`}
-      aria-label={label}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press(control, true);
-      }}
-      onPointerUp={(e) => {
-        press(control, false);
-        if (e.currentTarget.hasPointerCapture(e.pointerId))
-          e.currentTarget.releasePointerCapture(e.pointerId);
-      }}
-      onPointerCancel={() => press(control, false)}
-      onLostPointerCapture={() => press(control, false)}
-      onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
-          e.preventDefault();
-          press(control, true);
-        }
-      }}
-      onKeyUp={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          press(control, false);
-        }
-      }}
-    >
-      {text}
-    </button>
-  );
-}
-
 export function RaceHud({
   race,
   auto,
@@ -147,6 +106,9 @@ export function RaceHud({
           </span>
         </div>
       </div>
+      {wrap(player.s) > FORK_START - 70 && wrap(player.s) < FORK_END && (
+        <div className="abyss-route-hint" role="status">{player.route ? (player.route < 0 ? "難関ショートルート · 狭い道に注意" : "安全ルート · 広い迂回路") : "分岐：金色＝短い難関ルート ／ シアン＝広い安全ルート"}</div>
+      )}
       <div className="abyss-sector">
         <span>SECTOR {String(section + 1).padStart(2, "0")} / 06</span>
         <strong>{SECTIONS[section]}</strong>
@@ -221,43 +183,7 @@ export function RaceHud({
       </div>
       {active && (
         <div className="abyss-touch" aria-label="タッチ操作">
-          <div className="abyss-steering">
-            <TouchButton
-              label="左へハンドル"
-              text="◀"
-              control="ArrowLeft"
-              press={press}
-            />
-            <TouchButton
-              label="右へハンドル"
-              text="▶"
-              control="ArrowRight"
-              press={press}
-            />
-          </div>
-          <div className="abyss-pedals">
-            {!auto && (
-              <TouchButton
-                label="アクセル"
-                text="ACCEL"
-                control="ArrowUp"
-                press={press}
-              />
-            )}
-            <TouchButton
-              label="ブレーキ"
-              text="BRAKE"
-              control="ArrowDown"
-              press={press}
-            />
-            <TouchButton
-              label="ドリフト"
-              text="DRIFT"
-              control="Space"
-              press={press}
-              className="abyss-drift-button"
-            />
-          </div>
+          <TouchPad press={press} auto={auto} />
         </div>
       )}
     </>

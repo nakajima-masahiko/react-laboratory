@@ -1,3 +1,4 @@
+import type { VehicleId } from "./vehicles";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyInput, Race } from "./engine";
 import { mountRace, type SceneOptions } from "./scene";
@@ -14,8 +15,10 @@ export function useRace() {
   const [light, setLight] = useState(false),
     [audio, setAudio] = useState(false),
     [auto, setAuto] = useState(true);
+  const [vehicle, setVehicle] = useState<VehicleId>("manta");
   const autoRef = useRef(auto);
-  const options = useRef<SceneOptions>({ light: false, reducedMotion: false });
+  const options = useRef<SceneOptions>({ light: false, reducedMotion: false, vehicle: "manta" });
+  useEffect(() => { options.current.vehicle = vehicle; }, [vehicle]);
   useEffect(() => {
     options.current.light = light;
   }, [light]);
@@ -148,6 +151,8 @@ export function useRace() {
   }, [race, refresh, release]);
   useEffect(() => () => sound.close(), [sound]);
   return {
+    vehicle,
+    setVehicle,
     host,
     race,
     view,

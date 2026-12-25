@@ -27,7 +27,7 @@ execFileSync(
 );
 const require = createRequire(import.meta.url);
 const { Race, STEP, emptyInput } = require(join(output, "engine.js"));
-const { LENGTH, LAPS, position, curvature } = require(join(output, "track.js"));
+const { LENGTH, LAPS, position, curvature, roadFrame, bankAt, FORK_START, FORK_END, BOOST_PADS } = require(join(output, "track.js"));
 after(() => rmSync(output, { recursive: true, force: true }));
 function started(difficulty = "normal") {
   const race = new Race();
@@ -46,7 +46,7 @@ test("closed track is continuous and has finite geometry throughout", () => {
     const p = position(s);
     assert.ok(Number.isFinite(p.x + p.y + p.z + curvature(s)));
     const n = position(s + 1);
-    assert.ok(Math.hypot(n.x - p.x, n.z - p.z) < 1.01);
+    assert.ok(Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) < roadFrame(s).metric * 1.2 + 0.1);
   }
 });
 test("countdown holds all cars; start, pause and resume keep race time consistent", () => {
@@ -154,4 +154,72 @@ test("seeded AI is repeatable and difficulty changes opponents pace", () => {
     hard.cars.slice(1).reduce((n, c) => n + c.s, 0) >
       easy.cars.slice(1).reduce((n, c) => n + c.s, 0),
   );
+});
+
+test("fork routes are continuous and the safe route is physically longer", () => {
+  const lengths = [-4, 4].map(lane => {
+    let length = 0;
+    for (let s = FORK_START; s < FORK_END; s += .5) {
+      const a = position(s, lane), b = position(s + .5, lane);
+      const step = Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+      assert.ok(step < 1.5);
+      length += step;
+    }
+    return length;
+  });
+  assert.ok(lengths[1] > lengths[0] + 5, JSON.stringify(lengths));
+  for (const s of [FORK_START, FORK_END]) for (const lane of [-4, 4]) {
+    const a = position(s - .001, lane), b = position(s + .001, lane);
+    assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.01);
+  }
+});
+test("boost panels trigger only on crossing within their lane", () => {
+  const pad = BOOST_PADS[0];
+  for (const onPanel of [true, false]) {
+    const r = started(); r.cars = [r.cars[0]];
+    Object.assign(r.cars[0], {s: pad.s-.1, lane: onPanel ? pad.lane : 4, speed: 30});
+    r.step(STEP, emptyInput());
+    assert.equal(r.cars[0].boost > 1, onPanel);
+    r.cars[0].boost=0; r.step(STEP, emptyInput());
+    assert.equal(r.cars[0].boost, 0);
+  }
+});
+test("route locks prevent crossing the gap and reset after merge", () => {
+  for(const sign of [-1,1]) {
+    const r=started(); r.cars=[r.cars[0]];
+    Object.assign(r.cars[0],{s:(FORK_START+FORK_END)/2,lane:sign*4,speed:25});
+    advance(r,1,{...emptyInput(),steer:-sign});
+    assert.equal(r.cars[0].route,sign);
+    assert.ok(r.cars[0].lane*sign>1);
+    r.cars[0].s=FORK_END+1;r.step(STEP,emptyInput());assert.equal(r.cars[0].route,0);
+  }
+});
+test("elevation and banking stay finite and affect coasting",()=>{
+  let low=Infinity, high=-Infinity;
+  for(let s=0;s<LENGTH;s+=5){low=Math.min(low,position(s).y);high=Math.max(high,position(s).y);assert.ok(Math.abs(bankAt(s))<=.22);}
+  assert.ok(high-low>25);
+  const speeds=[];
+  for(const descending of [true,false]){
+    let s=0;while(s<LENGTH && (descending ? roadFrame(s,-4).slope>-.05 : roadFrame(s,-4).slope<.05))s++;
+    assert.ok(s<LENGTH);const r=started();r.cars=[r.cars[0]];Object.assign(r.cars[0],{s,lane:-4,speed:20});
+    advance(r,.2,{...emptyInput(),throttle:false});speeds.push(r.cars[0].speed);
+  }
+  assert.ok(speeds[0]>speeds[1]);
+});
+
+test("separated routes do not collide and merge preserves ranking progress", () => {
+  const r=started(); r.cars=r.cars.slice(0,2);
+  const s=(FORK_START+FORK_END)/2;
+  Object.assign(r.cars[0],{s,lane:-2,route:-1,speed:20});
+  Object.assign(r.cars[1],{s,lane:1.2,route:1,speed:20});
+  const before=r.cars.map(c=>c.s);
+  r.step(STEP,emptyInput());
+  for(let i=0;i<2;i++)assert.ok(r.cars[i].s>before[i]);
+  assert.ok(Math.abs(position(s,-2).x-position(s,1.2).x)+Math.abs(position(s,-2).z-position(s,1.2).z)>30);
+  Object.assign(r.cars[0],{s:FORK_END-.1,lane:-4,speed:30});
+  Object.assign(r.cars[1],{s:FORK_END-5,lane:4,speed:20});
+  advance(r,.1);
+  assert.equal(r.order()[0].id,0);
+  assert.ok(r.cars[0].s>FORK_END);
+  assert.equal(r.cars[0].route,0);
 });

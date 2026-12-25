@@ -571,33 +571,6 @@
   justify-content: space-between;
   pointer-events: none;
 }
-.abyss-steering,
-.abyss-pedals {
-  display: flex;
-  gap: 12px;
-  pointer-events: auto;
-}
-.abyss-rush .abyss-touch-button {
-  width: 65px;
-  height: 65px;
-  background: var(--ar-panel);
-  border: 1px solid var(--ar-line);
-  border-radius: 50%;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  font-size: 11px;
-  padding: 0;
-}
-.abyss-rush .abyss-touch-button:active {
-  background: var(--ar-cyan);
-  color: var(--ar-ink);
-}
-.abyss-rush .abyss-drift-button {
-  border-color: var(--ar-cyan);
-  width: 76px;
-  border-radius: 22px;
-}
 .abyss-modal-backdrop {
   position: absolute;
   inset: 0;
@@ -981,17 +954,6 @@
     right: 20px;
     bottom: 48px;
   }
-  .abyss-steering,
-  .abyss-pedals {
-    gap: 6px;
-  }
-  .abyss-rush .abyss-touch-button {
-    width: 53px;
-    height: 58px;
-  }
-  .abyss-rush .abyss-drift-button {
-    width: 63px;
-  }
   .abyss-footer {
     left: 20px;
     right: 20px;
@@ -1016,3 +978,35 @@
     transition: none !important;
   }
 }
+
+.abyss-vehicle-picker {
+  display: grid;
+  gap: var(--ar-space);
+  margin-bottom: calc(var(--ar-space) * 2);
+}
+.abyss-vehicle-picker label { color: var(--ar-cyan); }
+.abyss-vehicle-picker select { width: 100%; min-height: 44px; }
+.abyss-vehicle-picker p { margin: 0; color: var(--ar-muted); font-size: 12px; }
+.abyss-intro { overflow-y: auto; align-items: flex-start; }
+.abyss-intro-copy { flex-shrink: 0; max-width: 100%; }
+
+.abyss-touch { justify-content: flex-end; }
+.abyss-pad-group { pointer-events: auto; }
+.abyss-pad-group p { font-size: 10px; color: var(--ar-white); margin: 0 0 var(--ar-space); text-align: center; background: var(--ar-panel); border-radius: var(--ar-space); }
+.abyss-dpad { position: relative; width: 168px; height: 168px; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--ar-glass); border-radius: var(--ar-radius); }
+.abyss-dpad button { position: absolute; width: 56px; height: 56px; padding: 0; font-size: 22px; background: var(--ar-panel); border: 1px solid var(--ar-line); border-radius: var(--ar-space); }
+.abyss-dpad button[aria-pressed="true"] { color: var(--ar-ink); background: var(--ar-cyan); }
+.abyss-pad-up { top: 0; left: 56px; }
+.abyss-pad-down { bottom: 0; left: 56px; }
+.abyss-pad-left { top: 56px; left: 0; }
+.abyss-pad-right { top: 56px; right: 0; }
+.abyss-pad-center { position: absolute; inset: 56px; display: grid; place-items: center; color: var(--ar-muted); pointer-events: none; }
+@media (pointer: coarse), (max-width: 900px) {
+  .abyss-bottom-hud { bottom: 255px; }
+}
+@media (max-height: 500px) {
+  .abyss-touch { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .abyss-bottom-hud { bottom: 28px; right: 230px; }
+  .abyss-pad-group p { display: none; }
+}
+.abyss-route-hint { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); max-width: 88%; width: max-content; padding: var(--ar-space) calc(var(--ar-space) * 2); border-radius: var(--ar-radius); background: var(--ar-panel); color: var(--ar-gold); font-size: 12px; text-align: center; pointer-events: none; }

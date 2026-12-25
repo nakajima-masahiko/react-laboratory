@@ -1,4 +1,4 @@
-import { curvature, LENGTH, LAPS, ROAD_HALF, wrap } from "./track";
+import { BOOST_PADS, FORK_START, FORK_END, forkBlend, roadFrame, position, curvature, LENGTH, LAPS, ROAD_HALF, wrap } from "./track";
 export type Item = "turbo" | "pulse" | "shield";
 export type Difficulty = "easy" | "normal" | "hard";
 export type Phase = "ready" | "countdown" | "racing" | "paused" | "finished";
@@ -25,6 +25,7 @@ export type Car = {
   pickup: number;
   aiUse: number;
   wall: number;
+  route: -1 | 0 | 1;
 };
 export type Pulse = { s: number; lane: number; life: number; owner: number };
 export const ITEM_NAMES: Record<Item, string> = {
@@ -71,6 +72,7 @@ export class Race {
       pickup: -1,
       aiUse: 0,
       wall: 0,
+      route: 0,
     }));
     this.pulses = [];
     this.time = 0;
@@ -158,6 +160,9 @@ export class Race {
         Math.abs(other.lane - car.lane) < 2.7,
     );
     if (front) targetLane = front.lane > 0 ? -4.4 : 4.4;
+    if (wrap(car.s) > FORK_START - 35 && wrap(car.s) < FORK_END) {
+      targetLane = (car.route || (car.id % 2 ? -1 : 1)) * 4.3;
+    }
     // Steer and brake through the same vehicle model as the human driver.
     const correction = (targetLane - car.lane) * 0.075 - car.heading * 0.85;
     const steer = clamp(
@@ -217,6 +222,7 @@ export class Race {
           ((controls.throttle ? 13 : 0) -
             (controls.brake ? 24 : 0) -
             2.1 -
+            (controls.brake ? 0 : roadFrame(car.s, car.lane).slope * 9.8) -
             car.speed * 0.075) *
             dt,
         0,
@@ -240,7 +246,18 @@ export class Race {
         }
         car.drift = 0;
       }
+      const progress = wrap(car.s);
+      if (progress >= FORK_START && progress < FORK_END) {
+        if (!car.route) car.route = car.lane < 0 ? -1 : 1;
+      } else car.route = 0;
       car.lane += Math.sin(car.heading) * car.speed * dt;
+      if (car.route && forkBlend(car.s) > 0.01) {
+        const inner = car.route < 0 ? -2 : 1.2;
+        if ((car.route < 0 && car.lane > inner) || (car.route > 0 && car.lane < inner)) {
+          car.lane = inner; car.heading *= 0.7;
+          if (car.wall <= 0) { car.speed *= 0.7; car.wall = 0.8; }
+        }
+      }
       if (Math.abs(car.lane) > ROAD_HALF - 1.1) {
         car.lane = clamp(car.lane, -ROAD_HALF + 1.1, ROAD_HALF - 1.1);
         car.heading *= 0.7;
@@ -251,7 +268,14 @@ export class Race {
         }
       }
       const before = car.s;
-      car.s += Math.max(0, Math.cos(car.heading)) * car.speed * dt;
+      car.s += Math.max(0, Math.cos(car.heading)) * car.speed * dt / roadFrame(car.s, car.lane).metric;
+      for (const pad of BOOST_PADS) {
+        const gate = Math.floor(before / LENGTH) * LENGTH + pad.s;
+        if (before < gate && car.s >= gate && Math.abs(car.lane - pad.lane) < 1.7) {
+          car.boost = Math.max(car.boost, 1.6);
+          if (!car.id) this.announce("加速パネル！");
+        }
+      }
       // Progress is continuous and forward-only; touching the finish twice cannot add a lap.
       for (let i = 0; i < PICKUPS.length; i++) {
         const gate = Math.floor(before / LENGTH) * LENGTH + PICKUPS[i];
@@ -284,7 +308,7 @@ export class Race {
         const longitudinal = Math.abs(
           wrap(a.s - b.s + LENGTH / 2) - LENGTH / 2,
         );
-        if (longitudinal < 3.2 && Math.abs(a.lane - b.lane) < 1.8) {
+        if (longitudinal < 3.2 && Math.abs(a.lane - b.lane) < 1.8 && (!a.route || !b.route || a.route === b.route)) {
           const sign = a.lane <= b.lane ? -1 : 1;
           a.lane = clamp(a.lane + sign * dt * 5, -7.5, 7.5);
           b.lane = clamp(b.lane - sign * dt * 5, -7.5, 7.5);
@@ -299,7 +323,7 @@ export class Race {
       for (const car of this.cars) {
         if (car.id === p.owner || car.finish !== null) continue;
         const offset = wrap(car.s - before);
-        if (offset < 65 * dt + 3 && Math.abs(car.lane - p.lane) < 2) {
+        if (offset < 65 * dt + 3 && Math.abs(car.lane - p.lane) < 2 && Math.hypot(position(car.s, car.lane).x - position(car.s, p.lane).x, position(car.s, car.lane).z - position(car.s, p.lane).z) < 3) {
           this.hit(car);
           return false;
         }

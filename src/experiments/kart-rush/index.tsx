@@ -6,6 +6,8 @@ import { RaceMenus, StartScreen } from "./RaceMenus";
 import "./styles.css";
 export default function AbyssRush() {
   const {
+    vehicle,
+    setVehicle,
     host,
     race,
     view,
@@ -33,6 +35,7 @@ export default function AbyssRush() {
       className="abyss-rush"
       data-testid="abyss-rush"
       data-phase={race.phase}
+      data-vehicle={vehicle}
       onKeyDownCapture={(e) => {
         if (e.key === "Escape" && help) {
           e.preventDefault();
@@ -106,6 +109,8 @@ export default function AbyssRush() {
       </header>
       {race.phase === "ready" && (
         <StartScreen
+          vehicle={vehicle}
+          setVehicle={setVehicle}
           race={race}
           difficulty={difficulty}
           setDifficulty={setDifficulty}
