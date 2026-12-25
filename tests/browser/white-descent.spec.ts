@@ -1917,6 +1917,38 @@ test("BEAR HOLLOW from the course map: into a bear, into a pit and out, then the
   expect(errors).toEqual([]);
 });
 
+test("BEAR HOLLOW: into a mother bear or a cub between the jumps, the skier stays up", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.getByTestId("wd-course-open").click();
+  const card = page.getByTestId("wd-course-bear-hollow");
+  await expect(card).toContainText("親子グマ");
+  await card.click();
+  await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
+  // Round everything on the left, then at a crawl over the middle of the
+  // second family's figure of eight, until one of the three is in the way.
+  const met = await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    api.restart();
+    let s = api.snapshot();
+    while (s.phase === "skiing" && s.time < 140 && !s.traps!.bear && s.z < 850) {
+      const x = s.z < 700 ? -40 : s.z < 797 ? -23 : -11,
+        err = Math.atan2(x - s.x, 14) - s.heading;
+      api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: false, brake: s.z > 780 && s.speed > (s.z > 824 ? 1 : 7) });
+      api.stepTicks(1);
+      s = api.snapshot();
+    }
+    api.setInput({ steer: 0, tuck: false, brake: false });
+    return { bear: s.traps!.bear, z: s.z, falls: s.falls };
+  });
+  expect(met).toMatchObject({ bear: true, falls: 0 });
+  expect(met.z).toBeGreaterThan(800);
+  await expect(page.getByText("クマと接触 · 減速")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best through retry and reload (#153)", async ({
   browser,
 }, info) => {

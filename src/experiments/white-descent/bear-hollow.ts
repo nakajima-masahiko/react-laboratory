@@ -1,4 +1,5 @@
 import type { Course } from "./courses";
+import { family } from "./cubs";
 import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
@@ -41,6 +42,15 @@ const pits = pitField({
 /** The lips of the jumps (z), each with a cleft behind it. */
 export const hollowLips = Array.from({ length: 7 }, (_, k) => 690 + 50 * k);
 const LANE = 19;
+/** Mother bears with their cubs, between the jumps. Three of the families keep
+ *  to one side of the stretch where one lands and runs up to the next lip. The
+ *  fourth walks right across just behind a cleft: a jump goes over it. */
+const families = [
+  family({ x: 10, z: 727, across: 5, along: 2.8, offset: 3 }),
+  family({ x: -10, z: 827, across: 5, along: 2.8, offset: 11 }),
+  family({ x: 0, z: 901, across: 13, along: 1.6, offset: 21 }),
+  family({ x: 10, z: 977, across: 5, along: 2.8, offset: 17 }),
+];
 const lift = (x: number, z: number) =>
   hollowLips.includes(z)
     ? (z === hollowLips.at(-1) ? 1 : 0.6) * Math.max(0, Math.min(1, (LANE + 9 - Math.abs(x)) / 8))
@@ -73,7 +83,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、連続ジャンプ、雪玉を投げるサル",
+  note: "クマの通せんぼ、落とし穴、連続ジャンプ、雪玉を投げるサル、親子グマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -101,6 +111,7 @@ export const bearHollow: Course = {
     monkeyAt(-30, 1074, -4),
   ],
   bears,
+  families,
   pits,
   cracks: hollowLips.map((z, k) => ({
     start: z + 1,
@@ -127,8 +138,8 @@ export const bearHollow: Course = {
   routes: {
     safe: [...round(122, 272), ...round(392, 564), ...round(682, 1002)],
     fast: [
-      { x: 9, z: 122 },
-      { x: 9, z: 136 },
+      { x: 10, z: 122 },
+      { x: 10, z: 136 },
       { x: 0, z: 187 },
       { x: 0, z: 201 },
       { x: 0, z: 255 },

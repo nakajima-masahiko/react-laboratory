@@ -26,7 +26,7 @@ HEAVEN'S EDGE は雲の上の尾根を下る上級コースです。[コース�
 
 SECRET VALLEY は「裏」の印が付いた約1.3 km、1分あまりのコースです。急斜面、白ウサギの横断、幅11 mの断崖の道、氷河の裂け目、白樺の森、大雪原が続きます。断崖・裂け目・森には、広くて安全な道と、速い近道があります。[コースの作りと検証](../../../artifacts/white-descent-secret/RESULTS.md)。
 
-BEAR HOLLOW は「裏」の印が付いた約1.1 km、50〜60秒のコースです。クマの通せんぼ、落とし穴の原、連続ジャンプが続き、左にはいつも広い迂回路があります。[仕掛けの作りと検証](../../../artifacts/white-descent-bear/RESULTS.md)。
+BEAR HOLLOW は「裏」の印が付いた約1.1 km、50〜60秒のコースです。クマの通せんぼ、落とし穴の原、連続ジャンプが続き、ジャンプの間を親子グマが歩き回ります。左にはいつも広い迂回路があります。[仕掛けの作りと検証](../../../artifacts/white-descent-bear/RESULTS.md)。
 
 MIRROR LAKE は「裏」の印が付いた約1.1 km、50〜60秒のコースです。凍った湖を2つ滑り、氷の割れ目、はねるニジマス、氷の盛り上がり（御神渡り）でのジャンプが続きます。左にはいつも、雪の積もった割れていない氷があります。[作りと検証](../../../artifacts/white-descent-lake/RESULTS.md)。
 
@@ -59,6 +59,7 @@ AVALANCHE RUN は「裏」の印が付いた約1.3 km、55〜65秒のコース�
 - `reindeer-model.ts` / `snowman-scene.ts` / `bridge-scene.ts`: 走ってくるトナカイ（`reindeer`）、雪だるま（`snowmen`）、つり橋（`bridges`）の見た目。トナカイは滑る人が近づいた分だけ走るので、誰とでも決まった場所ですれ違う。ぶつかった相手と時刻は `Descent.touched` に残り、リプレイは軌跡から同じ相手を求める。橋のコースは `terrain` が橋の床、`bed` が谷底で、雪は `bed` から描く。関節は `reindeer-pose.ts`（純粋TS）、動物の体の部品は `body-shapes.ts`。
 - `comers.ts`: 前方からやって来るもの（雪玉、雪崩、イヌワシ、カモシカ、ユキウサギ）の位置と当たり判定。コースの `comers` に並べる。見た目は `tumble-scene.ts`、`eagle-model.ts`、`serow-model.ts`、`hare-model.ts`。ひづめの動物の体の組み立ては `hoofed.ts` で、トナカイと共通。
 - `monkeys.ts` / `monkey-model.ts`: 雪玉を投げるニホンザル（`monkeys`）。滑る人の進み方から着く場所を読み、72 m手前で45度に投げる。[置き方と数値](../../../artifacts/white-descent-monkeys/RESULTS.md)。
+- `cubs.ts` / `bear-walk.ts` / `cubs-scene.ts`: 子グマを連れて四つ足で歩き回る母グマ（`families`）。位置は滑走の時計だけで決まる。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
 - `lake-scene.ts`: 凍った湖の見た目（氷、割れ目、氷の盛り上がり、魚と水しぶき）。コースのデータに `lake` を書くと、`pits` は落とし穴でなく氷の割れ目として描かれる。魚は `fish` に、はね出す場所と戻る場所を書く。位置は滑走の時刻だけで決まる。
 - `scene.ts`: Three.js追従カメラ、独自の雪山・樹木・人物・スキー板・コースマーカー・ゴール・リングバッファのシュプール。静的景物は材質別結合。pixel ratio上限1.5（描画が遅い場合は段階的に0.5まで自動低減）。RAF、ResizeObserver、イベント、geometry/material、rendererを解放。
 - `rivals.ts` / `field.ts` / `ghost.ts`: AIスキーヤーの操作、全員の進行と順位、自己ベストの記録と再生。いずれも純粋TSで、AIはプレイヤーと同じ `Descent` を入力だけで動かす。描画は `rival-scene.ts`。
