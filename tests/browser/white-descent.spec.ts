@@ -2491,6 +2491,21 @@ test("the analysis of a finished race: speeds first, then against the best, on e
     // Nothing to compare the first run with.
     await expect(dialog.getByRole("button", { name: "ベストとの差" })).toHaveCount(0);
     await expect(page.getByTestId("wd-an-note")).toContainText("一番速い区間");
+    // The snow is told on the first run too, on the map, in the key and below.
+    await dialog.getByRole("button", { name: "雪の種類" }).click();
+    await expect(page.getByTestId("wd-an-note")).toContainText("一番長く滑った雪は 圧雪");
+    for (const under of ["packed", "ice"])
+      await expect(page.locator(`.wd-an-map .wd-an-run[data-under="${under}"]`).first()).toBeAttached();
+    await expect(page.getByTestId("wd-an-key")).toContainText(/圧雪 \d+%.*氷雪 \d+%/);
+    await expect(page.getByTestId("wd-an-snow").getByRole("row", { name: /^氷雪 \d+ m/ })).toBeVisible();
+    // Half way down a stretch of ice (z 290 to 370 of every 600 m).
+    await page.getByRole("slider", { name: "コース上の位置" }).fill("330");
+    await expect(page.getByTestId("wd-an-read")).toContainText(/330 m\d+ km\/h氷雪/);
+    expect(
+      await page.locator(".wd-an").evaluate((el) => el.scrollWidth - el.clientWidth),
+      at,
+    ).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath(`analysis-snow-${at}.png`) });
     // The game's retry key rests while it is open, Escape closes it.
     await page.keyboard.press("r");
     await expect(dialog).toBeVisible();

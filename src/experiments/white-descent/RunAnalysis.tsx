@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Course } from "./courses";
 import type { Tape } from "./ghost";
-import { gapAt, seconds, sections, traceOf, verdict, type Trace } from "./analysis";
+import {
+  gapAt,
+  ridden,
+  seconds,
+  sections,
+  traceOf,
+  underAt,
+  underNames,
+  verdict,
+  type Trace,
+} from "./analysis";
 
 // The finished race on the course's map (#154): against the best run before
-// it, or by speed. The slider, or a finger on either picture, reads it off.
-type Show = "gap" | "speed";
+// it, by speed, or by the snow under the skis. The slider, or a finger on either picture, reads it off.
+type Show = "gap" | "speed" | "snow";
 // Slow to fast, one hue.
 const ramp = ["#84b9f3", "#519ced", "#257de0", "#1757ac", "#0c3a78"];
 const STEP = 10;
@@ -41,6 +51,7 @@ export function RunAnalysis({
   const run = useMemo(() => traceOf(tape), [tape]);
   const best = useMemo(() => before && traceOf(before), [before]);
   const parts = useMemo(() => sections(course, run, best), [course, run, best]);
+  const snow = useMemo(() => ridden(course, tape), [course, tape]);
   const ways = useMemo(() => {
     const out: number[] = [];
     for (let at = 0; at < course.length; at += STEP) out.push(at);
@@ -89,6 +100,10 @@ export function RunAnalysis({
   const lost = ranked.filter((p) => verdict(p.lost) === "lost").slice(0, 3);
   const bySpeed = [...parts].sort((a, b) => a.speed - b.speed);
   const end = best ? run.time - best.time : 0;
+  const most = snow.totals
+    .filter((t) => t.under !== "air")
+    .reduce((a, b) => (b.way > a.way ? b : a));
+  const percent = (share: number) => (share < 0.01 ? "1%未満" : `${Math.round(share * 100)}%`);
   const here = z === null ? null : run.at(z);
   const read = (e: PointerEvent<SVGSVGElement>) => {
     if (e.type === "pointermove" && e.pointerType !== "mouse" && !e.buttons) return;
@@ -119,16 +134,19 @@ export function RunAnalysis({
             ×
           </button>
         </header>
-        {best && (
-          <div className="wd-an-tabs" role="group" aria-label="表示">
+        <div className="wd-an-tabs" role="group" aria-label="表示">
+          {best && (
             <button aria-pressed={show === "gap"} onClick={() => setShow("gap")}>
               ベストとの差
             </button>
-            <button aria-pressed={show === "speed"} onClick={() => setShow("speed")}>
-              速さ
-            </button>
-          </div>
-        )}
+          )}
+          <button aria-pressed={show === "speed"} onClick={() => setShow("speed")}>
+            速さ
+          </button>
+          <button aria-pressed={show === "snow"} onClick={() => setShow("snow")}>
+            雪の種類
+          </button>
+        </div>
         <p data-testid="wd-an-note">
           {show === "gap" ? (
             <>
@@ -141,6 +159,11 @@ export function RunAnalysis({
                 "遅れた区間はありません。"
               )}
               ゴールでは {seconds(end)} 秒。
+            </>
+          ) : show === "snow" ? (
+            <>
+              一番長く滑った雪は <b>{underNames[most.under]}</b>（全体の{" "}
+              <b>{percent(most.share)}</b>、平均 {Math.round(most.speed)} km/h）。
             </>
           ) : (
             <>
@@ -179,6 +202,15 @@ export function RunAnalysis({
                     points={path(run, p.from, p.to)}
                   />
                 ))
+              : show === "snow"
+                ? snow.spans.map((s) => (
+                    <polyline
+                      key={s.from}
+                      className="wd-an-run"
+                      data-under={s.under}
+                      points={path(run, s.from, s.to)}
+                    />
+                  ))
               : ways.slice(1).map((w, i) => (
                   <polyline
                     key={w}
@@ -191,13 +223,26 @@ export function RunAnalysis({
             {cursor(tall)}
             {here && <circle className="wd-an-dot" cx={X(z!)} cy={Y(here.x)} r={5} />}
           </svg>
-          <div className="wd-an-key">
+          {show === "snow" && (
+            <div className="wd-an-share" aria-hidden="true">
+              {snow.totals.map((t) => (
+                <i key={t.under} data-under={t.under} style={{ flexGrow: t.way }} />
+              ))}
+            </div>
+          )}
+          <div className="wd-an-key" data-testid="wd-an-key">
             {show === "gap" ? (
               <>
                 <span data-verdict="lost">遅れた</span>
                 <span data-verdict="even">ほぼ同じ</span>
                 <span data-verdict="won">速かった</span>
               </>
+            ) : show === "snow" ? (
+              snow.totals.map((t) => (
+                <span key={t.under} data-under={t.under}>
+                  {underNames[t.under]} {percent(t.share)}
+                </span>
+              ))
             ) : (
               <em>
                 遅い
@@ -226,14 +271,27 @@ export function RunAnalysis({
             ) : (
               <>
                 {best && <polyline className="wd-an-best" points={line((w) => best.at(w).speed * 3.6)} />}
-                <polyline className="wd-an-speed" points={line((w) => run.at(w).speed * 3.6)} />
+                {show === "speed" ? (
+                  <polyline className="wd-an-speed" points={line((w) => run.at(w).speed * 3.6)} />
+                ) : (
+                  snow.spans.map((s) => (
+                    <polyline
+                      key={s.from}
+                      className="wd-an-speed"
+                      data-under={s.under}
+                      points={[s.from, ...ways.filter((w) => w > s.from && w < s.to), s.to]
+                        .map((w) => `${X(w).toFixed(1)},${V(run.at(w).speed * 3.6).toFixed(1)}`)
+                        .join(" ")}
+                    />
+                  ))
+                )}
               </>
             )}
             {ticks.map((t) => (
               <g key={t} className="wd-an-tick" data-zero={t === 0}>
                 <line x1={X(0)} x2={X(course.length)} y1={V(t)} y2={V(t)} />
                 <text x={X(0) + 2} y={V(t) - 3}>
-                  {show === "speed" ? `${t}${t ? " km/h" : ""}` : t ? `${t > 0 ? "+" : "−"}${Math.abs(t)} 秒` : "同じ"}
+                  {show !== "gap" ? `${t}${t ? " km/h" : ""}` : t ? `${t > 0 ? "+" : "−"}${Math.abs(t)} 秒` : "同じ"}
                 </text>
               </g>
             ))}
@@ -254,6 +312,7 @@ export function RunAnalysis({
               <>
                 <b>{z} m</b>
                 <span>{Math.round(here.speed * 3.6)} km/h</span>
+                <span>{underNames[underAt(snow, z!)]}</span>
                 {best && (
                   <>
                     <span>ベスト {Math.round(best.at(z!).speed * 3.6)} km/h</span>
@@ -262,7 +321,7 @@ export function RunAnalysis({
                 )}
               </>
             ) : (
-              "地図やグラフをなぞると、その場所の速さが出ます。"
+              "地図やグラフをなぞると、その場所の速さと雪が出ます。"
             )}
           </p>
         </div>
@@ -285,6 +344,28 @@ export function RunAnalysis({
               ))}
             </ul>
           </>
+        )}
+        {show === "snow" && (
+          <table data-testid="wd-an-snow">
+            <thead>
+              <tr>
+                <th scope="col">雪</th>
+                <th scope="col">距離</th>
+                <th scope="col">時間</th>
+                <th scope="col">平均の速さ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snow.totals.map((t) => (
+                <tr key={t.under}>
+                  <th scope="row">{underNames[t.under]}</th>
+                  <td>{Math.round(t.way)} m</td>
+                  <td>{t.time.toFixed(1)} 秒</td>
+                  <td>{Math.round(t.speed)} km/h</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
         <details className="wd-an-all">
           <summary>すべての区間</summary>

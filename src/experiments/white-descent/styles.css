@@ -2291,13 +2291,41 @@
 .wd-an [data-verdict="even"] {
   --mark: #8f9ca0;
 }
-.wd-an-run[data-verdict] {
+/* The snow under the skis: apart from each other for every kind of sight. */
+.wd-an [data-under="packed"] {
+  --mark: #2f8f63;
+}
+.wd-an [data-under="powder"] {
+  --mark: #8a5cc7;
+}
+.wd-an [data-under="ice"] {
+  --mark: #2499cf;
+}
+.wd-an [data-under="air"] {
+  --mark: #a9b4b8;
+}
+.wd-an-run:is([data-verdict], [data-under]) {
   stroke: var(--mark);
 }
 .wd-an-best {
   stroke: var(--wd-ink);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
+}
+/* In the air: thin, with no snow under it. */
+.wd-an-run[data-under="air"] {
+  stroke-width: 2;
+}
+.wd-an-share {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-top: 8px;
+}
+.wd-an-share i {
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--mark);
 }
 .wd-an-key {
   display: flex;
@@ -2343,6 +2371,10 @@
 .wd-an-speed {
   stroke: #2370cd;
   stroke-width: 2;
+}
+.wd-an-speed[data-under] {
+  stroke: var(--mark);
+  stroke-width: 3;
 }
 .wd-an-tick line {
   stroke: color-mix(in srgb, var(--wd-ink) 13%, transparent);

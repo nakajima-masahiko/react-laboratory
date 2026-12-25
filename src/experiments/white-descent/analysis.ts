@@ -92,3 +92,61 @@ export const seconds = (v: number) => {
   const s = Math.abs(v).toFixed(1);
   return s === "0.0" ? "±0.0" : `${v > 0 ? "+" : "−"}${s}`;
 };
+
+/** What was under the skis: the snow of the course, or nothing in a jump. */
+export type Under = ReturnType<Course["snow"]> | "air";
+// The names shown while skiing (index.tsx).
+export const underNames: Record<Under, string> = {
+  packed: "圧雪",
+  powder: "粉雪",
+  ice: "氷雪",
+  air: "空中",
+};
+export type Ridden = {
+  // The way down in stretches of one kind, end to end from 0 to the finish.
+  spans: { from: number; to: number; under: Under }[];
+  // Every kind met, in the order of the names: metres, seconds, the share of
+  // the metres (0..1) and the mean speed (km/h).
+  totals: { under: Under; way: number; time: number; share: number; speed: number }[];
+};
+// Farther between two samples (m) is a skier put back after a fall, not skied.
+const LEAP = 6;
+/** The snow skied, from the path and the course's own snow in its weather:
+ *  nothing more is recorded, so any tape can be read. */
+export function ridden(course: Course, tape: Tape): Ridden {
+  const n = tape.data.length / 6;
+  const spans: Ridden["spans"] = [];
+  const sums = new Map<Under, { way: number; time: number }>();
+  let furthest = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const [x, , z, , , flags] = tape.data.slice(i * 6, i * 6 + 6);
+    const [toX, , toZ] = tape.data.slice(i * 6 + 6, i * 6 + 9);
+    const way = Math.hypot(toX - x, toZ - z) / 100;
+    if (way > LEAP) continue;
+    const under: Under = flags & 1 ? course.snow((x + toX) / 200, (z + toZ) / 200) : "air";
+    const sum = sums.get(under) ?? { way: 0, time: 0 };
+    sum.way += way;
+    sum.time += i === n - 2 ? tape.time - (i * EVERY + 1) / 120 : EVERY / 120;
+    sums.set(under, sum);
+    // As in the trace, the first time each place was reached.
+    if (toZ / 100 <= furthest) continue;
+    const last = spans.at(-1);
+    if (last?.under === under) last.to = toZ / 100;
+    else spans.push({ from: furthest, to: toZ / 100, under });
+    furthest = toZ / 100;
+  }
+  const last = spans.at(-1);
+  if (last) last.to = course.length;
+  const all = [...sums.values()].reduce((t, s) => t + s.way, 0);
+  return {
+    spans,
+    totals: (Object.keys(underNames) as Under[]).flatMap((under) => {
+      const s = sums.get(under);
+      return s
+        ? [{ under, ...s, share: s.way / (all || 1), speed: (s.way / Math.max(0.01, s.time)) * 3.6 }]
+        : [];
+    }),
+  };
+}
+export const underAt = ({ spans }: Ridden, z: number): Under =>
+  (spans.find((s) => z < s.to) ?? spans.at(-1))?.under ?? "packed";

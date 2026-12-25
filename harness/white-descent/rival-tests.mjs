@@ -222,6 +222,51 @@ test("name tags: the nearest stays put, nobody's covers another's", () => {
       }
   }
 });
+test("the analysis tells the snow that was under the skis, in every weather", () => {
+  const { ridden, underAt, conditions, alpineExpress, frozenCanyon, northRidge } = core;
+  const met = new Set();
+  for (const [course, weather] of [
+    [northRidge, "clear"],
+    [alpineExpress, "snowfall"],
+    [northRidge, "night"],
+    [frozenCanyon, "clear"],
+  ]) {
+    const layout = conditions(course, weather);
+    const s = new SkiSession(147, undefined, layout), field = new Field(s.race), r = s.race;
+    // What the engine itself skied on, step by step.
+    const time = {};
+    r.onStep = (input) => {
+      field.follow(input);
+      const under = r.grounded ? r.snow : "air";
+      time[under] = (time[under] ?? 0) + 1 / 120;
+    };
+    s.dispatch("start");
+    while (r.phase === "skiing") {
+      s.setInput(steer(r));
+      s.stepTicks(1);
+    }
+    const snow = ridden(layout, field.recorder.tape(1, r.time));
+    const at = `${course.id} ${weather}`;
+    for (const under of new Set([...Object.keys(time), ...snow.totals.map((t) => t.under)])) {
+      const told = snow.totals.find((t) => t.under === under)?.time ?? 0;
+      // Ten samples a second blur each change of snow a little.
+      assert.ok(Math.abs(told - (time[under] ?? 0)) < 0.02 * r.time, `${at} ${under} ${told} ${time[under]}`);
+      met.add(under);
+    }
+    assert.ok(Math.abs(snow.totals.reduce((t, v) => t + v.time, 0) - r.time) < 0.02, at);
+    assert.ok(Math.abs(snow.totals.reduce((t, v) => t + v.share, 0) - 1) < 1e-9, at);
+    // The stretches join up from the start to the finish.
+    assert.equal(snow.spans[0].from, 0);
+    assert.equal(snow.spans.at(-1).to, layout.length);
+    snow.spans.slice(1).forEach((p, i) => {
+      assert.equal(p.from, snow.spans[i].to);
+      assert.notEqual(p.under, snow.spans[i].under);
+      assert.equal(underAt(snow, (p.from + p.to) / 2), p.under);
+    });
+  }
+  assert.deepEqual([...met].sort(), ["air", "ice", "packed", "powder"]);
+});
+
 test("the analysis of a race adds up to its clock and finds where it was slow (#154)", () => {
   const { traceOf, sections, gapAt, verdict, seconds, alpineExpress } = core;
   const skied = (course, slow) => {
