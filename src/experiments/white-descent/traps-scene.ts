@@ -7,6 +7,7 @@ import { bridgeScenery } from "./bridge-scene";
 import { deerScenery } from "./reindeer-model";
 import { snowmanScenery } from "./snowman-scene";
 import { eagleScenery } from "./eagle-model";
+import { hareScenery } from "./hare-model";
 import { serowScenery } from "./serow-model";
 import { tumbleScenery } from "./tumble-scene";
 import { fishScenery, holeScenery, ridgeScenery } from "./lake-scene";
@@ -33,6 +34,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
       tumbleScenery(scene, r, some("ball"), some("slide"), materials),
       eagleScenery(scene, r, some("eagle"), materials),
       serowScenery(scene, r, some("serow"), materials),
+      hareScenery(scene, r, some("hare"), materials),
     );
   }
   if (r.course.lake) {

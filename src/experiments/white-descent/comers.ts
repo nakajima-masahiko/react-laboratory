@@ -1,6 +1,7 @@
 // What comes at the skier from ahead: great snowballs that roll down from the
 // side and cross the run, avalanches that pour onto it, golden eagles that
-// fly up the hill, and the serows that bolt before a snowball does. Like the
+// fly up the hill, mountain hares that bound across, and the serows that bolt
+// before a snowball does. Like the
 // bears and reindeer of traps.ts they are where they are for a skier at a
 // given place, so everyone meets them at the same spot and can learn it. But
 // a rolling ball does not stop for a skier who does: once under way each
@@ -42,7 +43,9 @@ export type Eagle = {
 };
 /** A serow that stands by the way of a snowball and runs before it comes. */
 export type Serow = { kind: "serow"; x: number; z: number; at: number };
-export type Comer = Roller | Slide | Eagle | Serow;
+/** A mountain hare that sits beside the run and bounds across it. */
+export type Hare = Pick<Roller, "from" | "to" | "meet" | "at" | "by"> & { kind: "hare" };
+export type Comer = Roller | Slide | Eagle | Serow | Hare;
 
 /** The least pace at which one that is under way comes on (m/s). */
 export const CREEP = 14;
@@ -88,8 +91,13 @@ export function rollerTo(o: {
     end: o.end ?? "burst",
   };
 }
-/** Where a ball is for a skier who has come as far as p, or lies waiting (null). */
-export function rollerAt(b: Roller, p: number | null) {
+/** A hare that crosses the skier's way at (x, z), having set off `lead` metres before. */
+export function hareTo(o: { x: number; z: number; start: number; stop: number; lead: number }): Hare {
+  const { from, to, meet, at, by } = rollerTo({ ...o, r: 0, skew: 0.15 });
+  return { kind: "hare", from, to, meet, at, by };
+}
+/** Where a ball or a hare is for a skier who has come as far as p, or waits (null). */
+export function rollerAt(b: Pick<Roller, "from" | "to" | "at" | "by">, p: number | null) {
   const u = p === null ? 0 : clamp((p - b.at) / (b.by - b.at)),
     s = rolled(u),
     dx = b.to.x - b.from.x,
@@ -122,12 +130,16 @@ export function serowAt(s: Serow, p: number | null) {
   return { x: s.x + 5 * smooth(u), z: s.z + 52 * rolled(u) * (1 - 0.12 * u), run: u > 0 && u < 1 ? smooth(u * 8) * smooth((1 - u) * 5) : 0 };
 }
 /** Whether a skier with the skis this high over the snow (feet) touches it;
- *  slack: or comes that near to a ball (m). */
+ *  slack: or comes that near to a ball or a hare (m). */
 export function strikes(o: Comer, p: number | null, x: number, z: number, feet: number, slack = 0) {
   if (p === null || o.kind === "serow") return false;
   if (o.kind === "ball") {
     const b = rollerAt(o, p);
     return b.u > 0 && b.u < 1 && feet < 1.7 * o.r && Math.hypot(b.x - x, b.z - z) < o.r + 0.35 + slack;
+  }
+  if (o.kind === "hare") {
+    const h = rollerAt(o, p);
+    return h.u > 0 && h.u < 1 && feet < 0.85 && Math.hypot(h.x - x, h.z - z) < 1.2 + slack;
   }
   if (o.kind === "slide") {
     const share = slideShare(o, p);

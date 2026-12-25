@@ -610,14 +610,14 @@ export class Descent {
     return this.comers.find((o) => !this.touched.has(o) && strikes(o, this.come(o), x, z, feet, slack)) ?? null;
   }
   // A snowball bowls the skier over, an avalanche takes most of the speed,
-  // and an eagle only brushes past.
+  // and an eagle or a hare only brushes past.
   private brave() {
     const o = this.struck(this.x, this.y, this.z);
     if (!o || o.kind === "serow") return;
     this.touched.set(o, this.time);
     this.emit(o.kind);
-    if (o.kind === "eagle") {
-      this.pecks++;
+    if (o.kind === "eagle" || o.kind === "hare") {
+      if (o.kind === "eagle") this.pecks++;
       this.speed *= 0.65;
       return;
     }
@@ -1039,6 +1039,7 @@ export class Descent {
                     ball: this.lately(this.comers.filter((o) => o.kind === "ball")),
                     slide: this.lately(this.comers.filter((o) => o.kind === "slide")),
                     eagle: this.lately(this.comers.filter((o) => o.kind === "eagle")),
+                    hare: this.lately(this.comers.filter((o) => o.kind === "hare")),
                     leap: this.leaping,
                   }
                 : {}),

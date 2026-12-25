@@ -1,5 +1,5 @@
 import type { Course } from "./courses";
-import { rollerTo, type Comer, type Roller, type Serow, type Slide } from "./comers";
+import { hareTo, rollerTo, type Comer, type Roller, type Serow, type Slide } from "./comers";
 import type { Grid } from "./grid";
 import { smooth } from "./traps";
 
@@ -156,7 +156,14 @@ export const runCrack = { start: 852, end: 855, left: STOP, right: 30 };
 export const runSerows: Serow[] = runBalls
   .filter((b) => b.from.x > 40 && b.meet.x !== 9 && b.meet.x !== 7)
   .map((b) => ({ kind: "serow", x: b.from.x - 14, z: b.from.z + 7, at: b.at - 14 }));
-const comers: Comer[] = [...runBalls, ...runSlides, ...runEagles, ...runSerows];
+/** The mountain hares: each bounds across in a quiet stretch, clear of the
+ *  balls and of the run-up to the leap. */
+export const runHares = [
+  hareTo({ x: -5, z: 112, start: 32, stop: -20, lead: 84 }),
+  hareTo({ x: 5, z: 636, start: -20, stop: 32, lead: 84 }),
+  hareTo({ x: 8, z: 1234, start: -30, stop: 32, lead: 84 }),
+];
+const comers: Comer[] = [...runBalls, ...runSlides, ...runEagles, ...runSerows, ...runHares];
 
 const firs: ReturnType<Course["obstacles"]> = [
   [44, 40], [-54, 60], [52, 84], [-56, 150], [-54, 260], [48, 340], [-55, 360],
@@ -187,7 +194,7 @@ export const avalancheRun: Course = {
   id: "avalanche-run",
   name: "AVALANCHE RUN",
   label: "雪崩の谷",
-  note: "横から転がる巨大雪玉、雪崩、向かってくるイヌワシ、谷越え",
+  note: "横から転がる巨大雪玉、雪崩、向かってくるイヌワシ、跳ねるユキウサギ、谷越え",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",

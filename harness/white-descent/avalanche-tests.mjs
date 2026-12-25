@@ -6,7 +6,7 @@ import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, avalancheRun: c, medal, CREEP } = core;
 const { runBalls, runSlides, runEagles, runSerows, runGorge, runLeap, runRound, runRidge, runWay } = core;
-const { rollerAt, slideFront, slideShare, eagleAt, serowAt, strikes } = core;
+const { runHares, rollerAt, slideFront, slideShare, eagleAt, serowAt, strikes } = core;
 const { RivalRun, rivalOrder, Recorder, MoveRecorder, Replay } = core;
 const seeds = [147, 1, 23, 100041, 339056];
 const none = { steer: 0, tuck: false, brake: false };
@@ -112,6 +112,31 @@ test("a high eagle: under it all is well, a jump runs into it, beside it one is 
   assert.equal(strikes(high, high.z, high.x, high.z, 1.2), true);
   assert.equal(strikes(high, high.z, high.x - 3, high.z, 1.2), false);
   for (const e of runEagles.filter((e) => e.up < 2)) assert.equal(strikes(e, e.z, e.x, e.z, 0), true);
+});
+
+test("a hare bounds across ahead of the skier, clear of the snow and the run-up; a brush costs speed, a jump clears it", () => {
+  assert.equal(runHares.length, 3);
+  for (const h of runHares) {
+    assert.ok(h.meet.z - h.at > 2.5 * c.cap.tuck, `${h.meet.z}`);
+    assert.ok(h.meet.z < runLeap.from - 100 || h.meet.z > runGorge.end + 100);
+    for (const o of c.comers.filter((o) => o.kind === "ball" || o.kind === "slide")) assert.ok(Math.abs((o.z ?? o.meet.z) - h.meet.z) > 30);
+    let last = rollerAt(h, null);
+    for (let p = h.at; p < h.by + 5; p += 0.5) {
+      const now = rollerAt(h, p), step = Math.hypot(now.x - last.x, now.z - last.z);
+      assert.ok(step < 0.5 && (now.z > p + 2 || h.meet.z - p < 6), `${h.meet.z} ${p} ${step}`);
+      last = now;
+    }
+    // It is there where the two ways meet, and touches nobody once it sits.
+    assert.equal(strikes(h, h.meet.z, h.meet.x, h.meet.z, 0), true);
+    assert.equal(strikes(h, h.meet.z, h.meet.x, h.meet.z, 1), false);
+    assert.equal(strikes(h, h.by + 9, h.to.x, h.to.z, 0), false);
+    const r = descent();
+    put(r, h.meet.x, h.at - 2, 20);
+    only(r, h);
+    while (!r.touched.has(h) && r.z < h.meet.z + 5) (Object.assign(r, { x: h.meet.x, speed: 20 }), r.step(none));
+    assert.ok(r.touched.has(h) && r.speed < 14 && r.snapshot().traps.hare, `${h.meet.z} ${r.speed}`);
+    assert.deepEqual([r.falls, r.crashes, r.pecks], [0, 0, 0]);
+  }
 });
 
 test("the way round and the quick way are free of everything, and the snow stops at the ridge", () => {

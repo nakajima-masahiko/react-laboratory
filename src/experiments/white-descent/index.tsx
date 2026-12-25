@@ -503,6 +503,8 @@ function CourseGame({
                     ? "雪崩に巻かれた · 減速"
                   : view.traps?.eagle
                     ? "イヌワシと接触 · 減速"
+                  : view.traps?.hare
+                    ? "ユキウサギと接触 · 減速"
                   : view.traps?.leap && view.grounded
                     ? view.traps.leap === "poised"
                       ? "踏み切り準備よし"
