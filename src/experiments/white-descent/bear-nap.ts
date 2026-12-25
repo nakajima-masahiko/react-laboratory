@@ -1,9 +1,9 @@
 import { bearBones, bearPose, limb, type BearPose, type V } from "./bear-pose";
 import { WRIST, type WalkPose } from "./bear-walk";
 
-// The same skeleton three times more: flat on its belly, fast asleep with the
-// chin on its paws; upright with both forepaws against a tree; and a cub that
-// sits on the snow and throws a snowball. Metres; y up
+// The same skeleton four times more: flat on its belly, fast asleep with the
+// chin on its paws; upright with both forepaws against a tree; a cub that sits
+// on the snow and throws a snowball; and one that romps with its brother. Metres; y up
 // from the snow, -z where it faces.
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const HIP = 0.2;
@@ -95,5 +95,48 @@ export function pitchPose({ time, raise, swing, rest, glad }: Pitch): BearPose {
     arms,
     wrist: s.wrist.map((w) => mix(w, 0, Math.max(up, glad))),
     head: { nod: mix(s.head.nod, -0.12, Math.max(up, glad)), turn: 0, tilt: mix(s.head.tilt, 0, up) },
+  };
+}
+
+export type Tussle = {
+  time: number;
+  // 0 up on its hind legs, 1 on its seat, to be rolled on its back.
+  down: number;
+  // How much it is at it, and how far it bends over the other one.
+  play: number;
+  upon: number;
+};
+/** A cub romping with the one in front of it. */
+export function tusslePose({ time: t, down, play, upon }: Tussle): BearPose {
+  const s = bearPose({ time: t, walk: t * 5, moving: 0.7 * play * (1 - down), down }),
+    // Bent toward the other one.
+    bend = (0.12 + 0.1 * Math.sin(t * 3.1) * play + 0.28 * upon) * (1 - down);
+  const over = ([x, y, z]: V): V => {
+    const [, hy, hz] = s.hips;
+    return [x, hy + (y - hy) * Math.cos(bend) + (z - hz) * Math.sin(bend), hz + (z - hz) * Math.cos(bend) - (y - hy) * Math.sin(bend)];
+  };
+  const arms = s.arms.map((l, k) => {
+    const side = sides[k],
+      beat = Math.sin(t * 6.3 + k * Math.PI) * play,
+      root = over(l.root);
+    // Paws on the other's shoulders, slapping by turns; on its back, all in the air.
+    const paw: V = [
+      side * mix(0.24, 0.42, down),
+      root[1] + mix(0.1 + 0.2 * beat - 0.45 * upon, 0.34 + 0.16 * beat, down),
+      root[2] - mix(0.62 + 0.08 * beat, 0.46 - 0.16 * beat, down),
+    ];
+    return limb(root, paw, bearBones.humerus, bearBones.forearm, [side * 0.8, -0.5, 0.3]);
+  });
+  const legs = s.legs.map((l, k) => {
+    const kick = Math.sin(t * 6.3 + k * Math.PI + 1) * play * down;
+    return limb(l.root, [l.end[0], l.end[1] + 0.12 * kick, l.end[2]], bearBones.femur, bearBones.shin, [sides[k] * 0.45, 0.25, -1]);
+  });
+  return {
+    ...s,
+    lean: s.lean - bend,
+    arms,
+    legs,
+    wrist: [0.2, 0.2],
+    head: { nod: 0.1 * Math.sin(t * 3.1) * play + 0.3 * upon, turn: 0.2 * Math.sin(t * 2.3) * play, tilt: 0.16 * Math.sin(t * 2.9) * play },
   };
 }

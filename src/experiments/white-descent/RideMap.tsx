@@ -125,7 +125,8 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
   const movers = (course.comers ?? []).filter((o) => o.kind === "ball" || o.kind === "eagle");
   const reindeer = course.reindeer ?? [],
     monkeys = course.monkeys ?? [],
-    families = course.families ?? [];
+    families = course.families ?? [],
+    broods = course.broods ?? [];
   const width = marks.half + MARGIN;
   // Its own clock, 30 times a second, straight into the SVG: the page does
   // not render again for it.
@@ -161,8 +162,10 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
         if (at) el.setAttribute("transform", `translate(${at.x.toFixed(1)} ${(-at.z).toFixed(1)})`);
       });
       [...(bears.current?.children ?? [])].forEach((el, i) => {
-        const kin = race.kin(course.families![i]).map((k) => ({ x: k.x, y: -k.z }));
-        el.setAttribute("d", race.absent ? "" : kinMark(kin, 4));
+        const walking = course.families?.length ?? 0,
+          kin = i < walking ? race.kin(course.families![i]) : race.brood(course.broods![i - walking]).kin,
+          gone = i < walking ? race.absent : race.alone;
+        el.setAttribute("d", gone ? "" : kinMark(kin.map((k) => ({ x: k.x, y: -k.z })), 4));
       });
       const list = field?.figures() ?? [];
       [...(others.current?.children ?? [])].forEach((el, i) => {
@@ -213,9 +216,9 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
             )}
           </g>
         )}
-        {families.length > 0 && (
+        {families.length + broods.length > 0 && (
           <g ref={bears}>
-            {families.map((f, i) => (
+            {[...families, ...broods].map((f, i) => (
               <path key={i} className="wd-rm-bear" d={familyMark(f.x, -f.z, 4)} />
             ))}
           </g>

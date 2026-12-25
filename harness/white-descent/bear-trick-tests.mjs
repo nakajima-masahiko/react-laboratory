@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, bearHollow: c, hollowLips, hollowWay, hollowRound, medal, pitAt } = core;
-const { BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, shovePose, bearBones: b, conditions, weatherOrder } = core;
+const { BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, shovePose, tusslePose, broodAt, touchedKin, bodyOf, RUSH, bearBones: b, conditions, weatherOrder } = core;
 const { Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder, RivalRun, rivalOrder } = core;
 const none = { steer: 0, tuck: false, brake: false };
 const seeds = [147, 1, 23, 100041, 339056];
@@ -25,6 +25,64 @@ test("only BEAR HOLLOW has them; no other course's snapshot changes", () => {
     assert.equal("bearTricks" in new Descent(147, {}, undefined, o).snapshot(), has, o.id);
   }
   assert.deepEqual([c.sleepers.length, c.shakers.length], [2, 3]);
+});
+
+test("cubs that romp: near each other, never through each other, their mother beside them, the middle and the clefts free", () => {
+  for (const o of courses) assert.equal(Boolean(o.broods), o === c, o.id);
+  assert.equal(c.broods.length, 2);
+  for (const b of c.broods) {
+    let last = null;
+    const falls = [0, 0];
+    for (let t = 0; t < 90; t += 1 / 30) {
+      const { kin, romp } = broodAt(b, t, null), [m, one, two] = kin, at = `${b.z} ${t}`;
+      const gap = Math.hypot(one.x - two.x, one.z - two.z);
+      assert.ok(gap > 1 && gap < 1.6, `${at}: ${gap}`);
+      assert.deepEqual([m.x, m.z, romp.sits, romp.play], [b.seat.x, b.seat.z, 1, 1]);
+      for (const k of kin) {
+        assert.ok(k.x > 6.5 && k.x < 17, at);
+        assert.ok(c.cracks.every((o) => k.z < o.start - 6 || k.z > o.end + 6), at);
+      }
+      romp.down.forEach((d, i) => d === 1 && falls[i]++);
+      if (last) kin.forEach((k, i) => assert.ok(Math.hypot(k.x - last[i].x, k.z - last[i].z) < 0.08, `${at}: ${i} jumps`));
+      last = kin;
+      for (const x of [-4, 0, 4]) for (let d = -6; d <= 6; d++) assert.equal(touchedKin(kin, x, b.z + d, 0), -1, at);
+    }
+    // Each has its turn on its back.
+    assert.ok(falls[0] > 100 && falls[1] > 100);
+  }
+});
+
+test("into a cub at play: slowed once, never down; its mother is there in a moment, stays, and goes back to sit", () => {
+  for (const b of c.broods)
+    for (const who of [1, 2])
+      for (const speed of [6, 16, 26])
+        for (const time of [30, 34, 38, 43]) {
+          const k = broodAt(b, time + 3 / speed, null).kin[who], r = put(k.x, k.z - 3, speed), at = `${b.z} ${who} ${speed} ${time}`;
+          r.time = time;
+          while (!r.bumps && r.time < time + 2) (r.step(none), Object.assign(r, { x: k.x }));
+          assert.equal(r.bumps, 1, at);
+          const met = r.hug(b), s = r.snapshot().bearTricks;
+          assert.equal(s.mother, met.who > 0, at);
+          while (r.z < b.z + 9) (r.step(none), assert.ok(r.time < time + 14, `${at}: stuck`));
+          assert.deepEqual([r.bumps, r.falls, r.drops], [1, 0, 0], at);
+        }
+  const [b] = c.broods, met = { who: 1, time: 30 }, far = (t) => Math.hypot(broodAt(b, t, met).kin[0].x - b.x, broodAt(b, t, met).kin[0].z - b.z);
+  assert.ok(far(30) > 8 && far(30 + RUSH.there) < 2.8 && far(30 + RUSH.leaves) < 2.8 && far(30 + RUSH.back) > 8);
+  let last = broodAt(b, 30, met), fast = 0;
+  for (let t = 30; t < 45; t += 1 / 120) {
+    const now = broodAt(b, t, met);
+    now.kin.forEach((k, i) => {
+      const v = Math.hypot(k.x - last.kin[i].x, k.z - last.kin[i].z) * 120;
+      assert.ok(v < 9, `${t} ${i}: ${v} m/s`);
+      if (!i) fast = Math.max(fast, v);
+    });
+    const [m, ...cubs] = now.kin;
+    for (const k of cubs) assert.ok(Math.hypot(k.x - m.x, k.z - m.z) > bodyOf(0).half + 1, `${t}: into her cub`);
+    last = now;
+  }
+  assert.ok(fast > 4.5 && last.romp.sits === 1 && last.romp.play === 1);
+  // Run into herself, she stays where she is.
+  assert.deepEqual([broodAt(b, 31, { who: 0, time: 30 }).kin[0].x, broodAt(b, 31, { who: 0, time: 30 }).romp.sits], [b.seat.x, 1]);
 });
 
 test("here cubs throw the snowballs, from where the macaques of the other courses would", () => {
@@ -205,7 +263,7 @@ test("into the bear by its tree: turned aside, never stuck", () => {
 test("at every pace a retry is the same run, and its replay shows the bounces and the snow; one from before has neither", () => {
   for (const p of paceOrder) {
     const home = paced(c, p), r = new Descent(147, {}, undefined, home), tape = new Recorder(), moves = new MoveRecorder(), live = [];
-    const goals = [...home.sleepers.map((s) => ({ x: s.x, z: s.z })), ...home.shakers.map((s) => ({ x: s.to.x, z: s.z }))].sort((a, b) => a.z - b.z);
+    const goals = [...home.broods.map((b) => ({ x: b.x, z: b.z })), ...home.sleepers.map((s) => ({ x: s.x, z: s.z })), ...home.shakers.map((s) => ({ x: s.to.x, z: s.z }))].sort((a, b) => a.z - b.z);
     const run = (record) => {
       r.start();
       while (r.phase === "skiing") {
@@ -228,12 +286,14 @@ test("at every pace a retry is the same run, and its replay shows the bounces an
     const race = new Descent(147, {}, undefined, home), replay = new Replay(readSaved(JSON.parse(JSON.stringify(saved))), race, { ...none });
     replay.seek(r.time / r.pace);
     const near = (a, b, at) => (b === null ? assert.equal(a, null, at) : assert.ok(a !== null && Math.abs(a - b) < 0.2, `${at}: ${a} ${b}`));
+    for (const b of home.broods) assert.equal(race.hug(b)?.who, r.hug(b)?.who, `${p} ${b.z}`);
     for (const s of home.sleepers) near(race.sinceBounce(s), r.sinceBounce(s), `${p} bounce ${s.z}`);
     for (const s of home.shakers) near(race.sinceDump(s), r.sinceDump(s), `${p} snow ${s.z}`);
     for (const [time, come] of [...live, ...[...live].reverse()]) {
       replay.seek(time / r.pace);
       home.shakers.forEach((s, i) => assert.ok(come[i] === null || Math.abs((race.shook(s) ?? come[i] - 1) - come[i]) < 1.5, `${p} ${time} ${s.z}`));
     }
+    assert.ok(home.broods.some((b) => r.hug(b)));
     const old = new Descent(147, {}, undefined, home);
     new Replay(readSaved({ ...saved, bearTricks: undefined }), old, { ...none }).seek(r.time / r.pace);
     assert.ok(old.alone && home.sleepers.every((s) => old.sinceBounce(s) === null) && home.shakers.every((s) => old.shook(s) === null && old.sinceDump(s) === null));
@@ -246,7 +306,8 @@ test("the drawn bears: no bone stretches, asleep nothing is under the snow, and 
   for (let i = 0; i <= 200; i++) {
     const push = Math.sin(i / 9), nap = napPose({ time: i / 20, up: i / 200 }), shove = shovePose({ time: i / 20, push, look: 0 });
     const u = i / 200, throws = pitchPose({ time: i / 20, raise: Math.min(1, u * 4), swing: Math.max(0, Math.min(1, u * 8 - 3)), rest: Math.max(0, u * 2 - 1), glad: i % 3 ? 0 : u });
-    for (const s of [nap, shove, throws])
+    const romps = tusslePose({ time: i / 20, down: u, play: 1, upon: 0 }), upon = tusslePose({ time: i / 20, down: 0, play: 1, upon: u });
+    for (const s of [nap, shove, throws, romps, upon])
       for (const [limbs, one, two] of [[s.arms, b.humerus, b.forearm], [s.legs, b.femur, b.shin]])
         for (const l of limbs) assert.ok(Math.abs(len(l.root, l.bend) - one) < 1e-9 && Math.abs(len(l.bend, l.end) - two) < 1e-9, `${i}`);
     for (const l of [...nap.arms, ...nap.legs]) for (const at of [l.root, l.bend, l.end]) assert.ok(at[1] > 0.05, `${i}: ${at}`);

@@ -24,6 +24,7 @@ const files = [
   "bear-pose",
   "bear-walk",
   "bear-nap",
+  "brood",
   "reindeer-pose",
   // Course data (#153): NORTH RIDGE and the added courses.
   "courses",
@@ -141,6 +142,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "bear-pose.js")),
       ...require(join(dir, "bear-walk.js")),
       ...require(join(dir, "bear-nap.js")),
+      ...require(join(dir, "brood.js")),
       ...require(join(dir, "reindeer-pose.js")),
       ...require(join(dir, "weather.js")),
       ...require(join(dir, "pace.js")),

@@ -104,6 +104,18 @@ const signs: Record<Ride, ReactNode> = {
       <circle cx="-4.6" cy="-5" r="1.7" className="wd-park-snow" />
     </>
   ),
+  romp: (
+    <>
+      <circle cx="-6.4" cy="-2.8" r="1.4" className="wd-park-fur" />
+      <circle cx="-2.4" cy="-3.6" r="1.4" className="wd-park-fur" />
+      <circle cx="-4" cy=".4" r="3.7" className="wd-park-fur" />
+      <circle cx="2.4" cy="-3.6" r="1.4" className="wd-park-fur" />
+      <circle cx="6.4" cy="-2.8" r="1.4" className="wd-park-fur" />
+      <circle cx="4" cy=".4" r="3.7" className="wd-park-fur" />
+      <path d="M-5.2 0v.1M-2.8 -.4v.1M2.8 -.4v.1M5.2 0v.1" className="wd-park-dot" />
+      <path d="M-2.4 6.6 L0 4.6 L2.4 6.6 M0 -5.6 V-8 M-2 -5.8 L-3.4 -7.6 M2 -5.8 L3.4 -7.6" className="wd-park-ink" />
+    </>
+  ),
   pit: (
     <>
       <ellipse cy="1" rx="7.6" ry="4.6" className="wd-park-ice" />

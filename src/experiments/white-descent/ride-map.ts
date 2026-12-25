@@ -76,7 +76,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
     cubs: course.throwers === "cubs",
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
-    families: (course.families ?? []).map(({ x, z }) => ({ x, z })),
+    families: [...(course.families ?? []), ...(course.broods ?? [])].map(({ x, z }) => ({ x, z })),
     sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),
     shakers: (course.shakers ?? []).map(({ x, z }) => ({ x, z })),
     road: course.fork ? along(course.fork) : [],

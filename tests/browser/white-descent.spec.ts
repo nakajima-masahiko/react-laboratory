@@ -1927,7 +1927,7 @@ test("BEAR HOLLOW: into a mother bear or a cub between the jumps, the skier stay
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Round everything on the left, then at a crawl over the middle of the
-  // second family's figure of eight, until one of the three is in the way.
+  // first family's figure of eight, until one of the three is in the way.
   const met = await page.evaluate(() => {
     const api = window.__WHITE_DESCENT__!;
     api.clock("manual");
@@ -3281,11 +3281,11 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
   const card = page.getByTestId("wd-course-bear-hollow");
-  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ"]) await expect(card).toContainText(name);
+  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ", "じゃれ合う子グマ"]) await expect(card).toContainText(name);
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Through these points, from the start, until one of the things happens.
-  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "ball") =>
+  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "mother" | "ball") =>
     page.evaluate(
       ({ points, until }) => {
         const api = window.__WHITE_DESCENT__!;
@@ -3321,7 +3321,10 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await expect(pill).toContainText("← 林道 ／ 近道 →");
   expect(await ride(safe, "taken")).toEqual({ there: true, falls: 0 });
   await expect(pill).toContainText(/林道 \d+\.\d 秒/);
-  expect(await ride([...safe.filter((p) => p[1] < 600), [-3, 676], [4, 742], [8.5, 777]], "bounce")).toEqual({ there: true, falls: 0 });
+  // Into a cub at play: its mother comes running.
+  expect(await ride([...safe.filter((p) => p[1] < 600), [4, 676], [8.6, 726]], "mother")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("母グマが来る！");
+  expect(await ride([...safe.filter((p) => p[1] < 600), [-3, 676], [2, 726], [4, 742], [8.5, 777]], "bounce")).toEqual({ there: true, falls: 0 });
   await expect(pill).toContainText("ボヨーン！");
   expect(errors).toEqual([]);
 });

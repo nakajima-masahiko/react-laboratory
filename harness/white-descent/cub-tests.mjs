@@ -16,9 +16,9 @@ const put = (x, z, speed, time = 0) => {
 };
 const each = c.families.map((f) => [f, `family at ${f.z}`]);
 
-test("only BEAR HOLLOW has them: four mothers with two cubs each, between the jumps", () => {
+test("only BEAR HOLLOW has them: two mothers with two cubs each, between the jumps", () => {
   for (const o of courses) assert.equal(Boolean(o.families?.length), o === c, o.id);
-  assert.equal(c.families.length, 4);
+  assert.equal(c.families.length, 2);
   for (const [f, at] of each) {
     assert.equal(kinAt(f, 0).length, 3, at);
     assert.ok(f.z > hollowLips[0] && f.z < hollowLips.at(-1), at);
@@ -71,7 +71,7 @@ test("off the clefts, the lips and the way round; past every one a wide way stay
     }
 });
 
-test("three keep out of the middle; over the one behind the cleft a jump carries, whenever and however fast", () => {
+test("one keeps out of the middle; over the one behind the cleft a jump carries, whenever and however fast", () => {
   for (const [f, at] of each) {
     if (f.x) {
       for (let t = 0; t < 200; t += 0.1)
@@ -134,7 +134,7 @@ test("at every pace a retry is the same run; its replay has them where they were
       r.start();
       while (r.phase === "skiing") {
         // At this one of every family, over the clefts.
-        const f = c.families.find((f) => f.z + 4 > r.z && f.z - 60 < r.z), aim = f ? r.kin(f)[at].x : hollowRound;
+        const f = c.families.find((f) => f.z + 4 > r.z && f.z - 75 < r.z), aim = f ? r.kin(f)[at].x : hollowRound;
         const input = {
           ...none,
           steer: Math.max(-1, Math.min(1, (Math.atan2(aim - r.x, 16) - r.heading) * 3)),

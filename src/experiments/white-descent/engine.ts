@@ -34,6 +34,7 @@ import {
   type Snowman,
 } from "./traps";
 import { CREEP, strikes, type Comer } from "./comers";
+import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
 import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
@@ -223,7 +224,8 @@ export class Descent {
   // Mother bears with cubs (cubs.ts), and which of a family was run into (0:
   // the mother) and when (s), once a run. Absent: a replay from before them.
   private readonly families: Family[];
-  private readonly hugged = new Map<Family, { who: number; time: number }>();
+  private readonly broods: Brood[];
+  private readonly hugged = new Map<Family | Brood, { who: number; time: number }>();
   absent = false;
   throws = 0;
   pelts = 0;
@@ -345,6 +347,7 @@ export class Descent {
     this.comers = (!trial && course.comers) || [];
     this.monkeys = (!trial && course.monkeys) || [];
     this.families = (!trial && course.families) || [];
+    this.broods = (!trial && course.broods) || [];
     this.sleepers = (!trial && course.sleepers) || [];
     this.shakers = (!trial && course.shakers) || [];
     this.options = { ...defaults };
@@ -393,17 +396,23 @@ export class Descent {
     const met = this.hug(f)?.time;
     return kinAt(f, met === undefined ? this.time : Math.max(met, this.time - HALT));
   }
+  /** The same of cubs that romp, and what each is up to. */
+  brood(b: Brood) {
+    return broodAt(b, this.time, this.hug(b));
+  }
   /** Who of a family was run into, and when, as far as it has happened. */
-  hug(f: Family) {
+  hug(f: Family | Brood) {
     const met = this.hugged.get(f);
     return met && met.time <= this.time ? met : null;
   }
   /** Notes at a time of the run (s) whom a skier at (x, z) runs into. */
   embrace(x: number, z: number, feet: number, slack = 0) {
-    if (this.absent) return null;
-    for (const f of this.families) {
-      if (!about(f, z)) continue;
-      const kin = this.kin(f),
+    const packs: (Family | Brood)[] = [
+      ...(this.absent ? [] : this.families.filter((f) => about(f, z))),
+      ...(this.alone ? [] : this.broods.filter((b) => aboutBrood(b, z))),
+    ];
+    for (const f of packs) {
+      const kin = "seat" in f ? this.brood(f).kin : this.kin(f),
         who = touchedKin(kin, x, z, feet, slack);
       if (who < 0) continue;
       const first = !this.hug(f);
@@ -967,7 +976,7 @@ export class Descent {
       }
     }
     if (this.bears.length && !this.pit) this.meet();
-    if (this.families.length && !this.lost && !this.fallRemaining) this.cuddle();
+    if ((this.families.length || this.broods.length) && !this.lost && !this.fallRemaining) this.cuddle();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
     if ((this.reindeer.length || this.snowmen.length) && !this.lost && !this.fallRemaining) this.run();
     if (this.comers.length) {
@@ -1292,7 +1301,7 @@ export class Descent {
               air: this.y - this.ground(this.x, this.z),
               bear:
                 (this.met !== null && this.time - this.met.time < 1.6 * this.pace) ||
-                this.families.some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
+                [...this.families, ...this.broods].some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
               ...(this.fish.length
                 ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 * this.pace }
                 : {}),
@@ -1316,6 +1325,11 @@ export class Descent {
         ? {
             bearTricks: {
               bounce: this.sleepers.some((s) => (this.sinceBounce(s) ?? 9) < 0.9 * this.pace),
+              // A cub at its play was run into, and here comes its mother.
+              mother: this.broods.some((b) => {
+                const met = this.hug(b);
+                return met !== null && met.who > 0 && this.time - met.time < 2.4 * this.pace;
+              }),
               snow: this.shakers.some((s) => (this.sinceDump(s) ?? 9) < 1.6 * this.pace),
             },
           }

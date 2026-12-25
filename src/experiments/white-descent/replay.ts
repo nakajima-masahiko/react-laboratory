@@ -183,8 +183,8 @@ export class Replay {
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys, families, sleepers, shakers } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !sleepers && !shakers) return;
+    const { comers, monkeys, families, broods, sleepers, shakers } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
@@ -211,7 +211,7 @@ export class Replay {
       const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
       if (one) race.touched.set(one, tick / 120);
       if (down) continue;
-      if (families) {
+      if (families || broods) {
         race.time = tick / 120;
         // The tape shows the skier only once held in front of a bear, but
         // also that the speed is gone: whoever just brushed past keeps it.

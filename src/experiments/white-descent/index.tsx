@@ -504,6 +504,8 @@ function CourseGame({
                 ? (view.traps?.ball ? "雪玉に激突" : "転倒") + " · 自動復帰中"
                 : view.valley?.hare
                   ? "白ウサギと接触 · 減速"
+                  : view.bearTricks?.mother
+                    ? "母グマが来る！"
                   : view.traps?.bear
                     ? "クマと接触 · 減速"
                   : view.traps?.fish

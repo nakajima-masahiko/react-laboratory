@@ -43,14 +43,18 @@ const pits = pitField({
 /** The lips of the jumps (z), each with a cleft behind it. */
 export const hollowLips = Array.from({ length: 7 }, (_, k) => 690 + 50 * k);
 const LANE = 19;
-/** Mother bears with their cubs, between the jumps. Three of the families keep
- *  to one side of the stretch where one lands and runs up to the next lip. The
- *  fourth walks right across just behind a cleft: a jump goes over it. */
+/** Mother bears with their cubs, between the jumps. One family keeps to one
+ *  side of the stretch where one lands and runs up to the next lip. The other
+ *  walks right across just behind a cleft: a jump goes over it. */
 const families = [
-  family({ x: 10, z: 727, across: 5, along: 2.8, offset: 3 }),
   family({ x: -10, z: 827, across: 5, along: 2.8, offset: 11 }),
   family({ x: 0, z: 901, across: 13, along: 1.6, offset: 21 }),
-  family({ x: 10, z: 977, across: 5, along: 2.8, offset: 17 }),
+];
+/** And cubs that romp, their mother further down, so that one sees
+ *  her come. */
+const broods = [
+  { x: 8.6, z: 726, seat: { x: 14.6, z: 734 }, offset: 2 },
+  { x: 8.6, z: 976, seat: { x: 14.6, z: 984 }, offset: 7 },
 ];
 const lift = (x: number, z: number) =>
   hollowLips.includes(z)
@@ -128,7 +132,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ",
+  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ、じゃれ合う子グマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -158,6 +162,7 @@ export const bearHollow: Course = {
   ],
   bears,
   families,
+  broods,
   // Between the jumps, where no family wanders.
   sleepers: [
     { x: 8.5, z: 777 },

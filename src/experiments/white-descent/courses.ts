@@ -14,6 +14,7 @@ import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
+import type { Brood } from "./brood";
 import type { Family } from "./cubs";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
@@ -110,6 +111,8 @@ export type Course = {
   // Bears asleep that one bounces off, bears that shake a tree, and where the
   // way divides (bear-tricks.ts).
   sleepers?: Sleeper[];
+  // Cubs that romp under the eyes of their mother (brood.ts).
+  broods?: Brood[];
   shakers?: Shaker[];
   fork?: Fork;
   // A lip to leap from, right of left: a jump pressed from here on is kept
