@@ -302,6 +302,7 @@ stage("carving-tests", node, [
   "harness/white-descent/free-tests.mjs",
   // Saved runs and their playback (#154).
   "harness/white-descent/replay-tests.mjs",
+  "harness/white-descent/mp4-tests.mjs",
 ]);
 stage(
   "trial-matrix",
