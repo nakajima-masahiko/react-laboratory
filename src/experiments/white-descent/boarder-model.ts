@@ -16,7 +16,7 @@ const white = c(p.white),
 
 type Part = { shape: T.BufferGeometry; on: string; at: V };
 /** Which parts hang from which: "" is the board, or the belly. */
-type Body = Record<string, Part>;
+export type Body = Record<string, Part>;
 
 /** A ring of wool round a neck. */
 function wool(color: T.Color, at: V, wide: number, thick: number) {
@@ -46,7 +46,7 @@ function board(top: T.Color, long: number, wide: number) {
 }
 
 // Sideways on the board: the breast toward -x, the way it goes toward -z.
-function rabbit(jacket: string, scarf: string): Body {
+export function rabbit(jacket: string, scarf: string): Body {
   const fur = white,
     shade = mix(c(p.trail), white, 0.55),
     blush = c(p.blossom),
@@ -62,7 +62,8 @@ function rabbit(jacket: string, scarf: string): Body {
     face.push(
       blob(dark, [-0.196, 0.22, s * 0.105], [0.034, 0.062, 0.042]),
       blob(white, [-0.226, 0.246, s * 0.108 - 0.012], [0.01, 0.019, 0.015]),
-      rod([-0.2, 0.27, s * 0.13], [-0.195, 0.3, s * 0.18], 0.009, 0.004, dark),
+      // A lash at the outer corner.
+      rod([-0.196, 0.262, s * 0.135], [-0.168, 0.27, s * 0.182], 0.01, 0.004, dark),
       blob(mix(blush, white, 0.25), [-0.187, 0.13, s * 0.165], [0.018, 0.026, 0.036]),
     );
   }
@@ -111,7 +112,7 @@ function rabbit(jacket: string, scarf: string): Body {
 }
 
 // On its belly, the head toward -z.
-function penguin(cap: string): Body {
+export function penguin(cap: string): Body {
   const back = c(p.penguin),
     beak = c(p.amber),
     knit = c(cap);
@@ -161,7 +162,7 @@ function penguin(cap: string): Body {
 }
 
 // Tall, long in the leg, a long scarf and a longer tail. Sideways like a hare.
-function leopard(): Body {
+export function leopard(): Body {
   const grey = c(p.leopard),
     pale = c(p.leopardPale),
     spot = c(p.leopardDark),
@@ -175,21 +176,29 @@ function leopard(): Body {
     blob(grey, [0, 0.15, 0], [0.17, 0.165, 0.165]),
     blob(pale, [-0.13, 0.09, 0], [0.085, 0.065, 0.1]),
     blob(dark, [-0.21, 0.118, 0], [0.02, 0.018, 0.03]),
-    // Sunglasses, with the sky in them.
+    // A grin, one corner higher than the other.
+    rod([-0.212, 0.066, 0], [-0.192, 0.084, 0.055], 0.009, 0.006, spot),
+    rod([-0.212, 0.066, 0], [-0.196, 0.075, -0.045], 0.009, 0.006, spot),
+  ];
+  // Sunglasses, with the sky in them: they come off (party-scene.ts).
+  const glasses: T.BufferGeometry[] = [
     rod([-0.155, 0.19, -0.16], [-0.155, 0.19, 0.16], 0.024, 0.024, lens),
     rod([-0.12, 0.19, -0.165], [0.06, 0.19, -0.165], 0.014, 0.014, lens),
     rod([-0.12, 0.19, 0.165], [0.06, 0.19, 0.165], 0.014, 0.014, lens),
-    // One corner of the mouth is up.
-    rod([-0.205, 0.055, -0.02], [-0.18, 0.075, 0.06], 0.008, 0.006, spot),
   ];
-  for (const s of [-1, 1])
-    face.push(
+  for (const s of [-1, 1]) {
+    glasses.push(
       blob(lens, [-0.16, 0.172, s * 0.078], [0.034, 0.052, 0.07]),
       blob(shine, [-0.19, 0.19, s * 0.078 - 0.02], [0.008, 0.012, 0.026]),
+    );
+    face.push(
+      blob(white, [-0.145, 0.175, s * 0.075], [0.026, 0.036, 0.042]),
+      blob(dark, [-0.166, 0.175, s * 0.07], [0.012, 0.026, 0.02]),
       blob(grey, [0.02, 0.29, s * 0.12], [0.03, 0.055, 0.055]),
       blob(spot, [0.045, 0.295, s * 0.125], [0.02, 0.045, 0.04]),
       blob(spot, [-0.05, 0.28, s * 0.04], [0.03, 0.015, 0.02]),
     );
+  }
   const limb = (long: number, wide: number) =>
     bone(long, [[0, wide * 1.2, wide * 1.2], [0.25, wide * 1.1, wide * 1.1], [0.5, wide * 0.9, wide * 0.9], [0.75, wide * 0.85, wide * 0.85], [1, wide * 0.9, wide * 0.9]], (v) =>
       Math.abs(((v * 4) % 1) - 0.5) < 0.2 ? spot : grey,
@@ -225,13 +234,27 @@ function leopard(): Body {
       at: [0, 0.78, 0],
     },
     head: { shape: join(face), on: "trunk", at: [0, 0.7, 0] },
+    shades: { shape: join(glasses), on: "head", at: [0, 0, 0] },
     scarf: { shape: skin([[0, 0, 0, 0.03, 0.07], [-0.4, 0, 0.03, 0.022, 0.085], [-0.95, 0, -0.03, 0.02, 0.1], [-1, 0, -0.03, 0.01, 0.09]], (y) => (y < -0.8 ? c(p.gold) : scarf)), on: "trunk", at: [0.08, 0.66, 0.06] },
     armA: { shape: arm, on: "trunk", at: [0, 0.56, -0.17] },
     armB: { shape: arm, on: "trunk", at: [0, 0.56, 0.17] },
     tail: { shape: tail, on: "trunk", at: [0.12, 0, 0.05] },
   };
 }
-const SIZE: Record<Who, number> = { rabbit: 1.25, penguin: 1.35, leopard: 1.7 };
+export const SIZE: Record<Who, number> = { rabbit: 1.25, penguin: 1.35, leopard: 1.7 };
+
+/** One animal of its own, to be posed freely. */
+export function figure(body: Body, coat: T.Material) {
+  const whole = new T.Group(),
+    parts: Record<string, T.Object3D> = {};
+  whole.rotation.order = "YXZ";
+  for (const n in body) parts[n] = new T.Mesh(body[n].shape, coat);
+  for (const n in body) {
+    (body[n].on ? parts[body[n].on] : whole).add(parts[n]);
+    parts[n].position.set(...body[n].at);
+  }
+  return { whole, parts };
+}
 
 /** A kind of animal: many bodies, one mesh a part. */
 function troupe(scene: T.Scene, body: Body, many: number, coat: T.Material) {

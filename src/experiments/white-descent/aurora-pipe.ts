@@ -42,7 +42,9 @@ const terrain: NonNullable<Course["terrain"]> = (x, z, seed) => {
     even = 1 - 0.8 * pipeShare(auroraPipe, z);
   return (
     2500 -
-    z * SLOPE -
+    // Past the finish it levels out, where everyone meets.
+    Math.min(z, LENGTH + 10) * SLOPE -
+    Math.max(0, z - LENGTH - 10) * 0.05 -
     // Steeper where the last jump lands.
     7 * smooth((z - auroraJump) / 110) +
     (z === auroraJump ? KICK * Math.max(0, Math.min(1, (14 - Math.abs(x)) / 5)) : 0) +

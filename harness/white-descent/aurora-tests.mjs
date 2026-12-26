@@ -166,3 +166,25 @@ test("a replay shows the animals where they were, and the same ones bumped", () 
   }
   assert.equal(c.comers.filter((o) => shown.touched.has(o)).length, r.tumbles);
 });
+
+test("the festival's music: four layers of one length that join in on the way and never clip", () => {
+  const layers = core.lanternHop();
+  assert.equal(new Set(layers.map((l) => l.length)).size, 1);
+  assert.equal(layers.length, core.layerFrom.length);
+  let peak = 0;
+  for (let i = 0; i < layers[0].length; i++) peak = Math.max(peak, Math.abs(layers.reduce((sum, l) => sum + l[i], 0)));
+  assert.ok(peak < 1 && peak > 0.3, `${peak}`);
+  for (const l of layers) assert.ok(l.some((v) => Math.abs(v) > 0.05));
+  const heard = (z) => layers.reduce((n, _, i) => n + core.layerAt(i, z), 0);
+  assert.equal(heard(0), 1);
+  for (let z = 0; z < c.length; z += 10) assert.ok(heard(z + 10) >= heard(z));
+  assert.equal(heard(900), 4);
+});
+
+test("past the finish the snow is level enough for everyone to meet, for the same finish line", () => {
+  for (const seed of seeds) {
+    const r = descent(seed);
+    assert.ok(Math.abs(r.ground(0, c.length + 18) - r.ground(0, c.length + 34)) < 1.6);
+    assert.ok(r.ground(0, c.length - 10) - r.ground(0, c.length) > 2);
+  }
+});

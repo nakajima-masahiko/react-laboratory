@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 const files = [
   "cross",
   "music",
+  "festival-music",
   "order",
   "trial",
   "carving",
@@ -137,6 +138,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "order.js")),
       ...require(join(dir, "cross.js")),
       ...require(join(dir, "music.js")),
+      ...require(join(dir, "festival-music.js")),
       ...require(join(dir, "carving.js")),
       ...require(join(dir, "session.js")),
       ...require(join(dir, "controllers.js")),

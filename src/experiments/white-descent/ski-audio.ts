@@ -1,4 +1,5 @@
 import { sunward, sampleRate } from "./music";
+import { lanternHop, layerAt } from "./festival-music";
 import { bellRinger } from "./bell-tone";
 import type { Descent } from "./engine";
 
@@ -6,7 +7,7 @@ import type { Descent } from "./engine";
 // No audio context is constructed outside a start, resume or unmute gesture.
 // The full course (#150) adds wind, a mountain ambience and landing thumps on
 // a separate effects bus. Trial pages build the original graph only.
-export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
+export function skiAudio(effectsEnabled = true, full = false, volume = 1, festival = false) {
   const context = new AudioContext();
   const buffer = context.createBuffer(
     1,
@@ -184,8 +185,29 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
   const music = context.createGain();
   music.gain.value = 0;
   let track: AudioBufferSourceNode | undefined;
+  // The festival has a score of its own, in layers that join in on the way.
+  const layers: { node: AudioBufferSourceNode; gain: GainNode }[] = [];
+  let parting: ReturnType<typeof setTimeout> | undefined;
   function playMusic() {
-    if (track) return;
+    if (track || layers.length) return;
+    if (festival) {
+      const at = context.currentTime + 0.05;
+      for (const [i, pcm] of lanternHop().entries()) {
+        const score = context.createBuffer(1, pcm.length, sampleRate);
+        score.getChannelData(0).set(pcm);
+        const node = context.createBufferSource(),
+          gain = context.createGain();
+        node.buffer = score;
+        node.loop = true;
+        gain.gain.value = layerAt(i, 0);
+        node.connect(gain).connect(music);
+        // All at the same moment: they are one piece.
+        node.start(at);
+        layers.push({ node, gain });
+      }
+      music.connect(context.destination);
+      return;
+    }
     const samples = sunward();
     const score = context.createBuffer(1, samples.length, sampleRate);
     score.getChannelData(0).set(samples);
@@ -222,9 +244,18 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     finish() {
       if (!enabled || played) return;
       played = true;
-      for (const node of [...gains, music]) fade(node.gain, 0);
-      const score = context.createBuffer(1, 48000, 24000);
-      const samples = score.getChannelData(0);
+      for (const node of gains) fade(node.gain, 0);
+      // At the festival the music goes on, whole, and fades in the end.
+      const stay = festival && layers.length > 0 && score > 0;
+      if (stay) {
+        for (const { gain } of layers) fade(gain.gain, 1);
+        parting = setTimeout(() => {
+          music.gain.setTargetAtTime(0, context.currentTime, 1.5);
+          parting = setTimeout(() => void context.suspend().catch(() => {}), 8000);
+        }, 40000);
+      } else fade(music.gain, 0);
+      const jingle = context.createBuffer(1, 48000, 24000);
+      const samples = jingle.getChannelData(0);
       for (const [at, hz] of [
         [0, 587],
         [0.13, 740],
@@ -244,16 +275,29 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         }
       }
       chord = context.createBufferSource();
-      chord.buffer = score;
+      chord.buffer = jingle;
       chord.connect(context.destination);
       chord.onended = () => {
         chord?.disconnect();
         chord = undefined;
-        if (played) void context.suspend().catch(() => {});
+        if (played && !stay) void context.suspend().catch(() => {});
       };
       chord.start();
     },
+    // A firework, far off: a dull boom, then a crackle.
+    burst() {
+      if (!full || !played || context.state !== "running") return;
+      hit(boom.gain, 0.2, 0.16);
+      hit(thump.gain, 0.12, 0.3);
+    },
+    // Out of sight: silent until one looks again.
+    away(hidden: boolean) {
+      if (!played || !parting) return;
+      void (hidden ? context.suspend() : context.resume()).catch(() => {});
+    },
     resume(volume = 0) {
+      clearTimeout(parting);
+      parting = undefined;
       played = false;
       void stopChord();
       enabled = true;
@@ -267,6 +311,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       return ready;
     },
     pause() {
+      clearTimeout(parting);
+      parting = undefined;
       if (!enabled) return;
       const stopped = stopChord();
       enabled = false;
@@ -322,6 +368,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         hit(thump.gain, 0.34, 0.1);
         hit(boom.gain, 0.16, 0.12);
       }
+      for (const [i, { gain }] of layers.entries()) gain.gain.setTargetAtTime(layerAt(i, r.z), context.currentTime, 0.3);
       const bells = r.course.bells;
       if (bells) {
         if (rung.size && !bells.some((b) => rung.has(b) && r.sinceRung(b) !== null)) rung = new Set();
@@ -398,6 +445,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       drops = r.drops;
     },
     close() {
+      clearTimeout(parting);
       void stopChord();
       if (effectsEnabled || full) loop.stop();
       if (full) {
@@ -405,6 +453,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         whistle.stop();
       }
       track?.stop();
+      for (const { node } of layers) node.stop();
       void context.close().catch(() => {});
     },
   };

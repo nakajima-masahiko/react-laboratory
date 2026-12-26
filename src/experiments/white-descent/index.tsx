@@ -31,6 +31,8 @@ import {
 } from "./trial";
 import { RunAnalysis } from "./RunAnalysis";
 import { RunResult } from "./RunResult";
+import { HushFireworks } from "./HushFireworks";
+import { medal } from "./trial";
 import { ReplayList } from "./ReplayList";
 import { ReplayPlayer } from "./ReplayPlayer";
 import type { SavedRun } from "./replay";
@@ -253,6 +255,7 @@ function CourseGame({
     configure,
     pad,
     toggleMute,
+    hushFireworks,
     race: descent,
     field,
   } = useDescent(undefined, undefined, false, muted, edition);
@@ -358,6 +361,7 @@ function CourseGame({
       data-weather={weather}
       data-pace={pace}
       data-map={playing && miniMap}
+      data-party={finished && Boolean(layout.pipe)}
       data-hand={padSide}
       style={
         Object.fromEntries(
@@ -1028,6 +1032,9 @@ function CourseGame({
             )}
           </section>
         </div>
+      )}
+      {finished && layout.pipe && result.mode === "race" && !view.options.lowMotion && medal(result.run.score, layout.medals) === "gold" && (
+        <HushFireworks onHush={hushFireworks} />
       )}
       <footer className="wd-footer">
         <span>

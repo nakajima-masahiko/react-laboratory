@@ -53,6 +53,10 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
     const low = pipeShare(pipe, z) > 0.15;
     if (low || (z > pipe.end && i % 2)) for (const side of [-1, 1]) hang(side * (PIPE_LIP + 0.6), z, low ? 1.7 + 0.5 * (i % 2) : 2.6, i + (side > 0 ? 2 : 0));
   }
+  // A ring of them round the place past the finish where all meet.
+  const meet = end + 26,
+    ring = Array.from({ length: 15 }, (_, i) => ((i / 14) * 1.7 - 0.85) * (Math.PI / 2));
+  for (const [i, a] of ring.entries()) hang(22 * Math.sin(a), meet + 20 * Math.cos(a), 2.6 + 0.6 * (i % 2), i);
   many(new T.SphereGeometry(0.34, 10, 8), glow, lights.map((l) => ({ ...l, s: [1, 1.2, 1] })));
   many(box, wood, posts);
   // Their light: soft discs that face the skier.
@@ -120,6 +124,13 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
       if (z < pipe.end && pipeShare(pipe, z) < 0.6) continue;
       // Facing the pipe, and a little up the hill.
       list.push({ x, y: r.ground(x, z) - 0.04, z, turn: side * (Math.PI / 2 - 0.5), tall: 1.15 + 0.35 * noise(i, 9), beat: noise(i, 11) });
+    }
+    // Those who look on from behind as the skier is received.
+    for (let i = 0; i < 16; i++) {
+      const a = (((i + kind / 2) / 16) * 1.6 - 0.8) * (Math.PI / 2),
+        x = (16 + 2 * noise(i, 13 + kind)) * Math.sin(a),
+        z = meet + (15 + 2 * noise(i, 13 + kind)) * Math.cos(a);
+      list.push({ x, y: r.ground(x, z) - 0.04, z, turn: a, tall: 1.25 + 0.3 * noise(i, 15), beat: noise(i, 17) });
     }
     return { mesh: many(shape, plain, list), list };
   });

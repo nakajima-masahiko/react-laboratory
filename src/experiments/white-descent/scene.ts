@@ -29,6 +29,8 @@ import { boarderAt } from "./festival";
 import { gridCells } from "./grid";
 import { trapScenery } from "./traps-scene";
 import { paintIce } from "./lake-scene";
+import { auroraSky } from "./aurora-scene";
+import { partyScene, type Party } from "./party-scene";
 import { alpine as p } from "./palette";
 import type { ReplayView } from "./camera";
 import { offset, takeOver, type Orbit } from "./orbit";
@@ -50,6 +52,8 @@ export type SceneHooks = {
   replay?: Replay;
   // Where the free view stands; the other views leave their place in it.
   orbit?: Orbit;
+  // Everyone's joy after a course that ends in a festival.
+  party?: Party;
   // Filming (#154): pictures of this size, each drawn only when asked for, so
   // many seconds after the last. Nothing runs by itself.
   film?: {
@@ -976,6 +980,7 @@ export function mountDescent(
   spray.frustumCulled = false;
   skier.add(spray);
   // Keep the skier visible above the snow in flight.
+  const northern = !race.trial && race.course.pipe ? auroraSky(scene, race, materials) : null;
   const shadow = mesh(sphere, trailMat, scene, 0, 0, 0, 0.58, 0.015, 1.12);
   // Ring buffer of ski tracks: bounded memory, reset on retry.
   const trackGeo = new T.PlaneGeometry(0.11, 2.3);
@@ -1049,6 +1054,10 @@ export function mountDescent(
   renderer.domElement.addEventListener("webglcontextrestored", restored);
   let followYaw = 0;
   let gaze = 0;
+  const celebrate =
+    rig && hooks.party && race.course.pipe
+      ? partyScene(scene, race, { group: skier, head: rig.head, poles: rig.poles, skis, cheer: rig.cheer }, shadow, hooks.party, materials)
+      : null;
   const flyers = ((!race.trial && race.course.comers) || []).filter((o) => o.kind === "boarder").filter((o) => o.who === "leopard");
   // Full course: the chosen graphics quality, applied live (#150). Auto
   // (#152) moves along the levels on frame times; a fixed choice stays.
@@ -1416,8 +1425,10 @@ export function mountDescent(
     if (race.phase === "finished") body.visible = true;
     if (rig) rig.arms.visible = body.visible;
     animateTraps?.();
-    animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
-    if (animatePlay) {
+    const party = celebrate?.(dt, camera);
+    northern?.(party ? race.length + 26 : race.z, Boolean(party));
+    if (!party) animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
+    if (animatePlay && !party) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.
       for (const ski of skis)
         ski.rotation.x =
