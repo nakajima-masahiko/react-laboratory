@@ -42,6 +42,8 @@ export type SavedRun = {
   families?: true;
   // With the bears asleep, and those that shake a tree.
   bearTricks?: true;
+  // And for the lord of a lake and the foxes that skate on it.
+  lake?: true;
 };
 export type Trick = Pick<TrickJudge, "spin" | "grab" | "spread">;
 
@@ -135,6 +137,7 @@ export function readSaved(value: unknown): SavedRun | null {
     ...(s.monkeys ? { monkeys: true as const } : {}),
     ...(s.families ? { families: true as const } : {}),
     ...(s.bearTricks ? { bearTricks: true as const } : {}),
+    ...(s.lake ? { lake: true as const } : {}),
   };
 }
 
@@ -169,6 +172,7 @@ export class Replay {
     this.race.friendly = !saved.monkeys;
     this.race.absent = !saved.families;
     this.race.alone = !saved.bearTricks;
+    this.race.calm = !saved.lake;
     this.input = input;
     this.retouch();
     this.place();
@@ -183,8 +187,8 @@ export class Replay {
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys, families, broods, sleepers, shakers } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers) return;
+    const { comers, monkeys, families, broods, sleepers, shakers, lords, pairs } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !lords && !pairs) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
@@ -204,6 +208,7 @@ export class Replay {
         race.rustle(f.z, 2 / 120);
         this.shaken.push(shakers.map((s) => race.shook(s)));
       }
+      if (lords) race.stir(f.z, tick / 120);
       // A ball that knocks the skier over does so just as the fall begins; the
       // tape tells when only to a few hundredths of a second.
       const begun = f.fallen && !down;
@@ -226,6 +231,11 @@ export class Replay {
         race.time = tick / 120;
         const under = race.napping(f.x, f.y, f.z);
         if (under) race.spring(under, race.time);
+      }
+      if (pairs) {
+        race.time = tick / 120;
+        const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z));
+        if (soon.speed < f.speed * 0.8) race.part(f.x, f.z, f.y - race.ground(f.x, f.z), 0.3);
       }
       const by = monkeys && race.pelted(f.x, f.y, f.z);
       if (by) race.pelt(by, tick / 120);

@@ -297,6 +297,8 @@ stage("carving-tests", node, [
   "harness/white-descent/monkey-tests.mjs",
   "harness/white-descent/cub-tests.mjs",
   "harness/white-descent/bear-trick-tests.mjs",
+  // The lord of the lake and the skating foxes.
+  "harness/white-descent/life-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).

@@ -12,6 +12,7 @@ import {
 import { northRidge, type Course, type Narrows, type Terrain } from "./courses";
 import { gridSurface, type Grid } from "./grid";
 import { rateOf } from "./pace";
+import { lordHits, lordHoles, pairHit, SIT, type Lord, type Pair } from "./lake-life";
 import {
   BEAR,
   BEAR_TALL,
@@ -142,6 +143,8 @@ export type CoreEvent = {
     | "monkey"
     | "bounce"
     | "shake"
+    | "lord"
+    | "foxes"
     | "impact";
   tick: number;
   time: number;
@@ -227,6 +230,17 @@ export class Descent {
   private readonly broods: Brood[];
   private readonly hugged = new Map<Family | Brood, { who: number; time: number }>();
   absent = false;
+  // The lords of a lake and when each leapt (s), and the pairs of foxes with
+  // when each was run into (lake-life.ts). Calm: a replay from before them.
+  private readonly lords: Lord[];
+  private readonly leapt = new Map<Lord, number>();
+  private readonly pairs: Pair[];
+  private readonly parted = new Map<Pair, number>();
+  // The lord that brushed the skier last, and when (s).
+  private brushed: { lord: Lord; time: number } | null = null;
+  calm = false;
+  // How often one broke out of the ice, for the sound.
+  breaches = 0;
   throws = 0;
   pelts = 0;
   // Bears asleep, and when each last threw the skier up (s); bears that shake
@@ -350,6 +364,8 @@ export class Descent {
     this.broods = (!trial && course.broods) || [];
     this.sleepers = (!trial && course.sleepers) || [];
     this.shakers = (!trial && course.shakers) || [];
+    this.lords = (!trial && course.lords) || [];
+    this.pairs = (!trial && course.pairs) || [];
     this.options = { ...defaults };
     this.configure(options);
     this.seed = seed;
@@ -421,6 +437,39 @@ export class Descent {
     }
     return null;
   }
+  /** Seconds since this lord broke out of the ice, or none. */
+  sinceLeap(l: Lord) {
+    const at = this.leapt.get(l);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Lets the lords leap for a skier at z, at a time of the run (s). */
+  stir(z: number, time: number) {
+    if (this.calm) return;
+    for (const l of this.lords) {
+      if (z < l.at || this.leapt.has(l)) continue;
+      this.leapt.set(l, time);
+      this.breaches++;
+    }
+  }
+  /** Seconds since this pair of foxes was run into, or none. */
+  sinceParted(p: Pair) {
+    const at = this.parted.get(p);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** The time a pair skates by (s): it stands still while they sit. */
+  dance(p: Pair) {
+    const since = this.sinceParted(p);
+    return since === null ? this.time : this.time - Math.min(since, SIT);
+  }
+  /** Notes now which pair a skier at (x, z) runs into. */
+  part(x: number, z: number, feet: number, slack = 0) {
+    if (this.calm) return null;
+    const pair = this.pairs.find((p) => pairHit(p, this.dance(p), x, z, feet, slack));
+    if (!pair) return null;
+    const first = this.sinceParted(pair) === null;
+    if (first) this.parted.set(pair, this.time);
+    return { pair, first };
+  }
   surface(x: number, z: number) {
     if (this.grid) return gridSurface(this.grid, this.terrain, x, z, this.seed);
     return surfaceAt(x, z, this.seed, this.terrain);
@@ -461,6 +510,10 @@ export class Descent {
     this.bounces = this.shakes = this.dumps = 0;
     Object.assign(this.forked, { from: null, road: false, by: null });
     this.sprung = false;
+    this.leapt.clear();
+    this.parted.clear();
+    this.brushed = null;
+    this.breaches = 0;
     this.way.clear();
     this.edgeAngle =
       this.travelHeading =
@@ -750,6 +803,29 @@ export class Descent {
       this.emit("fish");
     }
   }
+  // Foxes in the way: they let go and sit down, the skier loses the rhythm and
+  // slides past. The lord in its leap costs more, but nobody falls.
+  private frolic() {
+    const feet = this.y - this.ground(this.x, this.z),
+      met = this.part(this.x, this.z, feet);
+    if (met) {
+      if (met.first) {
+        this.nudges++;
+        this.speed *= 0.55;
+        this.emit("foxes");
+      }
+      this.x += (Math.sign(this.x - met.pair.x) || 1) * 3 * STEP;
+      if (this.grounded) this.y = this.ground(this.x, this.z);
+    }
+    const lord = this.lords.find(
+      (l) => this.brushed?.lord !== l && lordHits(l, this.sinceLeap(l), this.x, this.z, feet),
+    );
+    if (!lord) return;
+    this.brushed = { lord, time: this.time };
+    this.bumps++;
+    this.speed *= 0.5;
+    this.emit("lord");
+  }
   /** The reindeer or snowman a skier at this place now runs into, if any. */
   touch(x: number, z: number, feet: number) {
     const deer = this.reindeer.find((d) => {
@@ -978,6 +1054,10 @@ export class Descent {
     if (this.bears.length && !this.pit) this.meet();
     if ((this.families.length || this.broods.length) && !this.lost && !this.fallRemaining) this.cuddle();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
+    if (this.lords.length || this.pairs.length) {
+      this.stir(this.z, this.time);
+      if (!this.pit && !this.fallRemaining) this.frolic();
+    }
     if ((this.reindeer.length || this.snowmen.length) && !this.lost && !this.fallRemaining) this.run();
     if (this.comers.length) {
       this.approach(this.z, STEP);
@@ -1193,8 +1273,10 @@ export class Descent {
       return;
     }
     // Skis on the snow, or landing, where a pit lies under it.
-    if (this.pits.length && (this.grounded || this.y <= floor.height)) {
-      const pit = pitAt(this.pits, this.x, this.z);
+    if ((this.pits.length || this.lords.length) && (this.grounded || this.y <= floor.height)) {
+      const pit =
+        pitAt(this.pits, this.x, this.z) ??
+        pitAt(this.lords.flatMap((l) => lordHoles(l, this.sinceLeap(l))), this.x, this.z);
       if (pit) {
         this.y = floor.height;
         this.plunge(pit);
@@ -1304,6 +1386,12 @@ export class Descent {
                 [...this.families, ...this.broods].some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
               ...(this.fish.length
                 ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 * this.pace }
+                : {}),
+              ...(this.lords.length
+                ? { lord: this.brushed !== null && this.time - this.brushed.time < 1.6 * this.pace }
+                : {}),
+              ...(this.pairs.length
+                ? { foxes: this.pairs.some((p) => (this.sinceParted(p) ?? 9) < 1.6 * this.pace) }
                 : {}),
               ...(this.reindeer.length ? { reindeer: this.lately(this.reindeer) } : {}),
               ...(this.snowmen.length ? { snowman: this.lately(this.snowmen) } : {}),

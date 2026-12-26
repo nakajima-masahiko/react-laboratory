@@ -16,6 +16,7 @@ import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
 import type { Brood } from "./brood";
 import type { Family } from "./cubs";
+import type { Lord, Pair } from "./lake-life";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
@@ -100,6 +101,9 @@ export type Course = {
   // the snow is drawn from bed, the bridge over it (bridge-scene.ts).
   bridges?: Bridge[];
   bed?: Terrain;
+  // The lord of a lake, and foxes that skate on it (lake-life.ts); absent: none.
+  lords?: Lord[];
+  pairs?: Pair[];
   // What comes at the skier from ahead (comers.ts); absent: nothing.
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.

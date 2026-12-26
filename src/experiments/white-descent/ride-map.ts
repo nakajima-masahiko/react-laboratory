@@ -40,6 +40,8 @@ export type Marks = {
   // The forest road of a fork, and half its width.
   road: Point[];
   roadHalf: number;
+  // Pairs of foxes on the ice: the middle of their circle.
+  pairs: Point[];
   // Snowmen in the way, and the rope bridges.
   snowmen: (Point & { r: number })[];
   bridges: readonly Bridge[];
@@ -81,6 +83,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     shakers: (course.shakers ?? []).map(({ x, z }) => ({ x, z })),
     road: course.fork ? along(course.fork) : [],
     roadHalf: course.fork?.half ?? 0,
+    pairs: (course.pairs ?? []).map(({ x, z }) => ({ x, z })),
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],
     furrows: (course.comers ?? []).filter((o) => o.kind === "ball"),
