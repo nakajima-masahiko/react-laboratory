@@ -151,11 +151,16 @@ export const bearHollow: Course = {
     );
   },
   obstacles: () => hill,
-  // Between the bears and the pits, before the jumps, and after them.
+  // Between the bears and the pits, among the pits, before the jumps, and
+  // after them. Whoever keeps to the bends of the way through the pits is
+  // missed by a few metres, and nobody is hit on the road.
   throwers: "cubs",
   monkeys: [
     monkeyAt(30, 344),
     monkeyAt(-30, 370),
+    monkeyAt(24, 436),
+    monkeyAt(36, 464),
+    monkeyAt(20, 544),
     monkeyAt(30, 636),
     monkeyAt(-30, 660),
     monkeyAt(30, 1068),

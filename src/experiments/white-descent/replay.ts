@@ -1,3 +1,4 @@
+import { PIT_IN, PIT_OUT } from "./traps";
 import type { Best } from "./records";
 import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
@@ -193,7 +194,10 @@ export class Replay {
     race.restart();
     if (monkeys) race.rethrow([]);
     if (shakers) race.reshake([]);
-    let down = false;
+    let down = false,
+      out = 0;
+    // Under the snow: a little after the fall into a pit began.
+    const under = (f: { x: number; y: number; z: number }) => f.y < race.ground(f.x, f.z) - 0.5;
     for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
       const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
       if (comers) {
@@ -237,8 +241,10 @@ export class Replay {
         const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z));
         if (soon.speed < f.speed * 0.8) race.part(f.x, f.z, f.y - race.ground(f.x, f.z), 0.3);
       }
-      const by = monkeys && race.pelted(f.x, f.y, f.z);
-      if (by) race.pelt(by, tick / 120);
+      // Nobody is hit in a pit, nor on the hop out of it.
+      if (tick >= out && under(f)) out = tick + PIT_IN + PIT_OUT - 11;
+      const by = monkeys && tick >= out && race.pelted(f.x, f.y, f.z);
+      if (by && !under(playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z)))) race.pelt(by, tick / 120);
       const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));
       if (met) race.touched.set(met.deer ?? met.snowman, tick / 120);
     }

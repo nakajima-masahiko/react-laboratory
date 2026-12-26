@@ -87,7 +87,23 @@ test("into a cub at play: slowed once, never down; its mother is there in a mome
 
 test("here cubs throw the snowballs, from where the macaques of the other courses would", () => {
   for (const o of courses) assert.equal(o.throwers, o === c ? "cubs" : undefined, o.id);
-  assert.equal(c.monkeys.length, 6);
+  assert.equal(c.monkeys.length, 9);
+  // Three of them among the pits, none in one.
+  const among = c.monkeys.filter((m) => m.z - Math.abs(m.x) > fork.split && m.z - Math.abs(m.x) < fork.join);
+  assert.equal(among.length, 3);
+  for (const m of among) assert.ok(c.pits.every((p) => Math.hypot(p.x - m.x, p.z - m.z) > p.r + 1.4), `${m.x} ${m.z}`);
+  // They throw at whoever takes the short cut, and a clean line is missed.
+  for (const seed of seeds) {
+    const r = new Descent(seed, {}, undefined, c), press = lines.fast(c);
+    r.start();
+    while (r.z < fork.to) r.step(press(r));
+    assert.ok(among.every((m) => r.thrown(m) && r.sincePelt(m) === null), `${seed}`);
+    // None of them hits on the road.
+    const q = new Descent(seed, {}, undefined, c), bend = lines.safe(c);
+    q.start();
+    while (q.z < fork.to) q.step(bend(q));
+    assert.ok(among.every((m) => q.sincePelt(m) === null), `${seed} road`);
+  }
   // The ball goes up behind the head, then over and forward.
   const [, ready] = pitchPose({ time: 0, raise: 1, swing: 0, rest: 0, glad: 0 }).arms, [, gone] = pitchPose({ time: 0, raise: 1, swing: 1, rest: 0, glad: 0 }).arms;
   assert.ok(ready.end[1] > ready.root[1] + 0.3 && ready.end[2] > ready.root[2] && gone.end[2] < gone.root[2] - 0.3);
