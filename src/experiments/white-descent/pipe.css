@@ -1,0 +1,169 @@
+/* AURORA PIPE, stage 1. No mirrored canvas here: -z is ahead. */
+.wd-pipe {
+  background: var(--wd-night);
+  color: var(--wd-white);
+}
+.wd-pipe-scene,
+.wd-pipe-scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wd-pipe-top {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  text-shadow: 0 1px 4px var(--wd-night);
+}
+.wd-pipe-top span {
+  margin-right: 5px;
+}
+.wd-pipe-top b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-pipe-top > i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--wd-coral);
+}
+.wd-pipe .wd-pipe-top button {
+  color: var(--wd-white);
+  background: color-mix(in srgb, var(--wd-night) 60%, transparent);
+  border-color: color-mix(in srgb, var(--wd-white) 40%, transparent);
+  padding: 6px 12px;
+}
+.wd-pipe-top button:first-of-type {
+  margin-left: auto;
+}
+.wd-pipe-pop,
+.wd-pipe-trick {
+  position: absolute;
+  top: 17%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 24px;
+  text-shadow: 0 2px 8px var(--wd-night);
+}
+.wd-pipe-pop[data-timing="perfect"] {
+  color: var(--wd-amber);
+  font-size: 32px;
+}
+.wd-pipe-trick {
+  animation: wd-pipe-fade 2.2s forwards;
+}
+.wd-pipe-trick b {
+  display: block;
+  font-size: 30px;
+}
+.wd-pipe-trick[data-landing="fall"] {
+  color: var(--wd-coral);
+}
+@keyframes wd-pipe-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.wd-pipe-ride {
+  color: var(--wd-ink);
+}
+.wd-pipe .wd-pipe-ride .wd-jump {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  flex-direction: column;
+}
+.wd-pipe .wd-pipe-ride[data-ready="true"] .wd-jump {
+  background: var(--wd-amber);
+}
+.wd-pipe .wd-jump span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.wd-pipe-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(430px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  padding: 20px 22px;
+  border-radius: 12px;
+  color: var(--wd-ink);
+  background: color-mix(in srgb, var(--wd-snow) 94%, transparent);
+  touch-action: pan-y;
+}
+.wd-pipe .wd-pipe-card :is(h1, h2) {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: -1px;
+  color: var(--wd-ink);
+}
+.wd-pipe-card p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.wd-pipe-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.wd-pipe-card li {
+  display: grid;
+  grid-template-columns: 3em 1fr;
+  margin-bottom: 8px;
+}
+.wd-pipe .wd-pipe-card .wd-primary {
+  width: 100%;
+  margin: 12px 0 0;
+}
+.wd-pipe-card .wd-secondary {
+  width: 100%;
+}
+.wd-pipe-card small {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+}
+@media (max-height: 420px) {
+  .wd-pipe-card {
+    width: min(680px, calc(100% - 28px));
+    padding: 12px 18px;
+  }
+  .wd-pipe .wd-pipe-card :is(h1, h2) {
+    font-size: 24px;
+    margin-bottom: 2px;
+  }
+  .wd-pipe-card p,
+  .wd-pipe-card li {
+    margin-bottom: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-pipe-trick {
+    animation: none;
+  }
+}

@@ -38,6 +38,8 @@ const files = [
   "replay",
   "mp4",
   "orbit",
+  // The half-pipe of AURORA PIPE.
+  "half-pipe",
   "field",
   "tricks",
   "free-ride",
@@ -155,6 +157,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "replay.js")),
       ...require(join(dir, "mp4.js")),
       orbit: require(join(dir, "orbit.js")),
+      halfPipe: require(join(dir, "half-pipe.js")),
       ...require(join(dir, "field.js")),
       ...require(join(dir, "tricks.js")),
       ...require(join(dir, "free-ride.js")),

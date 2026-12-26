@@ -52,4 +52,9 @@ export const alpine = {
   birch: "#e9e4da",
   bough: "#7a6a63",
   frost: "#d3e2ee",
+  night: "#0a1433",
+  dusk: "#2b3f78",
+  nightSnow: "#8fb0e6",
+  lamplight: "#fff3d6",
+  dye: "#3f7fd0",
 };

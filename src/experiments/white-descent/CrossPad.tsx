@@ -6,11 +6,14 @@ export function CrossPad({
   move,
   interrupt,
   zone = 1,
+  labels = ["前傾", "制動"],
 }: {
   move: PadInput;
   interrupt: () => void;
   // Centre dead-zone scale (#152); 1 keeps the #162 tuning.
   zone?: number;
+  // What up and down do here.
+  labels?: readonly [string, string];
 }) {
   const owner = useRef<number | null>(null);
   const current = useRef(neutralPad());
@@ -32,7 +35,7 @@ export function CrossPad({
     move(e.pointerId, null);
     show(current.current);
   }
-  const active = pad.tuck ? "前傾" : pad.brake ? "制動" : "";
+  const active = pad.tuck ? labels[0] : pad.brake ? labels[1] : "";
   return (
     <div className="wd-cross-wrap">
       <div
@@ -55,12 +58,12 @@ export function CrossPad({
         }}
       >
         <span data-on={pad.tuck}>
-          ▲<small>前傾</small>
+          ▲<small>{labels[0]}</small>
         </span>
         <span data-on={pad.steer < 0}>◀</span>
         <span data-on={pad.steer > 0}>▶</span>
         <span data-on={pad.brake}>
-          <small>制動</small>▼
+          <small>{labels[1]}</small>▼
         </span>
         <i
           style={{

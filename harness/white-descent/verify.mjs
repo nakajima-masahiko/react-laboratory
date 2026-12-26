@@ -402,6 +402,7 @@ stage("hidden-course-tests", node, [
   // Saved runs and their playback (#154).
   "harness/white-descent/replay-tests.mjs",
   "harness/white-descent/mp4-tests.mjs",
+  "harness/white-descent/pipe-tests.mjs",
 ]);
 await settle();
 stage("build-instrumented", "npm", ["run", "build"], {

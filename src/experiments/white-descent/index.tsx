@@ -61,6 +61,8 @@ import "./styles.css";
 const BlindTrial = lazy(() =>
   import("./BlindTrial").then((m) => ({ default: m.BlindTrial })),
 );
+// AURORA PIPE while it is tried out: open by its address only.
+const PipeTrial = lazy(() => import("./PipeTrial"));
 export default function WhiteDescent() {
   const { pathname } = useLocation();
   // Notched screens (#152): draw under the notch and the home indicator
@@ -77,6 +79,7 @@ export default function WhiteDescent() {
       meta.content = before;
     };
   }, []);
+  if (pathname.endsWith("/pipe")) return <PipeTrial />;
   if (pathname.endsWith("/play")) return <BlindTrial key="163" enhanced play />;
   if (pathname.endsWith("/trial-plus"))
     return <BlindTrial key="162" enhanced />;

@@ -13,6 +13,7 @@ type Props = {
   side?: PadSide;
   scale?: number;
   zone?: number;
+  labels?: readonly [string, string];
 };
 // The finish sheet may replace the pressed control before touchend. Without
 // cancelling the compatibility click, lifting can activate a new button at
@@ -34,6 +35,7 @@ export function Controls({
   side = "left",
   scale = 1,
   zone = 1,
+  labels,
 }: Props) {
   const owner = useRef<number | null>(null);
   const [stick, setStick] = useState(0);
@@ -91,7 +93,7 @@ export function Controls({
       style={{ "--wd-pad-scale": scale } as CSSProperties}
     >
       {pad ? (
-        <CrossPad move={pad} interrupt={interrupt} zone={zone} />
+        <CrossPad move={pad} interrupt={interrupt} zone={zone} labels={labels} />
       ) : (
         <div className="wd-stick-wrap">
           <div
