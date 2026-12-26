@@ -265,34 +265,39 @@ test("on the course of old the hare keeps to the clock, whoever is on the run; a
   assert.ok(r.speed > speed * 0.95);
 });
 
-test("the hares: on every lane, a short hop that leaves its middle free, clear of the rungs; a brush costs speed once", () => {
-  const hares = c.comers.filter((o) => o.kind === "hare");
+test("the hares: on every lane, from side to side all the while; the middle is free as one gets there; a brush costs speed once", () => {
+  const { hareAt } = core, hares = c.comers.filter((o) => o.kind === "hare");
   assert.ok(hares.length >= 8);
   const seen = new Set();
   for (const h of hares) {
-    const at = `${h.from.x},${h.meet.z}`, u = (p) => p.x - valleyCentre(h.meet.z);
-    const lane = lanes.findIndex((l) => Math.abs(l - u(h.from)) < valleyPath.half);
+    const at = `${h.meet.x},${h.meet.z}`, z = h.meet.z, u = (x) => x - valleyCentre(z);
+    const lane = lanes.findIndex((l) => Math.abs(l - u(h.meet.x)) < valleyPath.half);
     seen.add(lane);
-    assert.ok(lane >= 0 && Math.abs(h.to.x - h.from.x) < 5, at);
-    for (const p of [h.from, h.to]) assert.ok(Math.abs(u(p) - lanes[lane]) < valleyPath.half - 0.5, at);
-    // The middle of the lane and all beyond it stay free.
-    const side = Math.sign(u(h.from) - lanes[lane]);
-    assert.ok(side * (u(h.to) - lanes[lane]) > 0.5, at);
-    for (const g of rungs)
-      if (g.from === lane || g.from + 1 === lane) {
-        const toward = g.from === lane ? 1 : -1;
-        assert.ok(toward !== side || h.meet.z < g.a - 2 || h.meet.z > g.b + 2, `${at} on a rung`);
-      }
-    // Past it on the free side untouched, into it slower but on one's feet.
-    for (const [d, hit] of [[-side * 2.5, false], [0, false], [(u(h.from) + u(h.to)) / 2 - lanes[lane], true]]) {
+    // It is on its way before it is drawn (130 m), stays on its lane, and
+    // never sits for long: some 8 m each time, at no more than 14 m/s.
+    assert.ok(lane >= 0 && z - h.at > 130, at);
+    let last = hareAt(h, h.at), still = 0, turns = 0;
+    for (let p = h.at; p < z + 60; p += 0.2) {
+      const here = hareAt(h, p), step = Math.hypot(here.x - last.x, here.z - last.z);
+      assert.ok(Math.abs(u(here.x) - lanes[lane]) < valleyPath.half - 1 && Math.abs(here.z - z) < 1, at);
+      assert.ok(step < 0.2 * (14 / 22), `${at} ${step}`);
+      if (here.back !== last.back) turns++;
+      still = step < 1e-9 ? still + 0.2 : 0;
+      assert.ok(still < 8, `${at} sits`);
+      last = here;
+    }
+    assert.ok(turns >= 5 && Math.abs(h.to.x - h.from.x) > 8, at);
+    const met = hareAt(h, z);
+    assert.ok(Math.hypot(met.x - h.meet.x, met.z - z) < 1, `${at} ${met.x}`);
+    // Down the middle untouched; into it slower, but on one's feet.
+    for (const [x, hit] of [[lanes[lane], false], [u(h.meet.x), true]]) {
       const r = descent();
-      put(r, valleyCentre(h.meet.z - 70) + lanes[lane] + d, h.meet.z - 70, 20);
-      const drops = r.drops;
-      while (r.z < h.meet.z + 6) {
+      put(r, valleyCentre(z - 70) + x, z - 70, 20);
+      while (r.z < z + 6) {
         r.step(none);
-        Object.assign(r, { x: valleyCentre(r.z) + lanes[lane] + d, heading: 0 });
+        Object.assign(r, { x: valleyCentre(r.z) + x, heading: 0 });
       }
-      assert.deepEqual([r.touched.has(h), r.falls, r.drops - drops], [hit, 0, 0], `${at} ${d}`);
+      assert.deepEqual([r.touched.has(h), r.falls, r.drops], [hit, 0, 0], `${at} ${x}`);
     }
   }
   assert.equal(seen.size, 4);
@@ -349,14 +354,15 @@ test("the wood: ramps with logs behind them and a way round, two ways for the ow
   assert.deepEqual(logRows, ramps.map((r) => r.z + 9));
   // Off a ramp at speed over the logs behind it, slowly only with a jump.
   for (const ramp of ramps)
-    for (const [speed, jump, struck] of [[21, false, 0], [21, true, 0], [13, true, 0], [13, false, 1]]) {
+    for (const assistance of ["beginner", "expert"]) for (const [speed, jump, struck] of [[21, false, 0], [23, true, 0], [21, true, 0], [13, true, 0], [13, false, 1]]) {
       const r = descent();
+      r.options.assistance = assistance;
       put(r, ramp.x, ramp.z - 12, speed);
       while (r.z < ramp.z + 45 && !r.strikes) {
         r.step({ ...none, brake: r.speed > speed, jump: jump && r.z > ramp.z - 2 && r.z < ramp.z });
         if (!r.strikes) Object.assign(r, { x: ramp.x, heading: 0 });
       }
-      assert.deepEqual([r.strikes, r.falls], [struck, struck], `${ramp.z} ${speed} ${jump}`);
+      assert.deepEqual([r.strikes, r.falls], [struck, struck], `${assistance} ${ramp.z} ${speed} ${jump}`);
     }
   // The way round is slower: new snow all along it.
   for (let z = birchWoods[0].start + 30; z < birchWoods[0].end - 40; z += 5) assert.equal(c.snow(birchWay("round", z), z), "powder");

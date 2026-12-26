@@ -1436,7 +1436,7 @@ export class Descent {
         if (
           this.obstacle ||
           this.lastImpactSpeed > (this.sprung ? SOFT : 9) ||
-          this.lastLandingAngle > (expert ? 0.64 : 1.05)
+          this.lastLandingAngle > (expert && !(this.sprung && this.course.ramps) ? 0.64 : 1.05)
         )
           this.fall();
         else this.speed *= 1 - 0.08 * this.lastLandingAngle;

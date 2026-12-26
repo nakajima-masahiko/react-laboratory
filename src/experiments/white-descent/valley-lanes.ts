@@ -1,4 +1,4 @@
-import { hareTo, type Hare } from "./comers";
+import { hareRound, type Hare } from "./comers";
 import type { Ledge, Narrows } from "./courses";
 
 // The lattice of SECRET VALLEY: four lanes side by side on the ridge, a drop
@@ -133,27 +133,27 @@ export const fastLane = (centre: (z: number) => number) =>
 /** How a lane runs: ice carries one past the usual speed, deep snow holds. */
 export const laneGoing = (snow: Snow) => (snow === "ice" ? { over: 3, hold: 0 } : { over: 0, hold: snow === "powder" ? 0.05 : 0 });
 
-/** The hares: they sit at the edge of a lane and hop part of the way across
- *  as someone comes, clear of the rungs. Lane, z, and the edge they sit at. */
+/** The hares: each bounds from side to side of its lane and back, all the
+ *  while the skier comes. Lane, z, and the side it comes from and how far it
+ *  has got when the skier is there: a little off the middle, always. */
 export const laneHares = (centre: (z: number) => number): Hare[] =>
   (
     [
-      [2, 184, 1],
-      [1, 190, -1],
-      [0, 224, -1],
-      [3, 268, -1],
-      [1, 288, -1],
-      [0, 306, -1],
-      [2, 338, -1],
-      [3, 392, 1],
-      [1, 412, -1],
-      [2, 420, 1],
-      [0, 440, 1],
-      [2, 508, 1],
-      [1, 546, -1],
-      [1, 584, 1],
+      [2, 184, 1, 0.2],
+      [1, 190, -1, 0.8],
+      [0, 224, -1, 0.15],
+      [3, 268, -1, 0.15],
+      [1, 288, -1, 0.2],
+      [0, 306, -1, 0.85],
+      [2, 338, -1, 0.15],
+      [3, 392, 1, 0.8],
+      [1, 412, -1, 0.2],
+      [2, 420, 1, 0.8],
+      [0, 440, 1, 0.15],
+      [2, 508, 1, 0.8],
+      [1, 546, -1, 0.2],
+      [1, 584, 1, 0.8],
     ] as const
-  ).map(([lane, z, side]) => {
-    const at = (d: number) => centre(z) + lanes[lane] + side * d;
-    return hareTo({ x: at(3), z, start: at(4.6), stop: at(1.8), lead: 62 });
-  });
+  ).map(([lane, z, side, share], i) =>
+    hareRound({ x: centre(z) + lanes[lane], z, wide: 4.3, side, share, leg: 27 + (i % 3) * 3, legs: 5 }),
+  );
