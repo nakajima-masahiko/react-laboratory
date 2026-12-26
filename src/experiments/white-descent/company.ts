@@ -8,13 +8,15 @@ import { smooth } from "./traps";
 // where they were.
 type Spot = { x: number; z: number };
 export type Mate = {
-  kind: "hare" | "cub" | "sled" | "skater" | "sleigh" | "serow" | "ball" | "penguin";
+  kind: "hare" | "cub" | "sled" | "skater" | "sleigh" | "serow" | "ball" | "penguin" | "bernard";
   // Its way down (x at z), from where it waits to where it stays behind.
   way: Spot[];
   // Metres it keeps ahead of the skier.
   lead: number;
   // It races the skier to this finish (z), and the faster one wins.
   goal?: number;
+  // How big it is; absent: grown up.
+  size?: number;
 };
 /** A fox that sits by its hole in the ice and pulls out a trout. */
 export type Fisher = Spot;

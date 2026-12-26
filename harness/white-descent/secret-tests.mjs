@@ -20,7 +20,7 @@ const put = (r, x, z, speed) => {
 };
 
 test("no ordinary course has a mesh of its own, drops or a hare on the clock", () => {
-  for (const o of courses.filter((o) => o !== c && !o.secret)) {
+  for (const o of courses.filter((o) => o !== c && !o.secret && !o.world)) {
     assert.deepEqual([o.grid, o.narrows, o.hare, o.secret], [undefined, undefined, undefined, undefined]);
     const r = new Descent(147, {}, undefined, o);
     assert.equal(r.overDrop(0, 300), null);

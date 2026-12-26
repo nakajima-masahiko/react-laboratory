@@ -13,6 +13,7 @@ import { mirrorLake } from "./mirror-lake";
 import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import { auroraCourse } from "./aurora-pipe";
+import { alpenBahn } from "./alpen-bahn";
 import type { Pipe } from "./festival";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
@@ -48,7 +49,8 @@ export type CourseId =
   | "mirror-lake"
   | "reindeer-pass"
   | "avalanche-run"
-  | "aurora-pipe";
+  | "aurora-pipe"
+  | "alpen-bahn";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -184,6 +186,13 @@ export type Course = {
   medals: [Medal, number][];
   // Half the piste's width (m); 65 when absent.
   half?: number;
+  // How far to the left and right one can ski at z, where that is less than
+  // half: a fence stands there.
+  lane?: (z: number) => [number, number];
+  // The red railway of the Alps and all that belongs to it (alps-scene.ts).
+  railway?: boolean;
+  // One of the world tour: on a map of its own (WorldTour.tsx).
+  world?: boolean;
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
@@ -820,6 +829,7 @@ export const courses: Course[] = [
   reindeerPass,
   avalancheRun,
   auroraCourse,
+  alpenBahn,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
@@ -827,5 +837,6 @@ export * from "./mirror-lake";
 export * from "./reindeer-pass";
 export * from "./avalanche-run";
 export * from "./aurora-pipe";
+export * from "./alpen-bahn";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

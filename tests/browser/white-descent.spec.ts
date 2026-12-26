@@ -1883,6 +1883,10 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const hidden = page.getByRole("region", { name: /裏の山/ });
   await expect(hidden.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.secret).length);
   await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
+  // The world tour has a drawing of its own too.
+  const world = page.getByRole("region", { name: /世界の山/ });
+  await expect(world.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.world).length);
+  await expect(world.getByTestId("wd-course-alpen-bahn")).toContainText("中級 · 1.3 km");
   const card = hidden.getByTestId("wd-course-secret-valley");
   // What it has in store, as the rides of the park.
   await expect(card).toContainText("断崖の道");
