@@ -184,16 +184,19 @@ export class Replay {
   private readonly balls: (Throw | null)[][] = [];
   // And how far the shaking of each tree.
   private readonly shaken: (number | null)[][] = [];
+  // And each bear that runs across.
+  private readonly dashed: (number | null)[][] = [];
   // Whom this run ran into, from its path alone: a snowman stays whole until
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys, families, broods, sleepers, shakers, lords, pairs } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !lords && !pairs) return;
+    const { comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !dashers && !lords && !pairs) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
     if (shakers) race.reshake([]);
+    if (dashers) race.redash([]);
     let down = false,
       out = 0;
     // Under the snow: a little after the fall into a pit began.
@@ -211,6 +214,10 @@ export class Replay {
       if (shakers) {
         race.rustle(f.z, 2 / 120);
         this.shaken.push(shakers.map((s) => race.shook(s)));
+      }
+      if (dashers) {
+        race.gallop(f.z, 2 / 120);
+        this.dashed.push(dashers.map((d) => race.dashed(d)));
       }
       if (lords) race.stir(f.z, tick / 120);
       // A ball that knocks the skier over does so just as the fall begins; the
@@ -277,6 +284,7 @@ export class Replay {
     race.tick = Math.round(race.time * 120);
     if (this.fronts.length) race.rewind(this.fronts[Math.min(this.fronts.length - 1, race.tick >> 1)]);
     if (this.balls.length) race.rethrow(this.balls[Math.min(this.balls.length - 1, race.tick >> 1)]);
+    if (this.dashed.length) race.redash(this.dashed[Math.min(this.dashed.length - 1, race.tick >> 1)]);
     if (this.shaken.length) race.reshake(this.shaken[Math.min(this.shaken.length - 1, race.tick >> 1)]);
     race.x = f.x;
     race.y = f.y;

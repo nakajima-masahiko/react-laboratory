@@ -1,6 +1,9 @@
 import * as T from "three";
 import { bearModel } from "./bear-model";
 import { shakerBear, snowfall, startler, type Shaker, type Sleeper } from "./bear-tricks";
+import { BEAR_BOUND } from "./bear-walk";
+import { SIZE as SIZES } from "./cubs";
+import { dashAt, type Dasher } from "./dash";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
@@ -291,6 +294,67 @@ function startlerScenery(scene: T.Scene, r: Descent, shakers: readonly Shaker[],
         clods.setMatrixAt(i, o.matrix);
       }
       clods.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
+/** Bears that run to and fro across the run on all fours (dash.ts). */
+export function dasherScenery(scene: T.Scene, r: Descent, dashers: readonly Dasher[], materials: T.Material[]) {
+  const fur = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    dusk = new T.MeshBasicMaterial({ color: p.shadow, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+    powder = new T.MeshLambertMaterial({ color: p.white, flatShading: true });
+  materials.push(fur, dusk, powder);
+  const make = bearModel(fur, true),
+    disc = new T.CircleGeometry(1, 20),
+    clod = new T.IcosahedronGeometry(1, 0),
+    size = SIZES.mother,
+    KICKED = 14,
+    o = new T.Object3D();
+  disc.rotateX(-Math.PI / 2);
+  const all = dashers.map((d) => {
+    const { group, gallop } = make(),
+      shade = new T.Mesh(disc, dusk),
+      kicked = new T.InstancedMesh(clod, powder, KICKED);
+    group.scale.setScalar(size);
+    shade.scale.set(0.55 * size, 1, 1.05 * size);
+    kicked.frustumCulled = false;
+    scene.add(group, shade, kicked);
+    return { d, group, gallop, shade, kicked };
+  });
+  return () => {
+    const calm = r.options.lowMotion;
+    for (const { d, group, gallop, shade, kicked } of all) {
+      const seen = !r.alone && near(d.way.z, r);
+      group.visible = shade.visible = seen;
+      const k = dashAt(d, r.dashed(d));
+      kicked.visible = seen && !calm && k.pace > 0;
+      if (!seen) continue;
+      const yaw = Math.atan2(-k.to.x, -k.to.z),
+        bound = k.walked / (BEAR_BOUND * size),
+        reach = 0.6 * size,
+        tilt = Math.atan2(r.ground(k.x + k.to.x * reach, k.z + k.to.z * reach) - r.ground(k.x - k.to.x * reach, k.z - k.to.z * reach), 2 * reach),
+        y = r.ground(k.x, k.z);
+      // Off the snow between two bounds.
+      const hop = k.pace * 0.16 * Math.max(0, Math.sin(2 * Math.PI * (bound - 0.66)));
+      group.position.set(k.x, y + hop, k.z);
+      shade.position.set(k.x, y + 0.04, k.z);
+      for (const m of [group, shade]) m.rotation.set(tilt, yaw, 0, "YXZ");
+      // It glances at whoever comes.
+      const to = Math.atan2(k.x - r.x, k.z - r.z) - yaw,
+        turn = Math.atan2(Math.sin(to), Math.cos(to));
+      gallop({ time: calm ? 0 : r.time, bound, moving: k.pace, look: Math.max(-0.75, Math.min(0.75, turn)) });
+      // Snow thrown up behind it.
+      for (let i = 0; i < KICKED && kicked.visible; i++) {
+        const u = (((bound * 1.5 + i * 0.381) % 1) + 1) % 1,
+          side = Math.sin(i * 2.4) * 0.7,
+          back = 0.6 + 2.6 * u;
+        o.position.set(k.x - k.to.x * back - k.to.z * side, y + 0.1 + 2.6 * u * (1 - u), k.z - k.to.z * back + k.to.x * side);
+        o.rotation.set(i, i * 2, 0);
+        o.scale.setScalar((0.1 + 0.05 * (i % 4)) * (1 - 0.7 * u));
+        o.updateMatrix();
+        kicked.setMatrixAt(i, o.matrix);
+      }
+      kicked.instanceMatrix.needsUpdate = true;
     }
   };
 }

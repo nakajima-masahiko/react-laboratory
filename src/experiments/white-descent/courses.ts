@@ -14,6 +14,7 @@ import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
+import type { Dasher } from "./dash";
 import type { Brood } from "./brood";
 import type { Family } from "./cubs";
 import type { Lord, Pair, Skateway } from "./lake-life";
@@ -120,6 +121,8 @@ export type Course = {
   // Cubs that romp under the eyes of their mother (brood.ts).
   broods?: Brood[];
   shakers?: Shaker[];
+  // Bears that run to and fro across the run (dash.ts).
+  dashers?: Dasher[];
   // Signs that warn of bears: to look at only.
   warnings?: { x: number; z: number }[];
   fork?: Fork;

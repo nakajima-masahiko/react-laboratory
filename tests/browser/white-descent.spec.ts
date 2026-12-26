@@ -3430,11 +3430,11 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   await page.getByTestId("wd-course-open").click();
   const card = page.getByTestId("wd-course-bear-hollow");
-  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ", "じゃれ合う子グマ"]) await expect(card).toContainText(name);
+  for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ", "じゃれ合う子グマ", "走って横切るクマ"]) await expect(card).toContainText(name);
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Through these points, from the start, until one of the things happens.
-  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "mother" | "roar" | "ball") =>
+  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "mother" | "roar" | "dash" | "ball") =>
     page.evaluate(
       ({ points, until }) => {
         const api = window.__WHITE_DESCENT__!;
@@ -3478,5 +3478,8 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await expect(pill).toContainText("母グマが来る！");
   expect(await ride([...safe.filter((p) => p[1] < 600), [-3, 676], [2, 726], [4, 742], [8.5, 777]], "bounce")).toEqual({ there: true, falls: 0 });
   await expect(pill).toContainText("ボヨーン！");
+  // Bears run across just before the finish, and a line on the left is free.
+  expect(await ride([...safe.filter((p) => p[1] < 600), ...safe.filter((p) => p[1] > 680), [-8, 1065]], "dash")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("クマが横切る！");
   expect(errors).toEqual([]);
 });

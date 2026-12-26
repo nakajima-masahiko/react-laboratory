@@ -189,6 +189,7 @@ export function mountOverview(
   }
   for (const s of marks.sleepers) bar(brown, place(s.x, s.z, 0.08), 0.13, 0.15, 0.34);
   for (const s of marks.shakers) bar(brown, place(s.x, s.z - 5, 0.12), 0.09, 0.24, 0.12);
+  for (const d of marks.dashers) bar(brown, place(d.x, d.z, 0.08), 0.24, 0.13, 0.1);
   if (marks.road.length) {
     const track = paint(p.white);
     for (const q of marks.road) flat(track, q.x, q.z, 6.6 * along, 2 * marks.roadHalf * across);

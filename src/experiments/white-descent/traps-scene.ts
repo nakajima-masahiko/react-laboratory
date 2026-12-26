@@ -4,7 +4,7 @@ import { alpine as p } from "./palette";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
 import { cubScenery } from "./cubs-scene";
-import { shakerScenery, sleeperScenery } from "./bear-tricks-scene";
+import { dasherScenery, shakerScenery, sleeperScenery } from "./bear-tricks-scene";
 import { forkScenery } from "./fork-scene";
 import { warningScenery } from "./warning-scene";
 import { bridgeScenery } from "./bridge-scene";
@@ -28,8 +28,8 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const bears = r.trial ? [] : (r.course.bears ?? []);
   const pits = r.trial ? [] : (r.course.pits ?? []);
   const fish = r.trial ? [] : (r.course.fish ?? []);
-  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], broods = [], sleepers = [], shakers = [], fork, warnings = [], lords = [], pairs = [], skateway } = r.trial ? {} : r.course;
-  if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families, broods, sleepers, shakers, lords, pairs].some((list) => list.length)) return null;
+  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], broods = [], sleepers = [], shakers = [], dashers = [], fork, warnings = [], lords = [], pairs = [], skateway } = r.trial ? {} : r.course;
+  if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs].some((list) => list.length)) return null;
   const steps = [bearScenery()];
   if (bridges.length) steps.push(bridgeScenery(scene, r, bridges, materials));
   if (snowmen.length) steps.push(snowmanScenery(scene, r, snowmen, materials));
@@ -38,6 +38,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   if (families.length || broods.length) steps.push(cubScenery(scene, r, families, broods, materials));
   if (sleepers.length) steps.push(sleeperScenery(scene, r, sleepers, materials));
   if (shakers.length) steps.push(shakerScenery(scene, r, shakers, materials));
+  if (dashers.length) steps.push(dasherScenery(scene, r, dashers, materials));
   if (fork) forkScenery(scene, r, fork, materials);
   if (warnings.length) warningScenery(scene, r, warnings, materials);
   if (lords.length) steps.push(lordScenery(scene, r, lords, materials));

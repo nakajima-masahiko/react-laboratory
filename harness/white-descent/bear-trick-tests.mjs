@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, bearHollow: c, hollowLips, hollowWay, hollowRound, medal, pitAt } = core;
-const { SHAKE, STARTLE, startler, startlePose, BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, rubPose, tusslePose, broodAt, touchedKin, bodyOf, RUSH, bearBones: b, conditions, weatherOrder } = core;
+const { DASH, HASTE, dashAt, runInto, gallopPose, SHAKE, STARTLE, startler, startlePose, BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, rubPose, tusslePose, broodAt, touchedKin, bodyOf, RUSH, bearBones: b, conditions, weatherOrder } = core;
 const { Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder, RivalRun, rivalOrder } = core;
 const none = { steer: 0, tuck: false, brake: false };
 const seeds = [147, 1, 23, 100041, 339056];
@@ -301,6 +301,51 @@ test("its partner across the run: up before one gets there, on the far side of t
   }
 });
 
+test("bears run across before the finish: never faster than a bear, off the lane as one comes, and a wide way through both", () => {
+  for (const o of courses) assert.equal(Boolean(o.dashers), o === c, o.id);
+  assert.equal(c.dashers.length, 2);
+  for (const d of c.dashers) {
+    const { z } = d.way, at = `${z}`;
+    assert.ok(z > hollowLips.at(-1) + 40 && z < c.length - 8, at);
+    let last = null, crossed = 0;
+    for (let p = z - DASH; p < z + 60; p += 0.25) {
+      const k = dashAt(d, p);
+      assert.ok(Math.abs(k.x) < 17.5 && Math.abs(k.z - z) < 2.3, at);
+      if (last) {
+        assert.ok(Math.hypot(k.x - last.x, k.z - last.z) < 0.25 * 0.6, `${at} ${p}: jumps`);
+        if (p < z && Math.sign(k.x) !== Math.sign(last.x)) crossed++;
+      }
+      last = k;
+    }
+    // A brown bear does 15 m/s; the fastest skier 28.
+    assert.ok(HASTE * c.cap.tuck < 15.5);
+    assert.ok(crossed >= 2, `${at}: ${crossed}`);
+    // Into it, whatever the speed: slowed once, never down, never stuck.
+    for (const speed of [6, 14, 26]) {
+      const r = put(dashAt(d, z).x, z - 12, speed);
+      r.gallop(z - 12, 0);
+      while (r.z < z + 5) (Object.assign(r, { x: dashAt(d, r.dashed(d)).x }), r.step(none), assert.ok(r.time < 15, at));
+      assert.deepEqual([r.bumps, r.falls, r.drops], [1, 0, 0], `${at} ${speed}`);
+    }
+  }
+  // One who holds a line anywhere in the middle passes both. (Slower than
+  // CREEP the bears run on by themselves, in full view.)
+  for (let x = -11; x <= 5; x += 0.5)
+    for (const speed of [15, 21, 28]) {
+      const r = put(x, 1040, speed);
+      while (r.phase === "skiing" && r.z < 1104) (Object.assign(r, { x, speed, heading: 0, travelHeading: 0 }), r.step(none));
+      assert.deepEqual([r.bumps, r.dashes], [0, 2], `${x} ${speed}`);
+    }
+  // Or jumps over it.
+  const [d] = c.dashers, k = dashAt(d, d.way.z);
+  assert.ok(runInto(k, k.x, k.z, 0) && !runInto(k, k.x, k.z, 1.6));
+  // They do not wait for one who stops.
+  const r = put(-3, 1070, 10);
+  let from = null, to = null;
+  for (let i = 0; i < 120 * 6; i++) (r.step({ ...none, brake: true }), Object.assign(r, { speed: 0 }), i === 240 && (from = dashAt(d, r.dashed(d)).walked), i === 360 && (to = dashAt(d, r.dashed(d)).walked));
+  assert.ok(to - from > 5);
+});
+
 test("into the bear by its tree: turned aside, never stuck", () => {
   for (const s of c.shakers)
     for (const speed of [4, 14, 26]) {
@@ -323,7 +368,7 @@ test("at every pace a retry is the same run, and its replay shows the bounces an
         const x = r.z > 350 && r.z < 555 && r.z < 465 ? fork.road(Math.max(fork.split, r.z + 14)) : t.x;
         const input = { ...none, steer: Math.max(-1, Math.min(1, (Math.atan2(x - r.x, Math.max(12, Math.min(24, t.z - r.z))) - r.heading) * 3)), jump: r.grounded && hollowLips.some((z) => r.z > z - 4 && r.z < z) };
         r.step(input);
-        if (record) (tape.sample(r, input), moves.sample(r, null), r.tick % 60 || live.push([r.time, home.shakers.map((s) => r.shook(s))]));
+        if (record) (tape.sample(r, input), moves.sample(r, null), r.tick % 60 || live.push([r.time, home.shakers.map((s) => r.shook(s)), home.dashers.map((d) => r.dashed(d))]));
       }
       return [r.time, r.bounces, r.shakes, r.dumps];
     };
@@ -341,8 +386,9 @@ test("at every pace a retry is the same run, and its replay shows the bounces an
     for (const b of home.broods) assert.equal(race.hug(b)?.who, r.hug(b)?.who, `${p} ${b.z}`);
     for (const s of home.sleepers) near(race.sinceBounce(s), r.sinceBounce(s), `${p} bounce ${s.z}`);
     for (const s of home.shakers) near(race.sinceDump(s), r.sinceDump(s), `${p} snow ${s.z}`);
-    for (const [time, come] of [...live, ...[...live].reverse()]) {
+    for (const [time, come, ran] of [...live, ...[...live].reverse()]) {
       replay.seek(time / r.pace);
+      home.dashers.forEach((d, i) => assert.ok(ran[i] === null || Math.abs((race.dashed(d) ?? ran[i] - 1) - ran[i]) < 1.5, `${p} ${time} ${d.way.z}`));
       home.shakers.forEach((s, i) => assert.ok(come[i] === null || Math.abs((race.shook(s) ?? come[i] - 1) - come[i]) < 1.5, `${p} ${time} ${s.z}`));
     }
     assert.ok(home.broods.some((b) => r.hug(b)));
@@ -360,7 +406,7 @@ test("the drawn bears: no bone stretches, asleep nothing is under the snow, and 
     const u = i / 200, throws = pitchPose({ time: i / 20, raise: Math.min(1, u * 4), swing: Math.max(0, Math.min(1, u * 8 - 3)), rest: Math.max(0, u * 2 - 1), glad: i % 3 ? 0 : u });
     const romps = tusslePose({ time: i / 20, down: u, play: 1, upon: 0 }), upon = tusslePose({ time: i / 20, down: 0, play: 1, upon: u });
     const starts = startlePose({ time: i / 20, walk: i / 5, moving: 1, up: u });
-    for (const s of [nap, rub, throws, romps, upon, starts])
+    for (const s of [nap, rub, gallopPose({ time: i / 20, bound: i / 40, moving: 1, look: 0 }), throws, romps, upon, starts])
       for (const [limbs, one, two] of [[s.arms, b.humerus, b.forearm], [s.legs, b.femur, b.shin]])
         for (const l of limbs) assert.ok(Math.abs(len(l.root, l.bend) - one) < 1e-9 && Math.abs(len(l.bend, l.end) - two) < 1e-9, `${i}`);
     for (const l of [...nap.arms, ...nap.legs]) for (const at of [l.root, l.bend, l.end]) assert.ok(at[1] > 0.05, `${i}: ${at}`);

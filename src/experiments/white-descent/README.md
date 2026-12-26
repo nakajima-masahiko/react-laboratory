@@ -60,6 +60,7 @@ AVALANCHE RUN は「裏」の印が付いた約1.3 km、55〜65秒のコース�
 - `comers.ts`: 前方からやって来るもの（雪玉、雪崩、イヌワシ、カモシカ、ユキウサギ）の位置と当たり判定。コースの `comers` に並べる。見た目は `tumble-scene.ts`、`eagle-model.ts`、`serow-model.ts`、`hare-model.ts`。ひづめの動物の体の組み立ては `hoofed.ts` で、トナカイと共通。
 - `monkeys.ts` / `monkey-model.ts`: 雪玉を投げるニホンザル（`monkeys`）。滑る人の進み方から着く場所を読み、72 m手前で45度に投げる。[置き方と数値](../../../artifacts/white-descent-monkeys/RESULTS.md)。
 - `cubs.ts` / `bear-walk.ts` / `cubs-scene.ts`: 子グマを連れて四つ足で歩き回る母グマ（`families`）。位置は滑走の時計だけで決まる。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
+- `dash.ts`: ゴール前を四つ足で走って横切るクマ（`dashers`）。位置は滑る人の進み具合で決まる。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
 - `brood.ts`: じゃれ合う子グマの兄弟と、ぶつかると駆け寄る母グマ（`broods`）。
 - `bear-tricks.ts` / `bear-nap.ts` / `bear-tricks-scene.ts`: 眠る大グマのジャンプ台（`sleepers`）と、木を揺するクマと反対側から飛び出す相棒（`shakers`）。`fork-scene.ts` は分かれ道（`fork`）の林道と標識、`warning-scene.ts` はクマ注意の看板（`warnings`）。[置き方と数値](../../../artifacts/white-descent-bear/RESULTS.md)。
 - `lake-life.ts` / `lord-scene.ts` / `skater-model.ts`: 湖の主（`lords`）とスケートをするキツネのペア（`pairs`）、凍った小川で併走するキツネ（`skateway`）。[置き方と数値](../../../artifacts/white-descent-lake/RESULTS.md)。

@@ -1,6 +1,7 @@
 import type { Course } from "./courses";
 import type { Fork, Shaker } from "./bear-tricks";
 import { family } from "./cubs";
+import { dasher } from "./dash";
 import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
@@ -133,7 +134,7 @@ export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ、じゃれ合う子グマ",
+  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ、じゃれ合う子グマ、走って横切るクマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -175,6 +176,11 @@ export const bearHollow: Course = {
     { x: -8.5, z: 877 },
   ],
   shakers: hollowShakers,
+  // Two cross each other's way just before the finish.
+  dashers: [
+    dasher({ x: 0, z: 1082, across: 17, lane: 8, to: 1 }),
+    dasher({ x: 0, z: 1094, across: 17, lane: -14.5, to: -1 }),
+  ],
   // Beside the way through the pits, on both sides by turns.
   warnings: [
     { x: 5.5, z: 393 },

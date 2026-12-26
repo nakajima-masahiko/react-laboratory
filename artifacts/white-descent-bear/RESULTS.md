@@ -109,9 +109,20 @@
 
 ![看板](pc-sign.jpg)
 
+## 走って横切るクマ
+
+ゴール手前の1082 m と1094 m で、2頭が四つ足で走り、左右から入れ違いに横切る。コードは `dash.ts`（位置）、`bear-walk.ts` の `gallopPose`（走り方）、描画は `bear-tricks-scene.ts`。コースの `dashers` に置く。
+
+- 前後34 m（x = ±17）を往復する。走る速さは滑る人の0.55倍で、最高でも毎秒およそ15 m（本物のヒグマの全力と同じくらい）。滑る人が止まっても、毎秒14 m で滑る人と同じだけ時計が進むので、立ちふさがらない。
+- 位置は滑る人の進み具合で決まるので、着くときにいる場所は毎回同じ。毎秒14 m 以上で着けば、x = −11〜5 はどこを通っても当たらない。それより遅いと、クマが先へ走るので、見て避ける。
+- 75 m手前から「クマが横切る！」と出る。ぶつかると速さが0.4倍になる（1頭につき1回、転倒なし）。ジャンプで飛び越せる。
+- 後ろ足をそろえて蹴り、前足を伸ばす走り方。足もとから雪が上がる。
+
+![走って横切る2頭](pc-dash.jpg)
+
 ## 仕掛けを別のコースで使う
 
-`Course` に `bears: [{ x, z, reach }]` と `pits: [{ x, z, r }]` を足す。穴の原は `pitField({ …, way, room })` で、通れる道を指定して作れる。親子グマは `families: [family({ x, z, across, along, offset })]`。じゃれ合う兄弟は `broods: [{ x, z, seat, offset }]`。眠る大グマは `sleepers: [{ x, z }]`、木を揺するクマは `shakers: [{ x, z, to: { x, r }, scare: { x, z, from } }]`（木の位置、雪が落ちる円、相棒が止まる場所と隠れている場所。`scare` は省ける）で、同じ場所に木の `obstacles` も置く。
+`Course` に `bears: [{ x, z, reach }]` と `pits: [{ x, z, r }]` を足す。穴の原は `pitField({ …, way, room })` で、通れる道を指定して作れる。親子グマは `families: [family({ x, z, across, along, offset })]`。じゃれ合う兄弟は `broods: [{ x, z, seat, offset }]`。眠る大グマは `sleepers: [{ x, z }]`、木を揺するクマは `shakers: [{ x, z, to: { x, r }, scare: { x, z, from } }]`（木の位置、雪が落ちる円、相棒が止まる場所と隠れている場所。`scare` は省ける）で、同じ場所に木の `obstacles` も置く。走って横切るクマは `dashers: [dasher({ x, z, across, lane, to })]`（`lane` は滑る人が着くときの位置、`to` は走る向き）。
 
 ## 数値（自動操作、seed 147・快晴）
 

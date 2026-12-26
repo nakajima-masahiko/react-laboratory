@@ -1,3 +1,4 @@
+import { dashAt } from "./dash";
 import { sightAt } from "./free-ride";
 import type { Fork } from "./bear-tricks";
 import type { Course } from "./courses";
@@ -37,6 +38,8 @@ export type Marks = {
   // Bears asleep, and those that shake a tree with their partners.
   sleepers: Point[];
   shakers: Point[];
+  // Where the bears that run across are as the skier comes.
+  dashers: Point[];
   // The forest road of a fork, and half its width.
   road: Point[];
   roadHalf: number;
@@ -81,6 +84,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     families: [...(course.families ?? []), ...(course.broods ?? [])].map(({ x, z }) => ({ x, z })),
     sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),
     shakers: (course.shakers ?? []).flatMap(({ x, z, scare }) => [{ x, z }, ...(scare ? [{ x: scare.x, z: scare.z }] : [])]),
+    dashers: (course.dashers ?? []).map((d) => ({ x: dashAt(d, d.way.z).x, z: d.way.z })),
     road: course.fork ? along(course.fork) : [],
     roadHalf: course.fork?.half ?? 0,
     pairs: (course.pairs ?? []).map(({ x, z }) => ({ x, z })),

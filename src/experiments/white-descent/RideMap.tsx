@@ -6,6 +6,7 @@ import { rivals } from "./rivals";
 import { deerAt } from "./traps";
 import { eagleAt, rollerAt } from "./comers";
 import { pairAt } from "./lake-life";
+import { dashAt } from "./dash";
 import { ballAt, DOWN } from "./monkeys";
 import {
   MAP_AHEAD,
@@ -132,6 +133,7 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
     monkeys = course.monkeys ?? [],
     families = course.families ?? [],
     broods = course.broods ?? [],
+    dashers = course.dashers ?? [],
     pairs = course.pairs ?? [];
   const width = marks.half + MARGIN;
   // Its own clock, 30 times a second, straight into the SVG: the page does
@@ -169,7 +171,8 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
       });
       [...(bears.current?.children ?? [])].forEach((el, i) => {
         const walking = course.families?.length ?? 0,
-          kin = i < walking ? race.kin(course.families![i]) : race.brood(course.broods![i - walking]).kin,
+          dasher = course.dashers?.[i - walking - (course.broods?.length ?? 0)],
+          kin = i < walking ? race.kin(course.families![i]) : dasher ? [dashAt(dasher, race.dashed(dasher))] : race.brood(course.broods![i - walking]).kin,
           gone = i < walking ? race.absent : race.alone;
         el.setAttribute("d", gone ? "" : kinMark(kin.map((k) => ({ x: k.x, y: -k.z })), 4));
       });
@@ -227,9 +230,9 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
             )}
           </g>
         )}
-        {families.length + broods.length > 0 && (
+        {families.length + broods.length + dashers.length > 0 && (
           <g ref={bears}>
-            {[...families, ...broods].map((f, i) => (
+            {[...families, ...broods, ...dashers.map((d) => d.way)].map((f, i) => (
               <path key={i} className="wd-rm-bear" d={familyMark(f.x, -f.z, 4)} />
             ))}
           </g>
@@ -326,6 +329,7 @@ export function CourseOverview(props: OverviewProps) {
         <path className="wd-rm-snowman" d={marks.snowmen.map((s) => dot(X(s.z), Y(s.x), Math.max(1.6, s.r * across))).join("")} />
         <path className="wd-rm-pit" d={marks.pits.map((p) => dot(X(p.z), Y(p.x), p.r * across)).join("")} />
         <path className="wd-rm-bear" d={marks.bears.map((b) => bearMark(X(b.z), Y(b.x), 7)).join("")} />
+        <path className="wd-rm-bear" d={marks.dashers.map((d) => bearMark(X(d.z), Y(d.x), 6)).join("")} />
         <path className="wd-rm-bear" d={marks.families.map((f) => familyMark(X(f.z), Y(f.x), 6)).join("")} />
         <path className="wd-rm-bear" d={marks.sleepers.map((s) => nap(X(s.z), Y(s.x), 6)).join("") + marks.shakers.map((s) => bearMark(X(s.z), Y(s.x), 6)).join("")} />
         <path className={marks.cubs ? "wd-rm-bear" : "wd-rm-monkey"} d={marks.monkeys.map((m) => (marks.cubs ? bearMark : monkeyMark)(X(m.z), Y(m.x), 7)).join("")} />

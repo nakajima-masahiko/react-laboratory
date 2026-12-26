@@ -64,6 +64,16 @@ const signs: Record<Ride, ReactNode> = {
       <circle cx="6" cy="-6" r="2.8" className="wd-park-snow" />
     </>
   ),
+  dash: (
+    <>
+      <ellipse cx="1" cy="-.6" rx="6" ry="3.4" className="wd-park-fur" />
+      <circle cx="-5.6" cy="-1.6" r="3" className="wd-park-fur" />
+      <circle cx="-4.4" cy="-4.4" r="1.3" className="wd-park-fur" />
+      <path d="M-2.4 1 L-6.6 4.6 M-.6 1.6 L-3.8 5.6 M4.4 1 L7.8 4.8 M2.8 1.6 L5 5.8" stroke="var(--wd-bough)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M-6.4 -2.2v.1M-8.2 -1v.1" className="wd-park-dot" />
+      <path d="M8.6 -4h3M9 -1h3" stroke="var(--wd-white)" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  ),
   cubs: (
     <>
       <circle cx="-5" cy="-4.8" r="1.8" className="wd-park-fur" />

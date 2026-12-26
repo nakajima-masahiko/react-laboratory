@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { alpine as p } from "./palette";
 import { blob, skin } from "./body-shapes";
 import { bearBones, bearPose, type BearMood, type BearPose, type Limb, type V } from "./bear-pose";
-import { walkPose, type Walk, type WalkPose } from "./bear-walk";
+import { gallopPose, walkPose, type Gallop, type Walk, type WalkPose } from "./bear-walk";
 import { napPose, pitchPose, rubPose, startlePose, tusslePose, type Pitch, type Tussle } from "./bear-nap";
 
 // A brown bear, built round its bones (bear-pose.ts): one mesh a bone, each
@@ -230,6 +230,10 @@ export function bearModel(material: T.Material, walker = false, asleep = false) 
       pose: (mood: BearMood) => set(bearPose(mood)),
       walk: (w: Walk) => {
         const s = walkPose(w);
+        set(s, s);
+      },
+      gallop: (g: Gallop) => {
+        const s = gallopPose(g);
         set(s, s);
       },
       nap: (n: Parameters<typeof napPose>[0]) => {

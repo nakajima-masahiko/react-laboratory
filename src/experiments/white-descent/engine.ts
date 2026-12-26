@@ -37,6 +37,7 @@ import {
 import { CREEP, strikes, type Comer } from "./comers";
 import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
+import { dashAt, runInto, rush, type Dasher } from "./dash";
 import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, STARTLE, startler, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
@@ -249,6 +250,11 @@ export class Descent {
   private readonly sleepers: Sleeper[];
   private readonly bounced = new Map<Sleeper, number>();
   private readonly shakers: Shaker[];
+  // Bears that run across: how far each has come, and when one was run into.
+  private readonly dashers: Dasher[];
+  private readonly dashing = new Map<Dasher, number>();
+  private readonly rammed = new Map<Dasher, number>();
+  dashes = 0;
   private readonly shaking = new Map<Shaker, number>();
   private readonly snowed = new Map<Shaker, number>();
   // Whose partner the skier has run into.
@@ -366,6 +372,7 @@ export class Descent {
     this.broods = (!trial && course.broods) || [];
     this.sleepers = (!trial && course.sleepers) || [];
     this.shakers = (!trial && course.shakers) || [];
+    this.dashers = (!trial && course.dashers) || [];
     this.lords = (!trial && course.lords) || [];
     this.pairs = (!trial && course.pairs) || [];
     this.options = { ...defaults };
@@ -510,6 +517,9 @@ export class Descent {
     this.shaking.clear();
     this.snowed.clear();
     this.scared.clear();
+    this.dashing.clear();
+    this.rammed.clear();
+    this.dashes = 0;
     this.bounces = this.shakes = this.dumps = 0;
     Object.assign(this.forked, { from: null, road: false, by: null });
     this.sprung = false;
@@ -803,6 +813,41 @@ export class Descent {
       this.halt(at, STARTLE);
     }
   }
+  /** How far a bear that runs across has come, or null before it sets off. */
+  dashed(d: Dasher) {
+    return this.dashing.get(d) ?? null;
+  }
+  /** Puts them where they were in a saved run. */
+  redash(list: readonly (number | null)[]) {
+    this.dashers.forEach((d, i) => {
+      const p = list[i];
+      if (p === null || p === undefined) this.dashing.delete(d);
+      else this.dashing.set(d, p);
+    });
+  }
+  /** Lets them run with a skier at z. */
+  gallop(z: number, dt: number) {
+    if (this.alone) return;
+    for (const d of this.dashers) {
+      const was = this.dashed(d),
+        now = rush(d, was, z, dt);
+      if (now === null) continue;
+      if (was === null) this.dashes++;
+      this.dashing.set(d, now);
+    }
+  }
+  // Into one of them: it runs on, the skier is slowed, once, and never down.
+  private ram() {
+    if (this.alone) return;
+    for (const d of this.dashers) {
+      if (this.rammed.has(d) || Math.abs(d.way.z - this.z) > 6) continue;
+      if (!runInto(dashAt(d, this.dashed(d)), this.x, this.z, this.y - this.ground(this.x, this.z))) continue;
+      this.rammed.set(d, this.time);
+      this.bumps++;
+      this.speed *= 0.4;
+      this.emit("bear");
+    }
+  }
   // A fish in the face: it flies on, the skier loses a little speed.
   private splash() {
     for (const f of this.fish) {
@@ -1089,6 +1134,10 @@ export class Descent {
     if (this.shakers.length) {
       this.rustle(this.z, STEP);
       if (!this.pit && !this.fallRemaining) this.snowUnder();
+    }
+    if (this.dashers.length) {
+      this.gallop(this.z, STEP);
+      if (!this.pit && !this.fallRemaining) this.ram();
     }
     const hare = this.startled ? null : this.hare;
     if (
@@ -1435,6 +1484,9 @@ export class Descent {
                 const met = this.hug(b);
                 return met !== null && met.who > 0 && this.time - met.time < 2.4 * this.pace;
               }),
+              // Bears run across ahead, or one was run into just now.
+              dash: this.dashers.some((d) => this.dashed(d) !== null && this.z < d.way.z && this.z > d.way.z - 75),
+              ram: this.dashers.some((d) => this.time - (this.rammed.get(d) ?? -9) < 1.6 * this.pace),
               // One has just sprung up ahead of the skier.
               roar: this.shakers.some((s) => {
                 const at = startler(s, this.shook(s));
