@@ -1,9 +1,11 @@
 import type { Course } from "./courses";
+import type { Fork, Shaker } from "./bear-tricks";
 import { family } from "./cubs";
+import { dasher } from "./dash";
 import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
-// BEAR HOLLOW: the second hidden course, a trial. Three kinds of trap, one
+// BEAR HOLLOW: the second hidden course. Three kinds of trap, one
 // after the other: bears that bar the gaps between the rocks, a field of
 // pits, and a row of clefts to be jumped in rhythm. On the left, past all of
 // them, there is always a wide and slower way round.
@@ -42,14 +44,18 @@ const pits = pitField({
 /** The lips of the jumps (z), each with a cleft behind it. */
 export const hollowLips = Array.from({ length: 7 }, (_, k) => 690 + 50 * k);
 const LANE = 19;
-/** Mother bears with their cubs, between the jumps. Three of the families keep
- *  to one side of the stretch where one lands and runs up to the next lip. The
- *  fourth walks right across just behind a cleft: a jump goes over it. */
+/** Mother bears with their cubs, between the jumps. One family keeps to one
+ *  side of the stretch where one lands and runs up to the next lip. The other
+ *  walks right across just behind a cleft: a jump goes over it. */
 const families = [
-  family({ x: 10, z: 727, across: 5, along: 2.8, offset: 3 }),
   family({ x: -10, z: 827, across: 5, along: 2.8, offset: 11 }),
   family({ x: 0, z: 901, across: 13, along: 1.6, offset: 21 }),
-  family({ x: 10, z: 977, across: 5, along: 2.8, offset: 17 }),
+];
+/** And cubs that romp, their mother further down, so that one sees
+ *  her come. */
+const broods = [
+  { x: 8.6, z: 726, seat: { x: 14.6, z: 734 }, offset: 2 },
+  { x: 8.6, z: 976, seat: { x: 14.6, z: 984 }, offset: 7 },
 ];
 const lift = (x: number, z: number) =>
   hollowLips.includes(z)
@@ -72,6 +78,41 @@ for (const { z, x, half } of hollowBars)
       });
     }
 
+/** The fork: on the left a road that winds down through a wood, on the right
+ *  the short way straight over the pits. */
+export const hollowFork: Fork = {
+  signs: 384,
+  split: 392,
+  join: 566,
+  to: 604,
+  between: -21,
+  half: 8,
+  road: (z) => -43 - 8 * Math.sin(((z - 392) / 174) * 3 * Math.PI),
+};
+/** The bears that shake a tree: one on the road, one before the jumps. Each
+ *  has a partner across the run that scares the skier toward it. */
+export const hollowShakers: Shaker[] = [
+  { x: 15.5, z: 82, to: { x: 9.6, r: 5.2 }, scare: { x: -6, z: 77, from: -9 } },
+  { x: hollowFork.road(482) + 9.4, z: 482, to: { x: hollowFork.road(482) + 5.4, r: 3.8 }, scare: { x: -42.3, z: 480, from: -44.8 } },
+  { x: 12.4, z: 664, to: { x: 5.4, r: 6.2 }, scare: { x: -7.6, z: 658, from: -10 } },
+];
+// The wood: firs on both sides of the road, close enough to show its bends,
+// and a belt of them between the road and the pits.
+const wood: ReturnType<Course["obstacles"]> = [];
+for (let row = 0, z = hollowFork.split; z <= hollowFork.join; row++, z += 7.5)
+  for (let i = 0; i < 7; i++) {
+    const x = -59 + i * 6 + (row % 2) * 3 + Math.sin(row * 5.3 + i * 9.1) * 0.9,
+      at = z + Math.sin(row * 3.7 + i * 6.3) * 1.6;
+    if (x > -22 || Math.abs(x - hollowFork.road(at)) < hollowFork.half + 1.6) continue;
+    // The old way round, straight down, stays open as well.
+    if (Math.abs(x - hollowRound) < 2.4) continue;
+    // Clear of the cub that sits there.
+    if (Math.hypot(x + 30, at - 400) < 5) continue;
+    // And of the bear with a tree of its own.
+    if (hollowShakers.some((s) => Math.hypot(x - s.x, at - s.z) < 5 || (s.scare && Math.hypot(x - s.scare.x, at - s.scare.z) < 5))) continue;
+    wood.push({ id: rocks.length + wood.length, type: "tree", x: Math.round(x * 10) / 10, z: Math.round(at * 10) / 10, radius: 0.5, height: 5 });
+  }
+
 const round = (from: number, to: number) => {
   const legs = Math.ceil((to - from) / 60);
   return Array.from({ length: legs + 1 }, (_, i) => ({
@@ -79,11 +120,21 @@ const round = (from: number, to: number) => {
     z: from + ((to - from) * i) / legs,
   }));
 };
+// Trees that are shaken stand in the way like any other.
+const shaken = hollowShakers.map(({ x, z }, i) => ({
+  id: rocks.length + wood.length + i,
+  type: "tree" as const,
+  x,
+  z,
+  radius: 0.6,
+  height: 8,
+}));
+const hill = [...rocks, ...wood, ...shaken];
 export const bearHollow: Course = {
   id: "bear-hollow",
   name: "BEAR HOLLOW",
   label: "ベアホロウ",
-  note: "クマの通せんぼ、落とし穴、連続ジャンプ、雪玉を投げるサル、親子グマ",
+  note: "クマの通せんぼ、落とし穴、分かれ道、連続ジャンプ、眠る大グマのジャンプ台、木を揺するクマ、雪玉を投げる子グマ、親子グマ、じゃれ合う子グマ、走って横切るクマ",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -100,11 +151,17 @@ export const bearHollow: Course = {
       lift(x, z)
     );
   },
-  obstacles: () => rocks,
-  // Between the bears and the pits, before the jumps, and after them.
+  obstacles: () => hill,
+  // Between the bears and the pits, among the pits, before the jumps, and
+  // after them. Whoever keeps to the bends of the way through the pits is
+  // missed by a few metres, and nobody is hit on the road.
+  throwers: "cubs",
   monkeys: [
     monkeyAt(30, 344),
     monkeyAt(-30, 370),
+    monkeyAt(24, 436),
+    monkeyAt(36, 464),
+    monkeyAt(20, 544),
     monkeyAt(30, 636),
     monkeyAt(-30, 660),
     monkeyAt(30, 1068),
@@ -112,6 +169,26 @@ export const bearHollow: Course = {
   ],
   bears,
   families,
+  broods,
+  // Between the jumps, where no family wanders.
+  sleepers: [
+    { x: 8.5, z: 777 },
+    { x: -8.5, z: 877 },
+  ],
+  shakers: hollowShakers,
+  // Two cross each other's way just before the finish.
+  dashers: [
+    dasher({ x: 0, z: 1082, across: 17, lane: 8, to: 1 }),
+    dasher({ x: 0, z: 1094, across: 17, lane: -14.5, to: -1 }),
+  ],
+  // Beside the way through the pits, on both sides by turns.
+  warnings: [
+    { x: 5.5, z: 393 },
+    { x: 0, z: 432 },
+    { x: 8.5, z: 476 },
+    { x: -1.5, z: 524 },
+  ],
+  fork: hollowFork,
   pits,
   cracks: hollowLips.map((z, k) => ({
     start: z + 1,
@@ -136,7 +213,7 @@ export const bearHollow: Course = {
   kickerHalf: LANE + 1.5,
   foxes: [],
   routes: {
-    safe: [...round(122, 272), ...round(392, 564), ...round(682, 1002)],
+    safe: [...round(122, 272), ...Array.from({ length: 23 }, (_, i) => 392 + i * 8).map((z) => ({ x: hollowFork.road(z), z })), ...round(682, 1002)],
     fast: [
       { x: 10, z: 122 },
       { x: 10, z: 136 },

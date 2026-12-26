@@ -1,3 +1,4 @@
+import { PIT_IN, PIT_OUT } from "./traps";
 import type { Best } from "./records";
 import { courseById, courses, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
@@ -40,6 +41,8 @@ export type SavedRun = {
   monkeys?: true;
   // The same for the mother bears with their cubs.
   families?: true;
+  // With the bears asleep, and those that shake a tree.
+  bearTricks?: true;
   // And for the lord of a lake and the foxes that skate on it.
   lake?: true;
 };
@@ -134,6 +137,7 @@ export function readSaved(value: unknown): SavedRun | null {
     moves: s.moves,
     ...(s.monkeys ? { monkeys: true as const } : {}),
     ...(s.families ? { families: true as const } : {}),
+    ...(s.bearTricks ? { bearTricks: true as const } : {}),
     ...(s.lake ? { lake: true as const } : {}),
   };
 }
@@ -168,6 +172,7 @@ export class Replay {
     this.race = race;
     this.race.friendly = !saved.monkeys;
     this.race.absent = !saved.families;
+    this.race.alone = !saved.bearTricks;
     this.race.calm = !saved.lake;
     this.input = input;
     this.retouch();
@@ -177,16 +182,25 @@ export class Replay {
   private readonly fronts: (number | null)[][] = [];
   // And the ball of each monkey.
   private readonly balls: (Throw | null)[][] = [];
+  // And how far the shaking of each tree.
+  private readonly shaken: (number | null)[][] = [];
+  // And each bear that runs across.
+  private readonly dashed: (number | null)[][] = [];
   // Whom this run ran into, from its path alone: a snowman stays whole until
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys, families, lords, pairs } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !lords && !pairs) return;
+    const { comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !dashers && !lords && !pairs) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
-    let down = false;
+    if (shakers) race.reshake([]);
+    if (dashers) race.redash([]);
+    let down = false,
+      out = 0;
+    // Under the snow: a little after the fall into a pit began.
+    const under = (f: { x: number; y: number; z: number }) => f.y < race.ground(f.x, f.z) - 0.5;
     for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
       const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
       if (comers) {
@@ -197,6 +211,14 @@ export class Replay {
         race.tease(f.x, f.z, 2 / 120);
         this.balls.push(monkeys.map((m) => race.thrown(m)));
       }
+      if (shakers) {
+        race.rustle(f.z, 2 / 120);
+        this.shaken.push(shakers.map((s) => race.shook(s)));
+      }
+      if (dashers) {
+        race.gallop(f.z, 2 / 120);
+        this.dashed.push(dashers.map((d) => race.dashed(d)));
+      }
       if (lords) race.stir(f.z, tick / 120);
       // A ball that knocks the skier over does so just as the fall begins; the
       // tape tells when only to a few hundredths of a second.
@@ -205,20 +227,31 @@ export class Replay {
       const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
       if (one) race.touched.set(one, tick / 120);
       if (down) continue;
-      if (families) {
+      if (families || broods) {
         race.time = tick / 120;
         // The tape shows the skier only once held in front of a bear, but
         // also that the speed is gone: whoever just brushed past keeps it.
         const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z));
-        if (soon.speed < f.speed * 0.75) race.embrace(f.x, f.z, f.y - race.ground(f.x, f.z), 0.3);
+        // By then the skier is right at it; a little before, only if it touches.
+        const late = playTape(saved.tape, Math.max(1, tick - 12), (x, z) => race.ground(x, z)),
+          slow = f.speed < late.speed * 0.75;
+        if (slow || soon.speed < f.speed * 0.75) race.embrace(f.x, f.z, f.y - race.ground(f.x, f.z), slow ? 0.3 : 0);
+      }
+      if (shakers) race.dump(f.x, f.z, tick / 120);
+      if (sleepers) {
+        race.time = tick / 120;
+        const under = race.napping(f.x, f.y, f.z);
+        if (under) race.spring(under, race.time);
       }
       if (pairs) {
         race.time = tick / 120;
         const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z));
         if (soon.speed < f.speed * 0.8) race.part(f.x, f.z, f.y - race.ground(f.x, f.z), 0.3);
       }
-      const by = monkeys && race.pelted(f.x, f.y, f.z);
-      if (by) race.pelt(by, tick / 120);
+      // Nobody is hit in a pit, nor on the hop out of it.
+      if (tick >= out && under(f)) out = tick + PIT_IN + PIT_OUT - 11;
+      const by = monkeys && tick >= out && race.pelted(f.x, f.y, f.z);
+      if (by && !under(playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z)))) race.pelt(by, tick / 120);
       const met = race.touch(f.x, f.z, f.y - race.ground(f.x, f.z));
       if (met) race.touched.set(met.deer ?? met.snowman, tick / 120);
     }
@@ -251,6 +284,8 @@ export class Replay {
     race.tick = Math.round(race.time * 120);
     if (this.fronts.length) race.rewind(this.fronts[Math.min(this.fronts.length - 1, race.tick >> 1)]);
     if (this.balls.length) race.rethrow(this.balls[Math.min(this.balls.length - 1, race.tick >> 1)]);
+    if (this.dashed.length) race.redash(this.dashed[Math.min(this.dashed.length - 1, race.tick >> 1)]);
+    if (this.shaken.length) race.reshake(this.shaken[Math.min(this.shaken.length - 1, race.tick >> 1)]);
     race.x = f.x;
     race.y = f.y;
     race.z = f.z;

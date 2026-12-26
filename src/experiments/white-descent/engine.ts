@@ -35,7 +35,10 @@ import {
   type Snowman,
 } from "./traps";
 import { CREEP, strikes, type Comer } from "./comers";
+import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
+import { dashAt, runInto, rush, type Dasher } from "./dash";
+import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, STARTLE, startler, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
@@ -139,6 +142,8 @@ export type CoreEvent = {
     | "slide"
     | "eagle"
     | "monkey"
+    | "bounce"
+    | "shake"
     | "lord"
     | "foxes"
     | "impact";
@@ -223,7 +228,8 @@ export class Descent {
   // Mother bears with cubs (cubs.ts), and which of a family was run into (0:
   // the mother) and when (s), once a run. Absent: a replay from before them.
   private readonly families: Family[];
-  private readonly hugged = new Map<Family, { who: number; time: number }>();
+  private readonly broods: Brood[];
+  private readonly hugged = new Map<Family | Brood, { who: number; time: number }>();
   absent = false;
   // The lords of a lake and when each leapt (s), and the pairs of foxes with
   // when each was run into (lake-life.ts). Calm: a replay from before them.
@@ -238,6 +244,29 @@ export class Descent {
   breaches = 0;
   throws = 0;
   pelts = 0;
+  // Bears asleep, and when each last threw the skier up (s); bears that shake
+  // a tree, how far each has come, and when its snow hit (bear-tricks.ts).
+  // Alone: a replay from before them.
+  private readonly sleepers: Sleeper[];
+  private readonly bounced = new Map<Sleeper, number>();
+  private readonly shakers: Shaker[];
+  // Bears that run across: how far each has come, and when one was run into.
+  private readonly dashers: Dasher[];
+  private readonly dashing = new Map<Dasher, number>();
+  private readonly rammed = new Map<Dasher, number>();
+  dashes = 0;
+  private readonly shaking = new Map<Shaker, number>();
+  private readonly snowed = new Map<Shaker, number>();
+  // Whose partner the skier has run into.
+  private readonly scared = new Set<Shaker>();
+  private sprung = false;
+  alone = false;
+  bounces = 0;
+  // Where the course divides: when the skier came to the signs, which way it
+  // took, and when both ways were one again (s).
+  private readonly forked: { from: number | null; road: boolean; by: number | null } = { from: null, road: false, by: null };
+  shakes = 0;
+  dumps = 0;
   // A jump pressed on the way to the lip of a leap, kept for it.
   private poised = false;
   exitSpeed = 0;
@@ -340,6 +369,10 @@ export class Descent {
     this.comers = (!trial && course.comers) || [];
     this.monkeys = (!trial && course.monkeys) || [];
     this.families = (!trial && course.families) || [];
+    this.broods = (!trial && course.broods) || [];
+    this.sleepers = (!trial && course.sleepers) || [];
+    this.shakers = (!trial && course.shakers) || [];
+    this.dashers = (!trial && course.dashers) || [];
     this.lords = (!trial && course.lords) || [];
     this.pairs = (!trial && course.pairs) || [];
     this.options = { ...defaults };
@@ -388,17 +421,23 @@ export class Descent {
     const met = this.hug(f)?.time;
     return kinAt(f, met === undefined ? this.time : Math.max(met, this.time - HALT));
   }
+  /** The same of cubs that romp, and what each is up to. */
+  brood(b: Brood) {
+    return broodAt(b, this.time, this.hug(b));
+  }
   /** Who of a family was run into, and when, as far as it has happened. */
-  hug(f: Family) {
+  hug(f: Family | Brood) {
     const met = this.hugged.get(f);
     return met && met.time <= this.time ? met : null;
   }
   /** Notes at a time of the run (s) whom a skier at (x, z) runs into. */
   embrace(x: number, z: number, feet: number, slack = 0) {
-    if (this.absent) return null;
-    for (const f of this.families) {
-      if (!about(f, z)) continue;
-      const kin = this.kin(f),
+    const packs: (Family | Brood)[] = [
+      ...(this.absent ? [] : this.families.filter((f) => about(f, z))),
+      ...(this.alone ? [] : this.broods.filter((b) => aboutBrood(b, z))),
+    ];
+    for (const f of packs) {
+      const kin = "seat" in f ? this.brood(f).kin : this.kin(f),
         who = touchedKin(kin, x, z, feet, slack);
       if (who < 0) continue;
       const first = !this.hug(f);
@@ -474,6 +513,16 @@ export class Descent {
     this.balls.clear();
     this.pelting.clear();
     this.hugged.clear();
+    this.bounced.clear();
+    this.shaking.clear();
+    this.snowed.clear();
+    this.scared.clear();
+    this.dashing.clear();
+    this.rammed.clear();
+    this.dashes = 0;
+    this.bounces = this.shakes = this.dumps = 0;
+    Object.assign(this.forked, { from: null, road: false, by: null });
+    this.sprung = false;
     this.leapt.clear();
     this.parted.clear();
     this.brushed = null;
@@ -642,11 +691,162 @@ export class Descent {
       this.emit("bear");
     }
     this.x += (Math.sign(this.x - met.at.x) || 1) * 5 * STEP;
-    const body = nearest(met.at, met.who, this.x, this.z),
-      deep = Math.sqrt(Math.max(0, bodyOf(met.who).near ** 2 - (this.x - body.x) ** 2));
+    this.halt(nearest(met.at, met.who, this.x, this.z), bodyOf(met.who).near);
+  }
+  // Held in front of something soft; whoever is past its middle goes on.
+  private halt(body: { x: number; z: number }, near: number) {
+    const deep = Math.sqrt(Math.max(0, near ** 2 - (this.x - body.x) ** 2));
     if (this.z < body.z) this.z = Math.min(this.z, body.z - deep);
     this.y = Math.max(this.y, this.ground(this.x, this.z));
     if (this.grounded) this.y = this.ground(this.x, this.z);
+  }
+  // Which way at a fork, and how long it takes. The physics never reads it.
+  private choose({ signs, join, to, between }: Fork) {
+    const way = this.forked;
+    if (way.from === null && this.z >= signs) way.from = this.time;
+    if (this.z < join) way.road = this.x < between;
+    if (way.by === null && this.z >= to) way.by = this.time;
+  }
+  /** What to tell at the fork: ahead of it, or the way taken and its real seconds. */
+  private get choice() {
+    const { fork } = this.course,
+      { from, road, by } = this.forked;
+    if (!fork) return null;
+    if (this.z > fork.signs - 95 && this.z < fork.split) return "ahead" as const;
+    if (from === null || by === null || this.time - by > 2.6 * this.pace) return null;
+    return { road, seconds: (by - from) / this.pace };
+  }
+  /** Seconds since this bear threw the skier up, or none. */
+  sinceBounce(s: Sleeper) {
+    const at = this.bounced.get(s);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Notes it at a time of the run (s). */
+  spring(s: Sleeper, time: number) {
+    this.bounced.set(s, time);
+  }
+  /** The bear asleep that a skier here, y over sea level, is on, if any. */
+  napping(x: number, y: number, z: number) {
+    if (this.alone) return null;
+    const feet = y - this.ground(x, z);
+    return this.sleepers.find((s) => onBack(s, x, z, feet) && (this.sinceBounce(s) ?? 9) > 1) ?? null;
+  }
+  // Up from its back, as fast as before and higher than any jump.
+  private bound() {
+    const s = this.napping(this.x, this.y, this.z);
+    if (!s) return;
+    this.spring(s, this.time);
+    this.bounces++;
+    if (!this.grounded) this.landings++;
+    this.crests++;
+    const n = this.surface(this.x, this.z).normal,
+      vx = Math.sin(this.travelHeading) * this.speed,
+      vz = Math.cos(this.travelHeading) * this.speed;
+    this.grounded = false;
+    this.airTime = 0;
+    this.verticalSpeed = BOUNCE - (vx * n.x + vz * n.z) / n.y;
+    this.sprung = true;
+    this.clearJump();
+    this.emit("bounce");
+  }
+  /** How far the shaking of a tree has come, or null before it begins. */
+  shook(s: Shaker) {
+    return this.shaking.get(s) ?? null;
+  }
+  /** Puts them where they were in a saved run. */
+  reshake(list: readonly (number | null)[]) {
+    this.shakers.forEach((s, i) => {
+      const p = list[i];
+      if (p === null || p === undefined) this.shaking.delete(s);
+      else this.shaking.set(s, p);
+    });
+  }
+  /** Lets the bears shake their trees with a skier at z. */
+  rustle(z: number, dt: number) {
+    if (this.alone) return;
+    for (const s of this.shakers) {
+      const was = this.shook(s),
+        now = shake(s, was, z, dt);
+      if (now === null) continue;
+      if (was === null) this.shakes++;
+      this.shaking.set(s, now);
+    }
+  }
+  /** Seconds since the snow of this tree hit, or none. */
+  sinceDump(s: Shaker) {
+    const at = this.snowed.get(s);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Notes at a time of the run (s) whose snow comes down on a skier at (x, z). */
+  dump(x: number, z: number, time: number) {
+    const s = this.shakers.find((s) => !this.snowed.has(s) && buried(s, this.shook(s), x, z));
+    if (s) this.snowed.set(s, time);
+    return s ?? null;
+  }
+  // Under the snow of a tree: slowed, never down. The bear is as soft as any.
+  private snowUnder() {
+    if (this.dump(this.x, this.z, this.time)) {
+      this.dumps++;
+      this.speed *= 0.6;
+      this.emit("shake");
+    }
+    if (this.alone) return;
+    for (const s of this.shakers) {
+      if (Math.abs(s.z - this.z) > 3) continue;
+      const bear = shakerBear(s);
+      if (Math.hypot(this.x - bear.x, this.z - bear.z) >= HUG) continue;
+      this.x += (Math.sign(this.x - bear.x) || 1) * 5 * STEP;
+      this.halt(bear, HUG);
+    }
+    // Into the one that sprang up: slowed like by any bear, and only once.
+    for (const s of this.shakers) {
+      const at = startler(s, this.shook(s));
+      if (!at || at.up < 0.5 || Math.hypot(this.x - at.x, this.z - at.z) >= STARTLE) continue;
+      if (this.y - this.ground(this.x, this.z) > BEAR_TALL) continue;
+      if (!this.scared.has(s)) {
+        this.scared.add(s);
+        this.bumps++;
+        this.speed *= 0.5;
+        this.emit("bear");
+      }
+      this.x += (Math.sign(this.x - at.x) || 1) * 5 * STEP;
+      this.halt(at, STARTLE);
+    }
+  }
+  /** How far a bear that runs across has come, or null before it sets off. */
+  dashed(d: Dasher) {
+    return this.dashing.get(d) ?? null;
+  }
+  /** Puts them where they were in a saved run. */
+  redash(list: readonly (number | null)[]) {
+    this.dashers.forEach((d, i) => {
+      const p = list[i];
+      if (p === null || p === undefined) this.dashing.delete(d);
+      else this.dashing.set(d, p);
+    });
+  }
+  /** Lets them run with a skier at z. */
+  gallop(z: number, dt: number) {
+    if (this.alone) return;
+    for (const d of this.dashers) {
+      const was = this.dashed(d),
+        now = rush(d, was, z, dt);
+      if (now === null) continue;
+      if (was === null) this.dashes++;
+      this.dashing.set(d, now);
+    }
+  }
+  // Into one of them: it runs on, the skier is slowed, once, and never down.
+  private ram() {
+    if (this.alone) return;
+    for (const d of this.dashers) {
+      if (this.rammed.has(d) || Math.abs(d.way.z - this.z) > 6) continue;
+      if (!runInto(dashAt(d, this.dashed(d)), this.x, this.z, this.y - this.ground(this.x, this.z))) continue;
+      this.rammed.set(d, this.time);
+      this.bumps++;
+      this.speed *= 0.4;
+      this.emit("bear");
+    }
   }
   // A fish in the face: it flies on, the skier loses a little speed.
   private splash() {
@@ -914,7 +1114,7 @@ export class Descent {
       }
     }
     if (this.bears.length && !this.pit) this.meet();
-    if (this.families.length && !this.lost && !this.fallRemaining) this.cuddle();
+    if ((this.families.length || this.broods.length) && !this.lost && !this.fallRemaining) this.cuddle();
     if (this.fish.length && !this.pit && !this.fallRemaining) this.splash();
     if (this.lords.length || this.pairs.length) {
       this.stir(this.z, this.time);
@@ -928,6 +1128,16 @@ export class Descent {
     if (this.monkeys.length) {
       this.tease(this.x, this.z, STEP);
       if (!this.lost && !this.pit && !this.fallRemaining) this.stagger();
+    }
+    if (!this.trial && this.course.fork) this.choose(this.course.fork);
+    if (this.sleepers.length && !this.pit && !this.fallRemaining) this.bound();
+    if (this.shakers.length) {
+      this.rustle(this.z, STEP);
+      if (!this.pit && !this.fallRemaining) this.snowUnder();
+    }
+    if (this.dashers.length) {
+      this.gallop(this.z, STEP);
+      if (!this.pit && !this.fallRemaining) this.ram();
     }
     const hare = this.startled ? null : this.hare;
     if (
@@ -1187,11 +1397,12 @@ export class Descent {
         this.emit("land");
         if (
           this.obstacle ||
-          this.lastImpactSpeed > 9 ||
+          this.lastImpactSpeed > (this.sprung ? SOFT : 9) ||
           this.lastLandingAngle > (expert ? 0.64 : 1.05)
         )
           this.fall();
         else this.speed *= 1 - 0.08 * this.lastLandingAngle;
+        this.sprung = false;
       }
     }
     // Full course: skis that run over a crack on the snow catch its lips and
@@ -1238,7 +1449,7 @@ export class Descent {
               air: this.y - this.ground(this.x, this.z),
               bear:
                 (this.met !== null && this.time - this.met.time < 1.6 * this.pace) ||
-                this.families.some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
+                [...this.families, ...this.broods].some((f) => this.time - (this.hug(f)?.time ?? -9) < 1.6 * this.pace),
               ...(this.fish.length
                 ? { fish: this.slap !== null && this.time - this.slap.time < 1.6 * this.pace }
                 : {}),
@@ -1263,6 +1474,28 @@ export class Descent {
           }
         : {}),
       ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6 * this.pace) } : {}),
+      ...(!this.trial && this.course.fork ? { fork: this.choice } : {}),
+      ...(this.sleepers.length || this.shakers.length
+        ? {
+            bearTricks: {
+              bounce: this.sleepers.some((s) => (this.sinceBounce(s) ?? 9) < 0.9 * this.pace),
+              // A cub at its play was run into, and here comes its mother.
+              mother: this.broods.some((b) => {
+                const met = this.hug(b);
+                return met !== null && met.who > 0 && this.time - met.time < 2.4 * this.pace;
+              }),
+              // Bears run across ahead, or one was run into just now.
+              dash: this.dashers.some((d) => this.dashed(d) !== null && this.z < d.way.z && this.z > d.way.z - 75),
+              ram: this.dashers.some((d) => this.time - (this.rammed.get(d) ?? -9) < 1.6 * this.pace),
+              // One has just sprung up ahead of the skier.
+              roar: this.shakers.some((s) => {
+                const at = startler(s, this.shook(s));
+                return at !== null && at.up > 0.2 && this.z < at.z && this.z > at.z - 80 && Math.abs(this.x - at.x) < 26;
+              }),
+              snow: this.shakers.some((s) => (this.sinceDump(s) ?? 9) < 1.6 * this.pace),
+            },
+          }
+        : {}),
       schemaVersion: 2,
       engineVersion: ENGINE_VERSION,
       tick: this.tick,

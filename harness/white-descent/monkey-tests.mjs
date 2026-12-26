@@ -9,8 +9,11 @@ const { aim, ballAt, seat, CREEP, THROW, BALL, DOWN, Recorder, MoveRecorder, Rep
 const homes = [secretValley, bearHollow, mirrorLake, reindeerPass];
 const none = { steer: 0, tuck: false, brake: false };
 const each = homes.flatMap((c) => c.monkeys.map((m) => [c, m, `${c.id} ${m.x} ${m.z}`]));
+// One ball at a time, straight down the middle: without the pits, which some
+// of BEAR HOLLOW's cubs sit among.
+const open = new Map([[bearHollow, { ...bearHollow, pits: [] }]]);
 const put = (c, x, z, speed) => {
-  const r = new Descent(147, {}, undefined, c);
+  const r = new Descent(147, {}, undefined, open.get(c) ?? c);
   r.start();
   Object.assign(r, { x, z, speed, y: r.ground(x, z) });
   return r;

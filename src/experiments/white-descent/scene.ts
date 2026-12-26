@@ -488,6 +488,8 @@ export function mountDescent(
       : null;
   const outcrops: { parent: T.Object3D; z: number }[] = [];
   for (const o of race.obstacles) {
+    // One that a bear shakes is drawn with the bear.
+    if (!race.trial && race.course.shakers?.some((s) => s.x === o.x && s.z === o.z)) continue;
     const parent = race.trial ? new T.Group() : scene;
     if (race.trial) outcrops.push({ parent, z: o.z });
     if (race.playful) {

@@ -13,6 +13,9 @@ import { mirrorLake } from "./mirror-lake";
 import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import type { Comer } from "./comers";
+import type { Fork, Shaker, Sleeper } from "./bear-tricks";
+import type { Dasher } from "./dash";
+import type { Brood } from "./brood";
 import type { Family } from "./cubs";
 import type { Lord, Pair, Skateway } from "./lake-life";
 import type { Monkey } from "./monkeys";
@@ -108,8 +111,21 @@ export type Course = {
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.
   monkeys?: Monkey[];
+  // Bear cubs sit in their places and throw instead.
+  throwers?: "cubs";
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.
   families?: Family[];
+  // Bears asleep that one bounces off, bears that shake a tree, and where the
+  // way divides (bear-tricks.ts).
+  sleepers?: Sleeper[];
+  // Cubs that romp under the eyes of their mother (brood.ts).
+  broods?: Brood[];
+  shakers?: Shaker[];
+  // Bears that run to and fro across the run (dash.ts).
+  dashers?: Dasher[];
+  // Signs that warn of bears: to look at only.
+  warnings?: { x: number; z: number }[];
+  fork?: Fork;
   // A lip to leap from, right of left: a jump pressed from here on is kept
   // until the skis are at its edge (z).
   leap?: { from: number; z: number; left: number };

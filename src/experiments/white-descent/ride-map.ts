@@ -1,4 +1,6 @@
+import { dashAt } from "./dash";
 import { sightAt } from "./free-ride";
+import type { Fork } from "./bear-tricks";
 import type { Course } from "./courses";
 import type { Gate } from "./trial";
 import { snowmanSize, type Bridge } from "./traps";
@@ -29,8 +31,18 @@ export type Marks = {
   pits: (Point & { r: number })[];
   bears: Point[];
   monkeys: Point[];
+  // Whether cubs throw in their place.
+  cubs: boolean;
   // Mother bears with cubs: the middle of where they wander.
   families: Point[];
+  // Bears asleep, and those that shake a tree with their partners.
+  sleepers: Point[];
+  shakers: Point[];
+  // Where the bears that run across are as the skier comes.
+  dashers: Point[];
+  // The forest road of a fork, and half its width.
+  road: Point[];
+  roadHalf: number;
   // Pairs of foxes on the ice: the middle of their circle.
   pairs: Point[];
   // Snowmen in the way, and the rope bridges.
@@ -47,6 +59,8 @@ export type Marks = {
   // The floor of a winding course, every 20 m.
   floor: Point[];
 };
+const along = ({ split, join, road }: Fork) =>
+  Array.from({ length: Math.ceil((join - split) / 6) + 1 }, (_, i) => Math.min(join, split + i * 6)).map((z) => ({ x: road(z), z }));
 export function courseMarks(race: Descent, course: Course): Marks {
   const { half, obstacles } = race;
   const inside = obstacles.filter((o) => Math.abs(o.x) <= half + MARGIN);
@@ -65,8 +79,14 @@ export function courseMarks(race: Descent, course: Course): Marks {
     })),
     pits: [...(course.pits ?? [])],
     bears: (course.bears ?? []).map(({ x, z }) => ({ x, z })),
+    cubs: course.throwers === "cubs",
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
-    families: (course.families ?? []).map(({ x, z }) => ({ x, z })),
+    families: [...(course.families ?? []), ...(course.broods ?? [])].map(({ x, z }) => ({ x, z })),
+    sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),
+    shakers: (course.shakers ?? []).flatMap(({ x, z, scare }) => [{ x, z }, ...(scare ? [{ x: scare.x, z: scare.z }] : [])]),
+    dashers: (course.dashers ?? []).map((d) => ({ x: dashAt(d, d.way.z).x, z: d.way.z })),
+    road: course.fork ? along(course.fork) : [],
+    roadHalf: course.fork?.half ?? 0,
     pairs: (course.pairs ?? []).map(({ x, z }) => ({ x, z })),
     snowmen: (course.snowmen ?? []).map((s) => ({ x: s.x, z: s.z, r: snowmanSize(s).radius })),
     bridges: course.bridges ?? [],

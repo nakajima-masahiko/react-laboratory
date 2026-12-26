@@ -504,6 +504,8 @@ function CourseGame({
                 ? (view.traps?.ball ? "雪玉に激突" : "転倒") + " · 自動復帰中"
                 : view.valley?.hare
                   ? "白ウサギと接触 · 減速"
+                  : view.bearTricks?.mother
+                    ? "母グマが来る！"
                   : view.traps?.bear
                     ? "クマと接触 · 減速"
                   : view.traps?.fish
@@ -523,7 +525,21 @@ function CourseGame({
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
                   : view.monkey
-                    ? "サルの雪玉が命中 · 減速"
+                    ? (layout.throwers ? "子グマ" : "サル") + "の雪玉が命中 · 減速"
+                  : view.bearTricks?.snow
+                    ? "枝の雪をかぶった · 減速"
+                  : view.bearTricks?.ram
+                    ? "クマと接触 · 減速"
+                  : view.bearTricks?.dash
+                    ? "クマが横切る！"
+                  : view.bearTricks?.bounce
+                    ? "ボヨーン！"
+                  : view.fork === "ahead"
+                    ? "← 林道 ／ 近道 →"
+                  : view.fork
+                    ? (view.fork.road ? "林道 " : "近道 ") + view.fork.seconds.toFixed(1) + " 秒"
+                  : view.bearTricks?.roar
+                    ? "ガオー！ クマだ！"
                   : view.traps?.leap && view.grounded
                     ? view.traps.leap === "poised"
                       ? "踏み切り準備よし"

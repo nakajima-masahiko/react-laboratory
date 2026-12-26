@@ -61,7 +61,7 @@ export function family(o: Pick<Family, "x" | "z" | "across" | "along" | "offset"
   return { ...o, way, long };
 }
 /** The place on the way after so many metres, round and round. */
-function along({ way, long }: Family, metres: number) {
+export function stroll({ way, long }: Family, metres: number) {
   const s = (((metres / long) % 1) + 1) % 1,
     i = Math.floor(s * STEPS) % STEPS,
     u = s * STEPS - Math.floor(s * STEPS),
@@ -84,11 +84,11 @@ export function kinAt(f: Family, time: number): Kin[] {
     ahead = STROLL * (t - (VARY / BEAT) * Math.sin(BEAT * t)),
     pace = STROLL * (1 - VARY * Math.cos(BEAT * t));
   const one = (walked: number, speed: number, side: number): Kin => {
-    const a = along(f, walked - 0.4),
-      b = along(f, walked + 0.4),
+    const a = stroll(f, walked - 0.4),
+      b = stroll(f, walked + 0.4),
       d = Math.hypot(b.x - a.x, b.z - a.z) || 1,
       to = { x: (b.x - a.x) / d, z: (b.z - a.z) / d },
-      p = along(f, walked);
+      p = stroll(f, walked);
     return { x: p.x - to.z * side, z: p.z + to.x * side, to, walked, pace: speed };
   };
   return [

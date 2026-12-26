@@ -33,6 +33,8 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "weather-tests",
+  "hidden-course-tests",
   "feedback",
   "play",
   "trial-tests",
@@ -289,26 +291,10 @@ stage("carving-tests", node, [
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
   "harness/white-descent/condition-tests.mjs",
-  "harness/white-descent/secret-tests.mjs",
-  "harness/white-descent/trap-tests.mjs",
-  "harness/white-descent/lake-tests.mjs",
-  "harness/white-descent/reindeer-tests.mjs",
-  "harness/white-descent/avalanche-tests.mjs",
-  "harness/white-descent/monkey-tests.mjs",
-  "harness/white-descent/cub-tests.mjs",
-  // The lord of the lake and the skating foxes.
-  "harness/white-descent/life-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
   "harness/white-descent/rival-tests.mjs",
-  // The three paces a run can be skied at.
-  "harness/white-descent/pace-tests.mjs",
-  // Free Ride: tricks and places to find (#153).
-  "harness/white-descent/free-tests.mjs",
-  // Saved runs and their playback (#154).
-  "harness/white-descent/replay-tests.mjs",
-  "harness/white-descent/mp4-tests.mjs",
 ]);
 stage(
   "trial-matrix",
@@ -388,6 +374,35 @@ stage(
   { full: true },
 );
 stage("existing-physics", "npm", ["run", "test:kart-rush"]);
+// Every line on every course, a file for each weather (#153).
+stage("weather-tests", node, [
+  "--test",
+  "harness/white-descent/snowfall-tests.mjs",
+  "harness/white-descent/dusk-tests.mjs",
+  "harness/white-descent/night-tests.mjs",
+]);
+// More of what carving-tests once ran alone. Last, so that they
+// do not slow each other down: together they came to its time limit in CI.
+stage("hidden-course-tests", node, [
+  "--test",
+  "harness/white-descent/secret-tests.mjs",
+  "harness/white-descent/trap-tests.mjs",
+  "harness/white-descent/lake-tests.mjs",
+  "harness/white-descent/reindeer-tests.mjs",
+  "harness/white-descent/avalanche-tests.mjs",
+  "harness/white-descent/monkey-tests.mjs",
+  "harness/white-descent/cub-tests.mjs",
+  "harness/white-descent/bear-trick-tests.mjs",
+  // The lord of the lake and the skating foxes.
+  "harness/white-descent/life-tests.mjs",
+  // The three paces a run can be skied at.
+  "harness/white-descent/pace-tests.mjs",
+  // Free Ride: tricks and places to find (#153).
+  "harness/white-descent/free-tests.mjs",
+  // Saved runs and their playback (#154).
+  "harness/white-descent/replay-tests.mjs",
+  "harness/white-descent/mp4-tests.mjs",
+]);
 await settle();
 stage("build-instrumented", "npm", ["run", "build"], {
   full: true,

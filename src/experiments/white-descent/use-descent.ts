@@ -298,6 +298,7 @@ export function useDescent(
           moves: moves.moves,
           monkeys: true,
           families: true,
+          bearTricks: true,
           lake: true,
         }).catch(() => setUnsaved(true));
       setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });

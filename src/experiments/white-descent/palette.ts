@@ -39,6 +39,7 @@ export const alpine = {
   ink: "#153d48",
   coral: "#f07855",
   gold: "#f6d4a3",
+  amber: "#ffc738",
   white: "#ffffff",
   trail: "#a1bccb",
   huchen: "#93a79b",

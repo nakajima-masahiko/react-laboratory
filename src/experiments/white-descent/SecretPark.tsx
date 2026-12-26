@@ -54,6 +54,26 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-2.2 -.6v.1M2.2 -.6v.1M0 2.4v.1" className="wd-park-dot" />
     </>
   ),
+  thrower: (
+    <>
+      <circle cx="-4.6" cy="-2.6" r="2" className="wd-park-fur" />
+      <circle cx="2.6" cy="-2.6" r="2" className="wd-park-fur" />
+      <circle cx="-1" cy="2" r="5.2" className="wd-park-fur" />
+      <ellipse cx="-1" cy="3.8" rx="2.4" ry="1.8" className="wd-park-snow" />
+      <path d="M-3 .8v.1M1 .8v.1M-1 3.2v.1" className="wd-park-dot" />
+      <circle cx="6" cy="-6" r="2.8" className="wd-park-snow" />
+    </>
+  ),
+  dash: (
+    <>
+      <ellipse cx="1" cy="-.6" rx="6" ry="3.4" className="wd-park-fur" />
+      <circle cx="-5.6" cy="-1.6" r="3" className="wd-park-fur" />
+      <circle cx="-4.4" cy="-4.4" r="1.3" className="wd-park-fur" />
+      <path d="M-2.4 1 L-6.6 4.6 M-.6 1.6 L-3.8 5.6 M4.4 1 L7.8 4.8 M2.8 1.6 L5 5.8" stroke="var(--wd-bough)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M-6.4 -2.2v.1M-8.2 -1v.1" className="wd-park-dot" />
+      <path d="M8.6 -4h3M9 -1h3" stroke="var(--wd-white)" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  ),
   cubs: (
     <>
       <circle cx="-5" cy="-4.8" r="1.8" className="wd-park-fur" />
@@ -65,6 +85,45 @@ const signs: Record<Ride, ReactNode> = {
       <circle cx="6.8" cy="2" r="1.2" className="wd-park-fur" />
       <circle cx="4.6" cy="4.6" r="3.2" className="wd-park-fur" />
       <path d="M3.4 4v.1M5.8 4v.1M4.6 5.6v.1" className="wd-park-dot" />
+    </>
+  ),
+  fork: (
+    <>
+      <path d="M0 8 V2 Q0 -2 -5 -4.4 M0 2 Q0 -2 5 -4.4" className="wd-park-trunk" />
+      <path d="M-8.6 -5.8 L-3.6 -8 L-4 -2.6 Z M8.6 -5.8 L3.6 -8 L4 -2.6 Z" className="wd-park-hole" />
+    </>
+  ),
+  nap: (
+    <>
+      <ellipse cx="1.2" cy="4" rx="6.8" ry="3.8" className="wd-park-fur" />
+      <circle cx="-7" cy="1.6" r="1.3" className="wd-park-fur" />
+      <circle cx="-3" cy="1.6" r="1.3" className="wd-park-fur" />
+      <circle cx="-5" cy="4.4" r="3.2" className="wd-park-fur" />
+      <path d="M-6.8 4.2h1.2M-4.4 4.2h1.2" className="wd-park-ink" />
+      <path d="M0 -8.4 H5.2 L0 -3 H5.2" className="wd-park-ink" />
+    </>
+  ),
+  shake: (
+    <>
+      <path d="M3 -8.4 L8 4 H-2 Z" className="wd-park-leaf" />
+      <path d="M3 -8.4 L5 -3.4 H1 Z" className="wd-park-snow" />
+      <path d="M3 4 V8" className="wd-park-trunk" />
+      <circle cx="-5.8" cy="1" r="1.3" className="wd-park-fur" />
+      <circle cx="-2" cy="1" r="1.3" className="wd-park-fur" />
+      <circle cx="-4" cy="4" r="3.4" className="wd-park-fur" />
+      <circle cx="-4.6" cy="-5" r="1.7" className="wd-park-snow" />
+    </>
+  ),
+  romp: (
+    <>
+      <circle cx="-6.4" cy="-2.8" r="1.4" className="wd-park-fur" />
+      <circle cx="-2.4" cy="-3.6" r="1.4" className="wd-park-fur" />
+      <circle cx="-4" cy=".4" r="3.7" className="wd-park-fur" />
+      <circle cx="2.4" cy="-3.6" r="1.4" className="wd-park-fur" />
+      <circle cx="6.4" cy="-2.8" r="1.4" className="wd-park-fur" />
+      <circle cx="4" cy=".4" r="3.7" className="wd-park-fur" />
+      <path d="M-5.2 0v.1M-2.8 -.4v.1M2.8 -.4v.1M5.2 0v.1" className="wd-park-dot" />
+      <path d="M-2.4 6.6 L0 4.6 L2.4 6.6 M0 -5.6 V-8 M-2 -5.8 L-3.4 -7.6 M2 -5.8 L3.4 -7.6" className="wd-park-ink" />
     </>
   ),
   pit: (
