@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { core, lines } from "./course-lines.mjs";
 
 const { Descent, courses, mateAt, wayAt, clearOf, leadAt, catchAt } = core;
-const secret = courses.filter((c) => c.secret);
+// The secret courses and those of the world tour.
+const secret = courses.filter((c) => c.secret || c.world);
 const end = (m) => m.way[m.way.length - 1].z;
 const run = (c, name, each) => {
   const r = new Descent(147, {}, undefined, c),
@@ -18,10 +19,10 @@ const run = (c, name, each) => {
   return r;
 };
 
-test("every secret course has company, of a kind that no other course has; the open courses have none", () => {
+test("every secret course and every one of the world tour has company, of a kind that no other course has; the open courses have none", () => {
   const kinds = secret.map((c) => [...new Set(c.company.map((m) => m.kind))]);
   assert.equal(new Set(kinds.flat()).size, kinds.flat().length, JSON.stringify(kinds));
-  for (const c of courses.filter((c) => !c.secret)) assert.deepEqual([c.company, c.fishers], [undefined, undefined], c.id);
+  for (const c of courses.filter((c) => !secret.includes(c))) assert.deepEqual([c.company, c.fishers], [undefined, undefined], c.id);
 });
 
 test("they keep to open snow: clear of trees, rocks, holes, bears, cliffs and what stands about", () => {

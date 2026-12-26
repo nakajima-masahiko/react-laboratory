@@ -1,5 +1,5 @@
 import * as T from "three";
-import { alpenLane, alpenLine, BRIDGE, railEnd, railUp, railX, railY, trainFront } from "./alpen-bahn";
+import { alpenLane, alpenLine, ARCH, BRIDGE, TUNNEL, railEnd, railUp, railX, railY, trainFront } from "./alpen-bahn";
 import { ibexShapes } from "./alps-animals";
 import type { Descent } from "./engine";
 import { hoofed } from "./hoofed";
@@ -91,12 +91,16 @@ export function alpsScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   };
   const still = heap(),
     lamps = heap();
-  const peak = lonePeak();
+  const weather = r.course.weather ?? "clear",
+    peak = lonePeak((scene.fog as T.Fog).color, { clear: 0, dusk: 0.35, night: 0.72, snowfall: 1 }[weather]);
+  // Falling snow hides it, as it does the ridges.
+  peak.visible = weather !== "snowfall";
   scene.add(peak);
   materials.push(peak.material as T.Material);
   railway(still, r);
   fences(still, r);
   const chimneys = village(still, lamps, r);
+  const panes = gallery(still, r);
   const land = show(still, solid);
   land.frustumCulled = false;
   show(lamps, light).frustumCulled = false;
@@ -111,6 +115,18 @@ export function alpsScenery(scene: T.Scene, r: Descent, materials: T.Material[])
     scene.add(car);
     return car;
   });
+
+  // The openings of the gallery: warm while the train goes by behind them.
+  const glow = new T.InstancedMesh(new T.PlaneGeometry(PANE[0], PANE[1]), own(new T.MeshBasicMaterial({ side: T.DoubleSide })), panes.length),
+    warm = new T.Color(p.lamplight),
+    dark = new T.Color(p.dark).multiplyScalar(0.5),
+    tint = new T.Color();
+  panes.forEach(({ at }, i) => {
+    glow.setMatrixAt(i, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(...at));
+    glow.setColorAt(i, dark);
+  });
+  glow.frustumCulled = false;
+  scene.add(glow);
 
   // Smoke from the chimneys.
   const PUFFS = 6;
@@ -151,6 +167,14 @@ export function alpsScenery(scene: T.Scene, r: Descent, materials: T.Material[])
       // Its nose is +z.
       car.lookAt(a);
     });
+    panes.forEach(({ z }, i) => {
+      // How far behind the nose of the train; between two cars it dims.
+      const back = front - mile(z),
+        inCar = back > 0 && back < 3 * (LONG + 0.9) ? Math.min(1, back / 3, (3 * (LONG + 0.9) - back) / 3) : 0,
+        gap = Math.abs((((back + 0.45) / (LONG + 0.9) + 0.5) % 1) - 0.5) * (LONG + 0.9);
+      glow.setColorAt(i, tint.lerpColors(dark, warm, inCar * Math.min(1, 0.35 + gap / 2.5)));
+    });
+    glow.instanceColor!.needsUpdate = true;
     const t = r.options.lowMotion ? 0 : r.time;
     chimneys.forEach(([x, y, z], i) => {
       for (let k = 0; k < PUFFS; k++) {
@@ -180,7 +204,7 @@ const AWAY = 1180;
 const LOW = 238;
 /** One crooked tooth of rock: a lit face and a shaded one that meet in a
  *  ridge toward the skier. Carried along beyond the fog, like the skyline. */
-function lonePeak() {
+function lonePeak(haze: T.Color, dim: number) {
   // From the top down: height, the left edge, the ridge, the right edge.
   const rows: [number, number, number, number][] = [
     [318, -3, 0, 4],
@@ -198,7 +222,6 @@ function lonePeak() {
     [-190, -560, 60, 560],
   ];
   const h = heap(),
-    haze = new T.Color(p.fog),
     SPLIT = 3,
     ACROSS = 7;
   const line = (v: number, k: number) => {
@@ -236,8 +259,8 @@ function lonePeak() {
         const band = Math.sin(y * 0.115 + m * 0.9 * (m < 0 ? -1 : 1)) + (noise(n * 31 + m, k) - 0.5) * 1.5;
         const white = band > 0.35 + Math.min(0.5, (y - 90) / 260) || y < 34 + 40 * noise(m, 7);
         tone.copy((white ? snow : rock)[side]);
-        // Farther down the air is thicker.
-        const thick = Math.min(1, 0.08 + 0.92 * Math.max(0, (200 - y) / 150) ** 1.3);
+        // Farther down the air is thicker, most of all in low light.
+        const thick = Math.min(1, dim + 0.08 + (0.92 - dim) * Math.max(0, (200 - y) / (dim ? 90 : 150)) ** 1.3);
         tone.lerp(haze, thick);
         h.tri(t[0], t[1], t[2], tone, 1 + 0.12 * (noise(n + k * 9, m + 3) - 0.5) * (1 - thick));
       }
@@ -252,17 +275,102 @@ function lonePeak() {
 const RAIL = 0.34;
 const FIRST = -40;
 /** Where the iron span stands between its two pillars. */
-const reach = (x: number) => {
-  let z = BRIDGE.from;
-  while (railX(z) > x) z += 0.25;
+const reach = (x: number, back = false) => {
+  let z = back ? ARCH.from : BRIDGE.from;
+  while (back ? railX(z) < x : railX(z) > x) z += 0.25;
   return z;
 };
+/** The mouth of the tunnel at z, that leads down (1) or up (-1) the line:
+ *  a face of masonry with a round arch, and the dark behind it. */
+function portal(h: Heap, z: number, way: 1 | -1) {
+  const W = 2.7,
+    SPRING = 3.4,
+    WIDE = 6,
+    TOP = 9;
+  const n = 8,
+    ring = Array.from({ length: n + 1 }, (_, i): [number, number] => {
+      const a = Math.PI * (1 - i / n);
+      return [W * Math.cos(a), SPRING + W * Math.sin(a)];
+    });
+  const hole: [number, number][] = [[-W, -1], ...ring, [W, -1]],
+    IN = 15 * way;
+  const at = (k: number, [s, up]: [number, number]) => beside(k, s, up);
+  for (let i = 0; i + 1 < hole.length; i++) {
+    const [a, b] = [hole[i], hole[i + 1]];
+    // The face from the arch out to its frame, a dark lining, and stones round it.
+    const out = ([s, up]: [number, number]): [number, number] => (i === 0 ? [-WIDE, up] : i === hole.length - 2 ? [WIDE, up] : [(s / W) * WIDE, TOP]);
+    h.quad(at(z, a), at(z, b), at(z, out(b)), at(z, out(a)), p.masonry);
+    h.quad(at(z, a), at(z, b), at(z + IN, b), at(z + IN, a), p.dark, 0.5);
+    if (i && i < hole.length - 2) {
+      const far = ([s, up]: [number, number]): [number, number] => [s * 1.2, SPRING + (up - SPRING) * 1.2];
+      h.quad(at(z - 0.12 * way, a), at(z - 0.12 * way, b), at(z - 0.12 * way, far(b)), at(z - 0.12 * way, far(a)), p.masonryDark, i % 2 ? 1.1 : 0.95);
+    }
+  }
+  for (const s of [-1, 1]) {
+    h.quad(at(z, [s * WIDE, -1]), at(z, [s * WIDE, TOP]), at(z, [s * W, TOP]), at(z, [s * W, SPRING]), p.masonry);
+    h.quad(at(z, [s * WIDE, -6]), at(z, [s * WIDE, TOP]), at(z + IN, [s * WIDE, TOP]), at(z + IN, [s * WIDE, -6]), p.masonry, 0.9);
+  }
+  // Darkness close behind the mouth, before the snow under the rock shows.
+  const deep = z + 1.4 * way;
+  h.quad(at(deep, [-WIDE, -1]), at(deep, [WIDE, -1]), at(deep, [WIDE, TOP]), at(deep, [-WIDE, TOP]), p.dark, 0.25);
+  const [a, b] = [z - 0.6 * way, z + IN];
+  h.quad(at(a, [-WIDE - 0.4, TOP + 0.5]), at(a, [WIDE + 0.4, TOP + 0.5]), at(b, [WIDE + 0.4, TOP + 0.5]), at(b, [-WIDE - 0.4, TOP + 0.5]), p.white);
+  h.quad(at(a, [-WIDE - 0.4, TOP + 0.5]), at(a, [WIDE + 0.4, TOP + 0.5]), at(a, [WIDE + 0.4, TOP - 0.3]), at(a, [-WIDE - 0.4, TOP - 0.3]), p.masonryDark);
+}
+/** The size of an opening of the gallery (m). */
+const PANE = [4.2, 2.9];
+/** The rock beside the hamlet: the line runs behind openings in its face, and
+ *  frozen falls hang between them. Returns the openings. */
+function gallery(h: Heap, r: Descent) {
+  // Where the face of the rock reaches a height.
+  const face = (z: number, y: number) => {
+    let x = -13;
+    while (x > -19.5 && r.ground(x, z) < y) x -= 0.1;
+    return x;
+  };
+  const panes: { at: P; z: number }[] = [];
+  const [w, tall] = PANE;
+  for (let z = 640; z < 868; z += 9) {
+    const y = railY(z) + 2.2,
+      x = face(z, y + tall / 2 + 0.6) + 1.1,
+      deep = x - face(z, y - tall / 2 - 0.6) + 2.4;
+    const part = (dy: number, dz: number, high: number, wide: number, out: number, colour: string, top = colour) =>
+      h.box([x + out - deep / 2, y + dy, z + dz], [deep, high, wide], colour, 0, 1, top);
+    for (const s of [-1, 1]) part(0, s * (w / 2 + 0.35), tall + 0.7, 0.7, 0.3, p.masonry);
+    part(tall / 2 + 0.35, 0, 0.7, w + 1.4, 0.4, p.masonry, p.white);
+    part(-tall / 2 - 0.3, 0, 0.6, w + 1.8, 0.65, p.masonryDark, p.white);
+    // Corners that round the opening off, and a post in the middle.
+    for (const s of [-1, 1]) h.tri([x + 0.2, y + tall / 2, z + (s * w) / 2], [x + 0.2, y + tall / 2, z + s * (w / 2 - 1.1)], [x + 0.2, y + tall / 2 - 1.1, z + (s * w) / 2], p.masonry);
+    h.box([x + 0.15, y, z], [0.3, tall, 0.3], p.masonryDark);
+    panes.push({ at: [x, y, z], z });
+  }
+  for (const [i, z] of [662.5, 698.5, 743.5, 752.5, 797.5, 833.5].entries()) {
+    const foot = r.ground(-12.8, z),
+      top = r.ground(-19.5, z),
+      N = 7;
+    // A few ropes of ice side by side, each thinner toward its end.
+    for (let k = -2; k <= 2; k++) {
+      const end = lerp(foot, top, k ? 0.12 + 0.5 * noise(i, k) : 0);
+      for (let n = 0; n < N; n++) {
+        const at = (m: number): P => {
+          const y = lerp(top, end, m / N);
+          return [face(z, y) + 0.35 + 0.25 * noise(m, k + i), y, z + k * 0.85 + 0.25 * (noise(m, i * 7 + k) - 0.5)];
+        };
+        h.beam(at(n), at(n + 1), 1.05 * (1 - (0.6 * n) / N), (n + k) % 3 ? p.icefall : p.white);
+      }
+    }
+  }
+  return panes;
+}
 function railway(h: Heap, r: Descent) {
   const from = reach(BRIDGE.half),
     to = reach(-BRIDGE.half);
-  const iron = (z: number) => z > from && z < to;
+  const iron = (z: number) => z > from && z < to,
+    // Deep in the rock nobody sees it.
+    inside = (z: number) => z > TUNNEL.from + 12 && z < TUNNEL.to - 14;
   // The bed: a bank of snow, then masonry with a parapet, then iron.
   for (let z = FIRST; z < railEnd; z += 2) {
+    if (inside(z)) continue;
     const on = Math.min(railEnd, z + 2),
       up = railUp(z);
     const stone = up > 1.6;
@@ -284,17 +392,20 @@ function railway(h: Heap, r: Descent) {
     }
   }
   for (let z = FIRST; z < railEnd; z += 1.3) {
+    if (inside(z)) continue;
     const [x, y, at] = beside(z, 0, 0.08);
     h.box([x, y, at], [2.3, 0.14, 0.28], p.bark, heading(z));
   }
   for (let z = FIRST; z < railEnd; z += 3) {
+    if (inside(z)) continue;
     const on = Math.min(railEnd, z + 3);
     for (const s of [-0.62, 0.62]) h.beam(beside(z, s, 0.24), beside(on, s, 0.24), 0.11, p.dark);
     h.beam(beside(z, 0, 0.22), beside(on, 0, 0.22), 0.16, p.iron);
   }
   // Masts and the wire, on the side away from the piste.
   for (let z = FIRST; z < railEnd - 20; z += 24) {
-    const side = z < BRIDGE.z ? 1 : -1;
+    if (z > TUNNEL.from - 22 && z < TUNNEL.to) continue;
+    const side = z < BRIDGE.z || z > (ARCH.from + ARCH.to) / 2 ? 1 : -1;
     const foot = beside(z, side * 2.1, -0.4),
       top = beside(z, side * 2.1, 6.1);
     h.beam(foot, top, 0.18, p.iron);
@@ -303,8 +414,8 @@ function railway(h: Heap, r: Descent) {
   }
   // The viaduct: piers and round arches, wherever it is high enough.
   const BAY = 11;
-  const arches = (a: number, b: number) => {
-    const n = Math.max(1, Math.round((b - a) / BAY)),
+  const arches = (a: number, b: number, bay = BAY, rise = 3.4) => {
+    const n = Math.max(1, Math.round((b - a) / bay)),
       long = (b - a) / n;
     const W = 1.75;
     const low = (k: number) => {
@@ -323,10 +434,10 @@ function railway(h: Heap, r: Descent) {
         if (deep > 5) h.box([x, y - 4.4, at], [2 * W + 0.4, 0.35, 2.05], p.masonryDark, turn, 1, p.white);
       }
       if (i === n) continue;
-      const STEP = 9,
+      const STEP = Math.max(9, Math.round(long)),
         under = (u: number) => {
           const k = z + u * long;
-          return Math.max(low(k), -0.95 - 3.4 * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(2 * u - 1) * 1.16) ** 2))));
+          return Math.max(low(k), -0.95 - rise * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(2 * u - 1) * 1.16) ** 2))));
         };
       for (let k = 0; k < STEP; k++) {
         const [u, v] = [k / STEP, (k + 1) / STEP],
@@ -337,7 +448,25 @@ function railway(h: Heap, r: Descent) {
     }
   };
   arches(252, from - 1.5);
-  arches(to + 1.5, 606);
+  arches(to + 1.5, 602);
+  // The second one, taller, with one great arch over the piste.
+  const [west, east] = [reach(-ARCH.half, true), reach(ARCH.half, true)];
+  arches(TUNNEL.to + 1, west, 13, 5);
+  arches(west, east, 99, 8.4);
+  arches(east, 1170, 13, 5);
+  for (const z of [west, east]) {
+    const [x, y, at] = beside(z, 0),
+      deep = y - r.ground(x, at) + 1.5;
+    h.box([x, y - deep / 2 + 0.4, at], [4.6, deep + 0.8, 2.6], p.masonry, heading(z));
+    h.box([x, y - deep + 2, at], [5.4, 2, 3.4], p.masonryDark, heading(z), 1, p.white);
+    for (const s of [-1, 1]) {
+      const [a, , b] = beside(z, s * 2.2);
+      h.beam([a, y, b], [a, y + 4.4, b], 0.1, p.dark);
+      flag(h, [a, y + 3.7, b]);
+    }
+  }
+  portal(h, TUNNEL.from, 1);
+  portal(h, TUNNEL.to, -1);
   // Two great pillars, and between them the iron: an arched lattice.
   for (const z of [from, to]) {
     const [x, y, at] = beside(z, 0),
@@ -393,7 +522,8 @@ function fences(h: Heap, r: Descent) {
     }
   };
   run(1, 4, 512);
-  run(0, 312, railEnd);
+  run(1, 592, railEnd);
+  run(0, 312, 1052);
 }
 
 // -- the train --------------------------------------------------------------
@@ -521,22 +651,40 @@ function village(h: Heap, lit: Heap, r: Descent) {
     put(h, cx, top + 0.1, cb, [1.05 * size, 0.2, 1.05 * size], p.white);
     smoke.push(at(cx, top + 0.3, cb));
   };
-  // By the railway at the top; then the village, thicker toward its church.
-  const UP = Math.PI;
+  // By the railway at the top, the street of the hamlet, and the village
+  // round its church. M: how far that lies below the first of the houses.
+  const UP = Math.PI,
+    M = r.length - 700;
   chalet(23.5, 52, -UP / 2 - 0.2, 0.85, 1);
   (
     [
-      [27, 590, UP + 0.6, 0.95], [38, 612, UP + 0.4, 1.1], [24, 636, UP + 0.5, 1], [36, 652, UP + 0.7, 0.9],
-      [23, 676, UP + 0.6, 1.05], [40, 690, UP + 0.3, 1.1],
-      [-37, 612, UP - 0.5, 1], [-35, 640, UP - 0.4, 1.1], [-43, 668, UP - 0.6, 0.95],
-      [-20, 738, UP - 0.3, 1.1], [24, 736, UP + 0.35, 1.15], [-9, 770, UP - 0.1, 1], [27, 768, UP + 0.2, 1],
-      [-34, 762, UP - 0.4, 1.1], [44, 748, UP + 0.4, 1.1], [-22, 796, UP, 1.15], [17, 802, UP + 0.1, 1.1], [40, 796, UP, 1],
+      [36, 606, UP + 0.5, 1],
+      [20.5, 672, UP + 0.45, 1], [19.5, 698, UP + 0.2, 0.9], [20.5, 724, UP + 0.5, 1.05], [19.5, 751, UP + 0.3, 0.92],
+      [20.5, 778, UP + 0.45, 1], [20, 806, UP + 0.25, 1], [20.5, 834, UP + 0.5, 0.95],
+      [35, 690, UP + 0.4, 1.1], [36, 735, UP + 0.3, 1.1], [35, 790, UP + 0.4, 1.1],
+      [-27, M + 612, UP - 0.6, 0.95], [-38, M + 634, UP - 0.4, 1.1], [-25, M + 650, UP - 0.5, 1], [-37, M + 672, UP - 0.7, 0.9],
+      [-24, M + 684, UP - 0.6, 1.05], [38, M + 612, UP + 0.5, 1], [36, M + 640, UP + 0.4, 1.1], [43, M + 668, UP + 0.6, 0.95],
+      [20, M + 738, UP + 0.3, 1.1], [-24, M + 736, UP - 0.35, 1.15], [9, M + 770, UP + 0.1, 1], [-27, M + 768, UP - 0.2, 1],
+      [34, M + 762, UP + 0.4, 1.1], [-44, M + 748, UP - 0.4, 1.1], [22, M + 796, UP, 1.15], [-17, M + 802, UP - 0.1, 1.1], [-40, M + 796, UP, 1],
     ] as [number, number, number, number][]
   ).forEach(([x, z, turn, size], i) => chalet(x, z, turn, size, i + 2));
+  // Pennants over the street, from the rock to the houses.
+  for (const z of [690, 735, 780, 825]) {
+    const ends = [-12.6, 12.8].map((x): P => [x, r.ground(x, z) + 7.4, z]);
+    for (const [x, y] of ends) h.beam([x, y - 7.6, z], [x, y + 0.2, z], 0.2, p.plank);
+    const N = 14,
+      hang = (u: number): P => [lerp(ends[0][0], ends[1][0], u), lerp(ends[0][1], ends[1][1], u) - 1.5 * 4 * u * (1 - u), z];
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [hang(i / N), hang((i + 1) / N)],
+        m = hang((i + 0.5) / N);
+      h.beam(a, b, 0.05, p.dark);
+      h.tri(hang((i + 0.14) / N), hang((i + 0.86) / N), [m[0], m[1] - 1.05, z], i % 2 ? p.white : p.railRed);
+    }
+  }
   // The church, with a pointed spire, straight behind the finish.
   {
-    const x = 6,
-      z = 752,
+    const x = -6,
+      z = M + 752,
       y = r.ground(x, z);
     h.box([x, y + 2.6, z + 9], [7.4, 6.4, 14], p.white, 0, 1.15);
     for (const e of [-1, 1]) {
@@ -559,16 +707,16 @@ function village(h: Heap, lit: Heap, r: Descent) {
   }
   // The station: a platform beside the rails, a long low house, flags.
   {
-    const [x, , z] = beside(668, -4.6),
-      y = railY(668),
+    const [x, , z] = beside(M + 668, 4.6),
+      y = railY(M + 668),
       turn = 0;
-    for (let k = 640; k < railEnd; k += 4) {
-      const [a, b, c] = beside(k + 2, -3.4, 0.35);
+    for (let k = M + 640; k < railEnd; k += 4) {
+      const [a, b, c] = beside(k + 2, 3.4, 0.35);
       h.box([a, b - 0.7, c], [3, 1.5, 4.1], p.masonry, turn, 1, p.snow);
     }
-    chalet(x - 5, z + 6, Math.PI / 2, 1.05, 40);
-    for (const k of [646, 660, 688]) {
-      const [a, b, c] = beside(k, -4.4, 0.3);
+    chalet(x + 5, z + 6, -Math.PI / 2, 1.05, 40);
+    for (const k of [M + 646, M + 660, M + 688]) {
+      const [a, b, c] = beside(k, 4.4, 0.3);
       h.beam([a, b, c], [a, b + 5.6, c], 0.12, p.dark);
       flag(h, [a, b + 4.8, c]);
     }

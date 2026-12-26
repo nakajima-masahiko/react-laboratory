@@ -62,6 +62,7 @@ export const alpine = {
   birch: "#e9e4da",
   bough: "#7a6a63",
   frost: "#d3e2ee",
+  icefall: "#bfe0ee",
   railRed: "#c9252b",
   railRoof: "#d9dde0",
   glass: "#26323c",

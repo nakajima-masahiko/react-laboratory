@@ -241,7 +241,7 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
-    bernard: () => herd(bernardShapes(), 1.15, false),
+    bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
     ball(m) {
       const whole = new T.Group(),
         ball = mesh(snowballs(), whole),

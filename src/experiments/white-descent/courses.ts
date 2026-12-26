@@ -13,6 +13,7 @@ import { mirrorLake } from "./mirror-lake";
 import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import { auroraCourse } from "./aurora-pipe";
+import { alpenBahn } from "./alpen-bahn";
 import type { Pipe } from "./festival";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
@@ -190,6 +191,8 @@ export type Course = {
   lane?: (z: number) => [number, number];
   // The red railway of the Alps and all that belongs to it (alps-scene.ts).
   railway?: boolean;
+  // One of the world tour: on a map of its own (WorldTour.tsx).
+  world?: boolean;
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
@@ -826,6 +829,7 @@ export const courses: Course[] = [
   reindeerPass,
   avalancheRun,
   auroraCourse,
+  alpenBahn,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
@@ -833,5 +837,6 @@ export * from "./mirror-lake";
 export * from "./reindeer-pass";
 export * from "./avalanche-run";
 export * from "./aurora-pipe";
+export * from "./alpen-bahn";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

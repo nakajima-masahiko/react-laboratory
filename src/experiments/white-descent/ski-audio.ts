@@ -2,6 +2,7 @@ import { sunward, sampleRate } from "./music";
 import { lanternHop, layerAt } from "./festival-music";
 import { bellRinger } from "./bell-tone";
 import { mateAt, wayAt } from "./company";
+import { railX, trainFront, TUNNEL } from "./alpen-bahn";
 import type { Descent } from "./engine";
 
 // A friction bed and a narrower blade resonance from the same seeded noise.
@@ -402,8 +403,14 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
       }
       jingled = beat;
       // It sounds as it sets off, and before the bridge.
-      if (r.course.railway && [6, 385].some((z) => reached < z && r.z >= z)) toot(0.05);
+      if (r.course.railway && [6, 385, 795, 1225].some((z) => reached < z && r.z >= z)) toot(0.05);
       reached = r.z;
+      // Its wheels, close by and overhead.
+      if (r.course.railway && r.phase === "skiing") {
+        const front = trainFront(r.z),
+          off = Math.max(0, r.z - front, front - 45 - r.z) + Math.abs(railX(r.z) - r.x) * 0.6;
+        if (r.z < TUNNEL.from || r.z > TUNNEL.to) fade(ambience.gain, 0.05 + 0.3 * Math.max(0, 1 - off / 28));
+      }
       const bells = r.course.bells;
       if (bells) {
         if (rung.size && !bells.some((b) => rung.has(b) && r.sinceRung(b) !== null)) rung = new Set();

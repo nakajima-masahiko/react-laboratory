@@ -5,6 +5,7 @@ import { conditions, weatherOrder, weathers, type Weather } from "./weather";
 import { paced, paceOrder, paces, type Pace } from "./pace";
 import { rides, stops } from "./secret-park";
 import { ParkScenery, RideSign } from "./SecretPark";
+import { WorldScenery } from "./WorldTour";
 
 // The course map (#153 phase 3): every course on one mountain, its line
 // drawn in the piste colour of its level, with the numbers and the best run
@@ -12,6 +13,7 @@ import { ParkScenery, RideSign } from "./SecretPark";
 // chosen above the list (phase 4). Closing keeps a changed condition.
 // Courses marked secret are kept off that mountain: they have one of their
 // own under the list, a snow park with their rides on it (secret-park.ts).
+// So have the courses of the world tour, between the two (WorldTour.tsx).
 const colour: Record<Course["difficulty"], string> = {
   初級: "#2e9d62",
   中級: "#2f6fd0",
@@ -33,11 +35,12 @@ const lines: Record<CourseId, string> = {
   "reindeer-pass": "M322 130 C 308 138, 290 150, 296 166 S 312 184, 302 200 S 296 220, 306 232",
   "avalanche-run": "M165 167 C 184 172, 158 177, 158 185 S 178 188, 176 195 S 159 199, 160 207 S 175 213, 172 222 S 166 230, 174 235",
   "aurora-pipe": "M116 176 C 130 182, 110 188, 122 196 S 142 206, 128 214 S 116 226, 128 234",
-  "alpen-bahn": "M100 104 C 118 130, 98 150, 112 176 S 104 206, 116 230",
+  "alpen-bahn": "M226 126 C 252 144, 196 156, 214 178 S 246 200, 222 232",
   "alpine-express": "M300 26 C 306 90, 318 150, 312 230",
 };
 
-const open = courses.filter((c) => !c.secret);
+const open = courses.filter((c) => !c.secret && !c.world);
+const world = courses.filter((c) => c.world);
 const secret = courses.filter((c) => c.secret);
 
 /** The lines of some courses on a drawing, and their names above them. */
@@ -110,8 +113,8 @@ export function CourseMap({
       ? onClose()
       : onPick(id, weather, pace);
   const close = () => pick(current);
-  // The focus starts on the first card, or down on the secret course chosen.
-  const start = secret.some((c) => c.id === current) ? current : open[0].id;
+  // The focus starts on the first card, or down on the course chosen there.
+  const start = [...world, ...secret].some((c) => c.id === current) ? current : open[0].id;
   const keys = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
@@ -209,6 +212,16 @@ export function CourseMap({
           <p role="status">{paces[pace].note}。記録は天候と速さごとに残ります。</p>
         </div>
         <ul className="wd-map-list">{open.map(card)}</ul>
+        <section className="wd-secret" aria-labelledby="wd-world-title">
+          <svg viewBox="0 0 400 240" aria-hidden="true" className="wd-park-art">
+            <WorldScenery />
+            <Lines of={world} current={current} onPick={pick} />
+          </svg>
+          <h3 id="wd-world-title">
+            世界の山<small>名峰めぐり</small>
+          </h3>
+          <ul className="wd-map-list">{world.map(card)}</ul>
+        </section>
         <section className="wd-secret" aria-labelledby="wd-secret-title">
           <svg viewBox="0 0 400 240" aria-hidden="true" className="wd-park-art">
             <ParkScenery />

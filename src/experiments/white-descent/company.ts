@@ -15,6 +15,8 @@ export type Mate = {
   lead: number;
   // It races the skier to this finish (z), and the faster one wins.
   goal?: number;
+  // How big it is; absent: grown up.
+  size?: number;
 };
 /** A fox that sits by its hole in the ice and pulls out a trout. */
 export type Fisher = Spot;

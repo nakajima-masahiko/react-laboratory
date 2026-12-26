@@ -1,17 +1,16 @@
-// ALPEN BAHN (alpen-bahn.ts), the first trial course of the world tour. It is
-// not in the list of courses yet, so it is checked here on its own.
+// ALPEN BAHN (alpen-bahn.ts), the first course of the world tour.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
-const { Descent, courses, alpenBahn: course, alpenLane, BRIDGE, railX, railUp, railEnd, railY, trainFront, wayAt, mateAt } = core;
+const { Descent, courses, alpenBahn: course, alpenLane, ARCH, BRIDGE, TUNNEL, railX, railUp, railEnd, railY, trainFront, wayAt, mateAt } = core;
 
-test("it is a trial: the game does not list it yet, and no listed course has a fence or a railway", () => {
-  assert.ok(!courses.includes(course));
-  for (const c of courses) assert.deepEqual([c.lane, c.railway], [undefined, undefined], c.id);
+test("it is the only course of the world tour, not a secret one, and no other has a fence or a railway", () => {
+  assert.ok(courses.includes(course) && course.world && !course.secret);
+  for (const c of courses.filter((c) => c !== course)) assert.deepEqual([c.lane, c.railway, c.world], [undefined, undefined, undefined], c.id);
 });
 
-test("every line comes to the finish without a fall, the clean ones in about half a minute", () => {
+test("every line comes to the finish without a fall, the clean ones in about a minute", () => {
   for (const seed of [147, 23, 9001])
     for (const name of Object.keys(lines)) {
       const o = ride(course, seed, name);
@@ -21,8 +20,8 @@ test("every line comes to the finish without a fall, the clean ones in about hal
     }
   const fast = ride(course, 147, "fast");
   // Straight down the middle is not enough: the gates have to be skied.
-  assert.ok(ride(course, 147, "tuck").missed >= 5);
-  assert.ok(fast.missed === 0 && fast.time > 26 && fast.time < 36, JSON.stringify(fast));
+  assert.ok(ride(course, 147, "tuck").missed >= 9);
+  assert.ok(fast.missed === 0 && fast.time > 50 && fast.time < 60, JSON.stringify(fast));
 });
 
 test("no skier gets through the fence on to the railway, or is stopped by it", () => {
@@ -33,8 +32,8 @@ test("no skier gets through the fence on to the railway, or is stopped by it", (
       r.step({ steer, tuck: true, brake: false });
       const [left, right] = alpenLane(r.z);
       assert.ok(r.x >= left - 1e-9 && r.x <= right + 1e-9, `${r.x} ${r.z}`);
-      // Clear of the train, and of the piers and pillars under it.
-      const under = r.z > BRIDGE.from && r.z < BRIDGE.to && railUp(r.z) > 7;
+      // Clear of the train, but where it is high overhead.
+      const under = [BRIDGE, ARCH].some((b) => r.z > b.from && r.z < b.to) && railUp(r.z) > 7;
       if (r.z < railEnd && !under) assert.ok(Math.abs(railX(r.z) - r.x) > 2.4, `${r.x} ${r.z}`);
     }
     assert.equal(r.phase, "finished");
@@ -50,6 +49,30 @@ test("there is room under the bridge, and the train is on it as the skier comes"
   assert.ok(front > BRIDGE.z && front - 45 < BRIDGE.z);
 });
 
+test("the great arch spans the piste: room to both sides and overhead, with the train on it", () => {
+  const r = new Descent(147, {}, undefined, course);
+  let across = 0;
+  for (let z = ARCH.from; z <= ARCH.to; z += 0.5) {
+    const x = railX(z),
+      [left, right] = alpenLane(z);
+    // Its two piers, 4.6 m wide and set askew, stand outside the fence.
+    if (Math.abs(Math.abs(x) - ARCH.half) < 0.3) assert.ok(x < left - 2.3 || x > right + 2.3, `${x} ${z}`);
+    if (x < left || x > right) continue;
+    across++;
+    assert.ok(railY(z) - r.ground(x, z) > 9, String(z));
+  }
+  assert.ok(across > 20);
+  const front = trainFront(925);
+  assert.ok(front > 966 && front - 45 < 966, String(front));
+});
+
+test("the train is out of sight in the rock while the skier goes through the hamlet", () => {
+  for (let z = 690; z < 800; z += 5) assert.ok(trainFront(z) - 45 > TUNNEL.from && trainFront(z) < TUNNEL.to, String(z));
+  const r = new Descent(147, {}, undefined, course);
+  // The rock is over the roof of the train all the way.
+  for (let z = TUNNEL.from + 6; z < TUNNEL.to - 6; z += 2) assert.ok(r.ground(railX(z), z) > railY(z) + 5, String(z));
+});
+
 test("the train only goes forward, never far from the skier, and waits at the station", () => {
   let last = trainFront(0);
   for (let z = 0; z <= course.length; z += 0.5) {
@@ -61,10 +84,11 @@ test("the train only goes forward, never far from the skier, and waits at the st
   assert.ok(last < railEnd);
 });
 
-test("the dog keeps to open snow", () => {
+test("the dogs keep to open snow", () => {
   const r = new Descent(147, {}, undefined, course),
-    [m] = course.company;
-  assert.ok(mateAt(m, 0) - 0 < 25);
+    [mother] = course.company;
+  assert.ok(mateAt(mother, 0) - 0 < 25);
+  for (const m of course.company)
   for (let z = m.way[0].z; z <= m.way.at(-1).z; z += 0.5) {
     const x = wayAt(m, z),
       [left, right] = alpenLane(z);
