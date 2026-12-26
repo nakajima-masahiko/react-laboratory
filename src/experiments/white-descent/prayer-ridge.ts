@@ -125,6 +125,8 @@ export const prayerRidge: Course = {
   lane: ridgeLane,
   world: true,
   himal: true,
+  centre: ridgeX,
+  drifts: 84,
   treeless: () => true,
   company: [
     {

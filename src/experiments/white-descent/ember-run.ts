@@ -129,7 +129,7 @@ export const geyserAt = (g: { z: number }, z: number) => hold((z - g.z + 78) / 8
 
 /** Pillars of ice in the cave, and great clear pieces of it on the sand. */
 export const pillars = [{ x: 0, z: 566 }, { x: 0, z: 630 }];
-export const gems = [{ x: 0, z: 748 }, { x: 0.5, z: 804 }, { x: -0.5, z: 860 }, { x: 0.5, z: 916 }];
+export const gems = [{ x: 0, z: 748 }, { x: 0.5, z: 804 }, { x: -1.2, z: 860 }, { x: 0.5, z: 916 }];
 
 const crags = (
   [
@@ -152,6 +152,9 @@ export const emberRun: Course = {
   lane: emberLane,
   world: true,
   ember: true,
+  // It neither snows nor freezes over under the roof of the cave.
+  sheltered: (_x, z) => z > CAVE.from && z < CAVE.to,
+  drifts: 72,
   treeless: () => true,
   company: [
     mate("horse", 15, [

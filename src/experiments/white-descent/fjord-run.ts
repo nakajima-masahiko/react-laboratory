@@ -91,7 +91,7 @@ export const fjordLane = (z: number): [number, number] => {
 export const cairns = [{ x: 3.6, z: 975 }, { x: -3.6, z: 1040 }];
 const crags = (
   [
-    [0, 142, 2, 3], [-1, 205, 2.1, 3.3], [1, 268, 2, 3], [0, 330, 2.2, 3.4],
+    [0, 142, 2, 3], [-1, 205, 2.1, 3.3], [1, 268, 2, 3], [-0.8, 330, 2.2, 3.4],
     [-17, 60, 1.8, 2.4], [18, 88, 2, 2.8], [-19, 112, 1.6, 2], [18, 160, 1.7, 2.2], [-18, 178, 2, 2.8], [19, 228, 1.8, 2.6],
     [-18, 250, 1.6, 2.2], [18, 296, 2, 3], [-19, 318, 1.8, 2.4], [-18, 372, 1.7, 2.3], [18, 366, 1.9, 2.7],
     [-19, 500, 1.8, 2.5], [19, 522, 2, 2.8], [0, 526, 1.9, 2.8],
@@ -114,6 +114,8 @@ export const fjordRun: Course = {
   lane: fjordLane,
   world: true,
   fjord: true,
+  // The wind from the sea piles it up.
+  drifts: 72,
   treeless: () => true,
   company: [
     mate("eagle", 17, [
@@ -136,7 +138,7 @@ export const fjordRun: Course = {
     { x: -7.5, z: 142, half: 5 },
     { x: 7.5, z: 205, half: 5 },
     { x: -7.5, z: 268, half: 5 },
-    { x: 8, z: 330, half: 5 },
+    { x: 7.5, z: 330, half: 5 },
     { x: 0, z: 432, half: 7 },
     { x: -7.5, z: 526, half: 5 },
     { x: 7.5, z: 598, half: 5 },

@@ -155,6 +155,8 @@ export type Course = {
   signs?: WaySign[];
   // Where the snow is the same in every weather.
   sheltered?: (x: number, z: number) => boolean;
+  // How long each drift of new snow is, of every 90 m (weather.ts); absent: 50.
+  drifts?: number;
   // Bear cubs sit in their places and throw instead.
   throwers?: "cubs";
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.

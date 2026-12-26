@@ -47,10 +47,10 @@ export function patch(x: number, z: number, long: number, inner: number, outer: 
     side = k % 2 ? -1 : 1;
   return k > 0 && along < long && x * side > inner && x * side < outer;
 }
-const change: Partial<Record<Weather, (snow: Snow, x: number, z: number) => Snow>> = {
+const change: Partial<Record<Weather, (snow: Snow, x: number, z: number, long?: number) => Snow>> = {
   // New snow covers the ice and drifts across one side of the groomed run.
-  snowfall: (snow, x, z) =>
-    patch(x, z, 50, -4, 40) ? "powder" : snow === "ice" ? "packed" : snow,
+  snowfall: (snow, x, z, long = 50) =>
+    patch(x, z, long, -4, 40) ? "powder" : snow === "ice" ? "packed" : snow,
   // The groomed run freezes in strips; powder keeps to the edges.
   night: (snow, x, z) => (snow === "packed" && patch(x, z, 50, -4, 22) ? "ice" : snow),
 };
@@ -82,7 +82,7 @@ export function conditions(course: Course, weather: Weather): Course {
         ? (x, z) =>
             course.sheltered?.(x, z)
               ? course.snow(x, z)
-              : snow(course.snow(x, z), x - (course.centre?.(z) ?? 0), z)
+              : snow(course.snow(x, z), x - (course.centre?.(z) ?? 0), z, course.drifts)
         : course.snow,
       medals: course.medals.map(([m, t]): [Medal, number] => [m, t + extra]),
     };
