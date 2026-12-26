@@ -33,6 +33,7 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "weather-tests",
   "hidden-course-tests",
   "feedback",
   "play",
@@ -290,9 +291,6 @@ stage("carving-tests", node, [
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
   "harness/white-descent/condition-tests.mjs",
-  "harness/white-descent/snowfall-tests.mjs",
-  "harness/white-descent/dusk-tests.mjs",
-  "harness/white-descent/night-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
@@ -376,7 +374,14 @@ stage(
   { full: true },
 );
 stage("existing-physics", "npm", ["run", "test:kart-rush"]);
-// The other half of what carving-tests once ran alone. Last, so that the two
+// Every line on every course, a file for each weather (#153).
+stage("weather-tests", node, [
+  "--test",
+  "harness/white-descent/snowfall-tests.mjs",
+  "harness/white-descent/dusk-tests.mjs",
+  "harness/white-descent/night-tests.mjs",
+]);
+// More of what carving-tests once ran alone. Last, so that they
 // do not slow each other down: together they came to its time limit in CI.
 stage("hidden-course-tests", node, [
   "--test",

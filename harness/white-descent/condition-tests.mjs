@@ -1,7 +1,8 @@
 // Weather and time of day on every course (#153). A file of its own, apart
 // from course-tests.mjs, so that the two run side by side: together they grow
 // with every course, and the stage has a time limit. The longest
-// of them, every line in each weather, are snowfall-, dusk- and night-tests.mjs.
+// of them, every line in each weather, are snowfall-, dusk- and night-tests.mjs,
+// in a stage of their own.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, ride } from "./course-lines.mjs";
