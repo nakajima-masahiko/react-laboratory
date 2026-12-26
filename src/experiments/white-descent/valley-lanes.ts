@@ -128,6 +128,6 @@ export const fastLane = (centre: (z: number) => number) =>
   Array.from({ length: (end - start) / 10 + 1 }, (_, i) => start + i * 10)
     // Between two lanes the rung is crossed on a slant.
     .filter((z) => !turns.some(({ a, b }) => z > a && z < b - 16))
-    .map((z) => ({ x: centre(z) + lanes[turns.findLast(({ b }) => z >= b - 16)?.to ?? 2], z }));
+    .map((z) => ({ x: centre(z) + lanes[turns.filter(({ b }) => z >= b - 16).at(-1)?.to ?? 2], z }));
 /** How a lane runs: ice carries one past the usual speed, deep snow holds. */
 export const laneGoing = (snow: Snow) => (snow === "ice" ? { over: 3, hold: 0 } : { over: 0, hold: snow === "powder" ? 0.05 : 0 });
