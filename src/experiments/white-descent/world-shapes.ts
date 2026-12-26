@@ -104,3 +104,48 @@ export function fence(h: Heap, r: Descent, side: 0 | 1, from: number, to: number
     h.beam(at(z, 1.03), at(on, 1.03), 0.09, p.white);
   }
 }
+
+/** Far peaks, snow on every ledge, their feet below y = 0: [x, z, height, how
+ *  wide]. Their haze is painted in, so they need no fog. The colours: in the
+ *  sun, and in the shade. */
+export function peaks(
+  h: Heap,
+  list: readonly (readonly [number, number, number, number])[],
+  haze: T.Color,
+  dim: number,
+  paint: Record<"snow" | "rock", [string, string]>,
+  // How much of them is white, and how thick the air is.
+  white = 0,
+  air = 1,
+) {
+  const tone = new T.Color(),
+    [snow, rock] = [paint.snow, paint.rock].map((both) => both.map((s) => new T.Color(s)));
+  list.forEach(([cx, cz, tall, wide], k) => {
+    const N = 11,
+      M = 18;
+    const spot = (n: number, m: number): P => {
+      const v = n / N,
+        a = Math.PI + (Math.PI * 2 * m) / M,
+        // Steep above, with arms of rock that run out into the sea.
+        arm = 1 + 0.38 * Math.sin(m * 2.1 + k * 1.7) * v + 0.22 * (noise(m % M, k) - 0.5),
+        w = wide * (0.07 * v + 0.93 * v ** 1.45) * arm;
+      const y = tall * (1 - v) + (n && n < N ? 0.07 * tall * (noise(n * 7 + (m % M), k + 3) - 0.5) : 0);
+      return [cx + w * Math.cos(a) + 0.12 * wide * (1 - v) * Math.sin(k * 3), n === N ? -4 : y, cz + 0.8 * w * Math.sin(a)];
+    };
+    const away = Math.min(0.6, 0.06 + Math.hypot(cx, cz - 380) / 2900);
+    for (let n = 0; n < N; n++)
+      for (let m = 0; m < M; m++) {
+        const [a, b, d, e] = [spot(n, m), spot(n, m + 1), spot(n + 1, m + 1), spot(n + 1, m)];
+        for (const [i, t] of [[0, [a, b, d]], [1, [a, d, e]]] as [number, P[]][]) {
+          const y = (t[0][1] + t[1][1] + t[2][1]) / 3,
+            mid = (t[0][0] + t[1][0] + t[2][0]) / 3 - cx,
+            // The sun stands on the left.
+            side = mid < 0.16 * wide * Math.sin(n * 1.3 + k) + 0.1 * wide * Math.sin(m * 2.3) ? 0 : 1;
+          const bright = Math.sin(y * 0.075 + m * 1.3 + k) + (noise(n * 31 + m, k + i) - 0.5) * 1.6 > 0.15 - white - 0.4 * (1 - y / tall) || n === 0;
+          tone.copy((bright ? snow : rock)[side]);
+          tone.lerp(haze, Math.min(1, dim + (1 - dim) * (air * away + 0.2 * (1 - y / tall))));
+          h.tri(t[0], t[1], t[2], tone);
+        }
+      }
+  });
+}

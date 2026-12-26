@@ -3,6 +3,7 @@ import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { alpsScenery } from "./alps-scene";
 import { fjordScenery } from "./fjord-scene";
+import { himalScenery } from "./himal-scene";
 import { shrineScenery } from "./shrine-scene";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
@@ -68,6 +69,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
     );
   }
   if (r.course.railway) steps.push(alpsScenery(scene, r, materials));
+  if (r.course.himal) steps.push(himalScenery(scene, r, materials));
   if (r.course.fjord) steps.push(fjordScenery(scene, r, materials));
   if (r.course.woods === "rime") steps.push(shrineScenery(scene, r, materials));
   if (r.course.pipe) steps.push(festivalScenery(scene, r, r.course.pipe, materials));

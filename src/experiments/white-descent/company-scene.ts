@@ -19,6 +19,7 @@ import { FOX_SCALE, foxFigure, foxShapes, HIP } from "./skater-model";
 import { snowmanShapes } from "./snowman-scene";
 import { smooth } from "./traps";
 import { ballShape } from "./tumble-scene";
+import { yakShapes } from "./yak-model";
 
 // The friends that run ahead of the skier (company.ts), in the bodies of the
 // animals the courses know already. All but the reindeer, who wear a collar,
@@ -243,6 +244,7 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
+    yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
     crane() {
       const { whole, pose } = craneFigure(coat);

@@ -6,7 +6,7 @@ import type { Descent } from "./engine";
 import { QUAY, fjordLane, whaleAt, RACK } from "./fjord-run";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
-import { fence, heap, lerp, noise, plumes, type Heap, type P } from "./world-shapes";
+import { fence, heap, lerp, noise, peaks, plumes, type Heap, type P } from "./world-shapes";
 
 // What stands and moves on FJORD RUN (fjord-run.ts): the sea with the peaks
 // that rise out of it, the racks of drying cod, the harbour with its cabins,
@@ -29,7 +29,7 @@ export function fjordScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   const still = heap(),
     lamps = heap(),
     coast = heap();
-  if (weather !== "snowfall") peaks(coast, haze, dim);
+  if (weather !== "snowfall") peaks(coast, PEAKS, haze, dim, { snow: [p.white, "#8fb4de"], rock: ["#7d8290", p.fjordRock] });
   racks(still, r);
   const smokes = harbour(still, lamps, r);
   for (const side of [0, 1] as const) fence(still, r, side, 6, QUAY - 34, p.cabin);
@@ -111,6 +111,12 @@ export function fjordScenery(scene: T.Scene, r: Descent, materials: T.Material[]
     foam.instanceMatrix.needsUpdate = true;
   }
 }
+/** The mountains that stand straight up out of the water. */
+const PEAKS: [number, number, number, number][] = [
+  // x, z, height, how wide.
+  [-215, 1330, 290, 185], [-400, 1400, 400, 230], [240, 1390, 350, 200], [430, 1330, 270, 220], [-640, 1250, 340, 300], [660, 1200, 380, 280], [30, 1560, 90, 130],
+  [-420, 760, 250, 190], [450, 860, 290, 210], [-440, 240, 280, 220], [430, 330, 240, 200],
+];
 const WHALE = { x: -3, z: QUAY + 78 };
 
 // -- the sea ----------------------------------------------------------------
@@ -131,46 +137,6 @@ function water(haze: T.Color, dim: number, view: number) {
   g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
   return g;
 }
-/** Peaks that stand straight up out of the water, snow on every ledge. */
-function peaks(h: Heap, haze: T.Color, dim: number) {
-  const list: [number, number, number, number][] = [
-    // x, z, height, how wide.
-    [-215, 1330, 290, 185], [-400, 1400, 400, 230], [240, 1390, 350, 200], [430, 1330, 270, 220], [-640, 1250, 340, 300], [660, 1200, 380, 280], [30, 1560, 90, 130],
-    [-420, 760, 250, 190], [450, 860, 290, 210], [-440, 240, 280, 220], [430, 330, 240, 200],
-  ];
-  const tone = new T.Color(),
-    snow = [new T.Color(p.white), new T.Color("#8fb4de")],
-    rock = [new T.Color("#7d8290"), new T.Color(p.fjordRock)];
-  list.forEach(([cx, cz, tall, wide], k) => {
-    const N = 11,
-      M = 18;
-    const spot = (n: number, m: number): P => {
-      const v = n / N,
-        a = Math.PI + (Math.PI * 2 * m) / M,
-        // Steep above, with arms of rock that run out into the sea.
-        arm = 1 + 0.38 * Math.sin(m * 2.1 + k * 1.7) * v + 0.22 * (noise(m % M, k) - 0.5),
-        w = wide * (0.07 * v + 0.93 * v ** 1.45) * arm;
-      const y = tall * (1 - v) + (n && n < N ? 0.07 * tall * (noise(n * 7 + (m % M), k + 3) - 0.5) : 0);
-      return [cx + w * Math.cos(a) + 0.12 * wide * (1 - v) * Math.sin(k * 3), n === N ? -4 : y, cz + 0.8 * w * Math.sin(a)];
-    };
-    const away = Math.min(0.6, 0.06 + Math.hypot(cx, cz - 380) / 2900);
-    for (let n = 0; n < N; n++)
-      for (let m = 0; m < M; m++) {
-        const [a, b, d, e] = [spot(n, m), spot(n, m + 1), spot(n + 1, m + 1), spot(n + 1, m)];
-        for (const [i, t] of [[0, [a, b, d]], [1, [a, d, e]]] as [number, P[]][]) {
-          const y = (t[0][1] + t[1][1] + t[2][1]) / 3,
-            mid = (t[0][0] + t[1][0] + t[2][0]) / 3 - cx,
-            // The sun stands on the left.
-            side = mid < 0.16 * wide * Math.sin(n * 1.3 + k) + 0.1 * wide * Math.sin(m * 2.3) ? 0 : 1;
-          const white = Math.sin(y * 0.075 + m * 1.3 + k) + (noise(n * 31 + m, k + i) - 0.5) * 1.6 > 0.15 - 0.4 * (1 - y / tall) || n === 0;
-          tone.copy((white ? snow : rock)[side]);
-          tone.lerp(haze, Math.min(1, dim + (1 - dim) * (away + 0.2 * (1 - y / tall))));
-          h.tri(t[0], t[1], t[2], tone);
-        }
-      }
-  });
-}
-
 // -- the racks --------------------------------------------------------------
 /** Frames of poles hung with cod: one over the way, and long ones by the
  *  harbour. */
