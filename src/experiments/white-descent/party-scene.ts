@@ -274,8 +274,9 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
         stand: up,
         arch: 0.1 * (1 - up) + 0.04 * up * Math.sin(beat * 1.9 + late),
         raise: 0.55 * (1 - dive),
-        turn: 0.25 * Math.sin(beat * 2 + late) * up,
-        nod: 0.1 * up * Math.sin(beat * 1.3 + late),
+        // A penguin looks with one eye, then with the other.
+        turn: 0.62 * Math.tanh(2.5 * Math.sin(beat * 1.5 + late * 2 + 0.6)) * up,
+        nod: 0.1 * up * Math.sin(beat * 1.3 + late) - (dive * Math.PI) / 2,
         tilt: -0.1 * rock * up,
         wings: [-1, 1].map((s) => ({
           lift: lerp(0.15, 0, up) + 0.6 * fuss,

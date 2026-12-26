@@ -187,11 +187,15 @@ export function penguinRide(parts: Record<string, T.Object3D>, whole: T.Object3D
   // Run into, all of them spin on their bellies like tops.
   const top = m.since !== null && sit && !calm ? smooth(m.since / 2.4) * 4 * Math.PI : 0;
   trunk.position.set(0, 0, 0);
-  trunk.rotation.set(0, top, sway(6.5, 0.1, number * 2));
+  trunk.rotation.set(0, 0, sway(6.5, 0.1, number * 2));
   const kick = sway(9, 0.35);
   const pose: PenguinPose = { stand, arch: 0.1 + sway(6.5, 0.05), turn: sway(2, 0.3), nod: 0, tilt: 0, wings: [flap(7, 0.2, 0.1, 0.5), flap(7, 0.2, 0.1, 0.5)], feet: [kick, -kick] };
   if (stand) {
-    if (here.face !== undefined) whole.rotation.y = here.face;
+    // Round from where it slides to, as it gets up.
+    if (here.face !== undefined) {
+      const from = whole.rotation.y;
+      whole.rotation.y = from + Math.atan2(Math.sin(here.face - from), Math.cos(here.face - from)) * stand;
+    }
     // Up on its toes at every beat, and from one foot to the other.
     const ring = b.play === "ring",
       late = ring ? (b.place ?? 0) * 2 * Math.PI : 0,
@@ -211,18 +215,20 @@ export function penguinRide(parts: Record<string, T.Object3D>, whole: T.Object3D
       : [-1, 1].map((s) => ({ lift: 0, sweep: 0.05 + s * lean * 2.2, bend: sway(7, 0.2) })) as [Wing, Wing];
   } else if (b.play === "leap" && !sit) {
     // Nose up, over the top and down, or once head over heels.
-    const turn = (0.5 - here.air) * 1.1 + (calm ? 0 : (here.flip ?? 0) * 2 * Math.PI);
+    // Flat as it skips over the snow from one leap into the next.
+    const clear = smooth(Math.min(here.air, 1 - here.air) / 0.16),
+      turn = clear * (0.5 - here.air) * 1.3 + (calm ? 0 : (here.flip ?? 0) * 2 * Math.PI);
     trunk.rotation.set(turn, 0, 0);
     trunk.position.set(0, MIDDLE * (1 - Math.cos(turn)), MIDDLE * -Math.sin(turn));
     // Bent like a bow: hollow as it leaves the snow, round as it dives.
-    pose.arch = 0.32 * Math.cos(Math.PI * here.air);
+    pose.arch = 0.1 + clear * (0.36 * Math.cos(Math.PI * here.air) - 0.1);
     pose.turn = 0;
     pose.wings = [flap(20, 0.6, 0.2, 0.35, 0), flap(20, 0.6, 0.2, 0.35, 0)];
     pose.feet = [0.25, 0.25];
   } else if (b.play === "spin") {
     // On its back, flippers wide, round and round; run into, it rolls over.
     const over = Math.PI * (1 - sit);
-    trunk.rotation.set(0, calm ? 0 : (here.spin ?? 0) * 2 * Math.PI + top, over);
+    trunk.rotation.set(0, calm ? 0 : (here.spin ?? 0) * 2 * Math.PI, over);
     trunk.position.y = 0.5 * (1 - sit);
     pose.arch = -0.12;
     pose.nod = -0.35 * (1 - sit);
@@ -237,4 +243,5 @@ export function penguinRide(parts: Record<string, T.Object3D>, whole: T.Object3D
     pose.arch = 0.12 + sway(7, 0.08, -number * 0.9 + 1);
   }
   posePenguin(parts, pose);
+  whole.rotateY(top);
 }
