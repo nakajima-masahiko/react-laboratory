@@ -50,7 +50,8 @@ export type CourseId =
   | "reindeer-pass"
   | "avalanche-run"
   | "aurora-pipe"
-  | "alpen-bahn";
+  | "alpen-bahn"
+  | "snow-shrine";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -167,8 +168,9 @@ export type Course = {
   leap?: { from: number; z: number; left: number };
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
-  // What stands on the piste as a tree; absent: firs.
-  woods?: "birch";
+  // What stands on the piste as a tree; absent: firs. rime: firs under a thick coat
+  // of rime, with all else of the course in Japan (shrine-scene.ts).
+  woods?: "birch" | "rime";
   // Rows (z) beside which no trees grow (scenery only).
   treeless?: (z: number) => boolean;
   // Set when a course has changed so much that its old bests and ghosts no

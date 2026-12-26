@@ -495,6 +495,8 @@ export function mountDescent(
   const outcrops: { parent: T.Object3D; z: number }[] = [];
   for (const o of race.obstacles) {
     // One that a bear shakes is drawn with the bear.
+    // The rime stands in shrine-scene.ts.
+    if (!race.trial && race.course.woods === "rime") continue;
     if (!race.trial && race.course.shakers?.some((s) => s.x === o.x && s.z === o.z)) continue;
     const parent = race.trial ? new T.Group() : scene;
     if (race.trial) outcrops.push({ parent, z: o.z });
@@ -879,9 +881,9 @@ export function mountDescent(
         skylineSeed = (Math.imul(skylineSeed, 1664525) + 1013904223) >>> 0;
         return skylineSeed / 4294967296;
       }, light.fog, weather === "clear" ? 1 : weather === "dusk" ? 0.6 : 0.12);
-  // Falling snow hides the distant ridges altogether; behind the railway of
-  // ALPEN BAHN one peak stands alone (alps-scene.ts).
-  if (far && !flakes && !race.course.railway) {
+  // Falling snow hides the distant ridges altogether; on the world
+  // tour one peak stands alone, drawn with the rest of its course.
+  if (far && !flakes && !race.course.world) {
     scene.add(far);
     materials.push(far.material);
   }

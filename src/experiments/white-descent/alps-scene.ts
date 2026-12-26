@@ -1,78 +1,16 @@
 import * as T from "three";
-import { alpenLane, alpenLine, ARCH, BRIDGE, TUNNEL, railEnd, railUp, railX, railY, trainFront } from "./alpen-bahn";
+import { alpenLine, ARCH, BRIDGE, TUNNEL, railEnd, railUp, railX, railY, trainFront } from "./alpen-bahn";
 import { ibexShapes } from "./alps-animals";
 import type { Descent } from "./engine";
 import { hoofed } from "./hoofed";
 import { alpine as p } from "./palette";
 import { deerPose } from "./reindeer-pose";
+import { fence, heap, lerp, noise, plumes, type Heap, type P } from "./world-shapes";
 
 // What stands and moves on ALPEN BAHN (alpen-bahn.ts): the lone peak, the
 // railway with its viaduct, its iron bridge and its red train, the village
 // below, and the ibex on their rocks. To look at only: a fence keeps the
 // skier off the line, and what can be run into is an obstacle of the course.
-type P = [number, number, number];
-const noise = (i: number, k: number) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Painted triangles, gathered into one mesh. */
-function heap() {
-  const at: number[] = [],
-    tint: number[] = [];
-  const paints = new Map<string, T.Color>();
-  const paint = (s: string) => paints.get(s) ?? (paints.set(s, new T.Color(s)), paints.get(s)!);
-  const tri = (a: P, b: P, d: P, colour: string | T.Color, light = 1) => {
-    const k = typeof colour === "string" ? paint(colour) : colour;
-    at.push(...a, ...b, ...d);
-    for (let i = 0; i < 3; i++) tint.push(k.r * light, k.g * light, k.b * light);
-  };
-  const quad = (a: P, b: P, d: P, e: P, colour: string | T.Color, light = 1) => {
-    tri(a, b, d, colour, light);
-    tri(a, d, e, colour, light);
-  };
-  /** A hull over 8 corners: the four below, then the four above them, each
-   *  lot anticlockwise seen from above. */
-  const block = (v: P[], colour: string, light = 1, top = colour) => {
-    const [a, b, d, e, f, g, h, i] = v;
-    quad(a, b, g, f, colour, light);
-    quad(b, d, h, g, colour, light);
-    quad(d, e, i, h, colour, light);
-    quad(e, a, f, i, colour, light);
-    quad(f, g, h, i, top, light);
-    quad(e, d, b, a, colour, light);
-  };
-  const box = ([x, y, z]: P, [w, h, d]: P, colour: string, turn = 0, light = 1, top = colour) => {
-    const s = Math.sin(turn),
-      k = Math.cos(turn),
-      corner = (i: number, j: number, up: number): P => [x + (i * w * k + j * d * s) / 2, y + (up * h) / 2, z + (-i * w * s + j * d * k) / 2];
-    // Anticlockwise from above: x to the left when z runs up the page.
-    const round = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
-    block([-1, 1].flatMap((up) => round.map(([i, j]) => corner(i, j, up))), colour, light, top);
-  };
-  /** A square beam from a to b. */
-  const beam = (a: P, b: P, thick: number, colour: string) => {
-    const way = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(),
-      side = new T.Vector3(0, 1, 0).cross(way);
-    if (side.lengthSq() < 0.001) side.set(1, 0, 0);
-    side.setLength(thick / 2);
-    const up = way.clone().cross(side).setLength(thick / 2);
-    const end = (o: P) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]): P => [o[0] + side.x * i + up.x * j, o[1] + side.y * i + up.y * j, o[2] + side.z * i + up.z * j]);
-    const [m, n] = [end(a), end(b)];
-    for (let i = 0; i < 4; i++) quad(m[i], m[(i + 1) % 4], n[(i + 1) % 4], n[i], colour);
-  };
-  const shape = () => {
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
-    g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  return { tri, quad, block, box, beam, shape };
-}
-type Heap = ReturnType<typeof heap>;
-
 /** The way of the rails at z, and a place beside them: side is square to it. */
 const heading = (z: number) => Math.atan2(railX(z + 0.5) - railX(z - 0.5), 1);
 const beside = (z: number, side: number, up = 0): P => {
@@ -128,13 +66,7 @@ export function alpsScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   glow.frustumCulled = false;
   scene.add(glow);
 
-  // Smoke from the chimneys.
-  const PUFFS = 6;
-  const haze = own(new T.MeshLambertMaterial({ color: p.white, transparent: true, opacity: 0.55, depthWrite: false }));
-  const smoke = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), haze, chimneys.length * PUFFS);
-  smoke.frustumCulled = false;
-  scene.add(smoke);
-  const o = new T.Object3D();
+  const smoke = plumes(scene, r, chimneys, materials);
 
   // The ibex, each on a rock of the course.
   const rocks = r.obstacles.filter((k) => k.type === "rock" && k.height > 1);
@@ -175,17 +107,7 @@ export function alpsScenery(scene: T.Scene, r: Descent, materials: T.Material[])
       glow.setColorAt(i, tint.lerpColors(dark, warm, inCar * Math.min(1, 0.35 + gap / 2.5)));
     });
     glow.instanceColor!.needsUpdate = true;
-    const t = r.options.lowMotion ? 0 : r.time;
-    chimneys.forEach(([x, y, z], i) => {
-      for (let k = 0; k < PUFFS; k++) {
-        const u = (((t * 0.16 + k / PUFFS + i * 0.37) % 1) + 1) % 1;
-        o.position.set(x + 1.6 * u * u + 0.2 * Math.sin(u * 9 + i), y + 4.6 * u, z);
-        o.scale.setScalar((0.25 + 0.75 * u) * Math.min(1, u * 6) * Math.min(1, (1 - u) * 3) + 0.001);
-        o.updateMatrix();
-        smoke.setMatrixAt(i * PUFFS + k, o.matrix);
-      }
-    });
-    smoke.instanceMatrix.needsUpdate = true;
+    smoke();
     rocks.forEach((k, i) => {
       if (k.z < r.z - 25 || k.z > r.z + 200) return herd.hide(i);
       // It stands across the hill and turns its head after the skier.
@@ -509,21 +431,9 @@ function flag(h: Heap, [x, y, z]: P) {
   for (const [w, t] of [[0.8, 0.25], [0.25, 0.8]]) h.box([x + 0.75, y, z], [w, t, 0.08], p.white);
 }
 function fences(h: Heap, r: Descent) {
-  const run = (side: 0 | 1, from: number, to: number) => {
-    const at = (z: number, up: number): P => {
-      const x = alpenLane(z)[side] + (side ? 0.7 : -0.7);
-      return [x, r.ground(x, z) + up, z];
-    };
-    for (let z = from; z < to; z += 4) {
-      h.beam(at(z, -0.3), at(z, 1.15), 0.16, p.plank);
-      const on = Math.min(to, z + 4);
-      for (const up of [0.5, 0.95]) h.beam(at(z, up), at(on, up), 0.1, p.plank);
-      h.beam(at(z, 1.03), at(on, 1.03), 0.09, p.white);
-    }
-  };
-  run(1, 4, 512);
-  run(1, 592, railEnd);
-  run(0, 312, 1052);
+  fence(h, r, 1, 4, 512);
+  fence(h, r, 1, 592, railEnd);
+  fence(h, r, 0, 312, 1052);
 }
 
 // -- the train --------------------------------------------------------------

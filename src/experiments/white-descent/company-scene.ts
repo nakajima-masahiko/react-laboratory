@@ -10,6 +10,7 @@ import { hoofed } from "./hoofed";
 import { troutShapes } from "./lake-scene";
 import { alpine as p } from "./palette";
 import { penguin, posePenguin } from "./penguin-model";
+import { craneFigure } from "./crane-model";
 import { deerShapes } from "./reindeer-model";
 import { deerPose, STRIDE } from "./reindeer-pose";
 import { serowShapes } from "./serow-model";
@@ -242,6 +243,11 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
+    crane() {
+      const { whole, pose } = craneFigure(coat);
+      scene.add(whole);
+      return { whole, shade: shadow(0.8, 0.7), faces: true, kicks: 0, pose };
+    },
     ball(m) {
       const whole = new T.Group(),
         ball = mesh(snowballs(), whole),
