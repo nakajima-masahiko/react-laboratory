@@ -89,6 +89,8 @@ const across = (s: number) =>
   Math.sign(s) * (Math.min(Math.abs(s), PIPE_FLOOR) + ((PIPE_LIP - PIPE_FLOOR) * Math.sin(BEND * clamp((Math.abs(s) - PIPE_FLOOR) / WALL))) / Math.sin(BEND));
 /** How high the champion flies over the lips (m). */
 export const CHAMPION = 3;
+/** Where it leaves the wall and comes down on it (x). */
+export const FLIGHT_EDGE = PIPE_LIP - 0.6;
 /** The share of its beat the champion spends in the air. */
 const ALOFT = 0.72;
 
@@ -106,6 +108,8 @@ export type Riding = {
   pace: number;
   // How many times it has gone across, for the turns it makes in the air.
   count: number;
+  // The champion on the snow: from where it lands (0) to where it takes off (1).
+  swing?: number;
   // Turns about itself as it slides, and head over heels.
   spin?: number;
   flip?: number;
@@ -133,19 +137,20 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
       from = (1 - ALOFT) / 2,
       air = (u - from) / ALOFT;
     if (air >= 0 && air <= 1)
-      return { x: way * (PIPE_LIP - 0.6) * (2 * air - 1), z, up: CHAMPION * 4 * air * (1 - air), over: true, air, way, pace: 1, count };
+      return { x: way * FLIGHT_EDGE * (2 * air - 1), z, up: CHAMPION * 4 * air * (1 - air), over: true, air, way, pace: 1, count };
     // On the wall: down it, round, and up it again for the next flight.
     const late = u > 0.5,
       swing = late ? (u - 1 + from) / from / 2 : 0.5 + u / from / 2,
       deep = Math.sin(Math.PI * swing);
     return {
-      x: (late ? way : -way) * (PIPE_LIP - 0.6 - 7.4 * deep),
+      x: (late ? way : -way) * (FLIGHT_EDGE - 7.4 * deep),
       z,
       up: 0,
       over: false,
       air: -1,
       way: -way,
       pace: Math.abs(Math.cos(Math.PI * swing)),
+      swing,
       count,
     };
   }

@@ -213,6 +213,12 @@ export class Descent {
   private readonly reindeer: Reindeer[];
   private readonly snowmen: Snowman[];
   readonly touched = new Map<Reindeer | Snowman | Comer, number>();
+  // Whom another skier ran into on this hill, and when (field.ts). Only for
+  // the drawing: the run itself does not know of it.
+  readonly jostled = new Map<Comer, number>();
+  // Another run on whose hill this one meets the animals on boards: they are
+  // where that run has them, not where they would be for this skier alone.
+  host: Descent | null = null;
   // How often either was, for the sound.
   nudges = 0;
   knocks = 0;
@@ -530,6 +536,7 @@ export class Descent {
     this.greeted.clear();
     this.poised = false;
     this.touched.clear();
+    this.jostled.clear();
     this.coming.clear();
     this.balls.clear();
     this.pelting.clear();
@@ -938,7 +945,8 @@ export class Descent {
     this.emit(met.deer ? "reindeer" : "snowman");
   }
   /** How far one from ahead has come (comers.ts), or null: not under way. */
-  come(o: Comer) {
+  come(o: Comer): number | null {
+    if (this.host && o.kind === "boarder") return this.host.come(o);
     return this.coming.get(o) ?? null;
   }
   /** Puts them where they were in a saved run; restart: all of them waiting. */
@@ -1098,6 +1106,11 @@ export class Descent {
   /** Seconds since this one was run into, or none. */
   since(o: Reindeer | Snowman | Comer) {
     const at = this.touched.get(o);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Seconds since another skier ran into this one, or none. */
+  sinceJostled(o: Comer) {
+    const at = this.jostled.get(o);
     return at === undefined || at > this.time ? null : this.time - at;
   }
   private lately(list: readonly (Reindeer | Snowman | Comer)[]) {

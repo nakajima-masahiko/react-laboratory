@@ -6,7 +6,9 @@ import { GATE_PENALTY } from "./trial";
 // engine, course, snow and seed, driven only through Input. A rival is
 // stepped once per step of the player's run, so a pause, a retry or the
 // manual clock needs no special case, and the same seed gives the same race.
-// They touch nobody: no contact between skiers.
+// They touch nobody: no contact between skiers. Only in a half-pipe they run
+// into the animals the player sees there, and lose speed as the player does
+// (field.ts).
 export type RivalId = "falcon" | "swan" | "fox";
 export type Rival = {
   name: string;

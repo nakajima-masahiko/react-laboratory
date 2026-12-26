@@ -1,8 +1,10 @@
 import * as T from "three";
-import { figure, leopard, penguin, rabbit, SIZE } from "./boarder-model";
+import { figure, leopard, penguin, poseLeopard, rabbit, SIZE } from "./boarder-model";
 import type { Descent } from "./engine";
 import type { Who } from "./festival";
+import { BINDING, leopardRide, type LeopardPose } from "./leopard-pose";
 import { alpine as p } from "./palette";
+import type { V } from "./bear-pose";
 import { smooth } from "./traps";
 
 // After the finish of AURORA PIPE: the skier runs out onto the level, and the
@@ -292,17 +294,38 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
         there = ramp(t, 5.2, 5.5);
       const parts = put("champion", lerp(-8, -1.32, u), lerp(-10, 0.1, u), 0, lerp(-2.4, lerp(-Math.PI, OUT, ramp(t, 7, 7.5)), there), t > 4.4);
       parts.board.visible = there < 1;
-      stand(parts, 0.76, 0.3 * (1 - there) + 0.55 * bump);
       const peek = ramp(t, 5.4, 5.7) * (1 - ramp(t, 6.9, 7.3));
       parts.shades.position.set(-0.03 * peek, -0.055 * peek, 0);
       parts.shades.visible = given === 0;
-      parts.head.rotation.set(0, 0, 0.12 * peek);
-      const cool = together * (0.12 * Math.sin(beat * 3));
+      const mixed = (a: V, b: V, k: number): V => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+      const ride = leopardRide({ carve: Math.sin(t * 3.2), time: beat, sit: 0, greet: 0, look: 0.15 - Math.PI / 2 });
+      // It stands easy, its weight from one foot to the other, and breathes.
+      const ease = Math.sin(beat * 0.9),
+        draw = arc(t, 5.45, 6.1) * (1 - bump),
+        still: V = [-0.1, -0.24, -0.27];
+      let front = mixed(still, [0.12, 0.02, -0.34], draw);
       // The arm that is nearer to the camera reaches out in front.
-      parts.armA.rotation.set(lerp(0.35, 2.5 + cool, together), 0, -0.95 * bump);
-      parts.armB.rotation.set(-0.35, 0, -0.5 * together);
-      parts.scarf.rotation.set(-0.35 - (low ? 0 : 0.12 * Math.sin(beat * 2.4)), 0, 0);
-      parts.tail.rotation.set(-0.7 + (low ? 0 : 0.3 * Math.sin(beat * 2)), 0, 0.5);
+      front = mixed(front, [-0.56, 0.12, -0.24], Math.min(1, bump * 1.25));
+      front = mixed(front, [-0.1, 0.74, -0.3 + 0.07 * Math.sin(beat * 3)], together);
+      const pose: LeopardPose = {
+        ...ride,
+        knee: lerp(ride.knee, 0.32 + 0.5 * bump + 0.05 * ease, there),
+        fold: lerp(ride.fold, 0.03 + 0.2 * bump + 0.015 * Math.sin(beat * 1.7), there),
+        side: lerp(ride.side, 0.05 * ease, there),
+        twist: lerp(ride.twist, 0.3 * bump - 0.35 * draw + 0.05 * ease, there),
+        shift: lerp(ride.shift, 0.035 * ease, there),
+        feet: { wide: lerp(BINDING.wide, 0.17, there), high: lerp(BINDING.high, 0.125, there) },
+        hands: [
+          mixed(ride.hands[0], front, there),
+          // At the sunglasses as it lowers them, then on its hip.
+          mixed(ride.hands[1], mixed(mixed([-0.08, -0.24, 0.28], [-0.27, 0.47, 0.13], peek), [-0.05, -0.17, 0.25], together), there),
+        ],
+        look: lerp(ride.look, 0, there),
+        nod: 0.12 * peek,
+      };
+      pose.tail = (k) => (low ? 0 : 0.13 * Math.sin(beat * 2 - k * 0.7));
+      pose.scarf = (k) => (low ? 0 : 0.09 * Math.sin(beat * 2.4 - k * 0.9)) - (k ? 0 : 0.65);
+      poseLeopard(parts, pose);
     }
     // From its face to the skier's.
     gift.visible = given > 0;
