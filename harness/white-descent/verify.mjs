@@ -290,6 +290,9 @@ stage("carving-tests", node, [
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
   "harness/white-descent/condition-tests.mjs",
+  "harness/white-descent/snowfall-tests.mjs",
+  "harness/white-descent/dusk-tests.mjs",
+  "harness/white-descent/night-tests.mjs",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
