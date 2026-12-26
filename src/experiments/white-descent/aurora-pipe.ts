@@ -1,4 +1,5 @@
 import type { Course } from "./courses";
+import { mate, swing } from "./company";
 import type { Grid } from "./grid";
 import { besideAt, championAt, penguinAt, pipeShare, pipeUp, rabbitAt, ring, surfers, train, type Boarder, type Pipe } from "./festival";
 
@@ -141,6 +142,12 @@ export const auroraCourse: Course = {
   grid,
   pipe: auroraPipe,
   comers: boarders,
+  // A penguin late for the festival, and some that slide about by the stalls.
+  company: [
+    mate("penguin", 14, [[27, 1], [56, -5], [108, 5], [150, -8], [184, -12]]),
+    ...[0, 1].map((i) => mate("penguin", 13 + 4 * i, swing(() => pipeRound, 262 + 5 * i, 556 + 5 * i, 2.6, 2.2 * i))),
+    ...[0, 1].map((i) => mate("penguin", 13 + 4 * i, swing(() => pipeRound, 786 + 5 * i, 1140 + 5 * i, 2.6, 1 + 2.2 * i))),
+  ],
   obstacles: () => firs,
   cracks: [],
   signs: [

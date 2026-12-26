@@ -275,6 +275,13 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-1.4 .4v.1M1.4 .4v.1" className="wd-park-dot" />
     </>
   ),
+  sleigh: (
+    <>
+      <circle cx="-1.6" cy="-4.4" r="3" className="wd-park-snow" />
+      <path d="M-6.6 -4.6 V3 H4.4 Q6.6 1.6 6.4 -1.6 H1 Q-1 -1.6 -2.6 -4.6 Z" className="wd-park-sun" />
+      <path d="M-7 6.4 H5 Q8.4 6.2 8 3 M-4 3 V6.4 M3 3 V6.4" className="wd-park-ink" />
+    </>
+  ),
 };
 
 /** The sign of a ride, drawn round (0, 0), 22 across. */

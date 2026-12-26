@@ -235,7 +235,7 @@ const TROUT = [
   [-0.6, 0.035, 0.07],
 ];
 const GIRTH = 10;
-function troutShapes() {
+export function troutShapes() {
   const paint = (c: string) => new T.Color(c);
   const back = paint(p.troutBack),
     side = paint(p.trout),

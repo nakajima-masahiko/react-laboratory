@@ -431,6 +431,8 @@ stage("hidden-course-tests", node, [
   "harness/white-descent/bear-trick-tests.mjs",
   // The lord of the lake and the skating foxes.
   "harness/white-descent/life-tests.mjs",
+  // The friends that run ahead on the secret courses.
+  "harness/white-descent/company-tests.mjs",
 ]);
 stage("saved-run-tests", node, [
   "--test",

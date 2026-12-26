@@ -12,7 +12,7 @@ const PUFFS = 420;
 const LUMPS = 130;
 
 /** A lumpy ball with twigs in it, so that one can see it turn. */
-function ballShape() {
+export function ballShape() {
   const g = new T.IcosahedronGeometry(1, 3);
   g.deleteAttribute("uv");
   const at = g.getAttribute("position"),

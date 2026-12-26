@@ -21,6 +21,7 @@ import { serowScenery } from "./serow-model";
 import { tumbleScenery } from "./tumble-scene";
 import { lordScenery } from "./lord-scene";
 import { racerScenery, skaterScenery } from "./skater-model";
+import { companyScenery } from "./company-scene";
 import { fishScenery, holeScenery, ridgeScenery } from "./lake-scene";
 
 // The bears and the pits of a course (traps.ts), drawn from the run itself:
@@ -32,7 +33,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const bears = r.trial ? [] : (r.course.bears ?? []);
   const pits = r.trial ? [] : (r.course.pits ?? []);
   const fish = r.trial ? [] : (r.course.fish ?? []);
-  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], broods = [], sleepers = [], shakers = [], dashers = [], fork, warnings = [], lords = [], pairs = [], skateway, bells = [], signs = [] } = r.trial ? {} : r.course;
+  const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], broods = [], sleepers = [], shakers = [], dashers = [], fork, warnings = [], lords = [], pairs = [], skateway, bells = [], signs = [], company = [], fishers = [] } = r.trial ? {} : r.course;
   if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs, bells].some((list) => list.length)) return null;
   const steps = [bearScenery()];
   if (bridges.length) steps.push(bridgeScenery(scene, r, bridges, materials));
@@ -50,6 +51,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   if (lords.length) steps.push(lordScenery(scene, r, lords, materials));
   if (pairs.length) steps.push(skaterScenery(scene, r, pairs, materials));
   if (skateway) steps.push(racerScenery(scene, r, skateway, materials));
+  if (company.length) steps.push(companyScenery(scene, r, company, fishers, materials));
   if (comers.length) {
     const some = <K extends (typeof comers)[number]["kind"]>(kind: K) =>
       comers.filter((o): o is Extract<(typeof comers)[number], { kind: K }> => o.kind === kind);

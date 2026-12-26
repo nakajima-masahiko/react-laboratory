@@ -1,6 +1,7 @@
 import { sunward, sampleRate } from "./music";
 import { lanternHop, layerAt } from "./festival-music";
 import { bellRinger } from "./bell-tone";
+import { mateAt, wayAt } from "./company";
 import type { Descent } from "./engine";
 
 // A friction bed and a narrower blade resonance from the same seeded noise.
@@ -82,6 +83,12 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
   chimes.gain.value = 0;
   if (full) chimes.connect(out);
   const ring = bellRinger(context, chimes);
+  // The harness of a sleigh jingles, softly, on the same bus.
+  const harness = context.createGain();
+  harness.gain.value = 0.3;
+  harness.connect(chimes);
+  const jingle = bellRinger(context, harness);
+  let jingled = 0;
   let rung = new Set<unknown>(),
     // How loud the music is set; near the bells it steps back.
     score = 0,
@@ -369,6 +376,16 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
         hit(boom.gain, 0.16, 0.12);
       }
       for (const [i, { gain }] of layers.entries()) gain.gain.setTargetAtTime(layerAt(i, r.z), context.currentTime, 0.3);
+      const sleigh = r.course.company?.find((m) => m.kind === "sleigh"),
+        beat = Math.floor(r.time * 3.2);
+      if (sleigh && beat !== jingled && r.speed > 3) {
+        const x = wayAt(sleigh, mateAt(sleigh, r.z)) - r.x;
+        if (Math.abs(x) < 30) {
+          const bell = { x: 0, z: 0, trunk: 0, note: beat % 2 ? 98 : 93 };
+          jingle([bell], bell, 0, Math.sign(x));
+        }
+      }
+      jingled = beat;
       const bells = r.course.bells;
       if (bells) {
         if (rung.size && !bells.some((b) => rung.has(b) && r.sinceRung(b) !== null)) rung = new Set();

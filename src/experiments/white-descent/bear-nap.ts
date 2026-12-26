@@ -115,6 +115,22 @@ export function pitchPose({ time, raise, swing, rest, glad }: Pitch): BearPose {
   };
 }
 
+/** Down the hill on its bottom, arms up for joy (glad: 0..1), seen from behind. */
+export function slidePose({ time: t, lean, glad }: { time: number; lean: number; glad: number }): BearPose {
+  const s = bearPose({ time: t, walk: 0, moving: 0, down: 1 });
+  const arms = s.arms.map((l, k) => {
+    const side = sides[k],
+      wave = Math.sin(t * 7 + k * 1.4) * glad;
+    // Paws out to steer, up to wave.
+    const paw: V = [side * mix(0.78, 0.62, glad) + 0.08 * wave, l.root[1] + mix(-0.16, 0.52, glad) + side * lean * 0.4, l.root[2] - 0.12 - 0.08 * wave];
+    return limb(l.root, paw, bearBones.humerus, bearBones.forearm, [side * 0.6, -0.8, 0.3]);
+  });
+  const legs = s.legs.map((l, k) =>
+    limb(l.root, [l.end[0], l.end[1] + 0.05 * Math.sin(t * 9 + k * 2), l.end[2]], bearBones.femur, bearBones.shin, [sides[k] * 0.45, 0.25, -1]),
+  );
+  return { ...s, arms, legs, wrist: [0.1, 0.1], head: { nod: 0.05 * Math.sin(t * 5), turn: -lean * 0.8, tilt: lean * 0.7 } };
+}
+
 export type Tussle = {
   time: number;
   // 0 up on its hind legs, 1 on its seat, to be rolled on its back.

@@ -4,7 +4,7 @@ import { alpine as p } from "./palette";
 import { blob, skin } from "./body-shapes";
 import { bearBones, bearPose, type BearMood, type BearPose, type Limb, type V } from "./bear-pose";
 import { gallopPose, walkPose, type Gallop, type Walk, type WalkPose } from "./bear-walk";
-import { napPose, pitchPose, rubPose, startlePose, tusslePose, type Pitch, type Tussle } from "./bear-nap";
+import { napPose, pitchPose, rubPose, slidePose, startlePose, tusslePose, type Pitch, type Tussle } from "./bear-nap";
 
 // A brown bear, built round its bones (bear-pose.ts): one mesh a bone, each
 // a skin of rings (body-shapes.ts), so it bends at the joints and nowhere else.
@@ -242,6 +242,7 @@ export function bearModel(material: T.Material, walker = false, asleep = false) 
       },
       rub: (n: Parameters<typeof rubPose>[0]) => set(rubPose(n)),
       startle: (n: Parameters<typeof startlePose>[0]) => set(startlePose(n)),
+      slide: (n: Parameters<typeof slidePose>[0]) => set(slidePose(n)),
       tussle: (n: Tussle) => set(tusslePose(n)),
       /** Returns where the ball is in its paw. */
       pitch: (n: Pitch) => {

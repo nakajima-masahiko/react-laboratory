@@ -2,6 +2,7 @@ import type { Course } from "./courses";
 import type { Fork, Shaker } from "./bear-tricks";
 import { family } from "./cubs";
 import { dasher } from "./dash";
+import { mate, swing } from "./company";
 import { monkeyAt } from "./monkeys";
 import { pitField } from "./traps";
 
@@ -170,6 +171,13 @@ export const bearHollow: Course = {
   bears,
   families,
   broods,
+  // Cubs that slide down on their bottoms: one beside the start, two past the
+  // rocks on the way round, three in a row past the jumps.
+  company: [
+    mate("cub", 14, [[26, -4], [42, -5], [58, -7]]),
+    ...[0, 1].map((i) => mate("cub", 13 + 5 * i, swing(() => hollowRound, 104 + 5 * i, 286 + 5 * i, 2.8, 2.4 * i))),
+    ...[0, 1, 2].map((i) => mate("cub", 13 + 4.5 * i, swing(() => hollowRound, 684 + 5 * i, 1012 + 5 * i, 4, 2.1 * i))),
+  ],
   // Between the jumps, where no family wanders.
   sleepers: [
     { x: 8.5, z: 777 },

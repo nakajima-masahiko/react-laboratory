@@ -1,5 +1,6 @@
 import type { Course, Terrain } from "./courses";
 import { birchBells, birches, birchOwls, birchWay, birchWoods, deepWay, onWay, quietWay, rampLift, ramps, woodAt } from "./birch-ways";
+import { mate, swing } from "./company";
 import { monkeyAt } from "./monkeys";
 import { gridCentre, type Grid } from "./grid";
 import { valley1300 } from "./secret-valley-1300";
@@ -190,6 +191,14 @@ export const secretValley: Course = {
     monkeyAt(30, 1433),
     monkeyAt(-30, 1444),
     ...perches,
+  ],
+  // A white hare shows the way into the valley. Three more play along the way
+  // round the lanes, one round the ramps, and one leads out of the wood.
+  company: [
+    mate("hare", 15, [[27, 5], [60, 2], [100, -3], [132, -5]]),
+    ...[0, 1, 2].map((i) => mate("hare", 13 + 4 * i, swing(roundWay(valleyCentre), 146 + 5 * i, 598 + 5 * i, 2.6, 2.1 * i))),
+    mate("hare", 14, swing((z) => birchWay("round", z), 694, 874, 1.2)),
+    mate("hare", 15, [[1334, 3], [1360, -1], [1384, 4], [1408, 12]]),
   ],
   bells: birchBells,
   sheltered: quietWay,

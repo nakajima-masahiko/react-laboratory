@@ -72,18 +72,8 @@ function shapes() {
   };
 }
 
-export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], materials: T.Material[]) {
-  const coat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    dusk = new T.MeshBasicMaterial({
-      color: p.ink,
-      transparent: true,
-      opacity: 0.3,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    });
-  materials.push(coat, dusk);
+/** Makes hares in the scene, with their joints. */
+export function hareFigures(scene: T.Scene, coat: T.Material, dusk: T.Material) {
   const shape = shapes(),
     disc = new T.CircleGeometry(1, 18);
   disc.rotateX(-Math.PI / 2);
@@ -93,7 +83,7 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
     to.add(o);
     return o;
   };
-  const all = hares.map(() => {
+  return () => {
     const whole = new T.Group(),
       shadow = part(scene, disc, 0, 0, 0, dusk),
       // The trunk turns about its haunches.
@@ -114,7 +104,35 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
       fore: [-1, 1].map((side) => part(trunk, shape.fore, side * 0.06, 0.02, -0.34)),
       hind: [-1, 1].map((side) => part(whole, shape.hind, side * 0.105, 0.15, 0.13)),
     };
-  });
+  };
+}
+type HareFigure = ReturnType<ReturnType<typeof hareFigures>>;
+/** Puts its limbs where they are in a bound (swing: 1 stretched out, -1 drawn
+ *  together) or, not running, sitting up. */
+export function bendHare(o: HareFigure, run: boolean, swing: number, twitch: (k: number) => number) {
+  o.trunk.rotation.x = run ? 0.28 * swing : 0.5;
+  o.head.rotation.x = run ? -0.2 * swing : -0.45;
+  o.ears.forEach((e, k) => e.rotation.set(run ? 1.15 + 0.15 * swing : 0.18 + twitch(k), 0, k ? -0.16 : 0.16));
+  for (const f of o.fore) {
+    f.rotation.x = run ? 0.9 * swing : -0.5;
+    f.scale.y = run ? 1 : 1.55;
+  }
+  for (const f of o.hind) f.rotation.x = run ? -1.0 * swing : 0;
+}
+
+export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], materials: T.Material[]) {
+  const coat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    dusk = new T.MeshBasicMaterial({
+      color: p.ink,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
+  materials.push(coat, dusk);
+  const all = hares.map(hareFigures(scene, coat, dusk));
   // Where there are many, those far off, no more than a dot, are left out.
   const sight = hares.length > 6 ? 130 : 230;
   return () =>
@@ -146,18 +164,7 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
       o.shadow.position.set(here.x, base + 0.05, here.z);
       o.shadow.rotation.set(Math.atan((r.ground(here.x, here.z - 1) - r.ground(here.x, here.z + 1)) / 2), 0, Math.atan(slope));
       o.shadow.scale.setScalar(0.62 - 0.2 * up);
-      o.trunk.rotation.x = run ? 0.28 * swing : 0.5;
-      o.head.rotation.x = run ? -0.2 * swing : -0.45;
-      o.ears.forEach((e, k) => {
-        const side = k ? 1 : -1,
-          twitch = run || r.options.lowMotion ? 0 : 0.12 * Math.max(0, Math.sin(r.time * 2.3 + i + k * 2) - 0.7);
-        e.rotation.set(run ? 1.15 + 0.15 * swing : 0.18 + twitch, 0, -side * 0.16);
-      });
       // Stretched out as it springs, drawn together as it comes down.
-      for (const f of o.fore) {
-        f.rotation.x = run ? 0.9 * swing : -0.5;
-        f.scale.y = run ? 1 : 1.55;
-      }
-      for (const f of o.hind) f.rotation.x = run ? -1.0 * swing : 0;
+      bendHare(o, run, swing, (k) => (r.options.lowMotion ? 0 : 0.12 * Math.max(0, Math.sin(r.time * 2.3 + i + k * 2) - 0.7)));
     });
 }

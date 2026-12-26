@@ -1,5 +1,6 @@
 import type { Course } from "./courses";
 import { hareTo, rollerTo, type Comer, type Roller, type Serow, type Slide } from "./comers";
+import { mate, swing } from "./company";
 import type { Grid } from "./grid";
 import { smooth } from "./traps";
 
@@ -216,6 +217,21 @@ export const avalancheRun: Course = {
     },
   ],
   leap: runLeap,
+  // The mountain wakes: a ball that grows beside the start, serows that make
+  // for the safe side of the ridge, and two last balls that
+  // burst on both sides of the finish.
+  company: [
+    mate("ball", 20, [[24, 5.5], [62, 6], [90, 8], [112, 12]]),
+    ...[0, 1, 2].map((i) =>
+      mate("serow", 14 + 4.5 * i, [
+        [27 + 5 * i, -7 + 1.4 * i], [66, -7.4 + 1.2 * i], [100, -24 - i], [128, -37 - 3 * i], [200, -37 - 3 * i], [300 + 5 * i, -36 - 4 * i],
+      ]),
+    ),
+    ...[0, 1].map((i) => mate("serow", 14 + 5 * i, swing(() => runRound, 392 + 5 * i, 606 + 5 * i, 2.6, 2 * i))),
+    mate("ball", 17, swing(() => runRound - 4, 700, 922, 1.5)),
+    mate("ball", 32, [[1104, 14], [1160, 4], [1210, 3], [1262, 3]]),
+    mate("ball", 29, [[1104, -34], [1160, -26], [1210, -20], [1262, -18]]),
+  ],
   comers,
   obstacles: () => firs,
   cracks: [runCrack],

@@ -1,5 +1,6 @@
 import type { Course } from "./courses";
 import { lordAt } from "./lake-life";
+import { mate, swing } from "./company";
 import { monkeyAt } from "./monkeys";
 import { fishIn, pitField, smooth, type Fish } from "./traps";
 
@@ -159,6 +160,15 @@ export const mirrorLake: Course = {
     monkeyAt(30, 1026),
     monkeyAt(-30, 1032, -4),
   ],
+  // Two foxes on a sled, down to the first lake and again to the second; on
+  // the snow over the ice one skates ahead, past others that fish.
+  company: [
+    mate("sled", 15, [[27, 6], [70, 2], [104, 3], [140, -4], [174, -13]]),
+    mate("skater", 14, swing(() => lakeRound, 208, 402, 3)),
+    mate("sled", 15, [[424, 8], [466, 3], [506, -4], [560, -15]]),
+    mate("skater", 14, swing(() => lakeRound, 596, 930, 3)),
+  ],
+  fishers: [252, 330, 648, 742, 838].map((z, i) => ({ x: lakeRound + (i % 2 ? 7.4 : -8), z })),
   // On open ice each: the foxes before the holes begin, the lord behind them,
   // before the ridges. It leaps over the way, which passes under it.
   pairs: [
