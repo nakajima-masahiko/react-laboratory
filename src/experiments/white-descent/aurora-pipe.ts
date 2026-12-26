@@ -1,6 +1,6 @@
 import type { Course } from "./courses";
 import type { Grid } from "./grid";
-import { championAt, parade, pipeShare, pipeUp, rabbitAt, type Boarder, type Pipe } from "./festival";
+import { championAt, penguinAt, pipeShare, pipeUp, rabbitAt, ring, surfers, train, type Boarder, type Pipe } from "./festival";
 
 // AURORA PIPE: the sixth hidden course, its first 30 seconds. At night a snow
 // festival is on: animals ride a half-pipe from wall to wall, and the skier
@@ -59,7 +59,15 @@ export const pipeRabbits: Boarder[] = (
     [500, 8, -1],
   ] as const
 ).map(([z, x, to]) => rabbitAt(z, x, to));
-export const pipeParades = [parade(296, 8, -3.5), parade(334, 9, -2.5), parade(372, 10, -2), parade(526, 9, -2.5)];
+/** Penguins, each lot at a play of its own. */
+export const pipeParades = [
+  train(296, 2, 1, 4),
+  ring(328, 1, -1, 4),
+  [penguinAt(352, 0, 1, "leap"), penguinAt(362, 7, -1, "leap", 17, 74)],
+  surfers(384, 1, -1),
+  [penguinAt(402, -1, 1, "spin", 17, 72), penguinAt(414, 5, -1, "spin", 15, 86)],
+  [...train(526, 1, -1, 3), penguinAt(534, 6, 1, "leap"), penguinAt(542, -1, 1, "spin", 17, 76)],
+];
 export const pipeChampion = championAt(480);
 const boarders = [...pipeRabbits, ...pipeParades.flat(), pipeChampion];
 
@@ -70,11 +78,11 @@ const firs: ReturnType<Course["obstacles"]> = [
 
 /** A way through the gaps: [z, x]. */
 export const pipeWay: [number, number][] = [
-  [100, -7.7], [110, -8], [120, -8.3], [130, -8.7], [140, -8.3], [150, -8.7], [160, -8.7], [170, -8.5], [180, -9], [190, -9.1],
-  [200, -8.5], [210, -7.7], [220, -7.5], [230, -8.2], [240, -7], [250, -7.8], [260, -7.5], [270, -6.7], [280, -5.9], [290, -5.6],
-  [300, -7.4], [310, -6.2], [320, -4], [330, -3.5], [340, -3.4], [350, -3.5], [360, -3.6], [370, -2.8], [380, -1.6], [390, -1.9],
-  [400, -1.9], [410, -1.5], [420, -1.1], [430, -1.5], [440, -0.8], [450, -0.4], [460, -1.5], [470, -1.3], [480, -1.4], [490, 0.1],
-  [500, -0.7], [510, -0.9], [520, -2.8], [530, -2.7], [540, -2.7], [550, -4], [560, -4.2], [570, -4.3],
+  [100, -0.1], [110, 0], [120, 0], [130, 0], [140, 0], [150, 0], [160, 0], [170, 1.8], [180, 4.3], [190, 4.3],
+  [200, 1.8], [210, 2.6], [220, 5.7], [230, 8.6], [240, 9.8], [250, 8], [260, 7.1], [270, 6.3], [280, 6], [290, 6],
+  [300, 6], [310, 6], [320, 6], [330, 6.4], [340, 4], [350, 2.4], [360, 0.4], [370, -0.4], [380, 2], [390, 2.3],
+  [400, 1.1], [410, 0], [420, -1.5], [430, -1.7], [440, -1.7], [450, -3.5], [460, -6], [470, -8.5], [480, -10.4], [490, -8.2],
+  [500, -6.1], [510, -6], [520, -6], [530, -7.5], [540, -7.7], [550, -6], [560, -6], [570, -6],
 ];
 
 export const auroraCourse: Course = {

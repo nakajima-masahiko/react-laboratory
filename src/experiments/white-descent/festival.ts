@@ -47,6 +47,10 @@ export function pipeHold(p: Pipe, x: number, z: number) {
 }
 
 export type Who = "rabbit" | "penguin" | "leopard";
+/** How a penguin plays: in a line behind another, round in a ring on its
+ *  feet, in leaps with a somersault, spinning on its back, or on its feet on
+ *  another's belly. */
+export type Play = "train" | "ring" | "leap" | "spin" | "surf";
 export type Boarder = {
   kind: "boarder";
   who: Who;
@@ -65,6 +69,13 @@ export type Boarder = {
   down: number;
   // Metres between its way there and its way back.
   loop: number;
+  // Penguins only.
+  play?: Play;
+  // Its place in a ring, in turns.
+  place?: number;
+  // The one it stands on: they go, and are run into, as one.
+  on?: Boarder;
+  chick?: boolean;
 };
 // Along the snow from the middle to the lip.
 const WALL = 12.6;
@@ -90,7 +101,20 @@ export type Riding = {
   pace: number;
   // How many times it has gone across, for the turns it makes in the air.
   count: number;
+  // Turns about itself as it slides, and head over heels.
+  spin?: number;
+  flip?: number;
+  // Which way one on its feet faces (yaw).
+  face?: number;
 };
+/** Half as wide as a ring of penguins (m), and its turns from wall to wall. */
+const RING = 1.9,
+  ROUND = 1.3;
+/** A leaper's leaps from wall to wall, and how high (m). */
+const LEAPS = 3,
+  LEAP = 1.5;
+/** How high the back of one is that another stands on (m). */
+const PERCH = 0.72;
 /** Where it is for a skier who has come as far as p. */
 export function boarderAt(b: Boarder, p: number | null): Riding {
   const come = p ?? b.at,
@@ -123,7 +147,7 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
   const a = beat * Math.PI,
     s = b.reach * Math.sin(a),
     over = Math.max(0, Math.abs(s) - PIPE_EDGE);
-  return {
+  const plain: Riding = {
     x: across(s) - Math.sign(s) * Math.min(0.5, over),
     z: z - (b.loop / 2) * Math.cos(a),
     up: over,
@@ -133,6 +157,20 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
     pace: Math.abs(Math.cos(a)),
     count: Math.floor(beat + 0.5),
   };
+  if (b.play === "ring") {
+    const turn = 2 * Math.PI * ((b.place ?? 0) + beat * ROUND);
+    return { ...plain, x: plain.x + RING * Math.cos(turn), z: plain.z + RING * Math.sin(turn), face: Math.atan2(Math.cos(turn), Math.sin(turn)) };
+  }
+  if (b.play === "leap") {
+    // The leap over the middle is the one with the somersault.
+    const n = (beat + 0.5) * LEAPS,
+      u = n - Math.floor(n),
+      middle = ((Math.floor(n) % LEAPS) + LEAPS) % LEAPS === 1;
+    return { ...plain, up: LEAP * 4 * u * (1 - u), air: u, flip: middle ? smooth(u) : 0 };
+  }
+  if (b.play === "spin") return { ...plain, spin: beat * 2 };
+  if (b.play === "surf") return { ...plain, up: PERCH };
+  return plain;
 }
 /** How near a skier may pass, and over how much a jump must go (m). */
 export const BOARDER: Record<Who, { near: number; tall: number }> = {
@@ -143,7 +181,10 @@ export const BOARDER: Record<Who, { near: number; tall: number }> = {
 /** Whether a skier with the skis this high over the snow runs into it. */
 export function bumpsInto(b: Boarder, p: number, x: number, z: number, feet: number, slack = 0) {
   const at = boarderAt(b, p),
-    { near, tall } = BOARDER[b.who];
+    { near } = BOARDER[b.who],
+    tall = b.play === "ring" ? 1.6 : BOARDER[b.who].tall;
+  // It is the one underneath that is run into.
+  if (b.on) return false;
   // Whoever flies from wall to wall is over every head.
   return !at.over && feet < at.up + tall && at.up < feet + 2 && Math.hypot(at.x - x, at.z - z) < near + slack;
 }
@@ -154,22 +195,24 @@ export function rabbitAt(z: number, x: number, to: -1 | 1): Boarder {
     a = Math.asin(clamp(x / reach, -1, 1)) / Math.PI;
   return { kind: "boarder", who: "rabbit", z, at: z - 150, leg: 56, beat: to > 0 ? a : 1 - a, reach, down: 0.3, loop: 3 };
 }
-/** Penguins in a ring that slide from wall to wall, one behind the other.
- *  gap: where the middle between two of them is on the row that goes right (x). */
-export function parade(z: number, many: number, gap: number): Boarder[] {
-  const reach = 15,
-    shift = Math.asin(gap / reach) / Math.PI + 1 / many;
-  return Array.from({ length: many }, (_, i) => ({
-    kind: "boarder" as const,
-    who: "penguin" as const,
-    z,
-    at: z - 170,
-    leg: 80,
-    beat: shift + (2 * i) / many,
-    reach,
-    down: 0.12,
-    loop: 7,
-  }));
+/** A penguin at x as the skier comes level with it, on its way to that side. */
+export function penguinAt(z: number, x: number, to: -1 | 1, play: Play, reach = 15, leg = 80): Boarder {
+  const a = Math.asin(clamp(x / reach, -1, 1)) / Math.PI;
+  return { kind: "boarder", who: "penguin", z, at: z - 170, leg, beat: to > 0 ? a : 1 - a, reach, down: 0.12, loop: 7, play };
+}
+/** Penguins one behind the other, the last of them a chick. */
+export const train = (z: number, x: number, to: -1 | 1, many: number): Boarder[] =>
+  Array.from({ length: many }, (_, i) => {
+    const b = penguinAt(z, x, to, "train");
+    return { ...b, beat: b.beat - i * 0.065, chick: i === many - 1 };
+  });
+/** Penguins that dance in a ring, flipper in flipper, across the floor. */
+export const ring = (z: number, x: number, to: -1 | 1, many: number): Boarder[] =>
+  Array.from({ length: many }, (_, i) => ({ ...penguinAt(z, x, to, "ring", 6, 95), loop: 3, place: i / many }));
+/** One on its belly, and a chick on its feet on top. */
+export function surfers(z: number, x: number, to: -1 | 1): Boarder[] {
+  const under = penguinAt(z, x, to, "train", 17, 70);
+  return [under, { ...under, play: "surf", chick: true, on: under }];
 }
 /** The champion: over the skier's head as the skier comes to z. */
 export const championAt = (z: number): Boarder => ({

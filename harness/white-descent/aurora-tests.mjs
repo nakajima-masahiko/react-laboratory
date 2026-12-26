@@ -83,6 +83,18 @@ test("the animals never stand still nor jump about, and set off long before the 
   assert.ok(r.come(b) > before + 10);
 });
 
+test("the penguins: not too many, each lot at another play", () => {
+  const all = pipeParades.flat();
+  assert.ok(all.length <= 20, `${all.length}`);
+  assert.deepEqual([...new Set(all.map((b) => b.play))].sort(), ["leap", "ring", "spin", "surf", "train"]);
+  // One on another's belly stays there, and the two are run into as one.
+  for (const top of all.filter((b) => b.on))
+    for (let p = top.at; p < top.z + 40; p += 2) {
+      const a = boarderAt(top, p), b = boarderAt(top.on, p);
+      assert.deepEqual([a.x, a.z, bumpsInto(top, p, a.x, a.z, 0), bumpsInto(top.on, p, a.x, a.z, 0)], [b.x, b.z, false, true]);
+    }
+});
+
 test("into an animal: slower, once, never down; a jump clears a penguin", () => {
   for (const b of [pipeRabbits[2], pipeRabbits[8], pipeParades[0][0]]) {
     const r = descent();

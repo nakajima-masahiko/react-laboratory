@@ -2,12 +2,12 @@ import * as T from "three";
 import type { V } from "./bear-pose";
 import { blob, bone, join, mix, rod, skin } from "./body-shapes";
 import type { Descent } from "./engine";
-import { boarderAt, type Boarder, type Who } from "./festival";
+import { boarderAt, type Boarder, type Riding, type Who } from "./festival";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
 
 // The animals that ride the half-pipe (festival.ts): mountain hares in
-// ribbons and fluffy scarves, penguins that slide on their bellies, and the
+// ribbons and fluffy scarves, penguins that slide, leap and dance, and the
 // champion, a snow leopard in sunglasses. There are many, so each part of a
 // kind is one instanced mesh, posed by a skeleton that is never drawn.
 const c = (s: string) => new T.Color(s);
@@ -269,6 +269,58 @@ function troupe(scene: T.Scene, body: Body, many: number, coat: T.Material) {
   };
 }
 
+type Mood = { time: number; number: number; sit: number; since: number | null; greet: number; calm: boolean };
+/** Half a turn about the middle of its body, which lies this high. */
+const MIDDLE = 0.24;
+function penguinPose(parts: Record<string, T.Object3D>, whole: T.Object3D, b: Boarder, here: Riding, m: Mood) {
+  const { time, number, sit, calm } = m,
+    { trunk, head, armA, armB } = parts,
+    sway = (rate: number, wide: number, late = number) => (calm ? 0 : wide * Math.sin(time * rate + late)),
+    // On its feet, until it is run into.
+    stands = b.play === "ring" || b.play === "surf" ? 1 - sit : 0,
+    flap = (v: number) => {
+      armA.rotation.set(0, 0, -v);
+      armB.rotation.set(0, 0, v);
+    };
+  // Run into, all of them spin on their bellies like tops.
+  const top = m.since !== null && sit && !calm ? smooth(m.since / 2.4) * 4 * Math.PI : 0;
+  trunk.position.set(0, 0, 0);
+  trunk.rotation.set(0, top, sway(6.5, 0.1, number * 2));
+  head.rotation.set(-0.12, sway(2, 0.3), 0);
+  if (stands) {
+    if (here.face !== undefined) whole.rotation.y = here.face;
+    // Up on its toes at every beat, and from one foot to the other.
+    const hop = calm ? 0 : Math.abs(Math.sin(time * 5.5 + (b.play === "ring" ? (b.place ?? 0) * 2 * Math.PI : 0)));
+    trunk.position.y = stands * (0.62 + (b.play === "ring" ? 0.16 * hop : 0));
+    trunk.rotation.set((stands * Math.PI) / 2, 0, 0);
+    trunk.rotateY(sway(5.5, b.play === "ring" ? 0.14 : 0.24));
+    head.rotation.set((-stands * Math.PI) / 2, sway(3, 0.35), 0);
+    // Flipper in flipper, or out like one who walks a rope.
+    if (b.play === "ring") flap(0.1 + 0.25 * hop);
+    else {
+      armA.rotation.set(0, 0, sway(7, 0.5));
+      armB.rotation.set(0, 0, sway(7, 0.5));
+    }
+  } else if (b.play === "leap" && !sit) {
+    // Nose up, over the top and down, or once head over heels.
+    const turn = (0.5 - here.air) * 1.1 + (calm ? 0 : (here.flip ?? 0) * 2 * Math.PI);
+    trunk.rotation.set(turn, 0, 0);
+    trunk.position.set(0, MIDDLE * (1 - Math.cos(turn)), MIDDLE * -Math.sin(turn));
+    flap(0.35 + sway(20, 0.7));
+  } else if (b.play === "spin") {
+    // On its back, flippers wide, round and round; run into, it rolls over.
+    const over = Math.PI * (1 - sit);
+    trunk.rotation.set(0, calm ? 0 : (here.spin ?? 0) * 2 * Math.PI + top, over);
+    trunk.position.y = 0.52 * (1 - sit);
+    head.rotation.set(0.25, sway(4, 0.4), 0);
+    flap(-0.2 + sway(8, 0.35));
+  } else {
+    // In a line, flippers up and down one after another; the rest greet.
+    flap(b.play === "train" ? 0.35 + sway(7, 0.6, -number * 0.9) + 0.5 * m.greet : 0.25 + 0.9 * m.greet);
+    trunk.rotation.x = sway(5, 0.12);
+  }
+}
+
 // How far back the track of each is drawn, in metres the skier comes.
 const TRAIL = 14,
   STEP = 1.6;
@@ -356,7 +408,8 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
       mine.forEach(({ b, n: number }, k) => {
         const { whole, parts } = crew.all[k],
           i = index.get(b)!,
-          p = r.come(b),
+          // One on another's belly goes where that one goes.
+          p = r.come(b.on ?? b),
           here = boarderAt(b, p),
           near = p !== null && here.z > r.z - 22 && here.z < r.z + 190;
         spot.scale.setScalar(0);
@@ -369,29 +422,23 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
         }
         const ground = r.ground(here.x, here.z),
           y = here.over ? r.ground(0, here.z) + (r.course.pipe?.tall(here.z) ?? 0) + here.up : ground + here.up,
-          since = r.since(b),
+          since = r.since(b.on ?? b),
           // Run into, it sits down with a bump, slides on and waves.
           sit = since === null ? 0 : smooth(since / 0.25) * (1 - smooth((since - 2.4) / 0.5)),
           // The skier is close: it holds up a paw.
           greet = sit || (here.z > r.z - 3 && here.z < r.z + 26 && Math.abs(here.x - r.x) < 9 ? smooth((26 - (here.z - r.z)) / 10) : 0);
         n.set(0, 1, 0);
-        if (here.air < 0) n.copy(r.surface(here.x, here.z).normal as T.Vector3);
+        if (here.air < 0 || b.who === "penguin") n.copy(r.surface(here.x, here.z).normal as T.Vector3);
         // Nose first, down the hill a little more as it turns.
         const yaw = Math.atan2(-here.way * here.pace * 1.6, -(0.35 + (1 - here.pace) * 0.9));
         whole.position.set(here.x, y, here.z);
-        whole.scale.setScalar(SIZE[b.who]);
+        whole.scale.setScalar(SIZE[b.who] * (b.chick ? 0.7 : 1));
         whole.rotation.set(0, yaw, 0);
         lean.setFromUnitVectors(up, n);
         whole.quaternion.premultiply(lean);
         const time = calm ? 0 : r.time;
         if (b.who === "penguin") {
-          parts.trunk.rotation.set(0, calm ? 0 : 0.12 * Math.sin(time * 5 + number), calm ? 0 : 0.1 * Math.sin(time * 6.5 + number * 2));
-          // Bumped, it spins like a top.
-          if (sit && !calm) parts.trunk.rotation.y = smooth(since! / 2.4) * 4 * Math.PI;
-          parts.head.rotation.set(-0.12, Math.max(-0.9, Math.min(0.9, 0.3 * Math.sin(time * 2 + number))), 0);
-          const flap = 0.25 * Math.sin(time * 9 + number) + 0.9 * greet;
-          parts.armA.rotation.z = -flap;
-          parts.armB.rotation.z = flap;
+          penguinPose(parts, whole, b, here, { time, number, sit, since, greet, calm });
         } else {
           const tall = b.who === "leopard",
             air = here.over ? here.air : here.air >= 0 ? 0.5 : -1,
