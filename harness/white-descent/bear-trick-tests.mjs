@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, bearHollow: c, hollowLips, hollowWay, hollowRound, medal, pitAt } = core;
-const { BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, shovePose, tusslePose, broodAt, touchedKin, bodyOf, RUSH, bearBones: b, conditions, weatherOrder } = core;
+const { SHAKE, STARTLE, startler, startlePose, BACK, onBack, buried, shakerBear, snowfall, napPose, pitchPose, rubPose, tusslePose, broodAt, touchedKin, bodyOf, RUSH, bearBones: b, conditions, weatherOrder } = core;
 const { Recorder, MoveRecorder, Replay, readSaved, ENGINE_VERSION, paced, paceOrder, RivalRun, rivalOrder } = core;
 const none = { steer: 0, tuck: false, brake: false };
 const seeds = [147, 1, 23, 100041, 339056];
@@ -196,13 +196,13 @@ test("the middle stays free: neither bears asleep nor falling snow for one who g
         const r = new Descent(seed, {}, undefined, course), press = lines[line](course);
         r.start();
         while (r.phase === "skiing") r.step(press(r));
-        assert.deepEqual([r.dumps, r.bounces], [0, 0], `${w} ${seed} ${line}`);
+        assert.deepEqual([r.dumps, r.bounces, r.bumps], [0, 0, 0], `${w} ${seed} ${line}`);
       }
       for (const id of rivalOrder) {
         const run = new RivalRun(id, course, seed);
         run.start();
         while (run.race.phase === "skiing") run.step();
-        assert.deepEqual([run.race.dumps, run.race.bounces], [0, 0], `${w} ${seed} ${id}`);
+        assert.deepEqual([run.race.dumps, run.race.bounces, run.race.bumps], [0, 0, 0], `${w} ${seed} ${id}`);
       }
     }
   for (const [line, prize] of [["safe", "silver"], ["fast", "gold"]])
@@ -246,6 +246,33 @@ test("a shaken tree: seen to shake for 2.5 s, its snow down on one side; under i
     assert.equal(buried(s, r.shook(s), s.to.x, s.z), false);
     while (r.z < s.z + 4) r.step(none);
     assert.deepEqual([r.dumps, r.falls], [0, 0]);
+  }
+});
+
+test("its partner across the run: up before one gets there, on the far side of the snow, with room between; into it slowed once", () => {
+  for (const s of c.shakers) {
+    const { scare } = s, side = Math.sign(s.to.x - s.x), free = side * (scare.x - s.to.x) - s.to.r - STARTLE;
+    assert.ok(free > 4.5, `${s.z}: ${free} m`);
+    assert.ok(side * (scare.from - scare.x) > 0);
+    assert.equal(startler(s, null).up, 0);
+    assert.equal(startler(s, s.z - SHAKE + 9).up, 1);
+    // Where it stops it is a good way ahead of the skier.
+    const at = startler(s, scare.z - 32);
+    assert.ok(Math.abs(at.x - scare.x) < 0.1, `${s.z}: ${at.x}`);
+    assert.ok(c.pits.every((p) => Math.hypot(p.x - scare.x, p.z - scare.z) > p.r + 2));
+    assert.ok(c.obstacles(147).every((o) => Math.hypot(o.x - scare.x, o.z - scare.z) > 3));
+    for (const speed of [6, 14, 26]) {
+      const r = put(scare.x + 0.2, scare.z - 6, speed), at = `${s.z} ${speed}`;
+      r.rustle(s.z - SHAKE, 0);
+      r.shaking.set(s, scare.z - 6);
+      while (r.z < scare.z + 5) (r.step(none), assert.ok(r.time < 12, `${at}: stuck`));
+      assert.deepEqual([r.bumps, r.falls, r.drops], [1, 0, 0], at);
+    }
+    // Through the middle of the room between, nothing.
+    const x = scare.x + side * -1 * (STARTLE + free / 2), r = put(x, scare.z - 60, 24);
+    let told = false;
+    while (r.z < s.z + 8) (Object.assign(r, { x: s.z > fork.split && s.z < fork.join && r.z < scare.z - 8 ? fork.road(r.z) : x, heading: 0, travelHeading: 0 }), r.step(none), (told ||= r.snapshot().bearTricks.roar));
+    assert.deepEqual([told, r.bumps, r.dumps, r.falls], [true, 0, 0, 0], `${s.z}`);
   }
 });
 
@@ -300,19 +327,20 @@ test("at every pace a retry is the same run, and its replay shows the bounces an
   }
 });
 
-test("the drawn bears: no bone stretches, asleep nothing is under the snow, and the paws stay on the bark", () => {
+test("the drawn bears: no bone stretches, asleep nothing is under the snow, and the feet of the one that rubs its back stay put", () => {
   const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-  let paws;
+  let feet;
   for (let i = 0; i <= 200; i++) {
-    const push = Math.sin(i / 9), nap = napPose({ time: i / 20, up: i / 200 }), shove = shovePose({ time: i / 20, push, look: 0 });
+    const push = Math.sin(i / 9), nap = napPose({ time: i / 20, up: i / 200 }), rub = rubPose({ time: i / 20, push, look: 0 });
     const u = i / 200, throws = pitchPose({ time: i / 20, raise: Math.min(1, u * 4), swing: Math.max(0, Math.min(1, u * 8 - 3)), rest: Math.max(0, u * 2 - 1), glad: i % 3 ? 0 : u });
     const romps = tusslePose({ time: i / 20, down: u, play: 1, upon: 0 }), upon = tusslePose({ time: i / 20, down: 0, play: 1, upon: u });
-    for (const s of [nap, shove, throws, romps, upon])
+    const starts = startlePose({ time: i / 20, walk: i / 5, moving: 1, up: u });
+    for (const s of [nap, rub, throws, romps, upon, starts])
       for (const [limbs, one, two] of [[s.arms, b.humerus, b.forearm], [s.legs, b.femur, b.shin]])
         for (const l of limbs) assert.ok(Math.abs(len(l.root, l.bend) - one) < 1e-9 && Math.abs(len(l.bend, l.end) - two) < 1e-9, `${i}`);
     for (const l of [...nap.arms, ...nap.legs]) for (const at of [l.root, l.bend, l.end]) assert.ok(at[1] > 0.05, `${i}: ${at}`);
-    const now = shove.arms.map((l) => l.end);
-    if (paws) now.forEach((e, k) => assert.ok(len(e, paws[k]) < 1e-6, `${i}: a paw slips`));
-    paws = now;
+    const now = rub.legs.map((l) => l.end);
+    if (feet) now.forEach((e, k) => assert.ok(len(e, feet[k]) < 1e-6, `${i}: a foot slips`));
+    feet = now;
   }
 });

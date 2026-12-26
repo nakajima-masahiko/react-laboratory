@@ -3342,7 +3342,7 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Through these points, from the start, until one of the things happens.
-  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "mother" | "ball") =>
+  const ride = (points: [number, number][], until: "ahead" | "taken" | "snow" | "bounce" | "mother" | "roar" | "ball") =>
     page.evaluate(
       ({ points, until }) => {
         const api = window.__WHITE_DESCENT__!;
@@ -3367,6 +3367,9 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
       { points, until },
     );
   const pill = page.locator(".wd-feel");
+  // Its partner springs up across the run as the tree begins to shake.
+  expect(await ride([[0, 82]], "roar")).toEqual({ there: true, falls: 0 });
+  await expect(pill).toContainText("ガオー！");
   expect(await ride([[9, 82]], "snow")).toEqual({ there: true, falls: 0 });
   await expect(pill).toContainText("枝の雪をかぶった");
   // Past the bears and straight on: a cub's snowball.

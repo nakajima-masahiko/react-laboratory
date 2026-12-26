@@ -37,7 +37,7 @@ import {
 import { CREEP, strikes, type Comer } from "./comers";
 import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
-import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
+import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, STARTLE, startler, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
@@ -251,6 +251,8 @@ export class Descent {
   private readonly shakers: Shaker[];
   private readonly shaking = new Map<Shaker, number>();
   private readonly snowed = new Map<Shaker, number>();
+  // Whose partner the skier has run into.
+  private readonly scared = new Set<Shaker>();
   private sprung = false;
   alone = false;
   bounces = 0;
@@ -507,6 +509,7 @@ export class Descent {
     this.bounced.clear();
     this.shaking.clear();
     this.snowed.clear();
+    this.scared.clear();
     this.bounces = this.shakes = this.dumps = 0;
     Object.assign(this.forked, { from: null, road: false, by: null });
     this.sprung = false;
@@ -784,6 +787,20 @@ export class Descent {
       if (Math.hypot(this.x - bear.x, this.z - bear.z) >= HUG) continue;
       this.x += (Math.sign(this.x - bear.x) || 1) * 5 * STEP;
       this.halt(bear, HUG);
+    }
+    // Into the one that sprang up: slowed like by any bear, and only once.
+    for (const s of this.shakers) {
+      const at = startler(s, this.shook(s));
+      if (!at || at.up < 0.5 || Math.hypot(this.x - at.x, this.z - at.z) >= STARTLE) continue;
+      if (this.y - this.ground(this.x, this.z) > BEAR_TALL) continue;
+      if (!this.scared.has(s)) {
+        this.scared.add(s);
+        this.bumps++;
+        this.speed *= 0.5;
+        this.emit("bear");
+      }
+      this.x += (Math.sign(this.x - at.x) || 1) * 5 * STEP;
+      this.halt(at, STARTLE);
     }
   }
   // A fish in the face: it flies on, the skier loses a little speed.
@@ -1417,6 +1434,11 @@ export class Descent {
               mother: this.broods.some((b) => {
                 const met = this.hug(b);
                 return met !== null && met.who > 0 && this.time - met.time < 2.4 * this.pace;
+              }),
+              // One has just sprung up ahead of the skier.
+              roar: this.shakers.some((s) => {
+                const at = startler(s, this.shook(s));
+                return at !== null && at.up > 0.2 && this.z < at.z && this.z > at.z - 80;
               }),
               snow: this.shakers.some((s) => (this.sinceDump(s) ?? 9) < 1.6 * this.pace),
             },

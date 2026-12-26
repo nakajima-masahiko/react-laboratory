@@ -1,6 +1,6 @@
 import * as T from "three";
 import { bearModel } from "./bear-model";
-import { shakerBear, snowfall, type Shaker, type Sleeper } from "./bear-tricks";
+import { shakerBear, snowfall, startler, type Shaker, type Sleeper } from "./bear-tricks";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
@@ -97,9 +97,9 @@ const LUMPS = 40,
   PUFFS = 26,
   // Boughs: how high, how wide, how tall (m).
   TIERS = [
-    [5.2, 3, 3.9],
-    [7.4, 2.3, 3.5],
-    [9.4, 1.5, 3],
+    [6.9, 2.7, 3.8],
+    [9.1, 2.1, 3.5],
+    [11.1, 1.4, 3],
   ];
 export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shaker[], materials: T.Material[]) {
   const fur = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
@@ -119,11 +119,11 @@ export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shak
     const y = r.ground(s.x, s.z),
       side = Math.sign(s.to.x - s.x),
       at = shakerBear(s);
-    const { group: bear, shove } = make();
+    const { group: bear, rub } = make();
     bear.scale.setScalar(1.6);
     bear.position.set(at.x, r.ground(at.x, at.z), at.z);
-    // Facing the trunk.
-    const facing = Math.atan2(at.x - s.x, at.z - s.z);
+    // Facing up the hill and toward the run.
+    const facing = Math.atan2(at.x - s.to.x, 22);
     bear.rotation.y = facing;
     scene.add(bear);
     const tree = new T.Group();
@@ -135,8 +135,8 @@ export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shak
       tree.add(mesh);
       return mesh;
     };
-    part(log, bark, 2.4, 0.42, 5);
-    // Bare up to where the bear reaches.
+    part(log, bark, 3.2, 0.42, 6.6);
+    // Bare up to over the bear's head: its face shows from up the hill.
     for (const [up, w, h] of TIERS) part(cone, pine, up, w, h);
     const caps = TIERS.map(([up, w, h]) => part(cone, snow, up + h * 0.14, w * 0.88, h * 0.76));
     scene.add(tree);
@@ -169,11 +169,13 @@ export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shak
         late: 0.16 * ((i * 0.61) % 1),
       };
     });
-    return { s, side, bear, facing, shove, tree, caps, lumps, puffs, shade, dusk, bits, y };
+    return { s, side, bear, facing, rub, tree, caps, lumps, puffs, shade, dusk, bits, y };
   });
+  const partners = startlerScenery(scene, r, shakers, make, snow);
   return () => {
+    partners();
     const calm = r.options.lowMotion;
-    for (const { s, side, bear, facing, shove, tree, caps, lumps, puffs, shade, dusk, bits, y } of all) {
+    for (const { s, side, bear, facing, rub, tree, caps, lumps, puffs, shade, dusk, bits, y } of all) {
       const seen = near(s.z, r),
         come = r.shook(s),
         { sway, down } = snowfall(s, come);
@@ -187,7 +189,7 @@ export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shak
       // It turns its head to whoever comes, as far as its neck goes.
       const to = Math.atan2(bear.position.x - r.x, bear.position.z - r.z) - facing,
         turn = Math.atan2(Math.sin(to), Math.cos(to));
-      shove({ time: calm ? 0 : r.time + s.z, push, look: Math.max(-1, Math.min(1, turn)) * (1 - 0.5 * sway) });
+      rub({ time: calm ? 0 : r.time + s.z, push, look: Math.max(-0.9, Math.min(0.9, turn)) });
       const gone = smooth(down * 4);
       caps.forEach((m, i) => m.scale.setY(Math.max(0.001, TIERS[i][2] * 0.76 * (1 - gone))));
       caps.forEach((m) => (m.visible = gone < 0.98));
@@ -229,6 +231,66 @@ export function shakerScenery(scene: T.Scene, r: Descent, shakers: readonly Shak
         puffs.setMatrixAt(i, o.matrix);
       }
       puffs.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
+/** Their partners across the run, down in the snow until the shaking begins. */
+function startlerScenery(scene: T.Scene, r: Descent, shakers: readonly Shaker[], make: ReturnType<typeof bearModel>, snow: T.Material) {
+  const SIZE = 1.6,
+    // So deep that the ears and the eyes look out over the heap.
+    DEEP = 2.55,
+    CLODS = 14;
+  const heap = new T.IcosahedronGeometry(1, 2),
+    clod = new T.IcosahedronGeometry(1, 1),
+    o = new T.Object3D();
+  const all = shakers.flatMap((s) => {
+    if (!s.scare) return [];
+    const { group, startle } = make();
+    group.scale.setScalar(SIZE);
+    const mound = new T.Group(),
+      { from, z } = s.scare,
+      y = r.ground(from, z);
+    // Banked up all round it, lowest where it looks out.
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 2 * Math.PI,
+        m = new T.Mesh(heap, snow),
+        x = from + Math.sin(a) * 1.15,
+        at = z - Math.cos(a) * 1.05;
+      m.position.set(x, r.ground(x, at) - 0.1, at);
+      m.scale.set(0.85, 0.55 + 0.25 * (1 - Math.cos(a)), 0.8);
+      mound.add(m);
+    }
+    const clods = new T.InstancedMesh(clod, snow, CLODS);
+    clods.frustumCulled = false;
+    scene.add(group, mound, clods);
+    return [{ s, group, startle, mound, clods, y, x: from, walk: 0, moving: 0 }];
+  });
+  return () => {
+    const calm = r.options.lowMotion;
+    for (const b of all) {
+      const at = startler(b.s, r.shook(b.s))!,
+        { group, mound, clods } = b;
+      group.visible = mound.visible = !r.alone && near(at.z, r);
+      clods.visible = group.visible && at.up > 0 && at.up < 1;
+      if (!group.visible) continue;
+      b.walk += (at.x - b.x) * 2.6;
+      b.moving += (Math.min(1, Math.abs(at.x - b.x) * 14) - b.moving) * 0.2;
+      b.x = at.x;
+      // A leap a little over the snow, then on its feet.
+      const hop = calm ? 0 : 0.7 * Math.sin(Math.PI * smooth((at.up - 0.55) / 0.45));
+      group.position.set(at.x, r.ground(at.x, at.z) - DEEP * (1 - Math.min(1, at.up * 1.5)) + hop, at.z);
+      group.rotation.y = Math.max(-0.8, Math.min(0.8, Math.atan2(at.x - r.x, Math.max(4, at.z - r.z))));
+      b.startle({ time: calm ? 0 : r.time + at.z, walk: b.walk, moving: calm ? 0 : b.moving, up: at.up });
+      for (let i = 0; i < CLODS && clods.visible; i++) {
+        const a = i * 2.4,
+          out = 0.8 + (1.2 + 0.25 * (i % 5)) * at.up;
+        o.position.set(b.s.scare!.from + Math.cos(a) * out, b.y + 0.4 + (2 + 0.4 * (i % 4)) * Math.sin(Math.PI * at.up), at.z + Math.sin(a) * out);
+        o.scale.setScalar(0.16 + 0.05 * (i % 4));
+        o.updateMatrix();
+        clods.setMatrixAt(i, o.matrix);
+      }
+      clods.instanceMatrix.needsUpdate = true;
     }
   };
 }

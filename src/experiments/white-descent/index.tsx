@@ -528,6 +528,8 @@ function CourseGame({
                     ? (layout.throwers ? "子グマ" : "サル") + "の雪玉が命中 · 減速"
                   : view.bearTricks?.snow
                     ? "枝の雪をかぶった · 減速"
+                  : view.bearTricks?.roar
+                    ? "ガオー！ クマだ！"
                   : view.bearTricks?.bounce
                     ? "ボヨーン！"
                   : view.fork === "ahead"

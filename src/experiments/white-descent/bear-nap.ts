@@ -2,7 +2,7 @@ import { bearBones, bearPose, limb, type BearPose, type V } from "./bear-pose";
 import { WRIST, type WalkPose } from "./bear-walk";
 
 // The same skeleton four times more: flat on its belly, fast asleep with the
-// chin on its paws; upright with both forepaws against a tree; a cub that sits
+// chin on its paws; upright with its back against a tree; a cub that sits
 // on the snow and throws a snowball; and one that romps with its brother. Metres; y up
 // from the snow, -z where it faces.
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -42,11 +42,11 @@ export function napPose({ time: t, up }: { time: number; up: number }): WalkPose
   };
 }
 
-/** Against a tree: push goes from -1, leaning back, to 1, its weight on it. */
-export function shovePose({ time, push, look }: { time: number; push: number; look: number }): BearPose {
+/** Its back against a tree: push goes from -1, off it, to 1, bumping it. */
+export function rubPose({ time, push, look }: { time: number; push: number; look: number }): BearPose {
   const s = bearPose({ time, walk: 0, moving: 0, down: 0 }),
-    lean = -0.1 - 0.11 * push,
-    hips: V = [0, 0.86 - 0.02 * Math.abs(push), 0.1 - 0.06 * push];
+    lean = 0.04 + 0.1 * push,
+    hips: V = [0, 0.82 - 0.05 * push, 0.02 + 0.1 * push];
   const trunk = ([x, y, z]: V): V => [
     hips[0] + x,
     hips[1] + y * Math.cos(lean) - z * Math.sin(lean),
@@ -57,15 +57,32 @@ export function shovePose({ time, push, look }: { time: number; push: number; lo
     hips,
     lean,
     sway: 0,
+    // The feet stay where they are, a little ahead of it.
     legs: sides.map((side) =>
-      limb([side * HIP, hips[1], hips[2]], [side * 0.29, 0.13, side * 0.12 + 0.08], bearBones.femur, bearBones.shin, [side * 0.45, 0.25, -1]),
+      limb([side * HIP, hips[1], hips[2]], [side * 0.3, 0.13, -0.12], bearBones.femur, bearBones.shin, [side * 0.45, 0.25, -1]),
     ),
-    // The paws stay on the bark whatever the body does.
+    // Elbows out, the paws before the chest, below the chin.
     arms: sides.map((side) =>
-      limb(trunk([side * 0.34, 0.98, -0.04]), [side * 0.17, 1.78 + side * 0.08, -0.52], bearBones.humerus, bearBones.forearm, [side * 0.7, -1, 0.2]),
+      limb(trunk([side * 0.36, 0.98, -0.04]), trunk([side * (0.5 + 0.06 * push), 0.86 + 0.07 * push, -0.46]), bearBones.humerus, bearBones.forearm, [side, -0.6, 0.2]),
     ),
-    wrist: [-0.5, -0.5],
-    head: { nod: 0.05 + 0.05 * push, turn: look, tilt: 0.08 * push },
+    wrist: [0.7 - 0.2 * push, 0.7 - 0.2 * push],
+    head: { nod: -0.04 - 0.06 * push, turn: look, tilt: 0.1 * push },
+  };
+}
+
+/** Up out of the snow with both paws high; up goes from 0 to 1. */
+export function startlePose({ time, walk, moving, up }: { time: number; walk: number; moving: number; up: number }): BearPose {
+  const s = bearPose({ time, walk, moving, down: 0 }),
+    wave = Math.sin(time * 7) * up;
+  return {
+    ...s,
+    arms: s.arms.map((l, k) => {
+      const side = sides[k];
+      const paw: V = [l.root[0] + side * mix(0.12, 0.34, up), l.root[1] + mix(-0.5, 0.58 + 0.07 * side * wave, up), l.root[2] - 0.24];
+      return limb(l.root, paw, bearBones.humerus, bearBones.forearm, [side, -0.2, 0.2]);
+    }),
+    wrist: [0.55 + 0.25 * wave, 0.55 - 0.25 * wave],
+    head: { nod: -0.1 * up, turn: 0, tilt: 0.1 * wave },
   };
 }
 

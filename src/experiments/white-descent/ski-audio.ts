@@ -132,6 +132,18 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     whistle.frequency.setValueAtTime(130, t);
     for (let i = 1; i <= 8; i++) whistle.frequency.linearRampToValueAtTime(170 + i * 34 + (i % 2 ? 90 : -40), t + i * 0.07);
   };
+  // A bear that springs up: a low growl that rises, quivers and dies away.
+  const roar = (peak: number) => {
+    const t = context.currentTime;
+    cry.gain.cancelScheduledValues(t);
+    whistle.frequency.cancelScheduledValues(t);
+    cry.gain.setValueAtTime(0, t);
+    cry.gain.linearRampToValueAtTime(peak, t + 0.12);
+    cry.gain.linearRampToValueAtTime(peak * 0.8, t + 0.5);
+    cry.gain.linearRampToValueAtTime(0, t + 0.85);
+    whistle.frequency.setValueAtTime(110, t);
+    for (let i = 1; i <= 20; i++) whistle.frequency.linearRampToValueAtTime(110 + 95 * Math.sin((i / 20) * Math.PI) + (i % 2 ? 22 : -22), t + i * 0.042);
+  };
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
     const t = context.currentTime;
@@ -306,7 +318,10 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       // Off a bear's back: deep and springy. A tree shaken rustles; its snow
       // comes down soft and heavy.
       if (r.bounces > bounces) boing(0.16);
-      if (r.shakes > shakes) hit(thump.gain, 0.16, 0.3);
+      if (r.shakes > shakes) {
+        hit(thump.gain, 0.16, 0.3);
+        if (r.course.shakers?.some((s) => s.scare)) roar(0.16);
+      }
       if (r.dumps > dumps) {
         hit(thump.gain, 0.4, 0.2);
         hit(boom.gain, 0.24, 0.2);

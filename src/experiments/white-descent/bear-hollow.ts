@@ -88,11 +88,12 @@ export const hollowFork: Fork = {
   half: 8,
   road: (z) => -43 - 8 * Math.sin(((z - 392) / 174) * 3 * Math.PI),
 };
-/** The bears that shake a tree: one on the road, one before the jumps. */
+/** The bears that shake a tree: one on the road, one before the jumps. Each
+ *  has a partner across the run that scares the skier toward it. */
 export const hollowShakers: Shaker[] = [
-  { x: 15.5, z: 82, to: { x: 9.6, r: 5.2 } },
-  { x: hollowFork.road(482) + 9.4, z: 482, to: { x: hollowFork.road(482) + 5.4, r: 3.8 } },
-  { x: 12.4, z: 664, to: { x: 5.4, r: 6.2 } },
+  { x: 15.5, z: 82, to: { x: 9.6, r: 5.2 }, scare: { x: -6, z: 77, from: -9 } },
+  { x: hollowFork.road(482) + 9.4, z: 482, to: { x: hollowFork.road(482) + 5.4, r: 3.8 }, scare: { x: -42.3, z: 480, from: -44.8 } },
+  { x: 12.4, z: 664, to: { x: 5.4, r: 6.2 }, scare: { x: -7.6, z: 658, from: -10 } },
 ];
 // The wood: firs on both sides of the road, close enough to show its bends,
 // and a belt of them between the road and the pits.
@@ -107,7 +108,7 @@ for (let row = 0, z = hollowFork.split; z <= hollowFork.join; row++, z += 7.5)
     // Clear of the cub that sits there.
     if (Math.hypot(x + 30, at - 400) < 5) continue;
     // And of the bear with a tree of its own.
-    if (hollowShakers.some((s) => Math.hypot(x - s.x, at - s.z) < 5)) continue;
+    if (hollowShakers.some((s) => Math.hypot(x - s.x, at - s.z) < 5 || (s.scare && Math.hypot(x - s.scare.x, at - s.scare.z) < 5))) continue;
     wood.push({ id: rocks.length + wood.length, type: "tree", x: Math.round(x * 10) / 10, z: Math.round(at * 10) / 10, radius: 0.5, height: 5 });
   }
 

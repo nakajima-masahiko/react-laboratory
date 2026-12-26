@@ -1,4 +1,5 @@
 import { CREEP } from "./comers";
+import { smooth } from "./traps";
 
 // Two more bears of BEAR HOLLOW, and the fork in its way. One bear is fast
 // asleep on the run: its back throws whoever skis onto it high into the air.
@@ -22,6 +23,9 @@ export type Shaker = {
   x: number;
   z: number;
   to: { x: number; r: number };
+  // Its partner across the run: it hides in the snow at from (x), springs up
+  // as the shaking begins and comes to x, to scare the skier under the tree.
+  scare?: { x: number; z: number; from: number };
 };
 /** Metres before the tree at which the shaking begins: 2.5 s at 28 m/s. */
 export const SHAKE = 72;
@@ -29,9 +33,18 @@ export const SHAKE = 72;
 export const LOOSE = 18;
 /** How near the bear itself a skier comes (m). */
 export const HUG = 1.1;
-/** Where the bear stands: up the hill from the trunk and a little outside, in
- *  plain sight of whoever comes. */
-export const shakerBear = (s: Shaker) => ({ x: s.x + Math.sign(s.x - s.to.x) * 0.9, z: s.z - 0.95 });
+/** Where the bear stands: up the hill from the trunk with its back to it, as
+ *  bears do to scratch, so that whoever comes sees its face. */
+export const shakerBear = (s: Shaker) => ({ x: s.x + Math.sign(s.x - s.to.x) * 0.15, z: s.z - 1.15 });
+/** How near its partner a skier comes (m). */
+export const STARTLE = 1.4;
+/** The partner then: how far it is up out of the snow (0..1), and where (x). */
+export function startler(s: Shaker, come: number | null) {
+  if (!s.scare) return null;
+  const { x, z, from } = s.scare,
+    since = come === null ? 0 : come - (s.z - SHAKE);
+  return { up: smooth(since / 9), x: from + (x - from) * smooth((since - 7) / 24), z };
+}
 /** How far down the hill (z) the shaking has come, dt seconds on, with the
  *  skier at z; null before it begins. Like the snow of comers.ts it goes with
  *  the skier's own way, and on at CREEP for one who stops. */

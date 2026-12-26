@@ -34,7 +34,7 @@ export type Marks = {
   cubs: boolean;
   // Mother bears with cubs: the middle of where they wander.
   families: Point[];
-  // Bears asleep, and those that shake a tree.
+  // Bears asleep, and those that shake a tree with their partners.
   sleepers: Point[];
   shakers: Point[];
   // The forest road of a fork, and half its width.
@@ -80,7 +80,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     monkeys: (course.monkeys ?? []).map(({ x, z }) => ({ x, z })),
     families: [...(course.families ?? []), ...(course.broods ?? [])].map(({ x, z }) => ({ x, z })),
     sleepers: (course.sleepers ?? []).map(({ x, z }) => ({ x, z })),
-    shakers: (course.shakers ?? []).map(({ x, z }) => ({ x, z })),
+    shakers: (course.shakers ?? []).flatMap(({ x, z, scare }) => [{ x, z }, ...(scare ? [{ x: scare.x, z: scare.z }] : [])]),
     road: course.fork ? along(course.fork) : [],
     roadHalf: course.fork?.half ?? 0,
     pairs: (course.pairs ?? []).map(({ x, z }) => ({ x, z })),
