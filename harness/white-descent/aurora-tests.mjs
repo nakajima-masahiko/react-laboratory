@@ -201,6 +201,40 @@ test("the drawn leopard: no bone stretches, both feet in the bindings, elbows an
   for (let i = 0; i <= 60; i++) check({ crossing: 0.4, sit: i / 60, greet: i / 60 }, `sits ${i}`);
 });
 
+test("the drawn hares: no bone stretches, both feet in the bindings, knees bend forward, nothing jerks", () => {
+  const { rabbitRide, boardJoints, RABBIT, RABBIT_BINDING } = core;
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let before;
+  const heights = [];
+  const check = (ride, name) => {
+    const pose = rabbitRide({ time: 0, sit: 0, greet: 0, look: -1.4, ...ride }), j = boardJoints(RABBIT, pose);
+    j.legs.forEach(({ root, bend, end }, i) => {
+      assert.ok(Math.abs(far(root, bend) - RABBIT.thigh) < 1e-9 && Math.abs(far(bend, end) - RABBIT.shin) < 1e-9, name);
+      const foot = far(end, [0, RABBIT_BINDING.high, (i ? 1 : -1) * RABBIT_BINDING.wide]);
+      assert.ok(foot < 0.012, `${name} foot ${foot}`);
+      assert.ok(bend[0] < (root[0] + end[0]) / 2, `${name} knee`);
+    });
+    for (const { root, bend, end } of j.arms)
+      assert.ok(Math.abs(far(root, bend) - RABBIT.upper) < 1e-9 && Math.abs(far(bend, end) - RABBIT.fore) < 1e-9, name);
+    const now = [...j.arms, ...j.legs].flatMap((l) => [l.root, l.bend, l.end]);
+    if (before) now.forEach((p, k) => assert.ok(far(p, before[k]) < 0.05, `${name}: ${k} jerks ${far(p, before[k])}`));
+    before = now;
+    const ears = [0, 1].flatMap((e) => [0, 1].map((k) => pose.ears(e, k)));
+    assert.ok(ears.every((a) => Math.abs(a) < 1.1), `${name} ears ${ears}`);
+    if (!ride.sit) heights.push(j.hips.at[1]);
+  };
+  for (const star of [false, true]) {
+    before = null;
+    for (let i = 0; i <= 800; i++) check({ crossing: (i / 400) % 1, star }, `crossing ${i / 400} ${star}`);
+  }
+  // It gives and springs.
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 0.12, `${Math.min(...heights)} ${Math.max(...heights)}`);
+  before = null;
+  for (let i = 0; i <= 400; i++) check({ carve: Math.sin(i / 30), time: i / 60, greet: Math.max(0, Math.sin(i / 50)) }, `carve ${i}`);
+  before = null;
+  for (let i = 0; i <= 60; i++) check({ crossing: 0.4, sit: i / 60, greet: i / 60 }, `sits ${i}`);
+});
+
 test("the others run into the animals the player sees, slower as the player is; the player's run does not change", () => {
   const { SkiSession, Field, rivalOrder, forecast } = core;
   let bumps = 0, slower = 0;

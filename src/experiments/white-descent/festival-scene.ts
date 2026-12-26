@@ -104,15 +104,16 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
     blob(c(p.blossom), [0, 0.68, -0.19], [0.02, 0.016, 0.02]),
   ]);
   const bird = join([
-    skin([[0, 0, 0, 0.2, 0.19], [0.25, 0, 0, 0.25, 0.23], [0.6, 0, 0, 0.16, 0.16], [0.66, 0, 0, 0.1, 0.1]], (_y, x, z) => (z < -0.2 && Math.abs(x) < 0.8 ? white : c(p.penguin))),
-    blob(c(p.penguin), [0, 0.76, 0], [0.17, 0.16, 0.16]),
-    blob(c(p.amber), [0, 0.74, -0.19], [0.045, 0.03, 0.08]),
-    blob(c(p.coral), [0, 0.89, 0], [0.16, 0.08, 0.15]),
-    blob(white, [0, 0.99, 0], [0.05, 0.05, 0.05]),
-    blob(white, [-0.07, 0.79, -0.13], [0.04, 0.05, 0.04]),
-    blob(white, [0.07, 0.79, -0.13], [0.04, 0.05, 0.04]),
-    blob(dark, [-0.07, 0.79, -0.165], [0.018, 0.026, 0.015]),
-    blob(dark, [0.07, 0.79, -0.165], [0.018, 0.026, 0.015]),
+    // After those that play (penguin-model.ts), plainer.
+    skin([[0, 0, 0, 0.17, 0.16], [0.2, 0, 0, 0.25, 0.23], [0.42, 0, 0, 0.23, 0.21], [0.58, 0, 0, 0.17, 0.16], [0.7, 0, 0, 0.11, 0.11]], (y, x, z) => (z < -0.2 && Math.abs(x) < 0.85 ? (y > 0.5 ? c(p.gold) : white) : c(p.penguin))),
+    blob(c(p.penguin), [0, 0.79, 0], [0.13, 0.13, 0.14]),
+    blob(dark, [0, 0.775, -0.19], [0.022, 0.02, 0.11]),
+    blob(c(p.amber), [-0.105, 0.77, 0.01], [0.035, 0.065, 0.05]),
+    blob(c(p.amber), [0.105, 0.77, 0.01], [0.035, 0.065, 0.05]),
+    blob(c(p.penguin), [-0.25, 0.36, 0.02], [0.028, 0.2, 0.06], -0.22),
+    blob(c(p.penguin), [0.25, 0.36, 0.02], [0.028, 0.2, 0.06], 0.22),
+    blob(c(p.coral), [0, 0.9, 0.01], [0.13, 0.07, 0.13]),
+    blob(white, [0, 0.98, 0.01], [0.045, 0.045, 0.045]),
   ]);
   const crowd = [hare, bird].map((shape, kind) => {
     const list: { x: number; y: number; z: number; turn: number; tall: number; beat: number }[] = [];

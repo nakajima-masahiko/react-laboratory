@@ -2,8 +2,11 @@ import * as T from "three";
 import type { V } from "./bear-pose";
 import { blob, bone, join, mix, rod, skin } from "./body-shapes";
 import type { Descent } from "./engine";
-import { boarderAt, FLIGHT_EDGE as EDGE, type Boarder, type Riding, type Who } from "./festival";
-import { BINDING, CHEST, LEOPARD, leopardJoints, leopardRide, LOIN, SCARF, TAIL, type LeopardPose } from "./leopard-pose";
+import { boarderAt, FLIGHT_EDGE as EDGE, type Boarder, type Who } from "./festival";
+import { boardJoints, type BoardPose, type Joints } from "./board-pose";
+import { BINDING, LEOPARD, leopardJoints, leopardRide, SCARF, TAIL } from "./leopard-pose";
+import { penguin, penguinRide } from "./penguin-model";
+import { RABBIT, RABBIT_BINDING, RABBIT_HOP, rabbitRide, type RabbitPose } from "./rabbit-pose";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
 
@@ -71,95 +74,57 @@ export function rabbit(jacket: string, scarf: string): Body {
   // The ribbon, at the root of one ear.
   const bow: T.BufferGeometry[] = [blob(blush, [-0.05, 0.42, -0.1], [0.035, 0.038, 0.035])];
   for (const s of [-1, 1]) bow.push(blob(blush, [-0.05, 0.42 + s * 0.035, -0.1 + s * 0.085], [0.03, 0.06, 0.078], 0));
-  const ear = skin(
-    [
-      [0, 0, 0, 0.03, 0.045],
-      [0.14, 0, 0, 0.036, 0.075],
-      [0.34, 0, 0, 0.034, 0.078],
-      [0.5, 0, 0, 0.026, 0.055],
-      [0.58, 0, 0, 0.008, 0.012],
-    ],
-    (y, x, side) => (y > 0.5 ? dark : x < -0.35 && Math.abs(side) < 0.72 ? mix(white, blush, 0.6) : fur),
-  );
-  return {
-    board: { shape: join([board(blush, 1.36, 0.3), blob(dark, [0, 0.07, 0.25], [0.12, 0.07, 0.07]), blob(dark, [0, 0.07, -0.25], [0.12, 0.07, 0.07])]), on: "", at: [0, 0.03, 0] },
-    legs: { shape: join([rod([0, 0, -0.08], [0, -0.3, -0.25], 0.1, 0.075, shade), rod([0, 0, 0.08], [0, -0.3, 0.25], 0.1, 0.075, shade)]), on: "", at: [0, 0.42, 0] },
-    trunk: {
+  const lining = (y: number, x: number, side: number) => (y > 0.5 ? dark : x < -0.35 && Math.abs(side) < 0.72 ? mix(white, blush, 0.6) : fur),
+    root = skin([[-0.02, 0, 0, 0.026, 0.036], [0, 0, 0, 0.03, 0.045], [0.14, 0, 0, 0.036, 0.075], [0.29, 0, 0, 0.035, 0.078], [0.32, 0, 0, 0.022, 0.05]], lining),
+    tip = skin([[-0.03, 0, 0, 0.022, 0.05], [0, 0, 0, 0.034, 0.077], [0.1, 0, 0, 0.032, 0.072], [0.22, 0, 0, 0.026, 0.055], [0.3, 0, 0, 0.008, 0.012]], (y, x, side) => lining(y + 0.28, x, side));
+  const { thigh, shin, upper, fore } = RABBIT;
+  // Knickerbockers of fur over long feet in boots; mittens on the paws.
+  const leg = {
+      top: join([bone(thigh, [[-0.2, 0.07, 0.07], [0.1, 0.112, 0.108], [0.6, 0.098, 0.094], [1, 0.082, 0.08]], () => shade), blob(shade, [0, -thigh, 0], [0.084, 0.082, 0.08])]),
+      low: bone(shin, [[0, 0.08, 0.078], [0.4, 0.078, 0.074], [1, 0.064, 0.062]], () => shade),
+      boot: join([blob(dark, [-0.035, -0.035, 0], [0.125, 0.06, 0.072]), blob(dark, [0.005, 0.02, 0], [0.076, 0.062, 0.074])]),
+    },
+    arm = {
+      top: join([bone(upper, [[-0.15, 0.045, 0.045], [0.1, 0.066, 0.064], [1, 0.054, 0.054]], () => coat), blob(coat, [0, -upper, 0], [0.056, 0.055, 0.055])]),
+      low: bone(fore, [[0, 0.054, 0.054], [0.85, 0.05, 0.05], [1, 0.042, 0.042]], (v) => (v > 0.8 ? warm : coat)),
+      paw: join([blob(white, [0, -0.035, 0], [0.06, 0.06, 0.06]), blob(white, [-0.04, -0.015, -0.03], [0.025, 0.03, 0.025])]),
+    };
+  const loin = RABBIT.loin[1],
+    chest = loin + RABBIT.chest[1];
+  const body: Body = {
+    board: { shape: board(blush, 1.36, 0.3), on: "", at: [0, 0.03, 0] },
+    hips: {
       shape: join([
-        skin(
-          [
-            [-0.06, 0, 0, 0.12, 0.14],
-            [0.02, 0, 0, 0.175, 0.2],
-            [0.16, 0, 0, 0.16, 0.18],
-            [0.32, 0, 0, 0.115, 0.13],
-            [0.38, 0, 0, 0.07, 0.08],
-          ],
-          (y) => (y < 0.03 ? white : coat),
-        ),
-        wool(warm, [0, 0.36, 0], 0.12, 0.065),
-        rod([0.02, 0.35, 0.1], [0.06, 0.2, 0.38], 0.05, 0.065, warm),
-        blob(white, [0.06, 0.18, 0.42], [0.06, 0.06, 0.06]),
-        blob(white, [0.19, 0.02, 0], [0.09, 0.09, 0.09]),
+        skin([[-0.085, 0, 0, 0.07, 0.085], [-0.05, 0, 0, 0.13, 0.15], [0.02, 0, 0, 0.17, 0.193], [0.09, 0, 0, 0.165, 0.185], [0.14, 0, 0, 0.13, 0.145]], (y) => (y < 0.01 ? white : coat)),
+        blob(white, [0.18, 0.01, 0], [0.09, 0.09, 0.09]),
       ]),
       on: "",
       at: [0, 0.44, 0],
     },
-    head: { shape: join([...face, ...bow]), on: "trunk", at: [0, 0.38, 0] },
-    earA: { shape: ear, on: "head", at: [0.02, 0.37, -0.1] },
-    earB: { shape: ear, on: "head", at: [0.02, 0.37, 0.1] },
-    armA: { shape: join([bone(0.3, [[0, 0.06, 0.06], [1, 0.045, 0.045]], () => coat), blob(white, [0, -0.33, 0], [0.06, 0.06, 0.06])]), on: "trunk", at: [0, 0.27, -0.12] },
-    armB: { shape: join([bone(0.3, [[0, 0.06, 0.06], [1, 0.045, 0.045]], () => coat), blob(white, [0, -0.33, 0], [0.06, 0.06, 0.06])]), on: "trunk", at: [0, 0.27, 0.12] },
+    loin: { shape: skin([[-0.07, 0, 0, 0.12, 0.14], [-0.02, 0, 0, 0.17, 0.19], [0.06, 0, 0, 0.162, 0.182], [0.13, 0, 0, 0.146, 0.164], [0.19, 0, 0, 0.1, 0.115]], () => coat), on: "", at: [0, 0.44 + loin, 0] },
+    chest: {
+      shape: join([
+        skin([[-0.09, 0, 0, 0.11, 0.12], [-0.05, 0, 0, 0.158, 0.178], [0.03, 0, 0, 0.142, 0.16], [0.11, 0, 0, 0.115, 0.13], [0.17, 0, 0, 0.07, 0.08]], () => coat),
+        wool(warm, [0, 0.15, 0], 0.12, 0.065),
+      ]),
+      on: "",
+      at: [0, 0.44 + chest, 0],
+    },
+    head: { shape: join([...face, ...bow]), on: "chest", at: [0, 0.17, 0] },
   };
-}
-
-// On its belly, the head toward -z.
-export function penguin(cap: string): Body {
-  const back = c(p.penguin),
-    beak = c(p.amber),
-    knit = c(cap);
-  const body = skin(
-    [
-      [-0.5, 0, 0.18, 0.05, 0.04],
-      [-0.42, 0, 0.21, 0.17, 0.14],
-      [-0.2, 0, 0.24, 0.27, 0.23],
-      [0.08, 0, 0.25, 0.28, 0.24],
-      [0.3, 0, 0.27, 0.2, 0.19],
-      [0.4, 0, 0.3, 0.13, 0.13],
-    ],
-    (_y, _x, up) => (up < 0.1 ? white : back),
-  );
-  body.rotateX(-Math.PI / 2);
-  const face: T.BufferGeometry[] = [
-    blob(back, [0, 0.1, -0.1], [0.19, 0.18, 0.18]),
-    blob(beak, [0, 0.06, -0.31], [0.055, 0.032, 0.1]),
-    // A woollen cap with a bobble.
-    skin([[0.16, 0, -0.08, 0.19, 0.18], [0.25, 0, -0.07, 0.15, 0.14], [0.31, 0, -0.06, 0.06, 0.06]], (y) => (y < 0.17 ? white : knit)),
-    blob(white, [0, 0.34, -0.06], [0.055, 0.055, 0.055]),
-  ];
-  for (const s of [-1, 1])
-    face.push(
-      blob(white, [s * 0.095, 0.1, -0.2], [0.075, 0.085, 0.08]),
-      blob(dark, [s * 0.1, 0.115, -0.272], [0.024, 0.034, 0.018]),
-    );
-  const flipper = skin(
-    [
-      [0, 0, 0, 0.05, 0.09],
-      [0.2, 0, 0.03, 0.035, 0.1],
-      [0.4, 0, 0.1, 0.012, 0.03],
-    ],
-    () => back,
-  );
-  const wing = (s: number) => {
-    const g = flipper.clone();
-    g.rotateZ((-s * Math.PI) / 2);
-    return g;
-  };
-  return {
-    trunk: { shape: join([body, blob(beak, [-0.1, 0.16, 0.56], [0.06, 0.03, 0.11]), blob(beak, [0.1, 0.16, 0.56], [0.06, 0.03, 0.11])]), on: "", at: [0, 0, 0] },
-    head: { shape: join(face), on: "trunk", at: [0, 0.27, -0.36] },
-    armA: { shape: wing(-1), on: "trunk", at: [-0.22, 0.28, -0.12] },
-    armB: { shape: wing(1), on: "trunk", at: [0.22, 0.28, -0.12] },
-  };
+  ["A", "B"].forEach((s, k) => {
+    body[`ear${s}0`] = { shape: root, on: "head", at: [0.02, 0.37, k ? 0.1 : -0.1] };
+    body[`ear${s}1`] = { shape: tip, on: `ear${s}0`, at: [0, 0.28, 0] };
+    body[`thigh${s}`] = { shape: leg.top, on: "", at: [0, 0.42, 0] };
+    body[`shin${s}`] = { shape: leg.low, on: "", at: [0, 0.27, 0] };
+    body[`boot${s}`] = { shape: leg.boot, on: "", at: [0, RABBIT_BINDING.high, 0] };
+    body[`upper${s}`] = { shape: arm.top, on: "", at: [0, 0.7, 0] };
+    body[`fore${s}`] = { shape: arm.low, on: `upper${s}`, at: [0, -upper, 0] };
+    body[`paw${s}`] = { shape: arm.paw, on: `fore${s}`, at: [0, -fore, 0] };
+  });
+  body.scarf0 = { shape: skin([[0.03, 0, 0, 0.04, 0.05], [-0.08, 0, 0, 0.046, 0.058], [-0.18, 0, 0, 0.044, 0.056]], () => warm), on: "chest", at: [0.05, 0.14, 0.09] };
+  body.scarf1 = { shape: join([skin([[0.02, 0, 0, 0.04, 0.052], [-0.08, 0, 0, 0.05, 0.062], [-0.17, 0, 0, 0.05, 0.064]], () => warm), blob(white, [0, -0.2, 0], [0.062, 0.062, 0.062])]), on: "scarf0", at: [0, -0.17, 0] };
+  return body;
 }
 
 // Tall, long in the leg, a long scarf and a longer tail. Sideways like a hare.
@@ -238,8 +203,8 @@ export function leopard(): Body {
       }),
       (y, x, z) => fur(y + at, x, z),
     );
-  const loin = LOIN[1],
-    chest = loin + CHEST[1];
+  const loin = LEOPARD.loin[1],
+    chest = loin + LEOPARD.chest[1];
   const body: Body = {
     board: { shape: join([board(c(p.lens), 1.7, 0.33), blob(c(p.amber), [0, 0.03, 0], [0.11, 0.012, 0.3])]), on: "", at: [0, 0.03, 0] },
     hips: { shape: piece(-0.13, 0.24, 0), on: "", at: [0, 0.78, 0] },
@@ -275,9 +240,9 @@ export function leopard(): Body {
   return body;
 }
 const DOWN = new T.Vector3(0, -1, 0);
-/** Puts the leopard's parts where its joints are. */
-export function poseLeopard(parts: Record<string, T.Object3D>, pose: LeopardPose) {
-  const j = leopardJoints(pose),
+/** Puts the parts of one with limbs where its joints are. */
+function poseBody(parts: Record<string, T.Object3D>, j: Joints) {
+  const 
     way = new T.Vector3(),
     turn = new T.Quaternion();
   for (const n of ["hips", "loin", "chest"] as const) {
@@ -300,9 +265,19 @@ export function poseLeopard(parts: Record<string, T.Object3D>, pose: LeopardPose
     hang(parts[`fore${s}`], arm.bend, arm.end);
     parts[`fore${s}`].quaternion.premultiply(turn.copy(parts[`upper${s}`].quaternion).invert());
   });
+}
+export function poseLeopard(parts: Record<string, T.Object3D>, pose: BoardPose) {
+  poseBody(parts, leopardJoints(pose));
   // Out behind it whichever way the hips lean, curling up toward the tip.
   for (let k = 0; k < TAIL; k++) parts[`tail${k}`].rotation.set(pose.tail(k), 0, k ? 0.04 + 0.06 * k : 1.25 - 0.3 * pose.fold + 0.2 * pose.sit);
   for (let k = 0; k < SCARF; k++) parts[`scarf${k}`].rotation.set((k ? 0.02 : -1.15) - pose.scarf(k), 0, k ? 0 : 0.15 - 0.5 * pose.fold);
+}
+export function poseRabbit(parts: Record<string, T.Object3D>, pose: RabbitPose) {
+  poseBody(parts, boardJoints(RABBIT, pose));
+  ["A", "B"].forEach((s, ear) => {
+    for (let k = 0; k < 2; k++) parts[`ear${s}${k}`].rotation.set(pose.ears(ear, k), 0, k ? -0.08 : 0.1);
+  });
+  for (let k = 0; k < 2; k++) parts[`scarf${k}`].rotation.set((k ? 0.1 : -1.05) - pose.scarf(k), 0, k ? 0 : 0.2 - 0.5 * pose.fold);
 }
 export const SIZE: Record<Who, number> = { rabbit: 1.25, penguin: 1.35, leopard: 1.7 };
 
@@ -322,8 +297,11 @@ export function figure(body: Body, coat: T.Material) {
 /** A kind of animal: many bodies, one mesh a part. */
 function troupe(scene: T.Scene, body: Body, many: number, coat: T.Material) {
   const names = Object.keys(body);
-  const drawn = names.map((n) => {
-    const m = new T.InstancedMesh(body[n].shape, coat, many);
+  // Parts of one shape, such as both thighs, share a mesh.
+  const shapes = [...new Set(names.map((n) => body[n].shape))];
+  const place = names.map((n, k) => ({ of: shapes.indexOf(body[n].shape), nth: names.slice(0, k).filter((o) => body[o].shape === body[n].shape).length }));
+  const drawn = shapes.map((shape) => {
+    const m = new T.InstancedMesh(shape, coat, many * names.filter((n) => body[n].shape === shape).length);
     m.frustumCulled = false;
     m.userData.keep = true;
     scene.add(m);
@@ -348,63 +326,12 @@ function troupe(scene: T.Scene, body: Body, many: number, coat: T.Material) {
       if (!shown) whole.scale.setScalar(0);
       whole.updateMatrixWorld(true);
       names.forEach((n, k) => {
-        drawn[k].setMatrixAt(i, parts[n].matrixWorld);
-        drawn[k].instanceMatrix.needsUpdate = true;
+        const { of, nth } = place[k];
+        drawn[of].setMatrixAt(nth * many + i, parts[n].matrixWorld);
+        drawn[of].instanceMatrix.needsUpdate = true;
       });
     },
   };
-}
-
-type Mood = { time: number; number: number; sit: number; since: number | null; greet: number; calm: boolean };
-/** Half a turn about the middle of its body, which lies this high. */
-const MIDDLE = 0.24;
-function penguinPose(parts: Record<string, T.Object3D>, whole: T.Object3D, b: Boarder, here: Riding, m: Mood) {
-  const { time, number, sit, calm } = m,
-    { trunk, head, armA, armB } = parts,
-    sway = (rate: number, wide: number, late = number) => (calm ? 0 : wide * Math.sin(time * rate + late)),
-    // On its feet, until it is run into.
-    stands = b.play === "ring" || b.play === "surf" ? 1 - sit : 0,
-    flap = (v: number) => {
-      armA.rotation.set(0, 0, -v);
-      armB.rotation.set(0, 0, v);
-    };
-  // Run into, all of them spin on their bellies like tops.
-  const top = m.since !== null && sit && !calm ? smooth(m.since / 2.4) * 4 * Math.PI : 0;
-  trunk.position.set(0, 0, 0);
-  trunk.rotation.set(0, top, sway(6.5, 0.1, number * 2));
-  head.rotation.set(-0.12, sway(2, 0.3), 0);
-  if (stands) {
-    if (here.face !== undefined) whole.rotation.y = here.face;
-    // Up on its toes at every beat, and from one foot to the other.
-    const hop = calm ? 0 : Math.abs(Math.sin(time * 5.5 + (b.play === "ring" ? (b.place ?? 0) * 2 * Math.PI : 0)));
-    trunk.position.y = stands * (0.62 + (b.play === "ring" ? 0.16 * hop : 0));
-    trunk.rotation.set((stands * Math.PI) / 2, 0, 0);
-    trunk.rotateY(sway(5.5, b.play === "ring" ? 0.14 : 0.24));
-    head.rotation.set((-stands * Math.PI) / 2, sway(3, 0.35), 0);
-    // Flipper in flipper, or out like one who walks a rope.
-    if (b.play === "ring") flap(0.1 + 0.25 * hop);
-    else {
-      armA.rotation.set(0, 0, sway(7, 0.5));
-      armB.rotation.set(0, 0, sway(7, 0.5));
-    }
-  } else if (b.play === "leap" && !sit) {
-    // Nose up, over the top and down, or once head over heels.
-    const turn = (0.5 - here.air) * 1.1 + (calm ? 0 : (here.flip ?? 0) * 2 * Math.PI);
-    trunk.rotation.set(turn, 0, 0);
-    trunk.position.set(0, MIDDLE * (1 - Math.cos(turn)), MIDDLE * -Math.sin(turn));
-    flap(0.35 + sway(20, 0.7));
-  } else if (b.play === "spin") {
-    // On its back, flippers wide, round and round; run into, it rolls over.
-    const over = Math.PI * (1 - sit);
-    trunk.rotation.set(0, calm ? 0 : (here.spin ?? 0) * 2 * Math.PI + top, over);
-    trunk.position.y = 0.52 * (1 - sit);
-    head.rotation.set(0.25, sway(4, 0.4), 0);
-    flap(-0.2 + sway(8, 0.35));
-  } else {
-    // In a line, flippers up and down one after another; the rest greet.
-    flap(b.play === "train" ? 0.35 + sway(7, 0.6, -number * 0.9) + 0.5 * m.greet : 0.25 + 0.9 * m.greet);
-    trunk.rotation.x = sway(5, 0.12);
-  }
 }
 
 // Where the wall is measured for one that comes to its lip (x): nearer to it
@@ -516,9 +443,11 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
           // Run into, it sits down with a bump, slides on and waves.
           sit = since === null ? 0 : smooth(since / 0.25) * (1 - smooth((since - 2.4) / 0.5)),
           // The skier is close: it holds up a paw.
-          greet = sit || (here.z > r.z - 3 && here.z < r.z + 26 && Math.abs(here.x - r.x) < 9 ? smooth((26 - (here.z - r.z)) / 10) : 0);
+          greet = Math.max(sit, smooth((r.z + 26 - here.z) / 10) * smooth((here.z - r.z + 4) / 4) * smooth((11 - Math.abs(here.x - r.x)) / 4));
         n.set(0, 1, 0);
-        if (here.air < 0 || b.who === "penguin") n.copy(r.surface(b.who === "leopard" && here.swing !== undefined ? Math.max(-STEEP, Math.min(STEEP, here.x)) : here.x, here.z).normal as T.Vector3);
+        if (!here.over) n.copy(r.surface(b.who === "penguin" || b.mid !== undefined ? here.x : Math.max(-STEEP, Math.min(STEEP, here.x)), here.z).normal as T.Vector3);
+        // Over the lip it rights itself, the higher the more.
+        if (b.who === "rabbit" && here.up > 0) n.lerp(up, 0.75 * smooth(here.up / 1.1)).normalize();
         // Nose first, down the hill a little more as it turns.
         const yaw = Math.atan2(-here.way * here.pace * 1.6, -(0.35 + (1 - here.pace) * 0.9));
         whole.position.set(here.x, y, here.z);
@@ -529,19 +458,22 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
         const time = calm ? 0 : r.time;
         // Its breast is square to the board: where the skier is from there.
         const back = Math.atan2(here.x - r.x, Math.max(0.5, here.z - r.z));
-        const toSkier = (turn: number) => Math.max(-1.7, Math.min(1.7, Math.atan2(Math.sin(back - turn + Math.PI), Math.cos(back - turn + Math.PI))));
+        const ahead = 0.15 - Math.PI / 2,
+          square = back - yaw + Math.PI / 2,
+          to = Math.atan2(Math.sin(square), Math.cos(square)),
+          // As far round as a neck goes; not at one right behind its back.
+          look = ahead + (Math.max(-1.7, Math.min(1.7, to)) - ahead) * greet * (1 - smooth((Math.abs(to) - 1.9) / 1));
         if (b.who === "penguin") {
-          penguinPose(parts, whole, b, here, { time, number, sit, since, greet, calm });
+          penguinRide(parts, whole, b, here, { time, number, sit, since, greet, calm });
         } else if (b.who === "leopard") {
-          const free = b.mid !== undefined,
-            ahead = 0.15 - Math.PI / 2;
+          const free = b.mid !== undefined;
           const pose = leopardRide({
             crossing: free ? undefined : here.over ? 1 + here.air : here.swing,
             carve: free ? (here.x - b.mid!) / b.reach : 0,
             time,
             sit,
             greet: here.over ? 0 : greet,
-            look: ahead + (toSkier(yaw + Math.PI / 2) - ahead) * (here.over ? 0 : greet),
+            look: here.over ? ahead : look,
           });
           if (here.over) {
             // It leaves one wall and comes down on the other square to the
@@ -571,26 +503,22 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
           if (calm) pose.tail = pose.scarf = () => 0;
           poseLeopard(parts, pose);
         } else {
-          const air = here.air >= 0 ? 0.5 : -1,
-            bend = air >= 0 ? 0.35 : 0.12 + 0.18 * (1 - here.pace),
-            wave = calm ? 0 : Math.sin(time * 11 + number);
-          const hip = 0.42,
-            low = hip * (1 - bend * 0.55) * (1 - sit) + 0.2 * sit;
-          parts.legs.position.y = low;
-          parts.legs.scale.y = low / hip;
-          parts.trunk.position.y = low + 0.02;
-          parts.trunk.position.x = 0.12 * bend + 0.25 * sit;
-          parts.trunk.rotation.set(0, 0, 0.3 * bend + 0.2 * bend - 0.35 * sit);
-          // The breast is square to the board: look where it goes, or, with
-          // the skier near, back up the hill at the skier.
-          const ahead = Math.PI / 2 - 0.15;
-          parts.head.rotation.set(0, -ahead + (toSkier(yaw + Math.PI / 2) + ahead) * greet, -parts.trunk.rotation.z * 0.8);
-          const out = air >= 0 ? 1.9 : 1.15;
-          parts.armA.rotation.set(out + greet * (1.5 + 0.35 * wave), 0, -0.25);
-          parts.armB.rotation.set(-out - sit * 1.2, 0, -0.25);
-          const flop = air >= 0 ? 0.15 : 0.5 + 0.12 * wave;
-          parts.earA.rotation.set(flop, 0, 0.1);
-          parts.earB.rotation.set(flop + 0.12, 0, 0.1);
+          const free = b.mid !== undefined,
+            // How far through its hop over the lip, 0..1.
+            hop = free ? 0 : Math.max(0, Math.min(1, ((((here.swing ?? 0) + 0.5) % 1) - 0.5 + RABBIT_HOP) / (2 * RABBIT_HOP)));
+          const pose = rabbitRide({
+            crossing: free ? undefined : here.swing,
+            carve: free ? (here.x - b.mid!) / b.reach : 0,
+            time,
+            sit,
+            greet,
+            look,
+            star: number % 2 === 1,
+            late: number * 1.7,
+          });
+          // Some spin once round in the air.
+          if (!calm && number % 3 === 1 && hop > 0 && hop < 1) whole.rotateY(2 * Math.PI * smooth(hop));
+          poseRabbit(parts, pose);
         }
         crew.draw(k, true);
         spot.position.set(here.x, ground + 0.05, here.z);

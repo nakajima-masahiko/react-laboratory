@@ -1,8 +1,11 @@
 import * as T from "three";
-import { figure, leopard, penguin, poseLeopard, rabbit, SIZE } from "./boarder-model";
+import { figure, leopard, poseLeopard, poseRabbit, rabbit, SIZE } from "./boarder-model";
 import type { Descent } from "./engine";
 import type { Who } from "./festival";
-import { BINDING, leopardRide, type LeopardPose } from "./leopard-pose";
+import type { BoardPose } from "./board-pose";
+import { BINDING, leopardRide } from "./leopard-pose";
+import { penguin, posePenguin, STANDS, type Wing } from "./penguin-model";
+import { RABBIT_BINDING, rabbitRide, type RabbitPose } from "./rabbit-pose";
 import { alpine as p } from "./palette";
 import type { V } from "./bear-pose";
 import { smooth } from "./traps";
@@ -208,13 +211,10 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
     };
     // One on two legs: seen from the camera as it looks to -z at yaw -90°.
     const OUT = -Math.PI / 2;
-    const stand = (parts: Record<string, T.Object3D>, hip: number, bend: number) => {
-      const h = hip * (1 - 0.5 * bend);
-      parts.legs.position.y = h;
-      parts.legs.scale.y = h / hip;
-      parts.trunk.position.y = h + 0.02;
-      parts.trunk.rotation.set(0, 0, 0.3 * bend);
-    };
+    const mixed = (a: V, b: V, k: number): V => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+    // Whoever was run into comes closer and nods: all is well again.
+    const made = arc(t, 8.2, 10.4),
+      one = sorry.has("rabbit") ? "hare" : sorry.has("penguin") ? "bird" : sorry.has("leopard") ? "champion" : null;
     // The hare with the ribbon: rides in, leaps, claps with both paws.
     const hares = (n: "hare" | "hare2", from: [number, number], home: [number, number], a: number, late: number) => {
       const u = ramp(t, a, a + 1.1),
@@ -226,18 +226,36 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
         face = n === "hare" ? lerp(0, OUT, ramp(t, 3.3, 3.8)) : OUT;
       const parts = put(n, lerp(from[0], home[0], u) - 0.2 * clapping, lerp(from[1], home[1], u), hop + bob, lerp(-0.9, face, there), t > a);
       parts.board.visible = there < 1;
-      stand(parts, 0.42, 0.25 * (1 - there) + 0.3 * arc(t, 2.05, 2.4) * (n === "hare" ? 1 : 0));
-      const wave = Math.sin(beat * 10 + late),
-        up = Math.max(clapping, together);
-      parts.armA.rotation.set(lerp(0.7, clapping > together ? 0.15 : 2.45 + 0.2 * wave, up), 0, -2.3 * clapping);
-      parts.armB.rotation.set(-lerp(0.7, clapping > together ? 0.15 : 2.45 - 0.2 * wave, up), 0, -2.3 * clapping);
-      parts.head.rotation.set(0.12 * Math.sin(beat * 2.2 + late), 0, 0);
-      const flop = 0.12 + 0.3 * bob + 0.06 * wave;
-      parts.earA.rotation.set(-flop, 0, 0.1);
-      parts.earB.rotation.set(flop, 0, 0.1);
-      return parts;
+      const step = (beat + late) % 0.9,
+        wave = Math.sin(beat * 10 + late),
+        first = n === "hare" ? 1 : 0,
+        // It crouches before every leap, tucks its legs up, and gives after.
+        crouch = Math.max(first * arc(t, 2.02, 2.42), 0.8 * first * arc(t, 3, 3.35), together * 0.7 * Math.max(arc(step, 0.62, 0.95), arc(step - 0.9, -0.28, 0.05), arc(step, 0.42, 0.72))),
+        tuck = Math.max(first * arc(t, 2.4, 3.05), 0.8 * together * arc(step, 0.05, 0.45)),
+        ride = rabbitRide({ carve: Math.sin(t * 3.4 + late), time: beat, sit: 0, greet: 0, look: 0.15 - Math.PI / 2, late });
+      const hand = (s: number): V => {
+        const rest = mixed([-0.1, -0.15, s * 0.19], [-0.02, 0.32, s * (0.34 + 0.05 * wave * s)], together);
+        return mixed(rest, [-0.27, 0.29, s * 0.14], clapping);
+      };
+      const pose: RabbitPose = {
+        ...ride,
+        knee: lerp(ride.knee, 0.5 + 1.35 * crouch + 0.9 * tuck, there),
+        fold: lerp(ride.fold, 0.02 + 0.5 * crouch + 0.012 * Math.sin(beat * 2.1 + late), there),
+        side: lerp(ride.side, 0.05 * Math.sin(beat * 1.3 + late) + 0.4 * made * (one === n ? 1 : 0), there),
+        twist: lerp(ride.twist, 0.1 * Math.sin(beat * 1.1 + late), there),
+        shift: lerp(ride.shift, 0.015 * Math.sin(beat * 1.3 + late), there),
+        feet: { wide: lerp(RABBIT_BINDING.wide, 0.13, there), high: lerp(RABBIT_BINDING.high, 0.095, there) },
+        hands: [mixed(ride.hands[0], hand(-1), there), mixed(ride.hands[1], hand(1), there)],
+        look: lerp(ride.look, 0, there),
+        nod: 0,
+        tilt: 0.13 * Math.sin(beat * 2.2 + late),
+        // Apart, each to its own side; up as it comes down, back as it leaps.
+        ears: (ear, k) => lerp(ride.ears(ear, k), (ear ? 1 : -1) * (k ? 0.1 + 0.35 * crouch : 0.12 + 0.3 * tuck) + (k ? 0.1 : 0.05) * wave, there),
+        scarf: (k) => ride.scarf(k) * lerp(1, 0.4, there) - (k ? 0 : 0.6 * there),
+      };
+      poseRabbit(parts, pose);
     };
-    const first = hares("hare", [6, -12], [0.92, -0.2], 1.1, 0);
+    hares("hare", [6, -12], [0.92, -0.2], 1.1, 0);
     hares("hare2", [7, -12], [1.5, 1.15], 5.6, 0.35);
 
     // Penguins: on the belly, or up on their feet (up 0..1).
@@ -247,11 +265,26 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
         rock = Math.sin(beat * 5.5 + late * 3);
       parts.trunk.rotation.set((up * Math.PI) / 2 - (dive * Math.PI) / 2, 0, 0);
       parts.trunk.rotateY(0.12 * rock * up);
-      parts.trunk.position.set(0, up * 0.62, 0);
-      parts.head.rotation.set((-up * Math.PI) / 2, 0.2 * Math.sin(beat * 2 + late) * up, 0);
-      const flap = lerp(0.35, 0.3 + 0.75 * together + 0.3 * Math.sin(beat * 11 + late), up) + 0.6 * dive * Math.sin(beat * 24);
-      parts.armA.rotation.set(0, 0, -flap);
-      parts.armB.rotation.set(0, 0, flap);
+      parts.trunk.position.set(0, up * STANDS, 0);
+      // Flippers down its sides, then up with joy; stuck, they beat the air.
+      const beats = Math.sin(beat * 11 + late),
+        fuss = dive * Math.sin(beat * 24),
+        kick = dive ? Math.sin(beat * 17) : 0;
+      posePenguin(parts, {
+        stand: up,
+        arch: 0.1 * (1 - up) + 0.04 * up * Math.sin(beat * 1.9 + late),
+        raise: 0.55 * (1 - dive),
+        // A penguin looks with one eye, then with the other.
+        turn: 0.62 * Math.tanh(2.5 * Math.sin(beat * 1.5 + late * 2 + 0.6)) * up,
+        nod: 0.1 * up * Math.sin(beat * 1.3 + late) - (dive * Math.PI) / 2,
+        tilt: -0.1 * rock * up,
+        wings: [-1, 1].map((s) => ({
+          lift: lerp(0.15, 0, up) + 0.6 * fuss,
+          sweep: lerp(0.5, lerp(1.2 + 0.08 * s * rock, -0.25 + 0.3 * beats, together), up),
+          bend: up * (0.12 - 0.25 * together * Math.cos(beat * 11 + late)) - 0.3 * fuss,
+        })) as [Wing, Wing],
+        feet: up ? [Math.max(0, rock) * up, Math.max(0, -rock) * up] : [0.7 * kick, -0.7 * kick],
+      });
       return parts;
     };
     {
@@ -274,8 +307,8 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
       hat.visible = out > 0.5;
       cast.diver.whole.updateMatrixWorld(true);
       parts.head.getWorldPosition(spot);
-      hat.position.set(spot.x + 0.03, spot.y + 0.44, spot.z + 0.02);
-      hat.scale.set(0.2, 0.09, 0.2);
+      hat.position.set(spot.x + 0.03, spot.y + 0.31, spot.z + 0.03);
+      hat.scale.set(0.15, 0.08, 0.15);
     }
     {
       const u = ramp(t, 5.9, 7);
@@ -297,7 +330,6 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
       const peek = ramp(t, 5.4, 5.7) * (1 - ramp(t, 6.9, 7.3));
       parts.shades.position.set(-0.03 * peek, -0.055 * peek, 0);
       parts.shades.visible = given === 0;
-      const mixed = (a: V, b: V, k: number): V => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
       const ride = leopardRide({ carve: Math.sin(t * 3.2), time: beat, sit: 0, greet: 0, look: 0.15 - Math.PI / 2 });
       // It stands easy, its weight from one foot to the other, and breathes.
       const ease = Math.sin(beat * 0.9),
@@ -307,7 +339,7 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
       // The arm that is nearer to the camera reaches out in front.
       front = mixed(front, [-0.56, 0.12, -0.24], Math.min(1, bump * 1.25));
       front = mixed(front, [-0.1, 0.74, -0.3 + 0.07 * Math.sin(beat * 3)], together);
-      const pose: LeopardPose = {
+      const pose: BoardPose = {
         ...ride,
         knee: lerp(ride.knee, 0.32 + 0.5 * bump + 0.05 * ease, there),
         fold: lerp(ride.fold, 0.03 + 0.2 * bump + 0.015 * Math.sin(beat * 1.7), there),
@@ -345,15 +377,11 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
       gift.scale.lerpVectors(s, scale, given);
     }
 
-    // Whoever was run into comes closer and nods: all is well again.
-    const made = arc(t, 8.2, 10.4);
-    const one = sorry.has("rabbit") ? "hare" : sorry.has("penguin") ? "bird" : sorry.has("leopard") ? "champion" : null;
     heart.visible = one !== null && made > 0 && !low;
     if (one) {
       const o = cast[one].whole;
       o.position.x += -Math.sign(o.position.x) * 0.16 * made;
       o.rotation.x = 0;
-      if (one === "hare") first.trunk.rotation.x = -0.28 * made;
       heart.position.set(o.position.x * 0.62, o.position.y + 1.75 + 0.5 * ramp(t, 8.2, 10.4), o.position.z - 0.35);
       heart.scale.setScalar(0.42 * Math.min(1, made * 2.5));
     }
