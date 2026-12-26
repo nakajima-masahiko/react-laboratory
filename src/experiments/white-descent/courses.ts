@@ -14,6 +14,10 @@ import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import { auroraCourse } from "./aurora-pipe";
 import { alpenBahn } from "./alpen-bahn";
+import { snowShrine } from "./snow-shrine";
+import { fjordRun } from "./fjord-run";
+import { prayerRidge } from "./prayer-ridge";
+import { emberRun } from "./ember-run";
 import type { Pipe } from "./festival";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
@@ -50,7 +54,11 @@ export type CourseId =
   | "reindeer-pass"
   | "avalanche-run"
   | "aurora-pipe"
-  | "alpen-bahn";
+  | "alpen-bahn"
+  | "snow-shrine"
+  | "fjord-run"
+  | "prayer-ridge"
+  | "ember-run";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -147,6 +155,8 @@ export type Course = {
   signs?: WaySign[];
   // Where the snow is the same in every weather.
   sheltered?: (x: number, z: number) => boolean;
+  // How long each drift of new snow is, of every 90 m (weather.ts); absent: 50.
+  drifts?: number;
   // Bear cubs sit in their places and throw instead.
   throwers?: "cubs";
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.
@@ -167,8 +177,9 @@ export type Course = {
   leap?: { from: number; z: number; left: number };
   // What a cliff is made of at (x, z) (colour only, with a grid).
   cliff?: (x: number, z: number) => "rock" | "ice";
-  // What stands on the piste as a tree; absent: firs.
-  woods?: "birch";
+  // What stands on the piste as a tree; absent: firs. rime: firs under a thick coat
+  // of rime, with all else of the course in Japan (shrine-scene.ts).
+  woods?: "birch" | "rime";
   // Rows (z) beside which no trees grow (scenery only).
   treeless?: (z: number) => boolean;
   // Set when a course has changed so much that its old bests and ghosts no
@@ -191,6 +202,12 @@ export type Course = {
   lane?: (z: number) => [number, number];
   // The red railway of the Alps and all that belongs to it (alps-scene.ts).
   railway?: boolean;
+  // The sea and the harbour of Norway (fjord-scene.ts).
+  fjord?: boolean;
+  // The flags and the monastery of the Himalayas (himal-scene.ts).
+  himal?: boolean;
+  // The lava, the geysers and the horses of Iceland (ember-scene.ts).
+  ember?: boolean;
   // One of the world tour: on a map of its own (WorldTour.tsx).
   world?: boolean;
   // Speed limits (m/s) with and without the tuck.
@@ -830,6 +847,10 @@ export const courses: Course[] = [
   avalancheRun,
   auroraCourse,
   alpenBahn,
+  snowShrine,
+  fjordRun,
+  prayerRidge,
+  emberRun,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
@@ -838,5 +859,9 @@ export * from "./reindeer-pass";
 export * from "./avalanche-run";
 export * from "./aurora-pipe";
 export * from "./alpen-bahn";
+export * from "./snow-shrine";
+export * from "./fjord-run";
+export * from "./prayer-ridge";
+export * from "./ember-run";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

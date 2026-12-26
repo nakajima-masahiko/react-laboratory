@@ -45,14 +45,16 @@ export function blade(ribs: [number, number, number][], side: number, tone: (out
 }
 
 // Flying toward -z.
-function shapes() {
+function shapes(sea = false) {
   const coat = new T.Color(p.eagle),
     dark = new T.Color(p.eagleDark),
     nape = new T.Color(p.eagleGold),
     beak = new T.Color(p.dark),
     yellow = new T.Color(p.gold),
     white = new T.Color(p.white),
-    pale = new T.Color(p.serowPale);
+    pale = new T.Color(p.serowPale),
+    // The eagle of the sea has a white tail.
+    tint = sea ? new T.Color(p.frost) : pale;
   const body = skin(
     [
       [-0.42, 0, 0, 0.05, 0.04],
@@ -75,8 +77,9 @@ function shapes() {
     rod([side * 0.06, -0.09, 0.08], [side * 0.06, -0.13, 0.22], 0.045, 0.026, pale),
     blob(yellow, [side * 0.06, -0.135, 0.26], [0.03, 0.022, 0.05]),
   ];
-  const tail = blade([[0, 0.3, 0.72], [0.07, 0.3, 0.75], [0.15, 0.36, 0.73], [0.2, 0.44, 0.68]], 1, (_o, back) => (back ? dark : pale)),
-    other = blade([[0, 0.3, 0.72], [0.07, 0.3, 0.75], [0.15, 0.36, 0.73], [0.2, 0.44, 0.68]], -1, (_o, back) => (back ? dark : pale));
+  const fan: [number, number, number][] = sea ? [[0, 0.26, 0.95], [0.1, 0.27, 0.92], [0.22, 0.36, 0.84], [0.3, 0.5, 0.72]] : [[0, 0.3, 0.72], [0.07, 0.3, 0.75], [0.15, 0.36, 0.73], [0.2, 0.44, 0.68]],
+    tail = blade(fan, 1, (_o, back) => (back && !sea ? dark : tint)),
+    other = blade(fan, -1, (_o, back) => (back && !sea ? dark : tint));
   const arm = (side: number) =>
     blade(
       [[0, -0.2, 0.18], [0.16, -0.24, 0.2], [0.34, -0.27, 0.21], [ARM, -0.27, 0.2]],
@@ -107,6 +110,45 @@ function shapes() {
     ]),
     arms: [arm(-1), arm(1)],
     hands: [hand(-1), hand(1)],
+  };
+}
+/** The white-tailed eagle that flies ahead of the skier over the fjord. */
+export function seaEagle(coat: T.Material) {
+  const whole = new T.Group(),
+    trunk = new T.Group(),
+    shape = shapes(true);
+  whole.scale.setScalar(2);
+  whole.add(trunk);
+  const part = (g: T.BufferGeometry, to: T.Object3D, at: [number, number, number]) => {
+    const o = new T.Group();
+    o.position.set(...at);
+    o.add(new T.Mesh(g, coat));
+    to.add(o);
+    return o;
+  };
+  part(shape.body, trunk, [0, 0, 0]);
+  const wings = [-1, 1].map((s, k) => {
+    const arm = part(shape.arms[k], trunk, [s * 0.1, 0.05, -0.06]);
+    return { s, arm, hand: part(shape.hands[k], arm, [s * ARM, 0, 0]) };
+  });
+  return {
+    whole,
+    pose({ i, time, run, lean, glad, calm }: { i: number; time: number; run: number; lean: number; glad: number; calm: boolean }) {
+      const up = smooth(run * 1.6),
+        t = calm ? 0 : time * 5 + i * 2,
+        // Long glides, and beats as it takes off.
+        beat = Math.max(1 - up, smooth(Math.sin(time * 0.8 + i) * 2.2 - 0.5)) * Math.min(1, run * 4),
+        flap = Math.sin(t) * 0.55 * beat;
+      // Its back is toward whoever follows; it banks deep in the turns.
+      trunk.rotation.set(0.55 * up - 0.25 * (1 - up), 0, -lean * 1.7);
+      for (const { s, arm, hand } of wings) {
+        const fold = 1 - up;
+        arm.rotation.set(0, -s * 1.2 * fold, s * (0.16 * up + flap), "ZYX");
+        hand.rotation.set(0, 0, s * (-0.06 + flap * 0.75));
+        hand.scale.setScalar(1 - 0.75 * fold);
+      }
+      return 0.32 + up * (3.9 + 0.5 * glad - (calm ? 0 : 0.12 * Math.sin(t) * beat));
+    },
   };
 }
 /** The outline of the bird from above, for its shadow (m). */

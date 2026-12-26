@@ -2,6 +2,10 @@ import * as T from "three";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 import { alpsScenery } from "./alps-scene";
+import { fjordScenery } from "./fjord-scene";
+import { emberScenery } from "./ember-scene";
+import { himalScenery } from "./himal-scene";
+import { shrineScenery } from "./shrine-scene";
 import { bearModel } from "./bear-model";
 import { pitOpen, smooth } from "./traps";
 import { cubScenery } from "./cubs-scene";
@@ -35,7 +39,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
   const pits = r.trial ? [] : (r.course.pits ?? []);
   const fish = r.trial ? [] : (r.course.fish ?? []);
   const { reindeer = [], snowmen = [], bridges = [], comers = [], monkeys = [], families = [], broods = [], sleepers = [], shakers = [], dashers = [], fork, warnings = [], lords = [], pairs = [], skateway, bells = [], signs = [], company = [], fishers = [] } = r.trial ? {} : r.course;
-  if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs, bells].some((list) => list.length) && !r.course.railway) return null;
+  if (![bears, pits, fish, reindeer, snowmen, bridges, comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs, bells].some((list) => list.length) && !r.course.world) return null;
   const steps = [bearScenery()];
   if (bridges.length) steps.push(bridgeScenery(scene, r, bridges, materials));
   if (snowmen.length) steps.push(snowmanScenery(scene, r, snowmen, materials));
@@ -66,6 +70,10 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
     );
   }
   if (r.course.railway) steps.push(alpsScenery(scene, r, materials));
+  if (r.course.ember) steps.push(emberScenery(scene, r, materials));
+  if (r.course.himal) steps.push(himalScenery(scene, r, materials));
+  if (r.course.fjord) steps.push(fjordScenery(scene, r, materials));
+  if (r.course.woods === "rime") steps.push(shrineScenery(scene, r, materials));
   if (r.course.pipe) steps.push(festivalScenery(scene, r, r.course.pipe, materials));
   if (r.course.lake) {
     ridgeScenery(scene, r, materials);

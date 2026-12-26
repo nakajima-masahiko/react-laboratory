@@ -60,8 +60,8 @@ export function skin(rings: Ring[], paint: (at: number, x: number, z: number) =>
   return g;
 }
 /** An egg of one colour. */
-export function blob(color: T.Color, [x, y, z]: V, [a, b, c]: V, turn = 0) {
-  const g = new T.SphereGeometry(1, 12, 9);
+export function blob(color: T.Color, [x, y, z]: V, [a, b, c]: V, turn = 0, round: [number, number] = [12, 9]) {
+  const g = new T.SphereGeometry(1, ...round);
   g.deleteAttribute("uv");
   g.scale(a, b, c);
   g.rotateZ(turn);

@@ -4,19 +4,27 @@ import { bearModel } from "./bear-model";
 import { blob, join, mix as tint, rod, skin } from "./body-shapes";
 import { figure, SIZE as BOARDERS } from "./boarder-model";
 import { catchAt, clearOf, leadAt, mateAt, wayAt, type Fisher, type Mate } from "./company";
+import { seaEagle } from "./eagle-model";
 import type { Descent } from "./engine";
 import { bendHare, hareFigures } from "./hare-model";
 import { hoofed } from "./hoofed";
+import { horseShapes } from "./horse-model";
 import { troutShapes } from "./lake-scene";
 import { alpine as p } from "./palette";
 import { penguin, posePenguin } from "./penguin-model";
+import { craneFigure } from "./crane-model";
 import { deerShapes } from "./reindeer-model";
 import { deerPose, STRIDE } from "./reindeer-pose";
+import { sealFigure } from "./seal-model";
 import { serowShapes } from "./serow-model";
 import { FOX_SCALE, foxFigure, foxShapes, HIP } from "./skater-model";
 import { snowmanShapes } from "./snowman-scene";
 import { smooth } from "./traps";
+import { mooseShapes } from "./moose-model";
+import { tanukiShapes } from "./tanuki-model";
 import { ballShape } from "./tumble-scene";
+import { yakShapes } from "./yak-model";
+import { yetiFigure } from "./yeti-model";
 
 // The friends that run ahead of the skier (company.ts), in the bodies of the
 // animals the courses know already. All but the reindeer, who wear a collar,
@@ -241,7 +249,59 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
+    moose: () => herd(mooseShapes(), 1.62, false),
+    tanuki: () => herd(tanukiShapes(), 0.92, false),
+    horse: () => herd(horseShapes(p.bay, p.bayMane), 1.42, false),
+    yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
+    seal() {
+      const { whole, turned, pose } = sealFigure(coat);
+      whole.scale.setScalar(1.3);
+      scene.add(whole);
+      return {
+        whole,
+        shade: shadow(0.55, 1.2),
+        faces: true,
+        kicks: 1.4,
+        spin: (time) => 2 * Math.PI * smooth((time - 3.4) / 1.2),
+        pose({ i, time, run, lean, glad, calm }) {
+          const t = calm ? 0 : time + i * 1.3;
+          turned.rotation.z = -lean * 0.9 + 0.08 * Math.sin(t * 4) * run;
+          pose(t, { lift: 0.05 + 0.45 * glad, clap: glad * run, wag: run });
+          // A small hop now and then.
+          return calm ? 0 : 0.5 * run * Math.max(0, Math.sin(t * 2.1)) ** 3;
+        },
+      };
+    },
+    yeti() {
+      const { whole, turned, pose } = yetiFigure(coat);
+      whole.scale.setScalar(1.45);
+      scene.add(whole);
+      return {
+        whole,
+        shade: shadow(1, 1.1),
+        faces: true,
+        kicks: 2,
+        // It turns right round for a look at who follows.
+        spin: (time) => Math.PI * (smooth((time - 2.2) / 0.7) + smooth((time - 5.2) / 0.7)),
+        pose({ time, run, lean, glad, calm }) {
+          const t = calm ? 0 : time;
+          turned.rotation.z = -lean * 0.8;
+          pose(t, { sit: 1, wave: Math.max(glad, 0.55 + 0.45 * Math.sin(t * 0.9)) * run, look: 0.2 * Math.sin(t * 1.3) });
+          return calm ? 0 : 0.06 * run * Math.abs(Math.sin(t * 9));
+        },
+      };
+    },
+    crane() {
+      const { whole, pose } = craneFigure(coat);
+      scene.add(whole);
+      return { whole, shade: shadow(0.8, 0.7), faces: true, kicks: 0, pose };
+    },
+    eagle() {
+      const { whole, pose } = seaEagle(coat);
+      scene.add(whole);
+      return { whole, shade: shadow(0.8, 0.6), faces: true, kicks: 0, pose };
+    },
     ball(m) {
       const whole = new T.Group(),
         ball = mesh(snowballs(), whole),

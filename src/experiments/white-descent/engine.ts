@@ -1328,6 +1328,11 @@ export class Descent {
     if (lane) {
       const near = clamp((this.x - lane[1]) / 6 + 1, 0, 1) - clamp((lane[0] - this.x) / 6 + 1, 0, 1);
       target = target * (near * this.steering > 0 ? 1 - Math.abs(near) : 1) - near * 0.14;
+      if (near) {
+        // A fence that comes in turns the tips along it, rather than push.
+        const side = near > 0 ? 1 : 0;
+        target -= near * Math.max(0, (lane[side] - this.course.lane!(this.z + 1)[side]) * Math.sign(near));
+      }
     }
     const hold = !this.trial && this.course.pipe && this.grounded ? pipeHold(this.course.pipe, this.x, this.z) : null;
     if (hold) target += hold.side * hold.push * 0.7;
@@ -1386,7 +1391,14 @@ export class Descent {
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -this.half, this.half);
     this.z = Math.min(this.length, this.z + vz * STEP);
-    if (lane) this.x = clamp(this.x, ...this.course.lane!(this.z));
+    if (lane) {
+      const inside = clamp(this.x, ...this.course.lane!(this.z));
+      // Against the fence one slides on along it, in the air as well.
+      if (inside !== this.x) {
+        this.x = inside;
+        this.travelHeading = clamp(Math.atan2(inside - previous.x, this.z - previous.z), -1.12, 1.12);
+      }
+    }
     if (!this.trial && this.course.pipe) {
       // Never put there at once, only led: the walls rise under the skis.
       const to = pipeHold(this.course.pipe, this.x, this.z)?.x ?? this.x,
