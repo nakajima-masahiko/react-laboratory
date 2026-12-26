@@ -879,8 +879,9 @@ export function mountDescent(
         skylineSeed = (Math.imul(skylineSeed, 1664525) + 1013904223) >>> 0;
         return skylineSeed / 4294967296;
       }, light.fog, weather === "clear" ? 1 : weather === "dusk" ? 0.6 : 0.12);
-  // Falling snow hides the distant ridges altogether.
-  if (far && !flakes) {
+  // Falling snow hides the distant ridges altogether; behind the railway of
+  // ALPEN BAHN one peak stands alone (alps-scene.ts).
+  if (far && !flakes && !race.course.railway) {
     scene.add(far);
     materials.push(far.material);
   }
