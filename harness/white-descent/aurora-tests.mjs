@@ -25,14 +25,17 @@ test("only AURORA PIPE has a half-pipe, and it is always night there", () => {
   assert.ok(c.secret);
 });
 
-test("every line finishes; in the pipe nobody falls, whatever they do", () => {
+test("every line finishes; nobody falls, whatever they do, nor from the last big jump", () => {
   for (const assistance of ["beginner", "expert"])
     for (const seed of seeds)
       for (const name of Object.keys(lines)) {
         const r = ride(c, seed, name, { assistance });
         assert.ok(r.finished, `${assistance} ${seed} ${name}`);
         if (["random", "crash", "boundary"].includes(name)) continue;
-        assert.deepEqual([r.falls, r.strikes, r.crests], [0, 0, 0], `${assistance} ${seed} ${name}`);
+        // In the air once: over the last big jump, which the way round avoids.
+        const round = ["safe", "no-brake"].includes(name);
+        assert.deepEqual([r.falls, r.strikes, r.crests], [0, 0, round ? 0 : 1], `${assistance} ${seed} ${name}`);
+        if (!round) assert.ok(r.air > 3, `${name} ${r.air}`);
       }
 });
 
@@ -45,7 +48,7 @@ test("the walls carry the skier up and turn the skis back: over a metre up, neve
         let high = 0;
         while (r.phase === "skiing") {
           const side = Math.floor(r.z / 70) % 2 ? 1 : -1;
-          r.step({ steer: r.z > 130 && r.z < 560 ? side : clamp(-r.x * 0.1), tuck, brake: false });
+          r.step({ steer: pipeShare(pipe, r.z) > 0.5 ? side : clamp(-r.x * 0.1), tuck, brake: false });
           if (pipeShare(pipe, r.z) < 0.5) continue;
           assert.ok(Math.abs(r.x) <= PIPE_REACH && r.grounded, `${seed} ${r.z}`);
           high = Math.max(high, r.y - r.ground(0, r.z));
@@ -76,10 +79,11 @@ test("the animals never stand still nor jump about, and set off long before the 
     }
   }
   const r = descent();
-  put(r, 0, 200, 0);
-  r.approach(200, 0);
-  const b = pipeRabbits[4], before = r.come(b);
-  for (let i = 0; i < 120; i++) r.approach(200, 1 / 120);
+  const b = pipeRabbits[4], z = b.z - 40;
+  put(r, 0, z, 0);
+  r.approach(z, 0);
+  const before = r.come(b);
+  for (let i = 0; i < 120; i++) r.approach(z, 1 / 120);
   assert.ok(r.come(b) > before + 10);
 });
 

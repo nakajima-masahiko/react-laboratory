@@ -45,8 +45,14 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
     posts.push({ x, y: y + tall / 2, z, s: [0.1, tall, 0.1] });
     lights.push({ x, y: y + tall, z, paint: paints[i % paints.length] });
   };
+  const end = r.course.length;
   for (let z = 8, i = 0; z < pipe.start; z += 9, i++) for (const side of [-1, 1]) hang(side * (13 + 2 * noise(i, side)), z, 2.4, i);
-  for (let z = pipe.start + 18, i = 0; z < pipe.end - 14; z += 7, i++) for (const side of [-1, 1]) hang(side * (PIPE_LIP + 0.6), z, 1.7 + 0.5 * (i % 2), i + (side > 0 ? 2 : 0));
+  for (let z = pipe.start + 18, i = 0; z < end; z += 7, i++) {
+    // Higher over the crossing and beside the last slope, so that they are
+    // seen over those who stand there.
+    const low = pipeShare(pipe, z) > 0.15;
+    if (low || (z > pipe.end && i % 2)) for (const side of [-1, 1]) hang(side * (PIPE_LIP + 0.6), z, low ? 1.7 + 0.5 * (i % 2) : 2.6, i + (side > 0 ? 2 : 0));
+  }
   many(new T.SphereGeometry(0.34, 10, 8), glow, lights.map((l) => ({ ...l, s: [1, 1.2, 1] })));
   many(box, wood, posts);
   // Their light: soft discs that face the skier.
@@ -71,7 +77,7 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
     scene.add(halos);
   }
   // Stalls beside the way round, their counters lit.
-  const stalls = Array.from({ length: 7 }, (_, i) => ({ x: -PIPE_FENCE - 4.5, z: 150 + i * 62, paint: [p.coral, p.zenith, p.amber, p.blossom][i % 4] }));
+  const stalls = Array.from({ length: Math.floor((pipe.end - pipe.start - 90) / 62) }, (_, i) => ({ x: -PIPE_FENCE - 4.5, z: pipe.start + 72 + i * 62, paint: [p.coral, p.zenith, p.amber, p.blossom][i % 4] })).filter(({ z }) => pipeShare(pipe, z) > 0.9);
   const at = stalls.map((s) => ({ ...s, y: r.ground(s.x, s.z) }));
   many(box, wood, at.flatMap(({ x, y, z }) => [
     { x, y: y + 0.6, z, s: [2.2, 1.2, 4] as [number, number, number] },
@@ -106,11 +112,12 @@ export function festivalScenery(scene: T.Scene, r: Descent, pipe: Pipe, material
   ]);
   const crowd = [hare, bird].map((shape, kind) => {
     const list: { x: number; y: number; z: number; turn: number; tall: number; beat: number }[] = [];
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 280; i++) {
       const side = noise(i, 3 + kind) < 0.5 ? -1 : 1,
-        z = pipe.start + 30 + noise(i, 5 + kind) * (pipe.end - pipe.start - 60),
+        z = pipe.start + 30 + noise(i, 5 + kind) * (end - pipe.start - 38),
         x = side * (PIPE_LIP + 1.6 + noise(i, 7 + kind) * 3.6);
-      if (pipeShare(pipe, z) < 0.6) continue;
+      // Not where the ways cross.
+      if (z < pipe.end && pipeShare(pipe, z) < 0.6) continue;
       // Facing the pipe, and a little up the hill.
       list.push({ x, y: r.ground(x, z) - 0.04, z, turn: side * (Math.PI / 2 - 0.5), tall: 1.15 + 0.35 * noise(i, 9), beat: noise(i, 11) });
     }

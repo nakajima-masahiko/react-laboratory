@@ -10,6 +10,8 @@ export type Pipe = {
   rise: number;
   // How high the walls stand at z (m), where they stand in full.
   tall: (z: number) => number;
+  // Where they sink away and rise again, for a crossing on open snow.
+  gap?: { from: number; to: number };
 };
 /** Half the flat floor, and where the lips stand (x). */
 export const PIPE_FLOOR = 7;
@@ -26,7 +28,8 @@ const smooth = (v: number) => {
 };
 
 /** How much of the walls stands at z, 0..1. */
-export const pipeShare = (p: Pipe, z: number) => smooth((z - p.start) / p.rise) * smooth((p.end - z) / p.rise);
+export const pipeShare = (p: Pipe, z: number) =>
+  smooth((z - p.start) / p.rise) * smooth((p.end - z) / p.rise) * (p.gap ? 1 - smooth((z - p.gap.from) / p.rise) * smooth((p.gap.to - z) / p.rise) : 1);
 /** The height of the pipe over the slope it stands on. */
 export function pipeUp(p: Pipe, x: number, z: number) {
   const out = Math.abs(x),
@@ -76,6 +79,8 @@ export type Boarder = {
   // The one it stands on: they go, and are run into, as one.
   on?: Boarder;
   chick?: boolean;
+  // On open snow: it weaves down beside this line (x) instead.
+  mid?: number;
 };
 // Along the snow from the middle to the lip.
 const WALL = 12.6;
@@ -120,7 +125,7 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
   const come = p ?? b.at,
     beat = b.beat + (come - b.z) / b.leg,
     z = b.z + b.down * (come - b.z);
-  if (b.who === "leopard") {
+  if (b.who === "leopard" && b.mid === undefined) {
     // Up one wall, off its lip, right across over the pipe, and down the other.
     const count = Math.floor(beat + 0.5),
       u = beat + 0.5 - count,
@@ -148,7 +153,7 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
     s = b.reach * Math.sin(a),
     over = Math.max(0, Math.abs(s) - PIPE_EDGE);
   const plain: Riding = {
-    x: across(s) - Math.sign(s) * Math.min(0.5, over),
+    x: b.mid === undefined ? across(s) - Math.sign(s) * Math.min(0.5, over) : b.mid + s,
     z: z - (b.loop / 2) * Math.cos(a),
     up: over,
     over: false,
@@ -215,15 +220,29 @@ export function surfers(z: number, x: number, to: -1 | 1): Boarder[] {
   return [under, { ...under, play: "surf", chick: true, on: under }];
 }
 /** The champion: over the skier's head as the skier comes to z. */
-export const championAt = (z: number): Boarder => ({
+export const championAt = (z: number, ahead = 175): Boarder => ({
   kind: "boarder",
   who: "leopard",
   z,
-  at: z - 175,
+  at: z - ahead,
   leg: 70,
   // At the top of a flight a little before that, where one still sees it.
   beat: 0.4,
   reach: PIPE_EDGE,
   down: 0.5,
   loop: 0,
+});
+/** One that comes along down to the finish, weaving beside the line at mid. */
+export const besideAt = (who: Who, z: number, mid: number, beat: number, play?: Play): Boarder => ({
+  kind: "boarder",
+  who,
+  z,
+  at: z - 270,
+  leg: play === "leap" ? 95 : 60,
+  beat,
+  reach: 1.8,
+  down: 0.6,
+  loop: 0,
+  mid,
+  play,
 });

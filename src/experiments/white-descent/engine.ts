@@ -999,7 +999,7 @@ export class Descent {
     this.emit(o.kind);
     if (o.kind === "boarder") {
       this.tumbles++;
-      this.speed *= 0.62;
+      this.speed *= 0.68;
       return;
     }
     if (o.kind === "eagle" || o.kind === "owl" || o.kind === "hare") {
