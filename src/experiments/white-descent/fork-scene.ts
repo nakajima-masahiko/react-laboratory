@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Fork } from "./bear-tricks";
+import type { WaySign } from "./courses";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 
@@ -19,7 +20,7 @@ function board(text: string, right: boolean, colour: string) {
   c.fillStyle = p.white;
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.font = '700 132px "Hiragino Sans", "Noto Sans JP", sans-serif';
+  c.font = `700 ${Math.min(132, 330 / text.length)}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
   c.fillText(text, right ? 188 : 324, 118);
   // The arrow, on the side of the way.
   c.translate(right ? 418 : 94, 112);
@@ -100,17 +101,29 @@ export function forkScenery(scene: T.Scene, r: Descent, fork: Fork, materials: T
     m.frustumCulled = false;
     scene.add(m);
   }
-  // The signs, side by side where the ways part, high enough to ski under.
+  signScenery(scene, r, [{ x: fork.between - 1, z: fork.signs, left: "林道", right: "近道" }], materials);
+}
+
+/** Two signs side by side where ways part, high enough to ski under. */
+export function signScenery(scene: T.Scene, r: Descent, signs: readonly WaySign[], materials: T.Material[]) {
+  const dim = dims[r.course.weather ?? "clear"];
+  const own = <M extends T.Material>(m: M) => (materials.push(m), m);
+  const wood = own(new T.MeshLambertMaterial({ color: p.bark })),
+    cap = own(new T.MeshLambertMaterial({ color: p.white })),
+    box = new T.BoxGeometry(1, 1, 1);
   const W = 6.4,
     H = 2.8,
     LOW = 2.3;
   const face = new T.PlaneGeometry(W, H);
-  for (const [text, side, colour] of [
-    ["林道", -1, p.pine],
-    ["近道", 1, p.coral],
-  ] as const) {
-    const x = fork.between - 1 + side * (W / 2 + 0.5),
-      z = fork.signs,
+  for (const [text, side, colour, sign] of signs.flatMap(
+    (s) =>
+      [
+        [s.left, -1, s.calm === "right" ? p.coral : p.pine, s],
+        [s.right, 1, s.calm === "right" ? p.pine : p.coral, s],
+      ] as const,
+  )) {
+    const x = sign.x + side * (W / 2 + 0.5),
+      z = sign.z,
       y = r.ground(x, z) + LOW + H / 2;
     const map = board(text, side > 0, colour),
       m = new T.Mesh(face, own(new T.MeshBasicMaterial({ map, color: new T.Color(dim, dim, dim) })));

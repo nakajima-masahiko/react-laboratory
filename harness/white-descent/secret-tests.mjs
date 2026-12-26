@@ -1,12 +1,13 @@
 // SECRET VALLEY: its own mesh, the drops and the way back up, the hare on
-// the clock, the birch wood, the snowfield, and a safe way past everything
+// the clock, the lanes and their rungs, the birch wood with its bells, the
+// snowfield, the avenue, and a safe way past everything
 // hard that a novice always gets down.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, STEP, courses, secretValley: c, valleyPath, valleyCrevasse, valleyCentre } = core;
-const { birchWoods, birchRide, birchCut, valleyDrop, valleyKicker, conditions, weatherOrder } = core;
+const { birchWoods, birchWay, birchBells, logRows, ramps, wayHalf, wideEdge, lanes, rungs, laneSnow, valleyDrop, valleyKicker, conditions, weatherOrder } = core;
 const { medal, gridCells, playTape, Recorder, readTape } = core;
 const seeds = [147, 1, 23, 100041, 339056];
 const none = { steer: 0, tuck: false, brake: false };
@@ -26,7 +27,7 @@ test("no ordinary course has a mesh of its own, drops or a hare; of the hidden o
     assert.equal(r.snapshot().valley, undefined);
   }
   for (const o of courses.filter((o) => o !== c)) assert.equal(o.hare, undefined);
-  assert.ok(c.secret && c.length === 1300);
+  assert.ok(c.secret && c.length === 1990);
 });
 
 test("the skier stands on the very triangles that are drawn", () => {
@@ -58,7 +59,8 @@ test("the skier stands on the very triangles that are drawn", () => {
   }
 });
 
-test("32-35 degrees at the start; the path is 11 m wide, level and winding, with a cliff on each side", () => {
+test("32-35 degrees at the start; four lanes 11 m wide, level and winding, with cliffs between", () => {
+  assert.equal(lanes.length, 4);
   for (const seed of seeds) {
     const r = descent(seed);
     for (let z = 2; z < 84; z += 4) {
@@ -66,36 +68,89 @@ test("32-35 degrees at the start; the path is 11 m wide, level and winding, with
       assert.ok(s > 31.8 && s < 35.3, `${seed} ${z}: ${s}`);
     }
     for (let z = valleyPath.start + 15; z < valleyPath.end - 15; z += 3) {
-      const m = valleyCentre(z), y = r.ground(m, z);
-      for (const d of [-5.4, 0, 5.4]) {
-        assert.ok(Math.abs(r.ground(m + d, z) - y) < 0.3, `${z} ${d}`);
-        assert.equal(r.overDrop(m + d, z), null);
-      }
-      for (const d of [-7.1, 7.1]) {
-        assert.ok(y - r.ground(m + d, z) > 25, `${z} ${d}`);
-        assert.ok(r.overDrop(m + d, z));
-        assert.ok(Math.abs(r.rim(m + d, z) - y) < 0.3);
-      }
-      // The way round: 20 m and more, no drop.
-      for (let d = -36; d <= -16.1; d += 1) assert.equal(r.overDrop(m + d, z), null);
+      const m = valleyCentre(z), y = r.ground(m + lanes[0], z);
+      lanes.forEach((lane, i) => {
+        for (const d of [-5.4, 0, 5.4]) {
+          assert.ok(Math.abs(r.ground(m + lane + d, z) - y) < 0.35, `${z} ${lane} ${d}`);
+          assert.equal(r.overDrop(m + lane + d, z), null);
+        }
+        // To the next lane: a drop, but where a rung leads across.
+        const x = m + lane + 7.1,
+          rung = rungs.find((g) => g.from === i && z > g.a - 3 && z < g.b + 3);
+        if (rung) return void (z > rung.a + 1 && z < rung.b - 1 && assert.ok(!r.overDrop(m + lane + 8.5, z), `${z} ${lane}`));
+        assert.ok(y - r.ground(m + lane + 8.5, z) > 25, `${z} ${lane}`);
+        assert.ok(r.overDrop(x, z));
+        assert.ok(Math.abs(r.rim(x, z) - y) < 0.35);
+      });
+      // The way round: 24 m and more, no drop.
+      for (let d = -46; d <= wideEdge - 0.1; d += 1) assert.equal(r.overDrop(m + d, z), null);
     }
   }
-  const x = Array.from({ length: 160 }, (_, i) => valleyCentre(180 + i));
+  const x = Array.from({ length: valleyPath.end - valleyPath.start }, (_, i) => valleyCentre(valleyPath.start + i));
   assert.ok(Math.max(...x) > 5 && Math.min(...x) < -5);
 });
 
-test("the autopilot on the safe way: 55-70 s, every gate, no fall, on every seed; the fast way gains 3-8 s", () => {
+test("from every lane one can cross again and again; each lane changes its snow, and the snow the speed", () => {
+  // Ways down: over a rung or past it, from every lane to every lane.
+  const reach = (from) => {
+    let at = new Set([from]);
+    for (const g of [...rungs].sort((p, q) => p.a - q.a)) {
+      const next = new Set(at);
+      if (at.has(g.from)) next.add(g.from + 1);
+      if (at.has(g.from + 1)) next.add(g.from);
+      at = next;
+    }
+    return at;
+  };
+  lanes.forEach((_, i) => assert.equal(reach(i).size, 4, `${i}`));
+  assert.ok(rungs.length >= 9 && rungs.every((g) => g.b - g.a >= 40));
+  const speeds = {};
+  lanes.forEach((lane, i) => {
+    const kinds = new Set();
+    for (let z = valleyPath.start + 5; z < valleyPath.end; z += 5) kinds.add(laneSnow(lane, z));
+    assert.ok(kinds.size >= 2, `lane ${i}`);
+  });
+  // At least two kinds side by side all the way, and ice in some lane of most.
+  let iced = 0, all = 0;
+  for (let z = valleyPath.start + 20; z < valleyPath.end; z += 5) {
+    const kinds = lanes.map((lane) => laneSnow(lane, z));
+    assert.ok(new Set(kinds).size >= 2, `${z} ${kinds}`);
+    all++;
+    if (kinds.includes("ice")) iced++;
+  }
+  assert.ok(iced / all > 0.8, `${iced / all}`);
+  for (const kind of ["ice", "packed", "powder"]) {
+    let best = null;
+    lanes.forEach((lane) => {
+      for (let z = valleyPath.start + 10; z < valleyPath.end - 60; z += 5) {
+        let to = z;
+        while (to < valleyPath.end - 10 && laneSnow(lane, to) === kind) to += 5;
+        if (!best || to - z > best.long) best = { lane, z, long: to - z };
+      }
+    });
+    const r = descent();
+    put(r, valleyCentre(best.z) + best.lane, best.z, 22);
+    while (r.z < best.z + Math.min(best.long, 100) - 3) {
+      const t = valleyCentre(r.z + 14) + best.lane;
+      r.step({ ...none, tuck: true, steer: Math.max(-1, Math.min(1, (Math.atan2(t - r.x, 14) - r.heading) * 3)) });
+    }
+    speeds[kind] = r.speed;
+  }
+  assert.ok(speeds.ice > speeds.packed + 0.4 && speeds.packed > speeds.powder + 1.5, JSON.stringify(speeds));
+});
+
+test("the autopilot on the safe way: 88-100 s, every gate, no fall, on every seed; the fast way gains 2.5-8 s", () => {
   for (const assistance of ["beginner", "expert"])
     for (const seed of seeds) {
       for (const name of ["safe", "no-brake", "fast"]) {
         const r = ride(c, seed, name, { assistance }), at = `${assistance} ${seed} ${name}`;
         assert.ok(r.finished, at);
         assert.deepEqual([r.falls, r.strikes, r.drops, r.missed], [0, 0, 0, 0], at);
-        assert.ok(r.time > 55 && r.time < 70, `${at} ${r.time}`);
+        assert.ok(r.time > 88 && r.time < 100, `${at} ${r.time}`);
         assert.equal(medal(r.score, c.medals), name === "fast" ? "gold" : "silver", `${at} ${r.score}`);
       }
       const gain = ride(c, seed, "safe", { assistance }).time - ride(c, seed, "fast", { assistance }).time;
-      assert.ok(gain > 3 && gain < 8, `${assistance} ${seed} ${gain}`);
+      assert.ok(gain > 2.5 && gain < 8, `${assistance} ${seed} ${gain}`);
       // Hands off, or into the crevasse without a jump: late, never lost.
       for (const name of ["straight", "tuck", "no-jump"]) {
         const r = ride(c, seed, name, { assistance });
@@ -104,40 +159,47 @@ test("the autopilot on the safe way: 55-70 s, every gate, no fall, on every seed
     }
 });
 
-test("over the edge: down, then back before the path, the second time before the way round", () => {
+test("over the edge: down, then back up the same lane, the third time on the way round", () => {
   const [path] = c.narrows;
-  for (const seed of seeds) {
-    const r = descent(seed);
-    put(r, 0, 170, 14);
-    for (const back of [...path.back, path.back[1]]) {
-      const drops = r.drops;
-      while (r.drops === drops) r.step({ ...none, steer: 1 });
-      const { x, y } = r;
-      assert.ok(r.snapshot().valley.slipping);
-      while (!r.fallRemaining) {
-        r.step({ ...none, jump: true });
-        assert.ok(r.y <= y + 1e-9 || r.fallRemaining, "never up again");
+  for (const seed of seeds)
+    for (const [i, lane] of lanes.entries())
+      for (const z of [215, 300, 430, 560, 630]) {
+        const r = descent(seed), at = `${seed} ${lane} ${z}`;
+        let from = z;
+        put(r, valleyCentre(z) + lane + 8.5, z, 14);
+        // Where a rung crosses, fall beside it.
+        while (!r.overDrop(valleyCentre(from) + lane + 8.5, from)) from += 5;
+        for (const time of [0, 1, 2]) {
+          Object.assign(r, { x: valleyCentre(from) + lane + 6.4, z: from, speed: 14 });
+          r.y = r.rim(r.x, r.z);
+          const drops = r.drops;
+          while (r.drops === drops) r.step({ ...none, steer: 1 });
+          assert.ok(r.snapshot().valley.slipping);
+          const { y } = r;
+          while (!r.fallRemaining) {
+            r.step({ ...none, jump: true });
+            assert.ok(r.y <= y + 1e-9 || r.fallRemaining, "never up again");
+          }
+          assert.deepEqual([r.grounded, r.speed, r.overDrop(r.x, r.z)], [true, 0, null], at);
+          assert.equal(r.y, r.ground(r.x, r.z));
+          const u = r.x - valleyCentre(r.z);
+          if (time === 2) assert.ok(u < wideEdge - 4, `${at} ${u}`);
+          else {
+            // On the lane it fell from, a little higher up.
+            assert.ok(lanes.some((l, k) => Math.abs(u - l) < 1 && (k === i || k === i + 1)), `${at} ${u}`);
+            assert.ok(from - r.z > 8 && from - r.z < 45, `${at} ${r.z}`);
+          }
+          while (r.fallRemaining) r.step(none);
+        }
+        assert.deepEqual([r.falls, r.drops], [3, 3]);
       }
-      assert.ok(Math.abs(x) < 60);
-      assert.deepEqual([r.x, r.z, r.grounded, r.speed], [back.x, back.z, true, 0]);
-      assert.equal(r.y, r.ground(back.x, back.z));
-      assert.ok(back.z < path.start);
-      while (r.fallRemaining) r.step(none);
-      // From here on toward the drop again.
-      Object.assign(r, { x: 0, z: 170, speed: 14, y: r.ground(0, 170) });
-    }
-    assert.deepEqual([r.falls, r.drops], [3, 3]);
-    // A new run starts with the first place again.
-    put(r, 0, 170, 14);
-    while (!r.fallRemaining) r.step({ ...none, steer: 1 });
-    assert.equal(r.x, path.back[0].x);
-  }
+  assert.ok(path.rescue);
 });
 
 test("near an edge simple steering points the tips back in, expert steering does not", () => {
   const drift = (assistance) => {
     const r = descent(147, { assistance });
-    put(r, valleyCentre(250) + 4.5, 250, 10);
+    put(r, valleyCentre(210) + lanes[1] + 4.5, 210, 10);
     r.step(none);
     return r.heading;
   };
@@ -148,20 +210,20 @@ test("near an edge simple steering points the tips back in, expert steering does
 test("the crevasse: a jump clears it, too early or none does not; snow bridges it on the left", () => {
   const over = (from, x = 0, speed = 14) => {
     const r = descent();
-    put(r, x, 365, speed);
-    while (r.phase === "skiing" && r.z < 400 && !r.drops)
+    put(r, x, 685, speed);
+    while (r.phase === "skiing" && r.z < 720 && !r.drops)
       r.step({ ...none, jump: r.z >= from && r.z < from + 3 });
     return r;
   };
-  for (const speed of [9, 14, 20]) for (const from of [383, 385]) assert.equal(over(from, 0, speed).drops, 0, `${speed} ${from}`);
-  for (const from of [368, 999]) assert.equal(over(from).drops, 1, `${from}`);
+  for (const speed of [9, 14, 20]) for (const from of [703, 705]) assert.equal(over(from, 0, speed).drops, 0, `${speed} ${from}`);
+  for (const from of [688, 999]) assert.equal(over(from).drops, 1, `${from}`);
   assert.equal(over(999, -20).drops, 0);
   const r = descent();
-  assert.ok(r.rim(0, 389) - r.ground(0, 389) > 14);
+  assert.ok(r.rim(0, 709) - r.ground(0, 709) > 14);
   assert.ok(valleyCrevasse.end - valleyCrevasse.start === 6);
   // Set back, there is room to gain the speed for it.
   put(r, c.narrows[1].back[0].x, c.narrows[1].back[0].z, 0);
-  while (r.z < 400 && !r.drops) r.step({ ...none, jump: r.z >= 383 });
+  while (r.z < 720 && !r.drops) r.step({ ...none, jump: r.z >= 703 });
   assert.equal(r.drops, 0);
 });
 
@@ -235,39 +297,68 @@ test("the ghost of a run with a fall waits and is set back; over the crevasse it
   });
 });
 
-test("the wood: a broad ride and a short cut clear of trees; no tree traps a skier", () => {
+test("the wood: three ways divide and join; the ride is clear, the others have logs and ramps", () => {
   assert.equal(c.woods, "birch");
-  const trees = c.obstacles().filter((o) => o.type === "tree");
-  assert.ok(trees.length > 350);
-  assert.ok(trees.every((t) => birchWoods.some((w) => t.z > w.start && t.z < w.end)));
-  let ride = 0, cut = 0;
-  for (const w of birchWoods)
-    for (let z = w.start; z < w.end; z++) {
-      ride += Math.hypot(1, birchRide(z + 1) - birchRide(z));
-      cut += Math.hypot(1, birchCut(z + 1) - birchCut(z));
+  const trees = c.obstacles().filter((o) => o.type === "tree"),
+    wooded = trees.filter((t) => t.z < 1600),
+    logs = trees.filter((t) => t.height < 1);
+  assert.ok(wooded.length > 450);
+  assert.ok(wooded.every((t) => birchWoods.some((w) => t.z > w.start && t.z < w.end)));
+  for (const w of birchWoods) {
+    // One at both ends, three in between.
+    for (const way of ["ride", "cut", "hops"])
+      for (const z of [w.start, w.end]) assert.ok(Math.abs(birchWay(way, z)) < 0.01);
+    const z = (w.start + w.end) / 2, at = ["ride", "cut", "hops"].map((way) => birchWay(way, z) * w.side);
+    assert.ok(at[0] - at[1] > wayHalf.ride + wayHalf.cut + 5 && at[1] - at[2] > wayHalf.cut + wayHalf.hops + 5, `${at}`);
+    assert.ok(w.logs.length && w.ramps.length);
+  }
+  for (const t of wooded) {
+    // The ride is clear of logs as well.
+    assert.ok(Math.abs(t.x - birchWay("ride", t.z)) > (t.height < 1 ? 10 + t.radius : 11), `ride ${t.x},${t.z}`);
+    if (t.height < 1) continue;
+    assert.ok(Math.abs(t.x - birchWay("cut", t.z)) >= 4, `cut ${t.x},${t.z}`);
+    assert.ok(Math.abs(t.x - birchWay("hops", t.z)) >= 5, `hops ${t.x},${t.z}`);
+    for (const o of wooded) assert.ok(o === t || Math.hypot(o.x - t.x, o.z - t.z) > 3, `${t.id} ${o.id}`);
+  }
+  // Over a log with a jump, down without one; off every ramp into the air.
+  assert.equal(logs.length, logRows.length * 3);
+  for (const z of logRows)
+    for (const jump of [true, false]) {
+      const r = descent();
+      put(r, birchWay("cut", z), z - 25, 21);
+      while (r.z < z + 12 && !r.strikes) {
+        r.step({ ...none, jump: jump && r.z > z - 9 && r.z < z - 7 });
+        if (!r.strikes) r.x = birchWay("cut", r.z);
+      }
+      assert.equal(r.strikes, jump ? 0 : 1, `${z} ${jump}`);
     }
-  assert.ok(ride > cut + 10, `${ride} ${cut}`);
-  for (const t of trees) {
-    assert.ok(Math.abs(t.x - birchRide(t.z)) >= 11, `ride ${t.x},${t.z}`);
-    assert.ok(Math.abs(t.x - birchCut(t.z)) >= 4, `cut ${t.x},${t.z}`);
-    for (const o of trees) assert.ok(o === t || Math.hypot(o.x - t.x, o.z - t.z) > 3, `${t.id} ${o.id}`);
+  for (const ramp of ramps) {
+    const r = descent();
+    put(r, ramp.x, ramp.z - 25, 21);
+    let high = 0;
+    while (r.z < ramp.z + 40) {
+      r.step(none);
+      r.x = birchWay("hops", r.z);
+      if (!r.grounded) high = Math.max(high, r.y - r.ground(r.x, r.z));
+    }
+    assert.ok(high > 0.5 && !r.falls, `${ramp.z} ${high}`);
   }
   // Straight into the trees, wherever: knocked down, never stuck.
   for (const x of [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50]) {
     const r = descent();
-    put(r, x, 470, 15);
-    while (r.phase === "skiing" && r.time < 120) r.step(none);
+    put(r, x, 795, 15);
+    while (r.phase === "skiing" && r.time < 140) r.step(none);
     assert.equal(r.phase, "finished", `${x} stuck at ${r.x},${r.z}`);
   }
 });
 
-test("1.3 km at about 20 degrees; the snowfield is open and never flat; from a standstill the skier gets going", () => {
+test("2 km at about 19 degrees; the snowfield is open and never flat; from a standstill the skier gets going", () => {
   const mean = (Math.atan(valleyDrop(c.length) / c.length) * 180) / Math.PI;
-  assert.ok(Math.abs(mean - 20) < 1.5, `${mean}`);
+  assert.ok(Math.abs(mean - 19.5) < 1.5, `${mean}`);
   assert.ok(Math.abs(valleyDrop(c.length) - c.stats.drop) < 5);
-  assert.ok(c.obstacles().every((o) => o.z < 945));
+  assert.ok(c.obstacles().every((o) => (o.z < birchWoods.at(-1).end || (Math.abs(o.x) === 26 && o.z > valleyKicker + 20))));
   const r = descent();
-  for (let z = 1000; z < c.length - 10; z += 5)
+  for (let z = 1620; z < c.length - 10; z += 5)
     if (Math.abs(z - valleyKicker) > 15)
       for (const x of [-40, 0, 40]) assert.ok(slopeAt(r, x, z) > 8, `${x},${z}`);
   for (let z = 10; z < c.length - 10; z += 20)
@@ -310,11 +401,11 @@ test("a novice with keys, late and unsteady, always gets down the safe way", () 
         assert.equal(r.phase, "finished", at);
         // In the wind and the falling snow one of them once goes over the edge.
         assert.ok(r.drops <= 1, at);
-        assert.ok(r.falls <= 4 && r.missed.length <= 2 && r.time < 100, `${at} ${r.falls} ${r.missed} ${r.time}`);
+        assert.ok(r.falls <= 4 && r.missed.length <= 2 && r.time < 135, `${at} ${r.falls} ${r.missed} ${r.time}`);
       }
 });
 
-test("a run saved when the course was 450 m long can still be watched, marked as of old", () => {
+test("a run saved when the course was 450 m or 1.3 km long can still be watched, marked as of old", () => {
   const { MoveRecorder, Replay, readSaved, older, emptyInput, ENGINE_VERSION } = core;
   const saved = (length) => {
     const r = new Descent(147, {}, undefined, { ...c, length }), tape = new Recorder(), moves = new MoveRecorder();
@@ -338,4 +429,133 @@ test("a run saved when the course was 450 m long can still be watched, marked as
   const race = descent(), replay = new Replay(old, race, emptyInput());
   replay.seek(replay.end);
   assert.ok(Math.abs(race.z - 450) < 1 && race.phase === "finished");
+});
+
+test("the bells: along the clear way, left and right in turn; turns ring them all, at any speed", () => {
+  const { tune, rungBetween } = core;
+  assert.equal(c.bells, birchBells);
+  assert.equal(c.bells.length, 21);
+  assert.deepEqual(c.bells.map((b) => b.note), tune.flat());
+  for (const o of courses) if (o !== c) assert.equal("bells" in new Descent(147, {}, undefined, o).snapshot(), false);
+  const sides = c.bells.map((b) => Math.sign(b.x - birchWay("ride", b.z)));
+  c.bells.forEach((b, i) => {
+    if (i % 7) {
+      assert.equal(sides[i], -sides[i - 1]);
+      assert.equal(b.z - c.bells[i - 1].z, 24);
+    }
+    // On its trunk, which stands beside the way.
+    assert.ok(c.obstacles().some((o) => o.x === b.trunk && o.z === b.z));
+    // No monkey throws this far.
+    assert.ok(c.monkeys.every((m) => core.aim(m, b.x).z - core.THROW > b.z));
+  });
+  const play = (wide, slow, assistance) => {
+    const r = descent(147, { assistance }), safe = lines.safe(c, 147);
+    const path = (z) => {
+      const middle = birchWay("ride", z), first = c.bells.findIndex((b) => birchWoods.some((w) => z > w.start && z < w.end && b.z > w.start && b.z < w.end));
+      const t = first < 0 ? -9 : (z - c.bells[first].z) / 24;
+      return t < -0.7 || t > 6.7 ? middle : middle + sides[first] * wide * Math.cos(Math.PI * t);
+    };
+    r.start();
+    while (r.phase === "skiing" && r.time < 240) {
+      let input = safe(r);
+      if (r.z > 780 && r.z < 1560) {
+        const lean = (path(r.z + 6) - path(r.z + 4)) / 2;
+        const want = Math.atan(lean + (path(r.z + 4) - r.x - 4 * Math.tan(r.heading)) * 0.07);
+        input = { steer: Math.max(-1, Math.min(1, (want - r.heading) * 3)), tuck: false, brake: r.speed > slow };
+      }
+      r.step(input);
+    }
+    return r;
+  };
+  for (const assistance of ["beginner", "expert"])
+    for (const slow of [11, 14]) {
+      const r = play(4, slow, assistance);
+      assert.deepEqual([r.snapshot().bells.rung, r.chain, r.falls], [21, 21, 0], `${assistance} ${slow}`);
+    }
+  // Flat out some are missed; without turns, more.
+  const swift = play(5, 99).snapshot().bells.rung, idle = play(0, 14).snapshot().bells.rung;
+  assert.ok(swift >= 15 && idle < 15, `${swift} ${idle}`);
+  // Each once, whether the skier comes by again or not.
+  const b = c.bells[3];
+  assert.deepEqual(rungBetween(c.bells, { x: b.x, z: b.z - 1 }, { x: b.x, z: b.z }), [b]);
+  assert.deepEqual(rungBetween(c.bells, { x: b.x, z: b.z }, { x: b.x, z: b.z + 1 }), []);
+  assert.deepEqual(rungBetween(c.bells, { x: b.x - 14, z: b.z - 1 }, { x: b.x - 14, z: b.z }), []);
+  // They cost nothing: the same run without them is the same to the tick.
+  const with_ = ride(c, 147, "safe"), without = ride({ ...c, bells: undefined, signs: undefined }, 147, "safe");
+  assert.deepEqual([with_.time, with_.falls], [without.time, without.falls]);
+});
+
+test("the replay rings the same bells at the same moments", () => {
+  const { MoveRecorder, Replay, readSaved, emptyInput, ENGINE_VERSION } = core;
+  const r = descent(), tape = new Recorder(), moves = new MoveRecorder(), policy = lines.safe(c, 147);
+  r.onStep = (i) => {
+    tape.sample(r, i);
+    moves.sample(r, null);
+  };
+  r.start();
+  while (r.phase === "skiing") r.step(policy(r));
+  const heard = c.bells.map((b) => (r.sinceRung(b) === null ? null : r.time - r.sinceRung(b)));
+  assert.ok(heard.filter((t) => t !== null).length > 5);
+  const run = { score: r.time, time: r.time, missed: 0, topSpeed: 80, falls: 0, splits: [] };
+  const saved = readSaved(structuredClone({
+    v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", seed: 147, mode: "race", run, tricks: 0,
+    tape: tape.tape(r.time, r.time), moves: moves.moves, monkeys: true,
+  }));
+  const race = descent(), replay = new Replay(saved, race, emptyInput());
+  replay.seek(replay.end);
+  c.bells.forEach((b, i) => {
+    const since = race.sinceRung(b);
+    assert.equal(since === null, heard[i] === null, `${i}`);
+    if (since !== null) assert.ok(Math.abs(race.time - since - heard[i]) < 0.1, `${i}`);
+  });
+  replay.seek(heard.find((t) => t !== null) - 0.5);
+  assert.ok(c.bells.every((b) => race.sinceRung(b) === null));
+});
+
+test("a run on the 1.3 km course is still watched on that course", () => {
+  const { valley1300, skiedOn, readSaved, older, MoveRecorder, Replay, emptyInput, ENGINE_VERSION } = core;
+  assert.deepEqual([valley1300.length, c.before, c.edition], [1300, valley1300, "1990"]);
+  const r = new Descent(147, {}, undefined, valley1300), tape = new Recorder(), moves = new MoveRecorder();
+  // Down the middle of its single path, over its crevasse.
+  const points = [
+    ...valley1300.gates,
+    ...Array.from({ length: 20 }, (_, i) => ({ x: valley1300.centre(160 + i * 10), z: 160 + i * 10 })),
+  ].sort((a, b) => a.z - b.z);
+  r.onStep = (i) => {
+    tape.sample(r, i);
+    moves.sample(r, null);
+  };
+  r.start();
+  while (r.phase === "skiing" && r.time < 400) {
+    const t = points.find((p) => p.z > r.z) ?? { x: 0, z: 1320 };
+    r.step({ ...none, jump: r.z > 383 && r.z < 386, steer: Math.max(-1, Math.min(1, (Math.atan2(t.x - r.x, Math.max(14, t.z - r.z)) - r.heading) * 3)) });
+  }
+  assert.equal(r.phase, "finished");
+  const run = { score: r.time, time: r.time, missed: 0, topSpeed: 80, falls: r.falls, splits: [] };
+  const saved = readSaved(structuredClone({
+    v: 1, at: 1, engine: ENGINE_VERSION, course: c.id, weather: "clear", seed: 147, mode: "race", run, tricks: 0,
+    tape: tape.tape(r.time, r.time), moves: moves.moves,
+  }));
+  assert.ok(saved && older(saved));
+  assert.equal(skiedOn(saved), valley1300);
+  const race = new Descent(147, {}, undefined, skiedOn(saved)), replay = new Replay(saved, race, emptyInput());
+  replay.seek(replay.end);
+  assert.ok(race.phase === "finished" && Math.abs(race.z - 1300) < 1);
+  replay.seek(replay.end / 2);
+  assert.ok(Math.abs(race.y - race.ground(race.x, race.z)) < 3);
+});
+
+test("the sound of the bells: in D major, soft to begin with, over within three seconds, in harmony along a row", () => {
+  const { tone, under, chimeOf, tune } = core, scale = [2, 4, 6, 7, 9, 11, 1];
+  for (const note of new Set(tune.flat())) {
+    assert.ok(scale.includes(note % 12), `${note}`);
+    assert.ok(scale.includes(under(note) % 12) && note - under(note) >= 8 && note - under(note) <= 9, `${note}`);
+    const pcm = tone(note);
+    assert.ok(pcm.length <= 24000 * 3 && Math.abs(pcm[0]) < 1e-6 && Math.abs(pcm.at(-1)) < 0.01);
+    assert.ok(pcm.every((v) => Number.isFinite(v) && Math.abs(v) < 2));
+  }
+  const [first, , third] = c.bells, last = c.bells[6];
+  assert.deepEqual(chimeOf(c.bells, first, 1).map((n) => n.note), [first.note]);
+  assert.equal(chimeOf(c.bells, third, 3).length, 2);
+  assert.ok(chimeOf(c.bells, last, 7).length > 5 && chimeOf(c.bells, last, 2).length === 1);
 });

@@ -82,12 +82,12 @@ export const lines = {
   random: (_c, seed) => random(seed),
   crash: (c) => crash(c),
 };
-export function ride(course, seed, name, options = {}) {
+export function ride(course, seed, name, options = {}, budget = BUDGET) {
   const r = new Descent(seed, options, undefined, course);
   const policy = lines[name](course, seed);
   r.start();
   let air = 0, maxImpact = 0;
-  while (r.phase === "skiing" && r.tick < BUDGET) {
+  while (r.phase === "skiing" && r.tick < budget) {
     r.step(policy(r));
     if (!r.grounded) air = Math.max(air, r.y - r.ground(r.x, r.z));
     maxImpact = Math.max(maxImpact, r.lastImpactSpeed);

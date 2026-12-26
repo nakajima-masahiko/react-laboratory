@@ -12,10 +12,12 @@ export type Monkey = {
   z: number;
   // How far beside the skier's lane it aims: two at once leave one way out.
   off: number;
+  // How far up a tree it clings (m); absent: it sits on the snow.
+  up?: number;
 };
 /** A ball in the air: from whom to where, and how far the skier has come. */
 export type Throw = {
-  from: { x: number; z: number };
+  from: { x: number; z: number; up?: number };
   to: { x: number; z: number };
   // The skier's z as it was thrown, and by now.
   at: number;
@@ -60,7 +62,7 @@ export function throwAt(m: Monkey, x: number, z: number): Throw | null {
     across = Math.abs(m.x - to.x),
     late = z - (to.z - THROW);
   if (late < 0 || late > 2 || across < NEAR || across > FAR) return null;
-  return { from: { x: m.x, z: m.z }, to, at: z, p: z };
+  return { from: { x: m.x, z: m.z, ...(m.up ? { up: m.up } : {}) }, to, at: z, p: z };
 }
 // Metres of the way down from which a monkey reads where the skier is going.
 const READ = 10;
@@ -91,11 +93,12 @@ export class Way {
 export const fly = (t: Throw, z: number, dt: number): Throw => ({ ...t, p: Math.max(z, t.p + CREEP * dt) });
 /** Where a ball is, its height over the snow (up) and its share of the way (u). */
 export function ballAt(t: Throw) {
-  const u = Math.max(0, (t.p - t.at) / (t.to.z - t.at));
+  const u = Math.max(0, (t.p - t.at) / (t.to.z - t.at)),
+    hand = HAND + (t.from.up ?? 0);
   return {
     x: t.from.x + (t.to.x - t.from.x) * u,
     z: t.from.z + (t.to.z - t.from.z) * u,
-    up: Math.max(0, HAND + (HIT - HAND) * u + 4 * ARC * u * (1 - u)),
+    up: Math.max(0, hand + (HIT - hand) * u + 4 * ARC * u * (1 - u)),
     u,
   };
 }
@@ -105,8 +108,10 @@ export function hits(t: Throw, x: number, z: number, feet: number) {
   const b = ballAt(t);
   return b.u < DOWN && Math.hypot(b.x - x, b.z - z) < 1 && b.up > feet + 0.35 && b.up < feet + 2;
 }
-/** Where a monkey sits (x) with a skier at (x, z): it scampers out of the way. */
+/** Where a monkey sits (x) with a skier at (x, z): it scampers out of the way,
+ *  unless it is up in a tree. */
 export function seat(m: Monkey, x: number, z: number) {
+  if (m.up) return m.x;
   const side = Math.sign(m.x) || 1,
     t = clamp((22 - Math.abs(m.z - z)) / 14, 0, 1);
   return side * Math.max(Math.abs(m.x), side * x + 5 * t * t * (3 - 2 * t));

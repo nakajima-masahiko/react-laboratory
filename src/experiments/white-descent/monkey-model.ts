@@ -127,7 +127,8 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
     o.rotation.set(Math.atan((r.rim(x, z - 1) - r.rim(x, z + 1)) / 2), 0, Math.atan((r.rim(x + 1, z) - r.rim(x - 1, z)) / 2));
     o.scale.setScalar(size);
   };
-  type Mood = { i: number; raise: number; swing: number; rest: number; glad: number };
+  // look: how far a monkey up in a tree turns its head to the skier.
+  type Mood = { i: number; raise: number; swing: number; rest: number; glad: number; look?: number };
   // Whoever throws: its body, the ball it holds, and how it moves.
   const macaque = (shape: ReturnType<typeof shapes>) => {
     const whole = new T.Group();
@@ -141,7 +142,17 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
     const held = part(arms[1].lower, round, 0, -0.26, 0, snow);
     held.scale.setScalar(BALL / SCALE);
     const head = part(whole, shape.head, 0, 0.47, -0.03);
-    const move = ({ i, raise, swing, rest, glad }: Mood) => {
+    const move = ({ i, raise, swing, rest, glad, look }: Mood) => {
+      if (look !== undefined) {
+        // Its knees and one arm about the trunk; the other arm throws sideways.
+        const up = raise * (1 - rest);
+        head.rotation.set(0, look, 0);
+        arms[1].upper.rotation.set(0.35, 0, 0.35 + up * (2.35 * (1 - swing) + 0.75 * swing) + glad * 2);
+        arms[1].lower.rotation.set(0.2, 0, up * 0.5 * (1 - swing));
+        arms[0].upper.rotation.set(1.3, 0, 0.12);
+        arms[0].lower.rotation.set(0.5, 0, 0.2);
+        return;
+      }
       head.rotation.set(-0.06 - 0.1 * raise * (1 - rest), 0, r.options.lowMotion ? 0 : 0.1 * Math.sin(r.time * 1.3 + i * 2));
       // Right arm: from the knee up behind the head, over, and down again.
       const up = raise * (1 - rest);
@@ -201,10 +212,22 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
         beat = calm ? 0 : Math.abs(Math.sin(r.time * 9 + i));
       const hop = beat * (0.45 * glad + 0.4 * run) + 0.25 * swing * (1 - rest);
       const turn = Math.atan2(x - r.x, Math.max(5, m.z - r.z));
-      o.whole.position.set(x, r.rim(x, m.z) + hop, m.z);
-      o.whole.rotation.y = turn * 0.9;
-      lay(o.shadow, x, m.z, 0.85 - hop * 0.25);
-      o.move({ i, raise, swing, rest, glad });
+      if (m.up) {
+        // Its belly to the trunk, beyond it as seen from the run; the arm that
+        // throws is the one up the hill.
+        const side = Math.sign(m.x),
+          facing = (-side * Math.PI) / 2;
+        o.whole.position.set(x, r.rim(x, m.z) + m.up + 0.12 * hop, m.z);
+        o.whole.rotation.y = facing;
+        o.whole.scale.x = -side * SCALE;
+        o.shadow.visible = false;
+        o.move({ i, raise, swing, rest, glad, look: -side * Math.max(-1.75, Math.min(1.75, turn - facing)) });
+      } else {
+        o.whole.position.set(x, r.rim(x, m.z) + hop, m.z);
+        o.whole.rotation.y = turn * 0.9;
+        lay(o.shadow, x, m.z, 0.85 - hop * 0.25);
+        o.move({ i, raise, swing, rest, glad });
+      }
       o.held.visible = !t && !r.friendly;
       if (t && b && b.u < DOWN && hit === null) {
         const y = r.rim(b.x, b.z) + b.up;

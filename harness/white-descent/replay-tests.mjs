@@ -142,9 +142,9 @@ test("SECRET VALLEY: over the edge once, set back, and on: the replay shows just
     if (r.z < z - 6) set = true;
     z = r.z;
     if (!set && r.z > 185) return { steer: 1, tuck: false, brake: false };
-    // Set back at the mouth of the narrow path: down its middle, slowly.
-    if (set && r.x > -14 && r.z < 345)
-      return { steer: hold(r, course.centre(r.z + 6)), tuck: false, brake: r.speed > 7 };
+    // Set back at the mouth of the lanes: down the first of them, slowly.
+    if (set && r.x > -14 && r.z < 645)
+      return { steer: hold(r, course.centre(r.z + 6) - 6), tuck: false, brake: r.speed > 7 };
     return steer(r);
   });
   const back = seen.findIndex((s, i) => i && s.z < seen[i - 1].z - 6);

@@ -556,6 +556,12 @@ export function mountDescent(
         o.height * 0.4,
         o.radius * 0.77,
       );
+    } else if (birch && o.height < 1) {
+      // A birch that has come down across the way, snow along its back.
+      const wide = o.radius * 3.4;
+      mesh(box, birch.trunk, scene, o.x, o.base + 0.3, o.z, wide, 0.5, 0.5);
+      for (const d of [-0.34, -0.1, 0.22, 0.4]) mesh(box, dark, scene, o.x + d * wide, o.base + 0.3, o.z, 0.12, 0.53, 0.53);
+      mesh(box, white, scene, o.x, o.base + 0.58, o.z + 0.04, wide * 0.94, 0.12, 0.4);
     } else if (birch) {
       // A birch: a pale trunk with dark scars, bare boughs, and a thin crown
       // of frost one can see through between the trees.
@@ -690,7 +696,8 @@ export function mountDescent(
           [l.left(z), 0.35],
           [l.right(z), -0.35],
         ]) {
-          if (Math.abs(x) > race.half) continue;
+          // None where the snow goes on, as on a rung.
+          if (Math.abs(x) > race.half || !race.overDrop(x - into, z)) continue;
           const y = race.ground(x + into, z);
           mesh(box, dark, scene, x + into, y + 0.6, z, 0.09, 1.2, 0.09);
           mesh(box, l.kind === "wide" ? wide : jacket, scene, x + into, y + 1.05, z, 0.42, 0.3, 0.06);
@@ -710,6 +717,14 @@ export function mountDescent(
       const y = race.ground(x, z);
       mesh(box, dark, scene, x, y + 0.9, z, 0.1, 1.8, 0.1);
       mesh(box, jacket, scene, x - Math.sign(x) * 0.45, y + 1.6, z, 0.8, 0.32, 0.06);
+    }
+  // The same, smaller, beside each ramp.
+  for (const { x: middle, z, half } of race.course.ramps ?? [])
+    for (const side of [-1, 1]) {
+      const x = middle + side * (half + 0.4),
+        y = race.ground(x, z);
+      mesh(box, dark, scene, x, y + 0.7, z, 0.1, 1.4, 0.1);
+      mesh(box, jacket, scene, x - side * 0.35, y + 1.2, z, 0.62, 0.28, 0.06);
     }
   // Take-off marks (#153): a low blue stake each side of the rocks the fast
   // line jumps, where the jump should start. Scenery only.

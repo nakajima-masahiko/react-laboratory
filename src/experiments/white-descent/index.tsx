@@ -524,6 +524,12 @@ function CourseGame({
                     ? "イヌワシと接触 · 減速"
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
+                  : view.bells?.ringing
+                    ? `♪ 鐘 ${view.bells.rung} / ${view.bells.all}`
+                  : view.bells?.ahead
+                    ? view.bells.ahead === "left"
+                      ? "← 鐘の道 ／ 丸太 ↑ ／ ジャンプ →"
+                      : "← ジャンプ ／ 丸太 ↑ ／ 鐘の道 →"
                   : view.monkey
                     ? (layout.throwers ? "子グマ" : "サル") + "の雪玉が命中 · 減速"
                   : view.bearTricks?.snow
@@ -690,6 +696,7 @@ function CourseGame({
                 scored={result.mode === "race"}
                 course={layout}
                 ranking={result.ranking}
+                bells={result.bells}
                 tricks={result.mode === "free" ? result.tricks : undefined}
                 found={free?.found}
               />

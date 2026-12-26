@@ -7,14 +7,13 @@ import {
   type PointerEvent,
 } from "react";
 import { replayOrder, replayViews, type ReplayView } from "./camera";
-import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { behind, turn, zoom } from "./orbit";
 import { paced, paces } from "./pace";
 import { ReplayFilm } from "./ReplayFilm";
 import { alpine } from "./palette";
 import { loadSettings } from "./records";
-import { older, rates, Replay, type SavedRun } from "./replay";
+import { older, rates, Replay, skiedOn, type SavedRun } from "./replay";
 import { mountDescent } from "./scene";
 import { pickSky } from "./sky";
 import { conditions, weathers } from "./weather";
@@ -49,7 +48,7 @@ export function ReplayPlayer({
   }, []);
   const [{ race, input, replay }] = useState(() => {
     const course = paced(
-      conditions(courseById(saved.course), saved.weather),
+      conditions(skiedOn(saved), saved.weather),
       saved.pace ?? "standard",
     );
     const race = new Descent(saved.seed, { lowMotion: settings.lowMotion }, undefined, course);

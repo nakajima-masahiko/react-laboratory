@@ -5,20 +5,24 @@ import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { conditions } = core;
+const LATE = 120 * 400;
 export const everyLine = (w) =>
   test(`${w}: every line finishes on every course; the fast line wins, straight loses (#153)`, () => {
     for (const c of core.courses)
       for (const seed of [147, 23, 339056]) {
         const k = conditions(c, w);
         const by = Object.fromEntries(
-          Object.keys(lines).map((name) => [name, ride(k, seed, name)]),
+          Object.keys(lines).map((name) => [name, ride(k, seed, name, {}, ["crash", "random"].includes(name) && c === core.secretValley ? LATE : undefined)]),
         );
         const at = `${c.id} ${w} ${seed}`;
         for (const r of Object.values(by)) {
           // Beside a drop, whoever keeps steering over the edge is set back
           // before it every time: these two lines aim at it on purpose.
           // (AVALANCHE RUN has a single drop: past it one must come down.)
-          if (c.narrows && c !== core.avalancheRun && ["boundary", "crash"].includes(r.line)) assert.ok(r.drops > 5, `${at} ${r.line}`);
+          // (In SECRET VALLEY whoever falls again and again is put on the way
+          // round: into every tree after that one still gets down, late.)
+          const looping = c === core.avalancheRun ? [] : c === core.secretValley ? ["boundary"] : ["boundary", "crash"];
+          if (c.narrows && looping.includes(r.line)) assert.ok(r.drops > 5, `${at} ${r.line}`);
           else assert.ok(r.finished, `${at} ${r.line}`);
         }
         for (const name of ["safe", "fast"])

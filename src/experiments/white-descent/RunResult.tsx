@@ -22,6 +22,7 @@ export function RunResult({
   ranking = [],
   tricks,
   found = [],
+  bells = null,
 }: {
   run: Best;
   best: Best | null;
@@ -34,7 +35,14 @@ export function RunResult({
   // Free Ride (#153 phase 6).
   tricks?: { score: number; top: Landing | null; best: number; improved: boolean };
   found?: string[];
+  bells?: { rung: number; all: number } | null;
 }) {
+  const played = bells && bells.rung > 0 && (
+    <p className="wd-result-note" data-testid="wd-result-bells">
+      鐘の演奏 {bells.rung}/{bells.all}
+      {bells.rung === bells.all && " · 一曲を弾ききった"}
+    </p>
+  );
   if (!scored)
     return (
       <div className="wd-result" data-testid="wd-result" data-scored="false">
@@ -91,6 +99,7 @@ export function RunResult({
             {tricks.top.bonus && `（${tricks.top.bonus}）`} +{tricks.top.points}
           </p>
         )}
+        {played}
       </div>
     );
   const won = medal(run.score, course.medals);
@@ -155,6 +164,7 @@ export function RunResult({
         {run.missed > 0 &&
           ` ＋ ゲート不通過 ${run.missed} × ${GATE_PENALTY} 秒`}
       </p>
+      {played}
     </div>
   );
 }

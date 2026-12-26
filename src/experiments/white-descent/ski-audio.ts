@@ -1,4 +1,5 @@
 import { sunward, sampleRate } from "./music";
+import { bellRinger } from "./bell-tone";
 import type { Descent } from "./engine";
 
 // A friction bed and a narrower blade resonance from the same seeded noise.
@@ -75,8 +76,17 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     body.connect(boom).connect(out);
     body.start();
   }
+  // The bells along a way, on a bus of their own: a pause hushes them.
+  const chimes = context.createGain();
+  chimes.gain.value = 0;
+  if (full) chimes.connect(out);
+  const ring = bellRinger(context, chimes);
+  let rung = new Set<unknown>(),
+    // How loud the music is set; near the bells it steps back.
+    score = 0,
+    hushed = false;
   const gains = full
-    ? [wash, edge, wind, ambience, thump, boom, cry]
+    ? [wash, edge, wind, ambience, thump, boom, cry, chimes]
     : [wash, edge];
   let landings = 0,
     falls = 0,
@@ -232,7 +242,10 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       const ready = context.resume();
       resuming = ready.catch(() => {});
       if (volume > 0) playMusic();
+      score = volume;
+      hushed = false;
       fade(music.gain, volume);
+      fade(chimes.gain, 1);
       return ready;
     },
     pause() {
@@ -290,6 +303,21 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       if (r.drops > drops) {
         hit(thump.gain, 0.34, 0.1);
         hit(boom.gain, 0.16, 0.12);
+      }
+      const bells = r.course.bells;
+      if (bells) {
+        if (rung.size && !bells.some((b) => rung.has(b) && r.sinceRung(b) !== null)) rung = new Set();
+        for (const b of bells) {
+          if (rung.has(b) || r.sinceRung(b) === null) continue;
+          rung.add(b);
+          ring(bells, b, r.chain, Math.sign(b.x - r.x));
+        }
+        // Quieter music from the first bell of a phrase until after its last.
+        const near = bells.some((b) => rung.has(b) && (r.sinceRung(b) ?? 9) < 2.5 * r.pace);
+        if (near !== hushed) {
+          hushed = near;
+          music.gain.setTargetAtTime(near ? score * 0.3 : score, context.currentTime, near ? 0.25 : 0.9);
+        }
       }
       // Into a bear: soft and deep.
       if (r.bumps > bumps) hit(boom.gain, 0.34, 0.22);

@@ -1,6 +1,6 @@
 import { PIT_IN, PIT_OUT } from "./traps";
 import type { Best } from "./records";
-import { courseById, courses, type CourseId } from "./courses";
+import { courseById, courses, type Course, type CourseId } from "./courses";
 import { ENGINE_VERSION, type Descent, type Input } from "./engine";
 import { EVERY, playTape, readTape, type Figure, type Tape } from "./ghost";
 import { paceOrder, paces, type Pace } from "./pace";
@@ -92,6 +92,18 @@ export function readRun(value: unknown): Best | null {
     : null;
 }
 
+// The form of a course that ends where this tape does: as it is, or as it was.
+function formOf(course: Course, tape: unknown): { course: Course; tape: Tape } | null {
+  const now = readTape(tape, course.length) ?? (course.once ? readTape(tape, course.once) : null);
+  if (now) return { course, tape: now };
+  return course.before ? formOf(course.before, tape) : null;
+}
+/** The course a saved run was skied on, as it was then. */
+export const skiedOn = (s: SavedRun): Course => {
+  const course = courseById(s.course);
+  return formOf(course, s.tape)?.course ?? course;
+};
+
 /** A stored run, or null when it is not one that can be played. */
 export function readSaved(value: unknown): SavedRun | null {
   const s = value as Partial<SavedRun> | null;
@@ -109,10 +121,8 @@ export function readSaved(value: unknown): SavedRun | null {
   )
     return null;
   const run = readRun(s.run),
-    // Or a run from when the course ended higher up.
-    tape =
-      readTape(s.tape, course.length) ??
-      (course.once ? readTape(s.tape, course.once) : null);
+    // Or a run from when the course was another.
+    tape = formOf(course, s.tape)?.tape;
   if (
     !run ||
     !tape ||
@@ -144,12 +154,8 @@ export function readSaved(value: unknown): SavedRun | null {
 
 /** Skied under other physics, or on the course as it once was: the path
  *  stands, today's times may differ. */
-export const older = (s: SavedRun) => {
-  const { once } = courseById(s.course);
-  return (
-    s.engine !== ENGINE_VERSION || (!!once && s.tape.data[s.tape.data.length - TAPE + 2] / 100 < once + 1)
-  );
-};
+export const older = (s: SavedRun) =>
+  s.engine !== ENGINE_VERSION || !readTape(s.tape, courseById(s.course).length);
 
 export const rates = [0.25, 0.5, 1, 2];
 
@@ -190,8 +196,8 @@ export class Replay {
   // the skier gets there.
   private retouch() {
     const { race, saved } = this;
-    const { comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs } = race.course;
-    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !dashers && !lords && !pairs) return;
+    const { comers, monkeys, families, broods, sleepers, shakers, dashers, lords, pairs, bells } = race.course;
+    if (!race.course.reindeer && !race.course.snowmen && !comers && !monkeys && !families && !broods && !sleepers && !shakers && !dashers && !lords && !pairs && !bells) return;
     race.touched.clear();
     race.restart();
     if (monkeys) race.rethrow([]);
@@ -201,8 +207,13 @@ export class Replay {
       out = 0;
     // Under the snow: a little after the fall into a pit began.
     const under = (f: { x: number; y: number; z: number }) => f.y < race.ground(f.x, f.z) - 0.5;
+    let from = { x: 0, z: 0 };
     for (let tick = 1; tick <= saved.tape.time * 120; tick += 2) {
       const f = playTape(saved.tape, tick, (x, z) => race.ground(x, z));
+      if (bells) {
+        if (!f.fallen && Math.abs(f.z - from.z) < LEAP) race.chime(from, f, tick / 120);
+        from = f;
+      }
       if (comers) {
         race.approach(f.z, 2 / 120);
         this.fronts.push(comers.map((o) => race.come(o)));

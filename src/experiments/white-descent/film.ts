@@ -1,9 +1,8 @@
 import type { ReplayView } from "./camera";
-import { courseById } from "./courses";
 import { Descent, emptyInput } from "./engine";
 import { mp4Head, type Sample, type Track } from "./mp4";
 import type { Orbit } from "./orbit";
-import { Replay, type SavedRun } from "./replay";
+import { Replay, skiedOn, type SavedRun } from "./replay";
 import { mountDescent } from "./scene";
 import type { Sky } from "./sky";
 import { paced } from "./pace";
@@ -117,7 +116,7 @@ export async function filmReplay({
   const codec = await findCodec(shape);
   signal.throwIfAborted();
   const course = paced(
-    conditions(courseById(saved.course), saved.weather),
+    conditions(skiedOn(saved), saved.weather),
     saved.pace ?? "standard",
   );
   const race = new Descent(saved.seed, { lowMotion }, undefined, course);

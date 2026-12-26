@@ -28,6 +28,12 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-3.4 -2.6 V7 M3.6 -1 V7.4" className="wd-park-trunk" />
     </>
   ),
+  bells: (
+    <>
+      <path d="M0 -7 V-5 M-5.6 3.6 Q-3.6 2 -3.6 -1 Q-3.6 -5 0 -5 Q3.6 -5 3.6 -1 Q3.6 2 5.6 3.6 Z" className="wd-park-sun" />
+      <circle cy="5.2" r="1.5" className="wd-park-ink" />
+    </>
+  ),
   field: (
     <>
       <circle cx="3.6" cy="-3.6" r="2.6" className="wd-park-sun" />

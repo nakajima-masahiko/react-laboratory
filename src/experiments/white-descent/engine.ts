@@ -39,6 +39,7 @@ import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
 import { dashAt, runInto, rush, type Dasher } from "./dash";
 import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, STARTLE, startler, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
+import { rungBetween, type Bell } from "./bells";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
@@ -188,7 +189,7 @@ export class Descent {
   readonly grid?: Grid;
   private narrows: Narrows[];
   // Over the edge: where, for how many more ticks, and how often so far.
-  private lost: { at: Narrows; ticks: number } | null = null;
+  private lost: { at: Narrows; ticks: number; from: { x: number; z: number } } | null = null;
   private slips = new Map<Narrows, number>();
   // Bears and pits (traps.ts). Trial pages and most courses have neither.
   private readonly bears: Bear[];
@@ -225,6 +226,11 @@ export class Descent {
   private readonly pelting = new Map<Monkey, number>();
   private readonly way = new Way();
   friendly = false;
+  // Bells (bells.ts): when each rang (s), and how many in a row the last one
+  // ended.
+  private readonly bells: Bell[];
+  private readonly rung = new Map<Bell, number>();
+  chain = 0;
   // Mother bears with cubs (cubs.ts), and which of a family was run into (0:
   // the mother) and when (s), once a run. Absent: a replay from before them.
   private readonly families: Family[];
@@ -368,6 +374,7 @@ export class Descent {
     this.snowmen = (!trial && course.snowmen) || [];
     this.comers = (!trial && course.comers) || [];
     this.monkeys = (!trial && course.monkeys) || [];
+    this.bells = (!trial && course.bells) || [];
     this.families = (!trial && course.families) || [];
     this.broods = (!trial && course.broods) || [];
     this.sleepers = (!trial && course.sleepers) || [];
@@ -512,6 +519,8 @@ export class Descent {
     this.coming.clear();
     this.balls.clear();
     this.pelting.clear();
+    this.rung.clear();
+    this.chain = 0;
     this.hugged.clear();
     this.bounced.clear();
     this.shaking.clear();
@@ -596,12 +605,12 @@ export class Descent {
   private slip(at: Narrows) {
     this.grounded = false;
     this.verticalSpeed = Math.min(0, this.verticalSpeed);
-    this.lost = { at, ticks: 130 };
+    this.lost = { at, ticks: 130, from: { x: this.x, z: this.z } };
     this.drops++;
     this.emit("plunge");
   }
   // Down beside the edge, then back up before the hard part.
-  private tumble(lost: { at: Narrows; ticks: number }) {
+  private tumble(lost: NonNullable<Descent["lost"]>) {
     this.airTime += STEP;
     this.verticalSpeed -= 9.81 * STEP;
     this.speed *= 0.97;
@@ -611,7 +620,7 @@ export class Descent {
     if (--lost.ticks) return;
     const { at } = lost,
       times = this.slips.get(at) ?? 0,
-      back = at.back[Math.min(times, at.back.length - 1)];
+      back = at.rescue?.(lost.from.x, lost.from.z, times) ?? at.back[Math.min(times, at.back.length - 1)];
     this.slips.set(at, times + 1);
     this.lost = null;
     this.x = back.x;
@@ -988,6 +997,25 @@ export class Descent {
     const at = this.pelting.get(m);
     return at === undefined || at > this.time ? null : this.time - at;
   }
+  /** Rings the bells between two places, passed at this time of the run (s). */
+  chime(from: { x: number; z: number }, to: { x: number; z: number }, time: number) {
+    for (const b of rungBetween(this.bells, from, to)) {
+      if (this.rung.has(b)) continue;
+      const before = this.bells[this.bells.indexOf(b) - 1];
+      this.chain = before && this.rung.has(before) ? this.chain + 1 : 1;
+      this.rung.set(b, time);
+    }
+  }
+  /** On which side the way with bells parts, just before it does, or null. */
+  get waySide() {
+    const sign = this.course.signs?.find((s) => s.z > this.z - 8 && s.z < this.z + 60);
+    return sign ? (sign.calm ?? "left") : null;
+  }
+  /** Seconds since this bell rang, or none. */
+  sinceRung(b: Bell) {
+    const at = this.rung.get(b);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
   /** Notes a hit at a time of the run (s). */
   pelt(m: Monkey, time: number) {
     this.pelting.set(m, time);
@@ -1129,6 +1157,7 @@ export class Descent {
       this.tease(this.x, this.z, STEP);
       if (!this.lost && !this.pit && !this.fallRemaining) this.stagger();
     }
+    if (this.bells.length && !this.lost && !this.fallRemaining) this.chime(previous, this, this.time);
     if (!this.trial && this.course.fork) this.choose(this.course.fork);
     if (this.sleepers.length && !this.pit && !this.fallRemaining) this.bound();
     if (this.shakers.length) {
@@ -1254,6 +1283,8 @@ export class Descent {
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
     const n = this.surface(this.x, this.z).normal;
     const pack = snowpack[this.snow];
+    const going = this.course.going?.(this.x, this.z);
+    const entry = this.speed;
     if (this.grounded) {
       const slip = this.heading - this.travelHeading;
       const yaw = turnRate(
@@ -1283,7 +1314,8 @@ export class Descent {
           ? Math.min(1.5, this.speed * 0.1)
           : 0) +
         this.speed ** 2 * (input.tuck ? 0.00285 : 0.00435) +
-        skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency);
+        skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency) +
+        this.speed * (going?.hold ?? 0);
       this.speed = Math.max(
         0,
         this.speed +
@@ -1294,10 +1326,9 @@ export class Descent {
       const pitch = input.brake ? -0.72 : input.tuck ? 0.48 : 0;
       this.airPitch += (pitch - this.airPitch) * (1 - Math.exp(-STEP * 4));
     }
-    this.speed = Math.min(
-      this.speed,
-      input.tuck ? this.course.cap.tuck : this.course.cap.glide,
-    );
+    // Past fast snow the extra speed runs out little by little.
+    const cap = (input.tuck ? this.course.cap.tuck : this.course.cap.glide) + (going?.over ?? 0);
+    this.speed = Math.min(this.speed, this.course.going ? Math.max(cap, entry - 4 * STEP) : cap);
     this.slipAngle = this.heading - this.travelHeading;
     const vx = Math.sin(this.travelHeading) * this.speed,
       vz = Math.cos(this.travelHeading) * this.speed;
@@ -1474,6 +1505,17 @@ export class Descent {
           }
         : {}),
       ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6 * this.pace) } : {}),
+      ...(this.bells.length
+        ? {
+            bells: {
+              rung: this.bells.filter((b) => this.sinceRung(b) !== null).length,
+              all: this.bells.length,
+              ringing: this.bells.some((b) => (this.sinceRung(b) ?? 9) < 1.4 * this.pace),
+              // The way they hang along is coming up, on this side.
+ahead: this.waySide,
+            },
+          }
+        : {}),
       ...(!this.trial && this.course.fork ? { fork: this.choice } : {}),
       ...(this.sleepers.length || this.shakers.length
         ? {
