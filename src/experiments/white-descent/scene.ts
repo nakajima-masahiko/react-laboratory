@@ -497,6 +497,9 @@ export function mountDescent(
     // One that a bear shakes is drawn with the bear.
     // The rime stands in shrine-scene.ts.
     if (!race.trial && race.course.woods === "rime") continue;
+    // Trolls, tents and towers of ice of the world tour (ids from 100 on)
+    // stand in the scenes of their courses.
+    if (!race.trial && race.course.world && o.id >= 100) continue;
     if (!race.trial && race.course.shakers?.some((s) => s.x === o.x && s.z === o.z)) continue;
     const parent = race.trial ? new T.Group() : scene;
     if (race.trial) outcrops.push({ parent, z: o.z });

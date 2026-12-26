@@ -23,6 +23,7 @@ import { mooseShapes } from "./moose-model";
 import { tanukiShapes } from "./tanuki-model";
 import { ballShape } from "./tumble-scene";
 import { yakShapes } from "./yak-model";
+import { yetiFigure } from "./yeti-model";
 
 // The friends that run ahead of the skier (company.ts), in the bodies of the
 // animals the courses know already. All but the reindeer, who wear a collar,
@@ -252,6 +253,25 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     horse: () => herd(horseShapes(p.bay, p.bayMane), 1.42, false),
     yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
+    yeti() {
+      const { whole, turned, pose } = yetiFigure(coat);
+      whole.scale.setScalar(1.45);
+      scene.add(whole);
+      return {
+        whole,
+        shade: shadow(1, 1.1),
+        faces: true,
+        kicks: 2,
+        // It turns right round for a look at who follows.
+        spin: (time) => Math.PI * (smooth((time - 2.2) / 0.7) + smooth((time - 5.2) / 0.7)),
+        pose({ time, run, lean, glad, calm }) {
+          const t = calm ? 0 : time;
+          turned.rotation.z = -lean * 0.8;
+          pose(t, { sit: 1, wave: Math.max(glad, 0.55 + 0.45 * Math.sin(t * 0.9)) * run, look: 0.2 * Math.sin(t * 1.3) });
+          return calm ? 0 : 0.06 * run * Math.abs(Math.sin(t * 9));
+        },
+      };
+    },
     crane() {
       const { whole, pose } = craneFigure(coat);
       scene.add(whole);

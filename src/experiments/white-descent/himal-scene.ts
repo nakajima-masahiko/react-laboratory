@@ -4,7 +4,8 @@ import { blade } from "./eagle-model";
 import type { Descent } from "./engine";
 import { hoofed } from "./hoofed";
 import { alpine as p } from "./palette";
-import { CARAVAN, ridgeLane, ridgeLine, ridgeTurn, ridgeX, STUPA } from "./prayer-ridge";
+import { himalCamp } from "./himal-camp-scene";
+import { CARAVAN, FURTHER, ridgeLane, ridgeLine, ridgeTurn, ridgeX, STUPA } from "./prayer-ridge";
 import { deerPose, STRIDE } from "./reindeer-pose";
 import { heap, lerp, noise, peaks, plumes, type Heap, type P } from "./world-shapes";
 import { yakShapes } from "./yak-model";
@@ -31,10 +32,11 @@ export function himalScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   if (!snowing) {
     peaks(range, GIANTS, haze, dim, { snow: ["#fffaf0", "#9db5dd"], rock: ["#8b7d7a", "#5d6280"] }, 0.12, 0.8);
     // The highest is dark: the wind blows it bare.
-    peaks(range, [[30, 1530, 405, 390]], haze, dim, { snow: ["#fff3dc", "#9db5dd"], rock: ["#66575c", "#3d4262"] }, -0.5, 0.3);
+    peaks(range, [[30, 1530 + FURTHER, 530, 470]], haze, dim, { snow: ["#fff3dc", "#9db5dd"], rock: ["#66575c", "#3d4262"] }, -0.5, 0.3);
     banner(range, haze, dim);
   }
   clouds(range, haze, dim, snowing ? 0.9 : 0);
+  const camp = himalCamp(scene, r, materials, solid);
   stupa(still, r);
   const fires = monastery(still, lamps, r);
   ropes(still, r);
@@ -76,6 +78,7 @@ export function himalScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   o.rotation.order = "YXZ";
   return () => {
     smoke();
+    camp();
     const calm = r.options.lowMotion,
       t = calm ? 0 : r.time;
     flags.forEach(({ at, yaw }, i) => {
@@ -111,14 +114,16 @@ export function himalScenery(scene: T.Scene, r: Descent, materials: T.Material[]
 const FLAGS = 25;
 /** The peaks round the highest one. */
 const GIANTS = [
-  [-150, 1470, 290, 190], [215, 1400, 340, 180], [-360, 1330, 390, 230], [430, 1270, 300, 260],
-  [-720, 1200, 330, 300], [760, 1120, 340, 300], [-640, 600, 170, 240], [680, 700, 210, 250], [-700, -20, 240, 280], [700, 60, 210, 260],
-] as const;
+  ...([[-150, 1470, 380, 210], [215, 1400, 440, 200], [-360, 1330, 500, 260], [430, 1270, 390, 290], [-720, 1200, 430, 330], [760, 1120, 440, 330]] as const).map(
+    ([x, z, high, wide]): [number, number, number, number] => [x, z + FURTHER, high, wide],
+  ),
+  [-660, 1000, 300, 260], [690, 1080, 330, 270], [-640, 500, 300, 250], [680, 560, 330, 260], [-700, -20, 340, 290], [700, 60, 320, 270],
+] as [number, number, number, number][];
 
 /** Snow that the wind tears off the highest peak. */
 function banner(h: Heap, haze: T.Color, dim: number) {
   const c = new T.Color(p.white).lerp(haze, 0.35 + 0.6 * dim),
-    [x, z, y] = [30, 1515, 402];
+    [x, z, y] = [30, 1515 + FURTHER, 527];
   for (let i = 0; i < 7; i++) {
     const a = i * 34,
       b = a + 34,
@@ -133,12 +138,12 @@ function clouds(h: Heap, haze: T.Color, dim: number, thick: number) {
     fold = new T.Color("#a8c1e2"),
     c = new T.Color();
   const N = 46,
-    M = 40,
+    M = 50,
     at = (i: number, j: number): P => {
       // Finer near the way.
       const u = (i / N) * 2 - 1,
         x = 1500 * Math.sign(u) * Math.abs(u) ** 1.7 + 14 * (noise(i, j) - 0.5),
-        z = -120 + 1700 * (j / M) ** 1.25;
+        z = -120 + 2240 * (j / M) ** 1.25;
       const y = 15 * Math.sin(x * 0.021 + z * 0.013) + 12 * Math.sin(z * 0.034 - x * 0.012) + 17 * noise(i + 3, j + 7) - 14;
       return [x, y, z];
     };
@@ -192,7 +197,7 @@ function strings(r: Descent) {
     });
     out.push({ posts: ends, cords: cord(ends[0][1], ends[1][1], 1.9) });
   };
-  for (const [z, skew] of [[34, 5], [44, -4], [128, 6], [232, -6], [286, 4], [294, -5], [430, 6], [530, -6], [566, 5], [574, -5], [582, 5], [668, 6], [690, -6]] as const) across(z, skew);
+  for (const [z, skew] of [[34, 5], [44, -4], [128, 6], [232, -6], [286, 4], [294, -5], [430, 6], [528, -6], [716, 4], [764, -5], [772, 5], [826, 5], [856, -4], [872, 4], [910, 3], [936, -3], [975, 3], [1012, -4], [1020, 4], [1084, 5], [1092, -5], [1100, 5], [1188, 6], [1210, -6]] as const) across(z, skew);
   const [x, z] = [ridgeX(STUPA.z) + STUPA.off, STUPA.z],
     tip: P = [x, r.ground(x, z) + 12.4, z];
   for (const [dx, dz] of [[-19, -26], [-19, 24], [5, -34], [5, 34], [-20, -4]] as const) {
@@ -296,7 +301,7 @@ function monastery(h: Heap, lit: Heap, r: Descent): P[] {
       [27, 676, 0.5, 8, 5], [-28, 690, -0.45, 8.5, 5.5], [28, 706, 0.35, 9, 6.5], [-29, 720, -0.35, 9, 6], [29, 738, 0.3, 9, 7], [-31, 750, -0.25, 10, 7.5],
       [44, 722, 0.4, 9, 6], [-46, 734, -0.4, 9, 6.5], [31, 770, 0.2, 10, 8], [-33, 782, -0.2, 10, 8.5], [47, 756, 0.3, 9.5, 8], [-50, 768, -0.3, 10, 8.5],
     ] as const
-  ).forEach(([x, z, turn, w, tall], i) => hall(x, r.ground(x, z), z, [w, tall, w * 0.8], Math.PI + turn, i % 5 === 3 ? p.flagYellow : p.white, p.maroon, false));
+  ).forEach(([x, z, turn, w, tall], i) => hall(x, r.ground(x, z + FURTHER), z + FURTHER, [w, tall, w * 0.8], Math.PI + turn, i % 5 === 3 ? p.flagYellow : p.white, p.maroon, false));
   // The great halls behind the court.
   const base = r.ground(0, r.length + 60);
   for (const [x, z, w, tall, lift, wall, gold] of [
