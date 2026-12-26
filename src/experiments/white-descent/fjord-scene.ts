@@ -3,7 +3,8 @@ import { auroraSky } from "./aurora-scene";
 import { blob, join, mix, skin } from "./body-shapes";
 import { blade } from "./eagle-model";
 import type { Descent } from "./engine";
-import { QUAY, fjordLane, whaleAt, RACK } from "./fjord-run";
+import { fjordValley } from "./fjord-valley-scene";
+import { LONGER, QUAY, fjordLane, whaleAt, RACK } from "./fjord-run";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
 import { fence, heap, lerp, noise, peaks, plumes, water, type Heap, type P } from "./world-shapes";
@@ -30,6 +31,7 @@ export function fjordScenery(scene: T.Scene, r: Descent, materials: T.Material[]
     lamps = heap(),
     coast = heap();
   if (weather !== "snowfall") peaks(coast, PEAKS, haze, dim, { snow: [p.white, "#8fb4de"], rock: ["#7d8290", p.fjordRock] });
+  const valley = fjordValley(scene, r, materials, solid);
   racks(still, r);
   const smokes = harbour(still, lamps, r);
   for (const side of [0, 1] as const) fence(still, r, side, 6, QUAY - 34, p.cabin);
@@ -57,6 +59,7 @@ export function fjordScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   let home = -1;
   return () => {
     sea.position.set(0, 0, r.z);
+    valley();
     northern?.(620 + r.z * 1.1, true);
     smoke();
     const t = r.options.lowMotion ? 0 : r.time;
@@ -114,8 +117,10 @@ export function fjordScenery(scene: T.Scene, r: Descent, materials: T.Material[]
 /** The mountains that stand straight up out of the water. */
 const PEAKS: [number, number, number, number][] = [
   // x, z, height, how wide.
-  [-215, 1330, 290, 185], [-400, 1400, 400, 230], [240, 1390, 350, 200], [430, 1330, 270, 220], [-640, 1250, 340, 300], [660, 1200, 380, 280], [30, 1560, 90, 130],
-  [-420, 760, 250, 190], [450, 860, 290, 210], [-440, 240, 280, 220], [430, 330, 240, 200],
+  ...([[-215, 1330, 330, 185], [-400, 1400, 470, 230], [240, 1390, 410, 200], [430, 1330, 340, 220], [-640, 1250, 430, 300], [660, 1200, 470, 280], [30, 1560, 90, 130]] as const).map(
+    ([x, z, high, wide]): [number, number, number, number] => [x, z + LONGER, high, wide],
+  ),
+  [-430, 1230, 330, 200], [450, 1330, 350, 210], [-440, 760, 390, 200], [450, 860, 420, 210], [-460, 240, 480, 220], [450, 330, 450, 200],
 ];
 const WHALE = { x: -3, z: QUAY + 78 };
 
@@ -151,7 +156,7 @@ function racks(h: Heap, r: Descent) {
     for (let z = from + 0.9; z < to; z += 1.15) if (noise(k, z) > 0.12) cod([x + w / 9, lerp(base(0, from), base(0, to), (z - from) / (to - from)) + 7.25, z], k * 50 + z);
   }
   // By the harbour, along the way.
-  for (const [x, z] of [[33, 640], [-34, 628], [44, 664]] as const)
+  for (const [x, z] of [[33, 640 + LONGER], [-34, 628 + LONGER], [44, 664 + LONGER]] as const)
     for (let i = 0; i < 4; i++) {
       const at = z + i * 5,
         y = base(x, at);
@@ -223,7 +228,7 @@ function harbour(h: Heap, lit: Heap, r: Descent) {
       [55, 716, UP + 0.6, 1], [-57, 712, UP - 0.6, 1.05], [33, 764, UP + 0.35, 1.2], [-33, 762, UP - 0.35, 1.2], [48, 760, UP + 0.4, 1.1], [-49, 754, UP - 0.4, 1.1],
       [35, 792, UP + 0.3, 1.25], [-36, 790, UP - 0.3, 1.2], [50, 790, UP + 0.35, 1.1], [-51, 784, UP - 0.35, 1.1],
     ] as [number, number, number, number][]
-  ).forEach(([x, z, turn, size], i) => cabin(x, z, turn, size, i + 1));
+  ).forEach(([x, z, turn, size], i) => cabin(x, z + LONGER, turn, size, i + 1));
   // Those that stand in the water, along two jetties.
   const deck = 2.6;
   for (const s of [-1, 1]) {

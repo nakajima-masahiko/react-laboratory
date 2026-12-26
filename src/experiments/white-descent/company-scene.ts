@@ -19,6 +19,7 @@ import { serowShapes } from "./serow-model";
 import { FOX_SCALE, foxFigure, foxShapes, HIP } from "./skater-model";
 import { snowmanShapes } from "./snowman-scene";
 import { smooth } from "./traps";
+import { mooseShapes } from "./moose-model";
 import { tanukiShapes } from "./tanuki-model";
 import { ballShape } from "./tumble-scene";
 import { yakShapes } from "./yak-model";
@@ -246,6 +247,7 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
+    moose: () => herd(mooseShapes(), 1.62, false),
     tanuki: () => herd(tanukiShapes(), 0.92, false),
     horse: () => herd(horseShapes(p.bay, p.bayMane), 1.42, false),
     yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
