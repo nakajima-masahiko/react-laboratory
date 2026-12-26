@@ -108,7 +108,8 @@ export type Riding = {
   pace: number;
   // How many times it has gone across, for the turns it makes in the air.
   count: number;
-  // The champion on the snow: from where it lands (0) to where it takes off (1).
+  // The champion on the snow: from where it lands (0) to where it takes off
+  // (1). The others: from the top of one wall to that of the other.
   swing?: number;
   // Turns about itself as it slides, and head over heels.
   spin?: number;
@@ -166,6 +167,7 @@ export function boarderAt(b: Boarder, p: number | null): Riding {
     way: Math.cos(a) < 0 ? -1 : 1,
     pace: Math.abs(Math.cos(a)),
     count: Math.floor(beat + 0.5),
+    swing: beat + 0.5 - Math.floor(beat + 0.5),
   };
   if (b.play === "ring") {
     const turn = 2 * Math.PI * ((b.place ?? 0) + beat * ROUND);
