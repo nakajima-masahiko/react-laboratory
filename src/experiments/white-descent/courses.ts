@@ -12,6 +12,8 @@ import { bearHollow } from "./bear-hollow";
 import { mirrorLake } from "./mirror-lake";
 import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
+import { auroraCourse } from "./aurora-pipe";
+import type { Pipe } from "./festival";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
 import type { Dasher } from "./dash";
@@ -44,7 +46,8 @@ export type CourseId =
   | "bear-hollow"
   | "mirror-lake"
   | "reindeer-pass"
-  | "avalanche-run";
+  | "avalanche-run"
+  | "aurora-pipe";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -108,6 +111,9 @@ export type Course = {
   // Bears that bar the way, and pits to fall into (traps.ts); absent: none.
   bears?: Bear[];
   pits?: Pit[];
+  // A half-pipe that keeps the skier between its walls, or outside them
+  // (festival.ts); absent: none.
+  pipe?: Pipe;
   // Whether (x, z) lies on a frozen lake: clear ice, and water in its pits.
   lake?: (x: number, z: number) => boolean;
   // Fish that leap out of the water (traps.ts); absent: none.
@@ -207,6 +213,8 @@ export type Course = {
     jumps: number[];
   };
   sights: Sight[];
+  // The light it is always drawn in, whatever the weather does to its snow.
+  hour?: Weather;
   // The condition it is skied in (weather.ts); absent in clear weather.
   weather?: Weather;
   // How fast it is skied (pace.ts); absent at the standard pace.
@@ -806,11 +814,13 @@ export const courses: Course[] = [
   mirrorLake,
   reindeerPass,
   avalancheRun,
+  auroraCourse,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
 export * from "./mirror-lake";
 export * from "./reindeer-pass";
 export * from "./avalanche-run";
+export * from "./aurora-pipe";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

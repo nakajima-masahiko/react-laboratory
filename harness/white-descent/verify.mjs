@@ -390,6 +390,7 @@ stage("hidden-course-tests", node, [
   "harness/white-descent/lake-tests.mjs",
   "harness/white-descent/reindeer-tests.mjs",
   "harness/white-descent/avalanche-tests.mjs",
+  "harness/white-descent/aurora-tests.mjs",
   "harness/white-descent/monkey-tests.mjs",
   "harness/white-descent/cub-tests.mjs",
   "harness/white-descent/bear-trick-tests.mjs",

@@ -190,9 +190,10 @@ function CourseGame({
   // bring their own sky.
   const weather = layout.weather ?? "clear";
   const pace = layout.pace ?? "standard";
+  const night = layout.hour ?? weather;
   const sky =
-    weather !== "clear"
-      ? weatherSky[weather]
+    night !== "clear"
+      ? weatherSky[night]
       : skyChoice === "auto"
         ? pickSky(skySeed)
         : skyChoice;
@@ -524,6 +525,8 @@ function CourseGame({
                     ? "イヌワシと接触 · 減速"
                   : view.traps?.owl
                     ? "フクロウと接触 · 減速"
+                  : view.traps?.boarder
+                    ? "ごつん！ 減速"
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
                   : view.bells?.ringing

@@ -105,7 +105,9 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     bounces = 0,
     shakes = 0,
     dumps = 0,
-    breaches = 0;
+    breaches = 0,
+    tumbles = 0,
+    cheers = 0;
   const scream = (peak: number) => {
     const t = context.currentTime;
     cry.gain.cancelScheduledValues(t);
@@ -282,8 +284,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.hoots < hoots || r.flaps < flaps || r.throws < throws || r.pelts < pelts || r.bounces < bounces || r.shakes < shakes || r.dumps < dumps || r.breaches < breaches)
-        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = hoots = flaps = throws = pelts = bounces = shakes = dumps = breaches = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.hoots < hoots || r.flaps < flaps || r.throws < throws || r.pelts < pelts || r.bounces < bounces || r.shakes < shakes || r.dumps < dumps || r.breaches < breaches || r.tumbles < tumbles || r.cheers < cheers)
+        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = hoots = flaps = throws = pelts = bounces = shakes = dumps = breaches = tumbles = cheers = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -373,6 +375,11 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
         hit(thump.gain, 0.4, 0.2);
         hit(boom.gain, 0.24, 0.2);
       }
+      // An animal on its board: down on its bottom, or pleased to be passed.
+      if (r.tumbles > tumbles) boing(0.1);
+      else if (r.cheers > cheers) chatter(0.05, 1.25);
+      tumbles = r.tumbles;
+      cheers = r.cheers;
       bounces = r.bounces;
       shakes = r.shakes;
       dumps = r.dumps;

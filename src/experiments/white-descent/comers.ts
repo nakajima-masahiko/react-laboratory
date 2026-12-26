@@ -7,6 +7,8 @@
 // a rolling ball does not stop for a skier who does: once under way each
 // comes on at CREEP at least. The engine keeps that one number for each, "how
 // far it has come", written as the z of a skier who never slowed down.
+import { bumpsInto, type Boarder } from "./festival";
+
 type Spot = { x: number; z: number };
 /** at: the skier's z when it gets going. */
 export type Roller = {
@@ -57,7 +59,7 @@ export type Owl = {
   to: { x: number; z: number };
   at: number;
 };
-export type Comer = Roller | Slide | Eagle | Serow | Hare | Owl;
+export type Comer = Roller | Slide | Eagle | Serow | Hare | Owl | Boarder;
 
 /** The least pace at which one that is under way comes on (m/s). */
 export const CREEP = 14;
@@ -206,6 +208,7 @@ export function serowAt(s: Serow, p: number | null) {
  *  slack: or comes that near to a ball or a hare (m). */
 export function strikes(o: Comer, p: number | null, x: number, z: number, feet: number, slack = 0) {
   if (p === null || o.kind === "serow") return false;
+  if (o.kind === "boarder") return bumpsInto(o, p, x, z, feet, slack);
   if (o.kind === "ball") {
     const b = rollerAt(o, p);
     return b.u > 0 && b.u < 1 && feet < 1.7 * o.r && Math.hypot(b.x - x, b.z - z) < o.r + 0.35 + slack;

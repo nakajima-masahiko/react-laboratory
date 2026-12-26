@@ -12,6 +12,8 @@ import { bridgeScenery } from "./bridge-scene";
 import { deerScenery } from "./reindeer-model";
 import { snowmanScenery } from "./snowman-scene";
 import { eagleScenery } from "./eagle-model";
+import { boarderScenery } from "./boarder-model";
+import { festivalScenery } from "./festival-scene";
 import { hareScenery } from "./hare-model";
 import { monkeyScenery } from "./monkey-model";
 import { owlScenery } from "./owl-model";
@@ -57,8 +59,10 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
       serowScenery(scene, r, some("serow"), materials),
       hareScenery(scene, r, some("hare"), materials),
       owlScenery(scene, r, some("owl"), materials),
+      boarderScenery(scene, r, some("boarder"), materials),
     );
   }
+  if (r.course.pipe) steps.push(festivalScenery(scene, r, r.course.pipe, materials));
   if (r.course.lake) {
     ridgeScenery(scene, r, materials);
     steps.push(holeScenery(scene, r, pits, materials), fishScenery(scene, r, fish, materials));

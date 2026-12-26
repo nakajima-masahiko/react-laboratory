@@ -34,6 +34,9 @@ export const rides = {
   shake: "木を揺するクマ",
   lord: "湖の主",
   skaters: "キツネのスケート",
+  pipe: "ハーフパイプ",
+  parade: "ペンギンの行進",
+  champion: "ユキヒョウの宙返り",
 };
 export type Ride = keyof typeof rides;
 
@@ -82,5 +85,10 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["slide", 176, 195],
     ["eagle", 160, 207],
     ["leap", 172, 222],
+  ],
+  "aurora-pipe": [
+    ["pipe", 120, 190],
+    ["parade", 136, 206],
+    ["champion", 118, 222],
   ],
 };

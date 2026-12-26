@@ -79,13 +79,14 @@ export function ReplayPlayer({
     setFilming(false);
     film.current?.focus();
   }, []);
-  const [sky] = useState(() =>
-    saved.weather !== "clear"
-      ? weatherSky[saved.weather]
+  const [sky] = useState(() => {
+    const hour = race.course.hour ?? saved.weather;
+    return hour !== "clear"
+      ? weatherSky[hour]
       : settings.sky === "auto"
         ? pickSky(saved.at % 2 ** 31)
-        : settings.sky,
-  );
+        : settings.sky;
+  });
   useEffect(() => {
     if (filming) return;
     let cleanup: (() => void) | undefined;
