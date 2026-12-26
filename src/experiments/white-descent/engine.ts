@@ -39,6 +39,7 @@ import { aboutBrood, broodAt, type Brood } from "./brood";
 import { about, HALT, kinAt, nearest, bodyOf, touchedKin, type Family } from "./cubs";
 import { dashAt, runInto, rush, type Dasher } from "./dash";
 import { BOUNCE, buried, HUG, onBack, shake, shakerBear, SOFT, STARTLE, startler, type Fork, type Shaker, type Sleeper } from "./bear-tricks";
+import { rungBetween, type Bell } from "./bells";
 import { fly, hits, THROW, throwAt, Way, type Monkey, type Throw } from "./monkeys";
 import {
   defaults,
@@ -141,6 +142,7 @@ export type CoreEvent = {
     | "ball"
     | "slide"
     | "eagle"
+    | "owl"
     | "monkey"
     | "bounce"
     | "shake"
@@ -188,7 +190,7 @@ export class Descent {
   readonly grid?: Grid;
   private narrows: Narrows[];
   // Over the edge: where, for how many more ticks, and how often so far.
-  private lost: { at: Narrows; ticks: number } | null = null;
+  private lost: { at: Narrows; ticks: number; from: { x: number; z: number } } | null = null;
   private slips = new Map<Narrows, number>();
   // Bears and pits (traps.ts). Trial pages and most courses have neither.
   private readonly bears: Bear[];
@@ -217,6 +219,9 @@ export class Descent {
   crashes = 0;
   pecks = 0;
   cries = 0;
+  // Owls that have set off, and that brushed the skier.
+  hoots = 0;
+  flaps = 0;
   // Macaques (monkeys.ts): the ball of each that has thrown, how many have,
   // and how often one hit. Friendly ones only watch: in a replay of a run
   // from before they were there.
@@ -225,6 +230,11 @@ export class Descent {
   private readonly pelting = new Map<Monkey, number>();
   private readonly way = new Way();
   friendly = false;
+  // Bells (bells.ts): when each rang (s), and how many in a row the last one
+  // ended.
+  private readonly bells: Bell[];
+  private readonly rung = new Map<Bell, number>();
+  chain = 0;
   // Mother bears with cubs (cubs.ts), and which of a family was run into (0:
   // the mother) and when (s), once a run. Absent: a replay from before them.
   private readonly families: Family[];
@@ -368,6 +378,7 @@ export class Descent {
     this.snowmen = (!trial && course.snowmen) || [];
     this.comers = (!trial && course.comers) || [];
     this.monkeys = (!trial && course.monkeys) || [];
+    this.bells = (!trial && course.bells) || [];
     this.families = (!trial && course.families) || [];
     this.broods = (!trial && course.broods) || [];
     this.sleepers = (!trial && course.sleepers) || [];
@@ -506,12 +517,14 @@ export class Descent {
     this.slips.clear();
     this.pit = this.met = this.slap = null;
     this.bumps = this.slaps = this.nudges = this.knocks = 0;
-    this.crashes = this.pecks = this.cries = this.throws = this.pelts = 0;
+    this.crashes = this.pecks = this.cries = this.hoots = this.flaps = this.throws = this.pelts = 0;
     this.poised = false;
     this.touched.clear();
     this.coming.clear();
     this.balls.clear();
     this.pelting.clear();
+    this.rung.clear();
+    this.chain = 0;
     this.hugged.clear();
     this.bounced.clear();
     this.shaking.clear();
@@ -596,12 +609,12 @@ export class Descent {
   private slip(at: Narrows) {
     this.grounded = false;
     this.verticalSpeed = Math.min(0, this.verticalSpeed);
-    this.lost = { at, ticks: 130 };
+    this.lost = { at, ticks: 130, from: { x: this.x, z: this.z } };
     this.drops++;
     this.emit("plunge");
   }
   // Down beside the edge, then back up before the hard part.
-  private tumble(lost: { at: Narrows; ticks: number }) {
+  private tumble(lost: NonNullable<Descent["lost"]>) {
     this.airTime += STEP;
     this.verticalSpeed -= 9.81 * STEP;
     this.speed *= 0.97;
@@ -611,7 +624,7 @@ export class Descent {
     if (--lost.ticks) return;
     const { at } = lost,
       times = this.slips.get(at) ?? 0,
-      back = at.back[Math.min(times, at.back.length - 1)];
+      back = at.rescue?.(lost.from.x, lost.from.z, times) ?? at.back[Math.min(times, at.back.length - 1)];
     this.slips.set(at, times + 1);
     this.lost = null;
     this.x = back.x;
@@ -946,6 +959,7 @@ export class Descent {
       if (p === undefined) {
         if (z < o.at) continue;
         if (o.kind === "eagle") this.cries++;
+        if (o.kind === "owl") this.hoots++;
       }
       this.coming.set(o, p === undefined ? z : Math.max(z, p + CREEP * dt));
     }
@@ -956,13 +970,14 @@ export class Descent {
     return this.comers.find((o) => !this.touched.has(o) && strikes(o, this.come(o), x, z, feet, slack)) ?? null;
   }
   // A snowball bowls the skier over, an avalanche takes most of the speed,
-  // and an eagle or a hare only brushes past.
+  // and an eagle, an owl or a hare only brushes past.
   private brave() {
     const o = this.struck(this.x, this.y, this.z);
     if (!o || o.kind === "serow") return;
     this.touched.set(o, this.time);
     this.emit(o.kind);
-    if (o.kind === "eagle" || o.kind === "hare") {
+    if (o.kind === "eagle" || o.kind === "owl" || o.kind === "hare") {
+      if (o.kind === "owl") this.flaps++;
       if (o.kind === "eagle") this.pecks++;
       this.speed *= 0.65;
       return;
@@ -986,6 +1001,24 @@ export class Descent {
   /** Seconds since this monkey's ball hit, or none. */
   sincePelt(m: Monkey) {
     const at = this.pelting.get(m);
+    return at === undefined || at > this.time ? null : this.time - at;
+  }
+  /** Rings the bells between two places, passed at this time of the run (s). */
+  chime(from: { x: number; z: number }, to: { x: number; z: number }, time: number) {
+    for (const b of rungBetween(this.bells, from, to)) {
+      if (this.rung.has(b)) continue;
+      const before = this.bells[this.bells.indexOf(b) - 1];
+      this.chain = before && this.rung.has(before) ? this.chain + 1 : 1;
+      this.rung.set(b, time);
+    }
+  }
+  /** What the next sign says, on the way to it, or null. */
+  get hint() {
+    return this.course.signs?.find((s) => s.z > this.z - 8 && s.z < this.z + 60)?.hint ?? null;
+  }
+  /** Seconds since this bell rang, or none. */
+  sinceRung(b: Bell) {
+    const at = this.rung.get(b);
     return at === undefined || at > this.time ? null : this.time - at;
   }
   /** Notes a hit at a time of the run (s). */
@@ -1129,6 +1162,7 @@ export class Descent {
       this.tease(this.x, this.z, STEP);
       if (!this.lost && !this.pit && !this.fallRemaining) this.stagger();
     }
+    if (this.bells.length && !this.lost && !this.fallRemaining) this.chime(previous, this, this.time);
     if (!this.trial && this.course.fork) this.choose(this.course.fork);
     if (this.sleepers.length && !this.pit && !this.fallRemaining) this.bound();
     if (this.shakers.length) {
@@ -1254,6 +1288,8 @@ export class Descent {
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
     const n = this.surface(this.x, this.z).normal;
     const pack = snowpack[this.snow];
+    const going = this.course.going?.(this.x, this.z, this.snow);
+    const entry = this.speed;
     if (this.grounded) {
       const slip = this.heading - this.travelHeading;
       const yaw = turnRate(
@@ -1283,7 +1319,8 @@ export class Descent {
           ? Math.min(1.5, this.speed * 0.1)
           : 0) +
         this.speed ** 2 * (input.tuck ? 0.00285 : 0.00435) +
-        skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency);
+        skid * (0.14 - 0.08 * pressure) * (1 - 0.75 * efficiency) +
+        this.speed * (going?.hold ?? 0);
       this.speed = Math.max(
         0,
         this.speed +
@@ -1294,10 +1331,9 @@ export class Descent {
       const pitch = input.brake ? -0.72 : input.tuck ? 0.48 : 0;
       this.airPitch += (pitch - this.airPitch) * (1 - Math.exp(-STEP * 4));
     }
-    this.speed = Math.min(
-      this.speed,
-      input.tuck ? this.course.cap.tuck : this.course.cap.glide,
-    );
+    // Past fast snow the extra speed runs out little by little.
+    const cap = (input.tuck ? this.course.cap.tuck : this.course.cap.glide) + (going?.over ?? 0);
+    this.speed = Math.min(this.speed, this.course.going ? Math.max(cap, entry - 4 * STEP) : cap);
     this.slipAngle = this.heading - this.travelHeading;
     const vx = Math.sin(this.travelHeading) * this.speed,
       vz = Math.cos(this.travelHeading) * this.speed;
@@ -1320,6 +1356,8 @@ export class Descent {
         this.verticalSpeed = tangentY + (jump ? 4.95 : 0);
         if (jump) this.jumps++;
         else this.crests++;
+        // Off a ramp, with a jump or without, deep snow lies where it lands.
+        if (this.course.ramps?.some((o) => Math.abs(o.z - this.z) < 3 && Math.abs(o.x - this.x) < o.half + 3)) this.sprung = true;
         this.emit(jump ? "jump" : "crest");
       }
     }
@@ -1398,7 +1436,7 @@ export class Descent {
         if (
           this.obstacle ||
           this.lastImpactSpeed > (this.sprung ? SOFT : 9) ||
-          this.lastLandingAngle > (expert ? 0.64 : 1.05)
+          this.lastLandingAngle > (expert && !(this.sprung && this.course.ramps) ? 0.64 : 1.05)
         )
           this.fall();
         else this.speed *= 1 - 0.08 * this.lastLandingAngle;
@@ -1466,6 +1504,7 @@ export class Descent {
                     ball: this.lately(this.comers.filter((o) => o.kind === "ball")),
                     slide: this.lately(this.comers.filter((o) => o.kind === "slide")),
                     eagle: this.lately(this.comers.filter((o) => o.kind === "eagle")),
+                    ...(this.comers.some((o) => o.kind === "owl") ? { owl: this.lately(this.comers.filter((o) => o.kind === "owl")) } : {}),
                     hare: this.lately(this.comers.filter((o) => o.kind === "hare")),
                     leap: this.leaping,
                   }
@@ -1474,6 +1513,16 @@ export class Descent {
           }
         : {}),
       ...(this.monkeys.length ? { monkey: this.monkeys.some((m) => (this.sincePelt(m) ?? 9) < 1.6 * this.pace) } : {}),
+      ...(this.bells.length
+        ? {
+            bells: {
+              rung: this.bells.filter((b) => this.sinceRung(b) !== null).length,
+              all: this.bells.length,
+              ringing: this.bells.some((b) => (this.sinceRung(b) ?? 9) < 1.4 * this.pace),
+            },
+          }
+        : {}),
+      ...(!this.trial && this.course.signs ? { hint: this.hint } : {}),
       ...(!this.trial && this.course.fork ? { fork: this.choice } : {}),
       ...(this.sleepers.length || this.shakers.length
         ? {

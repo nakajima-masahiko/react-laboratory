@@ -7,6 +7,9 @@ export const rides = {
   cliff: "断崖の道",
   crevasse: "氷河の裂け目",
   birch: "白樺の森",
+  bells: "鐘の道",
+  owl: "フクロウの森",
+  logs: "白樺の丸太",
   field: "大雪原",
   bear: "クマの通せんぼ",
   pit: "落とし穴",
@@ -37,12 +40,14 @@ export type Ride = keyof typeof rides;
 /** The rides of a course, from the top down: x and y on the 400 x 240 drawing. */
 export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
   "secret-valley": [
-    ["hare", 168, 98],
-    ["cliff", 151, 128],
-    ["crevasse", 120, 147],
-    ["birch", 105, 176],
-    ["field", 86, 198],
-    ["monkey", 86, 220],
+    ["cliff", 162, 100],
+    ["hare", 151, 126],
+    ["crevasse", 122, 145],
+    ["jumps", 98, 157],
+    ["owl", 114, 172],
+    ["bells", 92, 186],
+    ["monkey", 106, 202],
+    ["logs", 84, 219],
   ],
   "bear-hollow": [
     ["shake", 241, 116],

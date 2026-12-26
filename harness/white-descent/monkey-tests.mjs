@@ -97,6 +97,13 @@ test("whoever stops is missed, and the ball does not hang in the air", () => {
 
 test("the way round is out of reach where there is one, and nobody runs into a monkey", () => {
   for (const [c, m, at] of each) {
+    if (m.up) {
+      // Up in a tree: out of reach over any skier, on a trunk one steers round.
+      assert.ok(m.up > 3 && seat(m, m.x, m.z) === m.x, at);
+      assert.ok(c.obstacles().some((o) => o.type === "tree" && o.height > m.up + 3 && o.z === m.z && Math.abs(Math.abs(o.x - m.x) - 1) < 0.1), at);
+      assert.ok(m.z < c.length, at);
+      continue;
+    }
     for (let x = -55; x <= 55; x += 0.5)
       for (let dz = -7; dz <= 7; dz++)
         assert.ok(Math.abs(seat(m, x, m.z + dz) - x) > 4.9, `${at} ${x}`);

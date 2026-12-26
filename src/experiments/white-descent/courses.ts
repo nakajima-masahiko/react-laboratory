@@ -18,6 +18,7 @@ import type { Dasher } from "./dash";
 import type { Brood } from "./brood";
 import type { Family } from "./cubs";
 import type { Lord, Pair, Skateway } from "./lake-life";
+import type { Bell } from "./bells";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
@@ -57,6 +58,12 @@ export type Narrows = {
   end: number;
   ledges: Ledge[];
   back: { x: number; z: number }[];
+  // Instead of back: where to, from where one went over, and how often one
+  // has already been set back here.
+  rescue?: (x: number, z: number, times: number) => { x: number; z: number };
+  // The drops as the map shows them, where they are not simply what lies
+  // between one ledge and the next.
+  holes?: { left: (z: number) => number; right: (z: number) => number; start: number; end: number }[];
 };
 // A place to find beside the piste in Free Ride (#153 phase 6).
 export type Sight = {
@@ -67,6 +74,16 @@ export type Sight = {
   note: string;
   side: -1 | 1;
   z: number;
+};
+/** Boards over the snow that name the ways past them. */
+export type WaySign = {
+  x: number;
+  z: number;
+  // The name, the side it points to (0: straight on), whether it is easy, and
+  // a picture over the name (sign-pictures.ts).
+  boards: { text: string; side: -1 | 0 | 1; calm?: boolean; picture?: "jump" | "round" | "owl" | "bell" }[];
+  // The note on screen on the way there.
+  hint: string;
 };
 export type Course = {
   id: CourseId;
@@ -111,6 +128,12 @@ export type Course = {
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.
   monkeys?: Monkey[];
+  // Bells that ring as a skier passes (bells.ts), down the hill.
+  bells?: Bell[];
+  // Signs where a stretch begins.
+  signs?: WaySign[];
+  // Where the snow is the same in every weather.
+  sheltered?: (x: number, z: number) => boolean;
   // Bear cubs sit in their places and throw instead.
   throwers?: "cubs";
   // Mother bears that wander about with their cubs (cubs.ts); absent: none.
@@ -140,6 +163,8 @@ export type Course = {
   edition?: string;
   // How long it was before that (m): runs saved then can still be watched.
   once?: number;
+  // The course before its last great change: runs saved then are watched on it.
+  before?: Course;
   // Off the beaten track: marked 裏 on the course map.
   secret?: boolean;
   obstacles: (seed: number) => ReturnType<typeof courseObstacles>;
@@ -151,6 +176,9 @@ export type Course = {
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
+  // Where the snow does more than usual: over, how much faster than cap one
+  // may get (m/s), and hold, its extra drag for each m/s.
+  going?: (x: number, z: number, snow: Exclude<Settings["snow"], "auto">) => { over: number; hold: number } | null;
   // Where the middle of the piste runs (x at z), when it is not straight.
   centre?: (z: number) => number;
   // How much of a wall of ice stands at (x, z), 0..1 (colour only).
@@ -164,6 +192,8 @@ export type Course = {
   kickers: number[];
   // How far to each side of the middle a kicker reaches (m); 30 when absent.
   kickerHalf?: number;
+  // Small ramps on a way of their own, each across its whole width.
+  ramps?: { x: number; z: number; half: number }[];
   // Rabbits and deer beside the piste (scenery only, never in the way).
   animals?: { kind: "rabbit" | "deer"; x: number; z: number }[];
   // Where the fox runs across ahead of the skier (scenery only).

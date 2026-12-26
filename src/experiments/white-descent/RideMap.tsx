@@ -4,7 +4,7 @@ import type { Descent } from "./engine";
 import type { Field } from "./field";
 import { rivals } from "./rivals";
 import { deerAt } from "./traps";
-import { eagleAt, rollerAt } from "./comers";
+import { eagleAt, owlAt, rollerAt } from "./comers";
 import { pairAt } from "./lake-life";
 import { dashAt } from "./dash";
 import { ballAt, DOWN } from "./monkeys";
@@ -128,7 +128,7 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
     thrown = useRef<SVGGElement>(null),
     bears = useRef<SVGGElement>(null),
     foxes = useRef<SVGGElement>(null);
-  const movers = (course.comers ?? []).filter((o) => o.kind === "ball" || o.kind === "eagle");
+  const movers = useMemo(() => (course.comers ?? []).filter((o) => o.kind === "ball" || o.kind === "eagle" || o.kind === "owl"), [course]);
   const reindeer = course.reindeer ?? [],
     monkeys = course.monkeys ?? [],
     families = course.families ?? [],
@@ -155,9 +155,9 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
         el.setAttribute("transform", `translate(${at.x.toFixed(1)} ${(-at.z).toFixed(1)})`);
       });
       [...(flock.current?.children ?? [])].forEach((el, i) => {
-        const o = course.comers!.filter((c) => c.kind === "ball" || c.kind === "eagle")[i],
+        const o = movers[i],
           come = race.come(o),
-          at = o.kind === "ball" ? rollerAt(o, come) : eagleAt(o, come);
+          at = o.kind === "ball" ? rollerAt(o, come) : o.kind === "owl" ? owlAt(o, come) : eagleAt(o, come);
         // An eagle shows once it is on its way, a ball until it is gone.
         const shown = o.kind === "ball" ? !("u" in at && at.u >= 1) : come !== null;
         el.setAttribute("visibility", shown ? "visible" : "hidden");
@@ -189,7 +189,7 @@ export function MiniMap({ race, course, field, gates, gate, sights, found }: Pro
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [race, course, field]);
+  }, [race, course, field, movers]);
   return (
     <svg
       className="wd-minimap"

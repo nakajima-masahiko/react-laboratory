@@ -1,7 +1,7 @@
 import { dashAt } from "./dash";
 import { sightAt } from "./free-ride";
 import type { Fork } from "./bear-tricks";
-import type { Course } from "./courses";
+import type { Course, Narrows } from "./courses";
 import type { Gate } from "./trial";
 import { snowmanSize, type Bridge } from "./traps";
 import type { Descent } from "./engine";
@@ -63,6 +63,11 @@ const along = ({ split, join, road }: Fork) =>
   Array.from({ length: Math.ceil((join - split) / 6) + 1 }, (_, i) => Math.min(join, split + i * 6)).map((z) => ({ x: road(z), z }));
 export function courseMarks(race: Descent, course: Course): Marks {
   const { half, obstacles } = race;
+  const hole = (h: NonNullable<Narrows["holes"]>[number]) => {
+    const rows = Array.from({ length: Math.ceil((h.end - h.start) / 8) + 1 }, (_, i) => Math.min(h.end, h.start + i * 8));
+    const edge = (at: (z: number) => number) => rows.map((z) => ({ x: Math.max(-half, Math.min(half, at(z))), z }));
+    return [...edge(h.left), ...edge(h.right).reverse()];
+  };
   const inside = obstacles.filter((o) => Math.abs(o.x) <= half + MARGIN);
   const { centre } = course;
   return {
@@ -104,6 +109,7 @@ export function courseMarks(race: Descent, course: Course): Marks {
     kickers: course.kickers,
     sights: course.sights.map((s) => ({ id: s.id, ...sightAt(s, half) })),
     drops: (course.narrows ?? []).flatMap((n) => {
+      if (n.holes) return n.holes.map(hole);
       const rows = Array.from({ length: Math.ceil((n.end - n.start) / 8) + 1 }, (_, i) =>
         Math.min(n.end, n.start + i * 8),
       );

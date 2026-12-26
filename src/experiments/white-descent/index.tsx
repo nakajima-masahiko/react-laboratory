@@ -522,8 +522,14 @@ function CourseGame({
                     ? "雪崩に巻かれた · 減速"
                   : view.traps?.eagle
                     ? "イヌワシと接触 · 減速"
+                  : view.traps?.owl
+                    ? "フクロウと接触 · 減速"
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
+                  : view.bells?.ringing
+                    ? `♪ 鐘 ${view.bells.rung} / ${view.bells.all}`
+                  : view.hint
+                    ? view.hint
                   : view.monkey
                     ? (layout.throwers ? "子グマ" : "サル") + "の雪玉が命中 · 減速"
                   : view.bearTricks?.snow
@@ -690,6 +696,7 @@ function CourseGame({
                 scored={result.mode === "race"}
                 course={layout}
                 ranking={result.ranking}
+                bells={result.bells}
                 tricks={result.mode === "free" ? result.tricks : undefined}
                 found={free?.found}
               />

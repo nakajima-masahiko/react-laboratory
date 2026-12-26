@@ -1,6 +1,6 @@
 import * as T from "three";
 import { blob, join, mix, rod, skin } from "./body-shapes";
-import { rollerAt, type Hare } from "./comers";
+import { hareAt, type Hare } from "./comers";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
 
@@ -115,11 +115,13 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
       hind: [-1, 1].map((side) => part(whole, shape.hind, side * 0.105, 0.15, 0.13)),
     };
   });
+  // Where there are many, those far off, no more than a dot, are left out.
+  const sight = hares.length > 6 ? 130 : 230;
   return () =>
     hares.forEach((h, i) => {
       const o = all[i],
-        here = rollerAt(h, r.come(h)),
-        near = here.z > r.z - 40 && here.z < r.z + 230;
+        here = hareAt(h, r.come(h)),
+        near = here.z > r.z - 40 && here.z < r.z + sight;
       o.whole.visible = o.shadow.visible = near;
       if (!near) return;
       const run = here.u > 0 && here.u < 1,
@@ -131,7 +133,13 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
         base = r.ground(here.x, here.z);
       // On its way it looks where it goes; sitting, across the run and uphill.
       const across = Math.sign(h.to.x - h.from.x) * (here.u < 1 ? 1 : -1),
-        yaw = run ? Math.atan2(h.from.x - h.to.x, h.from.z - h.to.z) : Math.atan2(-across, 0.7);
+        ahead = Math.atan2(h.from.x - h.to.x, h.from.z - h.to.z),
+        // One that goes to and fro turns on the spot, by way of looking uphill.
+        yaw = h.leg
+          ? ahead + (here.back ? 1 : 0) * Math.PI + (here.back === ahead > 0 ? 1 : -1) * (1 - here.turn) * Math.PI
+          : run
+            ? ahead
+            : Math.atan2(-across, 0.7);
       o.whole.position.set(here.x, base + up, here.z);
       o.whole.rotation.set(0, yaw, 0);
       const slope = (r.ground(here.x + 1, here.z) - r.ground(here.x - 1, here.z)) / 2;

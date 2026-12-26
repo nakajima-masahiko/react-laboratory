@@ -19,13 +19,15 @@ const put = (r, x, z, speed) => {
 // All but one are taken for met already, so that only this one counts.
 const only = (r, o) => c.comers.forEach((k) => k !== o && r.touched.set(k, -9));
 
-test("only AVALANCHE RUN has comers and a leap; no other snapshot tells of them", () => {
+test("only AVALANCHE RUN has snowballs, avalanches, eagles and a leap; SECRET VALLEY has hares and owls of its own", () => {
   for (const o of courses.filter((o) => o !== c)) {
-    assert.deepEqual([o.comers, o.leap], [undefined, undefined]);
+    assert.equal(o.leap, undefined);
+    const kinds = new Set((o.comers ?? []).map((k) => k.kind));
+    assert.deepEqual([...kinds].sort(), o === core.secretValley ? ["hare", "owl"] : []);
     const r = new Descent(147, {}, undefined, o);
     assert.equal(r.leaping, null);
     assert.equal(r.rumble, 0);
-    assert.ok(!("ball" in (r.snapshot().traps ?? {})));
+    if (o !== core.secretValley) assert.ok(!("ball" in (r.snapshot().traps ?? {})));
   }
   assert.ok(c.secret && runBalls.length === 11 && runSlides.length === 3 && runEagles.length === 9);
 });

@@ -88,6 +88,8 @@ export function useDescent(
     before: Tape | null;
     // Free Ride: the trick score, its best landing and the record.
     tricks: { score: number; top: Landing | null; best: number; improved: boolean };
+    // The bells rung on the way, where there are any.
+    bells: { rung: number; all: number } | null;
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest(edition?.course) : null,
@@ -97,6 +99,7 @@ export function useDescent(
     tape: null,
     before: null,
     tricks: { score: 0, top: null, best: 0, improved: false },
+    bells: null,
   }));
   // The run mode: chosen on the title, kept by retries (#151).
   const [mode, setMode] = useState<RunMode>("race");
@@ -301,7 +304,7 @@ export function useDescent(
           bearTricks: true,
           lake: true,
         }).catch(() => setUnsaved(true));
-      setResult({ tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+      setResult({ bells: race.snapshot().bells ?? null, tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
     setFreeView(free?.on ? free.view() : null);
     if (field)

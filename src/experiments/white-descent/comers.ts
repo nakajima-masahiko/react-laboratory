@@ -43,9 +43,21 @@ export type Eagle = {
 };
 /** A serow that stands by the way of a snowball and runs before it comes. */
 export type Serow = { kind: "serow"; x: number; z: number; at: number };
-/** A mountain hare that sits beside the run and bounds across it. */
-export type Hare = Pick<Roller, "from" | "to" | "meet" | "at" | "by"> & { kind: "hare" };
-export type Comer = Roller | Slide | Eagle | Serow | Hare;
+/** A mountain hare that sits beside the run and bounds across it. One with a
+ *  leg goes on, back and forth between the two places, and turns at each:
+ *  leg is how far the skier comes (m) in the time of one way across. */
+export type Hare = Pick<Roller, "from" | "to" | "meet" | "at" | "by"> & { kind: "hare"; leg?: number };
+/** An owl that waits in a tree and swoops across the way to another. */
+export type Owl = {
+  kind: "owl";
+  // Where the two meet, the tree it waits in, and the one it flies to.
+  x: number;
+  z: number;
+  from: { x: number; z: number };
+  to: { x: number; z: number };
+  at: number;
+};
+export type Comer = Roller | Slide | Eagle | Serow | Hare | Owl;
 
 /** The least pace at which one that is under way comes on (m/s). */
 export const CREEP = 14;
@@ -96,6 +108,45 @@ export function hareTo(o: { x: number; z: number; start: number; stop: number; l
   const { from, to, meet, at, by } = rollerTo({ ...o, r: 0, skew: 0.15 });
   return { kind: "hare", from, to, meet, at, by };
 }
+/** The share of a leg that a hare takes to turn round. */
+const TURN = 0.16;
+/** A hare that bounds from side to side of a lane, `wide` to either side of x
+ *  at z. As the skier gets there it is `share` of the way over from `side`. */
+export function hareRound(o: { x: number; z: number; wide: number; side: number; share: number; leg: number; legs: number }): Hare {
+  const at = o.z - (o.legs + TURN + o.share * (1 - TURN)) * o.leg,
+    // It starts on the side from which it comes at the last.
+    first = o.legs % 2 ? -o.side : o.side;
+  return {
+    kind: "hare",
+    from: { x: o.x + first * o.wide, z: o.z - 0.8 },
+    to: { x: o.x - first * o.wide, z: o.z + 0.8 },
+    meet: { x: o.x + o.side * o.wide * (1 - 2 * o.share), z: o.z },
+    at,
+    by: at + o.leg,
+    leg: o.leg,
+  };
+}
+/** Where a hare is. u: its share of the way across, 0 or 1 while it sits;
+ *  way: how far it has bounded on this one (m); back: whether it is on the
+ *  way back; turn: how far it has turned round (0..1). */
+export function hareAt(h: Hare, p: number | null) {
+  if (!h.leg) return { ...rollerAt(h, p), back: false, turn: 1 };
+  const legs = Math.max(0, ((p ?? h.at) - h.at) / h.leg),
+    n = Math.floor(legs),
+    u = clamp((legs - n - TURN) / (1 - TURN)),
+    back = n % 2 === 1,
+    s = back ? 1 - u : u,
+    dx = h.to.x - h.from.x,
+    dz = h.to.z - h.from.z;
+  return {
+    x: h.from.x + dx * s,
+    z: h.from.z + dz * s,
+    u,
+    way: Math.hypot(dx, dz) * u,
+    back,
+    turn: n ? clamp((legs - n) / TURN) : 1,
+  };
+}
 /** Where a ball or a hare is for a skier who has come as far as p, or waits (null). */
 export function rollerAt(b: Pick<Roller, "from" | "to" | "at" | "by">, p: number | null) {
   const u = p === null ? 0 : clamp((p - b.at) / (b.by - b.at)),
@@ -124,6 +175,28 @@ export function eagleAt(e: Eagle, p: number | null) {
     ahead,
   };
 }
+/** Metres before they meet that an owl leaves its tree: over 2.5 s. */
+export const SWOOP = 64;
+/** How high in its tree it sits, and how low it passes (m). */
+const PERCH = 5.4;
+const LOW = 0.75;
+export const owlTo = (o: Pick<Owl, "x" | "z" | "from" | "to">): Owl => ({ kind: "owl", ...o, at: o.z - SWOOP });
+/** Where an owl is and its height over the snow (up); fly: 0 in a tree, 1 on
+ *  the wing; t: -1 before it sets off, 0 as it meets the skier, 1 when it has
+ *  settled in the other tree. */
+export function owlAt(o: Owl, p: number | null) {
+  const ahead = o.z - (p ?? o.at),
+    t = Math.max(-1, Math.min(1, ahead > 0 ? -ahead / SWOOP : -ahead / 34)),
+    out = smooth(Math.abs(t)),
+    tree = t < 0 ? o.from : o.to;
+  return {
+    x: o.x + (tree.x - o.x) * out,
+    z: o.z + (tree.z - o.z) * out,
+    up: LOW + (PERCH - LOW) * smooth(Math.abs(t) * 1.15),
+    fly: smooth((1 - Math.abs(t)) * 7),
+    t,
+  };
+}
 /** Where a serow is; run: 0 standing, 1 in full flight. */
 export function serowAt(s: Serow, p: number | null) {
   const u = p === null ? 0 : clamp((p - s.at) / 70);
@@ -138,13 +211,17 @@ export function strikes(o: Comer, p: number | null, x: number, z: number, feet: 
     return b.u > 0 && b.u < 1 && feet < 1.7 * o.r && Math.hypot(b.x - x, b.z - z) < o.r + 0.35 + slack;
   }
   if (o.kind === "hare") {
-    const h = rollerAt(o, p);
-    return h.u > 0 && h.u < 1 && feet < 0.85 && Math.hypot(h.x - x, h.z - z) < 1.2 + slack;
+    const h = hareAt(o, p);
+    return (o.leg || (h.u > 0 && h.u < 1)) && feet < 0.85 && Math.hypot(h.x - x, h.z - z) < 1.2 + slack;
   }
   if (o.kind === "slide") {
     const share = slideShare(o, p);
     if (!share || Math.abs(z - o.z) >= o.half || feet > 2.2) return false;
     return (x - slideFront(o, share, z)) * o.side > 0 && (o.start - x) * o.side > 0;
+  }
+  if (o.kind === "owl") {
+    const w = owlAt(o, p);
+    return w.fly > 0 && Math.abs(w.x - x) < 1.3 && Math.abs(w.z - z) < 1.1 && w.up > feet - 0.4 && w.up < feet + 2;
   }
   const e = eagleAt(o, p);
   // From below the skis to over the head, between the tips of its wings.

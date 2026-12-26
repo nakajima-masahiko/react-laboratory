@@ -115,7 +115,10 @@ export function playTape(
   // there the flight itself is followed.
   const over = (k: number) =>
     ground(tape.data[k] / 100, tape.data[k + 2] / 100) + tape.data[k + 1] / 100;
-  const step = Math.abs(tape.data[b + 1] - tape.data[a + 1]) > 300;
+  const step =
+    Math.abs(tape.data[b + 1] - tape.data[a + 1]) > 300 ||
+    // Both samples over the depth, which is not level either.
+    Math.min(tape.data[a + 1], tape.data[b + 1]) > 500;
   return {
     x,
     y: step

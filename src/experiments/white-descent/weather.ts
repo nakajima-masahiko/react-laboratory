@@ -78,7 +78,12 @@ export function conditions(course: Course, weather: Weather): Course {
     c = {
       ...course,
       weather,
-      snow: snow ? (x, z) => snow(course.snow(x, z), x - (course.centre?.(z) ?? 0), z) : course.snow,
+      snow: snow
+        ? (x, z) =>
+            course.sheltered?.(x, z)
+              ? course.snow(x, z)
+              : snow(course.snow(x, z), x - (course.centre?.(z) ?? 0), z)
+        : course.snow,
       medals: course.medals.map(([m, t]): [Medal, number] => [m, t + extra]),
     };
     made.set(key, c);

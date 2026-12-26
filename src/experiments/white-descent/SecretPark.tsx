@@ -28,6 +28,26 @@ const signs: Record<Ride, ReactNode> = {
       <path d="M-3.4 -2.6 V7 M3.6 -1 V7.4" className="wd-park-trunk" />
     </>
   ),
+  bells: (
+    <>
+      <path d="M0 -7 V-5 M-5.6 3.6 Q-3.6 2 -3.6 -1 Q-3.6 -5 0 -5 Q3.6 -5 3.6 -1 Q3.6 2 5.6 3.6 Z" className="wd-park-sun" />
+      <circle cy="5.2" r="1.5" className="wd-park-ink" />
+    </>
+  ),
+  owl: (
+    <>
+      <path d="M-5.6 -7.6 L-2.6 -5.6 H2.6 L5.6 -7.6 Q7.4 0 4.6 5 Q0 9 -4.6 5 Q-7.4 0 -5.6 -7.6 Z" className="wd-park-fur" />
+      <circle cx="-2.5" cy="-1.6" r="2.7" className="wd-park-snow" />
+      <circle cx="2.5" cy="-1.6" r="2.7" className="wd-park-snow" />
+      <path d="M-2.3 -1.6v.1M2.3 -1.6v.1M0 1v.8" className="wd-park-dot" />
+    </>
+  ),
+  logs: (
+    <>
+      <path d="M-8 -2.6 L6 -5.4 L6.8 -1 L-7.2 1.8 Z M-7 3.4 L7 3 L7.2 7 L-6.8 7.4 Z" className="wd-park-snow" />
+      <path d="M-4 -2.4v1.6M0 -3.2v1.6M3.4 -2.6v1.4M-3.4 4.4v1.6M1 4v1.6M4.4 4.8v1.2" className="wd-park-ink" />
+    </>
+  ),
   field: (
     <>
       <circle cx="3.6" cy="-3.6" r="2.6" className="wd-park-sun" />
