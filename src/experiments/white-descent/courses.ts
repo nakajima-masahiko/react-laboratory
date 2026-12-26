@@ -75,14 +75,14 @@ export type Sight = {
   side: -1 | 1;
   z: number;
 };
-/** Two boards that name the ways to the left and to the right. */
+/** Boards over the snow that name the ways past them. */
 export type WaySign = {
   x: number;
   z: number;
-  left: string;
-  right: string;
-  // The way without hazards; absent: the left one.
-  calm?: "left" | "right";
+  // The name, the side it points to (0: straight on), and whether it is easy.
+  boards: { text: string; side: -1 | 0 | 1; calm?: boolean }[];
+  // The note on screen on the way there.
+  hint: string;
 };
 export type Course = {
   id: CourseId;
@@ -129,7 +129,7 @@ export type Course = {
   monkeys?: Monkey[];
   // Bells that ring as a skier passes (bells.ts), down the hill.
   bells?: Bell[];
-  // Signs where ways part.
+  // Signs where a stretch begins.
   signs?: WaySign[];
   // Where the snow is the same in every weather.
   sheltered?: (x: number, z: number) => boolean;
@@ -177,7 +177,7 @@ export type Course = {
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;
   // Where the snow does more than usual: over, how much faster than cap one
   // may get (m/s), and hold, its extra drag for each m/s.
-  going?: (x: number, z: number) => { over: number; hold: number } | null;
+  going?: (x: number, z: number, snow: Exclude<Settings["snow"], "auto">) => { over: number; hold: number } | null;
   // Where the middle of the piste runs (x at z), when it is not straight.
   centre?: (z: number) => number;
   // How much of a wall of ice stands at (x, z), 0..1 (colour only).

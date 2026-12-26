@@ -141,9 +141,9 @@ test("SECRET VALLEY: over the edge once, set back, and on: the replay shows just
   const { saved, seen } = ski(course, "race", (r) => {
     if (r.z < z - 6) set = true;
     z = r.z;
-    if (!set && r.z > 185) return { steer: 1, tuck: false, brake: false };
+    if (!set && r.z > 140) return { steer: 1, tuck: false, brake: false };
     // Set back at the mouth of the lanes: down the first of them, slowly.
-    if (set && r.x > -14 && r.z < 645)
+    if (set && r.x > -14 && r.z < 615)
       return { steer: hold(r, course.centre(r.z + 6) - 6), tuck: false, brake: r.speed > 7 };
     return steer(r);
   });

@@ -15,15 +15,10 @@ export type Bell = {
 export const RING = 7.7;
 /** How far from the middle of the way a bell and its trunk are (m). */
 export const HANG = 6.7;
-export const TRUNK = 11.8;
+export const TRUNK = 12.6;
 
-// "Hidden bells", an original tune in D major to go with "Sunward" (music.ts):
-// one phrase for each stretch of the wood, the last one home to D.
-export const tune = [
-  [74, 78, 81, 83, 81, 78, 76],
-  [78, 81, 83, 86, 83, 81, 78],
-  [81, 78, 76, 74, 76, 71, 74],
-];
+// "Hidden bells", an original tune in D major to go with "Sunward" (music.ts).
+export const tune = [74, 78, 81, 83, 81, 78, 76, 73, 74];
 /** The bells passed between one place and the next. */
 export const rungBetween = (
   bells: readonly Bell[],

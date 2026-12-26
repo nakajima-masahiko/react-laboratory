@@ -45,7 +45,17 @@ export type Eagle = {
 export type Serow = { kind: "serow"; x: number; z: number; at: number };
 /** A mountain hare that sits beside the run and bounds across it. */
 export type Hare = Pick<Roller, "from" | "to" | "meet" | "at" | "by"> & { kind: "hare" };
-export type Comer = Roller | Slide | Eagle | Serow | Hare;
+/** An owl that waits in a tree and swoops across the way to another. */
+export type Owl = {
+  kind: "owl";
+  // Where the two meet, the tree it waits in, and the one it flies to.
+  x: number;
+  z: number;
+  from: { x: number; z: number };
+  to: { x: number; z: number };
+  at: number;
+};
+export type Comer = Roller | Slide | Eagle | Serow | Hare | Owl;
 
 /** The least pace at which one that is under way comes on (m/s). */
 export const CREEP = 14;
@@ -124,6 +134,28 @@ export function eagleAt(e: Eagle, p: number | null) {
     ahead,
   };
 }
+/** Metres before they meet that an owl leaves its tree: over 2.5 s. */
+export const SWOOP = 64;
+/** How high in its tree it sits, and how low it passes (m). */
+const PERCH = 5.4;
+const LOW = 0.75;
+export const owlTo = (o: Pick<Owl, "x" | "z" | "from" | "to">): Owl => ({ kind: "owl", ...o, at: o.z - SWOOP });
+/** Where an owl is and its height over the snow (up); fly: 0 in a tree, 1 on
+ *  the wing; t: -1 before it sets off, 0 as it meets the skier, 1 when it has
+ *  settled in the other tree. */
+export function owlAt(o: Owl, p: number | null) {
+  const ahead = o.z - (p ?? o.at),
+    t = Math.max(-1, Math.min(1, ahead > 0 ? -ahead / SWOOP : -ahead / 34)),
+    out = smooth(Math.abs(t)),
+    tree = t < 0 ? o.from : o.to;
+  return {
+    x: o.x + (tree.x - o.x) * out,
+    z: o.z + (tree.z - o.z) * out,
+    up: LOW + (PERCH - LOW) * smooth(Math.abs(t) * 1.15),
+    fly: smooth((1 - Math.abs(t)) * 7),
+    t,
+  };
+}
 /** Where a serow is; run: 0 standing, 1 in full flight. */
 export function serowAt(s: Serow, p: number | null) {
   const u = p === null ? 0 : clamp((p - s.at) / 70);
@@ -145,6 +177,10 @@ export function strikes(o: Comer, p: number | null, x: number, z: number, feet: 
     const share = slideShare(o, p);
     if (!share || Math.abs(z - o.z) >= o.half || feet > 2.2) return false;
     return (x - slideFront(o, share, z)) * o.side > 0 && (o.start - x) * o.side > 0;
+  }
+  if (o.kind === "owl") {
+    const w = owlAt(o, p);
+    return w.fly > 0 && Math.abs(w.x - x) < 1.3 && Math.abs(w.z - z) < 1.1 && w.up > feet - 0.4 && w.up < feet + 2;
   }
   const e = eagleAt(o, p);
   // From below the skis to over the head, between the tips of its wings.

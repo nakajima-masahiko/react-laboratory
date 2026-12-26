@@ -142,6 +142,7 @@ export type CoreEvent = {
     | "ball"
     | "slide"
     | "eagle"
+    | "owl"
     | "monkey"
     | "bounce"
     | "shake"
@@ -218,6 +219,9 @@ export class Descent {
   crashes = 0;
   pecks = 0;
   cries = 0;
+  // Owls that have set off, and that brushed the skier.
+  hoots = 0;
+  flaps = 0;
   // Macaques (monkeys.ts): the ball of each that has thrown, how many have,
   // and how often one hit. Friendly ones only watch: in a replay of a run
   // from before they were there.
@@ -513,7 +517,7 @@ export class Descent {
     this.slips.clear();
     this.pit = this.met = this.slap = null;
     this.bumps = this.slaps = this.nudges = this.knocks = 0;
-    this.crashes = this.pecks = this.cries = this.throws = this.pelts = 0;
+    this.crashes = this.pecks = this.cries = this.hoots = this.flaps = this.throws = this.pelts = 0;
     this.poised = false;
     this.touched.clear();
     this.coming.clear();
@@ -955,6 +959,7 @@ export class Descent {
       if (p === undefined) {
         if (z < o.at) continue;
         if (o.kind === "eagle") this.cries++;
+        if (o.kind === "owl") this.hoots++;
       }
       this.coming.set(o, p === undefined ? z : Math.max(z, p + CREEP * dt));
     }
@@ -965,13 +970,14 @@ export class Descent {
     return this.comers.find((o) => !this.touched.has(o) && strikes(o, this.come(o), x, z, feet, slack)) ?? null;
   }
   // A snowball bowls the skier over, an avalanche takes most of the speed,
-  // and an eagle or a hare only brushes past.
+  // and an eagle, an owl or a hare only brushes past.
   private brave() {
     const o = this.struck(this.x, this.y, this.z);
     if (!o || o.kind === "serow") return;
     this.touched.set(o, this.time);
     this.emit(o.kind);
-    if (o.kind === "eagle" || o.kind === "hare") {
+    if (o.kind === "eagle" || o.kind === "owl" || o.kind === "hare") {
+      if (o.kind === "owl") this.flaps++;
       if (o.kind === "eagle") this.pecks++;
       this.speed *= 0.65;
       return;
@@ -1006,10 +1012,9 @@ export class Descent {
       this.rung.set(b, time);
     }
   }
-  /** On which side the way with bells parts, just before it does, or null. */
-  get waySide() {
-    const sign = this.course.signs?.find((s) => s.z > this.z - 8 && s.z < this.z + 60);
-    return sign ? (sign.calm ?? "left") : null;
+  /** What the next sign says, on the way to it, or null. */
+  get hint() {
+    return this.course.signs?.find((s) => s.z > this.z - 8 && s.z < this.z + 60)?.hint ?? null;
   }
   /** Seconds since this bell rang, or none. */
   sinceRung(b: Bell) {
@@ -1283,7 +1288,7 @@ export class Descent {
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
     const n = this.surface(this.x, this.z).normal;
     const pack = snowpack[this.snow];
-    const going = this.course.going?.(this.x, this.z);
+    const going = this.course.going?.(this.x, this.z, this.snow);
     const entry = this.speed;
     if (this.grounded) {
       const slip = this.heading - this.travelHeading;
@@ -1351,6 +1356,8 @@ export class Descent {
         this.verticalSpeed = tangentY + (jump ? 4.95 : 0);
         if (jump) this.jumps++;
         else this.crests++;
+        // Off a ramp, with a jump or without, deep snow lies where it lands.
+        if (this.course.ramps?.some((o) => Math.abs(o.z - this.z) < 3 && Math.abs(o.x - this.x) < o.half + 3)) this.sprung = true;
         this.emit(jump ? "jump" : "crest");
       }
     }
@@ -1497,6 +1504,7 @@ export class Descent {
                     ball: this.lately(this.comers.filter((o) => o.kind === "ball")),
                     slide: this.lately(this.comers.filter((o) => o.kind === "slide")),
                     eagle: this.lately(this.comers.filter((o) => o.kind === "eagle")),
+                    ...(this.comers.some((o) => o.kind === "owl") ? { owl: this.lately(this.comers.filter((o) => o.kind === "owl")) } : {}),
                     hare: this.lately(this.comers.filter((o) => o.kind === "hare")),
                     leap: this.leaping,
                   }
@@ -1511,11 +1519,10 @@ export class Descent {
               rung: this.bells.filter((b) => this.sinceRung(b) !== null).length,
               all: this.bells.length,
               ringing: this.bells.some((b) => (this.sinceRung(b) ?? 9) < 1.4 * this.pace),
-              // The way they hang along is coming up, on this side.
-ahead: this.waySide,
             },
           }
         : {}),
+      ...(!this.trial && this.course.signs ? { hint: this.hint } : {}),
       ...(!this.trial && this.course.fork ? { fork: this.choice } : {}),
       ...(this.sleepers.length || this.shakers.length
         ? {

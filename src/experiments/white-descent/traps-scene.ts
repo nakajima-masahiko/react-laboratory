@@ -14,6 +14,7 @@ import { snowmanScenery } from "./snowman-scene";
 import { eagleScenery } from "./eagle-model";
 import { hareScenery } from "./hare-model";
 import { monkeyScenery } from "./monkey-model";
+import { owlScenery } from "./owl-model";
 import { serowScenery } from "./serow-model";
 import { tumbleScenery } from "./tumble-scene";
 import { lordScenery } from "./lord-scene";
@@ -55,6 +56,7 @@ export function trapScenery(scene: T.Scene, r: Descent, materials: T.Material[])
       eagleScenery(scene, r, some("eagle"), materials),
       serowScenery(scene, r, some("serow"), materials),
       hareScenery(scene, r, some("hare"), materials),
+      owlScenery(scene, r, some("owl"), materials),
     );
   }
   if (r.course.lake) {

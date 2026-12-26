@@ -115,11 +115,13 @@ export function hareScenery(scene: T.Scene, r: Descent, hares: readonly Hare[], 
       hind: [-1, 1].map((side) => part(whole, shape.hind, side * 0.105, 0.15, 0.13)),
     };
   });
+  // Where there are many, those far off, no more than a dot, are left out.
+  const sight = hares.length > 6 ? 130 : 230;
   return () =>
     hares.forEach((h, i) => {
       const o = all[i],
         here = rollerAt(h, r.come(h)),
-        near = here.z > r.z - 40 && here.z < r.z + 230;
+        near = here.z > r.z - 40 && here.z < r.z + sight;
       o.whole.visible = o.shadow.visible = near;
       if (!near) return;
       const run = here.u > 0 && here.u < 1,

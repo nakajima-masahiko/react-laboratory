@@ -18,9 +18,9 @@ test("only BEAR HOLLOW has bears, only it and MIRROR LAKE pits; no other course'
   for (const o of courses.filter((o) => o !== c && o !== core.mirrorLake)) {
     assert.deepEqual([o.bears, o.pits], [undefined, undefined]);
     const r = new Descent(147, {}, undefined, o);
-    // The reindeer and snowmen of REINDEER PASS and the snow and birds of
-    // AVALANCHE RUN are told of there too.
-    if (o !== core.reindeerPass && o !== core.avalancheRun) assert.equal(r.snapshot().traps, undefined);
+    // The reindeer and snowmen of REINDEER PASS, the snow and birds of
+    // AVALANCHE RUN and the hares and owls of SECRET VALLEY are told of there too.
+    if (o !== core.secretValley && o !== core.reindeerPass && o !== core.avalancheRun) assert.equal(r.snapshot().traps, undefined);
   }
   assert.ok(c.secret && c.bears.length === 4 && c.pits.length > 60 && c.cracks.length === 7);
 });

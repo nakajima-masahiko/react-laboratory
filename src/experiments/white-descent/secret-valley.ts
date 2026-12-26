@@ -1,41 +1,39 @@
 import type { Course, Terrain } from "./courses";
-import { birchBells, birches, birchWay, birchWoods, logRows, onWay, rampLift, ramps, wayHalf, woodAt } from "./birch-ways";
-import { monkeyAt, weave } from "./monkeys";
+import { birchBells, birches, birchOwls, birchWay, birchWoods, deepWay, onWay, quietWay, rampLift, ramps, woodAt } from "./birch-ways";
+import { monkeyAt } from "./monkeys";
 import { gridCentre, type Grid } from "./grid";
 import { valley1300 } from "./secret-valley-1300";
-import { fastLane, laneColumns, laneDrop, laneGoing, laneRows, laneSnow, lanes, lattice, roundWay, valleyPath, wideEdge } from "./valley-lanes";
+import { fastLane, laneColumns, laneDrop, laneGoing, laneHares, laneRows, laneSnow, lanes, lattice, roundWay, valleyPath, wideEdge } from "./valley-lanes";
 
-export { birchBells, birchWay, birchWoods, logRows, onWay, ramps, wayHalf } from "./birch-ways";
+export { birchBells, birchOwls, birchWay, birchWays, birchWoods, logRows, onWay, ramps } from "./birch-ways";
 export { lanes, laneSnow, rungs, valleyPath, wideEdge } from "./valley-lanes";
 
-// SECRET VALLEY: the hidden course, 2 km. A slope of 32-35 degrees, a
-// white hare across the run, four lanes between cliffs with rungs of snow
-// from one to the next (valley-lanes.ts), a crevasse in the glacier, a birch
-// wood where the way divides and joins (birch-ways.ts) and a great open
-// snowfield, and an avenue of birches down to the finish. Past everything hard there is a wide way
-// round: left of the lanes and the crevasse, and a broad ride that swings
-// through the wood.
+// SECRET VALLEY: the hidden course, 1.7 km. A slope of 32-35 degrees, four
+// lanes between cliffs with rungs of snow from one to the next and hares on
+// them (valley-lanes.ts), a crevasse in the glacier, a birch wood with ramps,
+// owls and bells (birch-ways.ts), and an avenue of birches with monkeys down
+// to the finish. Past the lanes, the crevasse and the ramps there is a wide
+// or slow way round.
 const smooth = (v: number) => {
   const t = Math.max(0, Math.min(1, v));
   return t * t * (3 - 2 * t);
 };
-const LENGTH = 1990;
+const LENGTH = 1650;
 // The slope down the fall line at z, linear in between.
 const slopes = [
   [-100, 0.3],
   [-10, 0.3],
   [0, 0.63],
   [85, 0.7],
-  [120, 0.13],
-  [180, 0.24],
-  [630, 0.24],
-  [660, 0.14],
-  [740, 0.2],
-  [800, 0.38],
-  [1550, 0.38],
-  [1600, 0.45],
-  [1920, 0.45],
-  [1990, 0.3],
+  [125, 0.25],
+  [600, 0.25],
+  [620, 0.24],
+  [680, 0.3],
+  [710, 0.38],
+  [1350, 0.4],
+  [1400, 0.45],
+  [1590, 0.45],
+  [LENGTH, 0.3],
   [LENGTH + 300, 0.3],
 ];
 /** Metres dropped from the start to z. */
@@ -53,7 +51,7 @@ export const valleyDrop = (z: number) => {
 };
 
 /** The crevasse: open snow bridges it on the left. */
-export const valleyCrevasse = { start: 706, end: 712, left: -12, right: 61 };
+export const valleyCrevasse = { start: 652, end: 658, left: -12, right: 61 };
 // Two long bends, level with the fall line at both ends.
 const winding = (z: number) => {
   const t = (z - valleyPath.start) / (valleyPath.end - valleyPath.start);
@@ -62,10 +60,10 @@ const winding = (z: number) => {
 const HALF = 60;
 
 // The great snowfield: from nothing at the edge of the wood to all of it.
-const openness = (z: number) => smooth((z - 1560) / 70);
+const openness = (z: number) => smooth((z - 1350) / 50);
 /** Where the wind has packed the snowfield (the middle, x at z). */
-export const windLine = (z: number) => -8 * Math.sin((z - 1580) / 48) * openness(z);
-export const valleyKicker = 1750;
+export const windLine = (z: number) => -8 * Math.sin((z - 1370) / 48) * openness(z);
+export const valleyKicker = 1410;
 const span = (from: number, to: number, step: number) =>
   Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
 const lip = 1;
@@ -106,7 +104,8 @@ const terrain: Terrain = (x, z, seed) => {
   const field = openness(z);
   // The snowfield lies almost flat from side to side, in long low swells.
   const bank = (Math.abs(x) / 80) ** 2 * 9 * (1 - 0.8 * field);
-  const swell = field * 1.3 * Math.sin(z / 13.5 + x * 0.012 + p);
+  // Gentler in the avenue, so that its logs can be leapt from far and near.
+  const swell = field * (1.3 - 0.95 * smooth((z - 1420) / 30)) * Math.sin(z / 13.5 + x * 0.012 + p);
   const kick =
     z === valleyKicker ? 1.1 * Math.max(0, Math.min(1, (18 - Math.abs(x)) / 8)) : 0;
   // How far the cliffs have opened.
@@ -132,23 +131,36 @@ const terrain: Terrain = (x, z, seed) => {
 // The last of the run: birches on both sides down to the finish, some with a
 // monkey half-way up.
 const AVENUE = 26;
-const perches = span(1796, 1950, 22).map((z, i) => ({
+const perches = span(1471, 1603, 22).map((z, i) => ({
   ...monkeyAt((i % 2 ? -1 : 1) * (AVENUE - 1), z),
   up: 4.2,
 }));
-const avenue = [-AVENUE, AVENUE].flatMap((x) => span(1810, 1975, 11).map((z) => ({ x, z })));
+const avenue = [-AVENUE, AVENUE].flatMap((x) => span(1474, 1639, 11).map((z) => ({ x, z })));
+
+// Fallen birches across half of it, by turns on the right and on the left: to
+// leap over or to go round.
+export const avenueLogs = [1470, 1516, 1562, 1608].map((z, i) => ({ x: i % 2 ? -8.8 : 8.8, z }));
 
 const along = (from: number, to: number, x: (z: number) => number) =>
   span(from, to, 10).map((z) => ({ x: x(z), z }));
+
+// Past the open end of each row of logs in the avenue.
+const slalom = avenueLogs.flatMap(({ x, z }) => [z - 12, z - 1].map((z) => ({ x: -Math.sign(x) * 2.6, z })));
+// Through the owls' wood on the left way, past each on the side it leaves free.
+const dodge = (z: number) => {
+  const near = birchOwls.filter((o) => Math.abs(o.z - z) < 13 && Math.abs(o.x - birchWay("left", o.z)) < 3)[0];
+  // The turn begins a little before the way bends.
+  return birchWay("left", z + 9) + (near ? 1.6 * Math.sign(birchWay("left", near.z) - near.x) : 0);
+};
 
 export const secretValley: Course = {
   id: "secret-valley",
   name: "SECRET VALLEY",
   label: "シークレットバレー",
-  note: "あみだの断崖、氷河、鐘の鳴る白樺の森、サルの並木道",
+  note: "ウサギのいるあみだの断崖、フクロウと鐘の白樺の森、サルの並木道",
   difficulty: "上級",
   secret: true,
-  edition: "1990",
+  edition: "1650",
   before: valley1300,
   coords: "??° N / ??° E",
   length: LENGTH,
@@ -163,118 +175,122 @@ export const secretValley: Course = {
       end: valleyCrevasse.end,
       ledges: [{ kind: "wide", left: () => -HALF - 1, right: () => valleyCrevasse.left }],
       back: [
-        { x: 0, z: 662 },
-        { x: -26, z: 662 },
+        { x: 0, z: 616 },
+        { x: -26, z: 616 },
       ],
     },
   ],
-  // Across the run ahead of the skier. Its place depends on the clock of the
-  // run and on nothing else.
-  hare: (time) => {
-    // In sight for more than two seconds before it reaches the middle.
-    const t = time - 7;
-    return t < -0.5 || t > 4.2
-      ? null
-      : { x: -36 + 18.5 * t + 1.6 * Math.sin(t * 4), z: 142 + 8 * t };
-  },
-  // On the snowfield before the kicker they sit on both sides; past it they
-  // cling to the birches of the avenue.
+  // Hares on the lanes and owls in the wood.
+  comers: [...laneHares(valleyCentre), ...birchOwls],
+  // On the snowfield they sit on both sides of the kicker; past it they cling
+  // to the birches of the avenue.
   monkeys: [
-    monkeyAt(30, 1632),
-    monkeyAt(-30, 1652),
-    monkeyAt(-30, 1668, 4),
-    monkeyAt(30, 1676, 4),
-    monkeyAt(30, 1694),
-    monkeyAt(-30, 1710),
+    monkeyAt(30, 1417),
+    monkeyAt(-30, 1424),
+    monkeyAt(30, 1433),
+    monkeyAt(-30, 1444),
     ...perches,
   ],
   bells: birchBells,
-  // The quiet way between the bells.
-  sheltered: (x, z) => Boolean(woodAt(z)) && Math.abs(x - birchWay("ride", z)) < wayHalf.ride,
-  signs: birchWoods.map(({ start, side }) =>
-    side < 0
-      ? { x: 0, z: start, left: "鐘の道", right: "ジャンプ", calm: "left" }
-      : { x: 0, z: start, left: "ジャンプ", right: "鐘の道", calm: "right" },
-  ),
+  sheltered: quietWay,
+  signs: [
+    {
+      x: 0,
+      z: birchWoods[0].start,
+      boards: [
+        { text: "まわり道", side: -1, calm: true },
+        { text: "ジャンプ", side: 1 },
+      ],
+      hint: "← まわり道 ／ 連続ジャンプ ↑",
+    },
+    { x: 0, z: birchWoods[1].start, boards: [{ text: "フクロウの森", side: 0 }], hint: "フクロウの森 · よけて進もう" },
+    { x: 0, z: birchWoods[2].start, boards: [{ text: "鐘の道", side: 0, calm: true }], hint: "鐘の道 · 左右の鐘を順番に ♪" },
+  ],
   obstacles: () => layout,
   cracks: [valleyCrevasse],
   gates: [
-    { x: 0, z: 70, half: 8 },
-    { x: 0, z: 765, half: 10 },
-    { x: 0, z: 1047, half: 11 },
-    { x: 0, z: 1312, half: 11 },
-    { x: 0, z: 1575, half: 10 },
-    { x: -12, z: 1690, half: 10 },
-    { x: -8, z: 1845, half: 10 },
-    { x: 3, z: 1930, half: 12 },
+    { x: 0, z: 55, half: 8 },
+    { x: -14, z: 625, half: 16 },
+    { x: 0, z: 892, half: 11 },
+    { x: 0, z: 1102, half: 9 },
+    { x: 0, z: 1356, half: 11 },
+    { x: 0, z: 1494, half: 12 },
+    { x: 0, z: 1626, half: 13 },
   ],
   medals: [
-    ["gold", 94],
-    ["silver", 104],
-    ["bronze", 126],
+    ["gold", 77.4],
+    ["silver", 90],
+    ["bronze", 112],
   ],
   cap: { tuck: 23, glide: 21.5 },
   snow: (x, z) => {
+    // On the lanes each has its own snow, and the way round them new snow.
+    const u = x - valleyCentre(z);
+    if (z > valleyPath.start && z < valleyPath.end) return u < wideEdge + 4 ? "powder" : laneSnow(u, z);
     if (Math.abs(x) > 46) return "powder";
     // Deep snow between the birches; the snowfield is packed by the wind in
     // one winding band.
-    if (woodAt(z) && !onWay(x, z, 1)) return "powder";
-    if (z > 1610 && z < LENGTH - 30) return Math.abs(x - windLine(z)) > 15 ? "powder" : "packed";
-    if (z <= valleyPath.start || z >= valleyPath.end) return "packed";
-    // New snow lies on the way round: easy, and slower.
-    const u = x - valleyCentre(z);
-    return u < wideEdge + 4 ? "powder" : laneSnow(u, z);
+    if (woodAt(z) && (!onWay(x, z, 1) || deepWay(x, z))) return "powder";
+    if (z > 1390 && z < LENGTH - 30) return Math.abs(x - windLine(z)) > 15 ? "powder" : "packed";
+    return "packed";
   },
-  going: (x, z) =>
-    z > valleyPath.start && z < valleyPath.end && x > valleyCentre(z) + wideEdge
-      ? laneGoing(laneSnow(x - valleyCentre(z), z))
-      : null,
+  // On the lanes the snow makes the pace, as the weather has left it; that on
+  // the way round the ramps holds the skis back.
+  going: (x, z, snow) =>
+    (z > valleyPath.start && z < valleyPath.end && x > valleyCentre(z) + wideEdge) || deepWay(x, z) ? laneGoing(snow) : null,
   cliff: (_x, z) => (z > valleyPath.end ? "ice" : "rock"),
   kickers: [valleyKicker],
   kickerHalf: 19,
   ramps,
   woods: "birch",
   // Nothing grows on the snowfield but the avenue.
-  treeless: (z) => z > 1580,
+  treeless: (z) => z > 1370,
   foxes: [],
   routes: {
     safe: [
-      { x: -12, z: 110 },
-      { x: -26, z: 150 },
-      ...along(180, 630, roundWay(valleyCentre)),
-      { x: -20, z: 703 },
-      { x: -20, z: 716 },
-      ...birchWoods.flatMap((w) => along(w.start + 10, w.end - 10, (z) => birchWay("ride", z))),
-      // Round the kicker, on the side of the gate before it.
+      { x: -14, z: 90 },
+      { x: -30, z: 125 },
+      ...along(150, 600, roundWay(valleyCentre)),
+      { x: -21, z: 648 },
+      { x: -20, z: 660 },
+      ...along(690, 880, (z) => birchWay("round", z + 6)),
+      ...along(900, 1080, dodge),
+      ...along(1120, 1340, (z) => birchWay("bells", z)),
+      // Round the kicker.
       { x: -21, z: valleyKicker - 12 },
       { x: -21, z: valleyKicker + 10 },
+      ...slalom,
     ],
     fast: [
-      { x: 16, z: 120 },
-      { x: 26, z: 155 },
+      { x: 12, z: 90 },
+      { x: 24, z: 125 },
       ...fastLane(valleyCentre),
-      ...birchWoods.flatMap((w) => along(w.start + 10, w.end - 10, (z) => birchWay("cut", z))),
-      ...weave({ x: 0, z: 1582 }, { x: -9, z: 1726 }, -0.5, 4),
-      ...weave({ x: -8, z: 1762 }, { x: 0, z: 1978 }, 1.5),
+      ...along(690, 880, (z) => birchWay("leaps", z)),
+      ...along(900, 1080, dodge),
+      ...along(1120, 1340, (z) => birchWay("bells", z) * 0.5),
+      { x: 0, z: valleyKicker + 20 },
+      ...slalom,
     ],
-    jumps: [valleyCrevasse.start - 4, ...logRows.map((z) => z - 9)],
+    jumps: [valleyCrevasse.start - 4, ramps[0].z - 1.5],
   },
   sights: [
     { id: "sv-cairn", kind: "cairn", name: "忘れられたケルン", note: "谷への入口をしめす石積み", side: -1, z: 70 },
-    { id: "sv-igloo", kind: "igloo", name: "白ウサギの隠れ家", note: "小さな足あとが続いている", side: -1, z: 150 },
-    { id: "sv-bell", kind: "bell", name: "秘密の鐘", note: "谷を越えた人だけが鳴らせる", side: -1, z: 740 },
-    { id: "sv-hut", kind: "hut", name: "白樺の番小屋", note: "森を抜けた先で火をたいている", side: -1, z: 1640 },
-    { id: "sv-lookout", kind: "lookout", name: "大雪原の見張り台", note: "雪のほかには何もない", side: -1, z: 1740 },
+    { id: "sv-igloo", kind: "igloo", name: "白ウサギの隠れ家", note: "小さな足あとが続いている", side: -1, z: 118 },
+    { id: "sv-bell", kind: "bell", name: "秘密の鐘", note: "谷を越えた人だけが鳴らせる", side: -1, z: 672 },
+    { id: "sv-hut", kind: "hut", name: "白樺の番小屋", note: "森を抜けた先で火をたいている", side: -1, z: 1364 },
+    { id: "sv-lookout", kind: "lookout", name: "大雪原の見張り台", note: "雪のほかには何もない", side: -1, z: 1412 },
   ],
-  stats: { km: "2.0", drop: 700, seconds: 95 },
+  stats: { km: "1.7", drop: 604, seconds: 80 },
 };
 // Rocks beside the steep slope, and one at the fork, between the two ways.
 const layout: ReturnType<Course["obstacles"]> = (
   [
     [34, 34, 1.6, 2.4],
     [40, 62, 1.8, 2.8],
-    [-17, 172, 1.8, 3.4],
+    [-15, 142, 1.8, 3.4],
   ] as const
 ).map(([x, z, radius, height], id) => ({ id, type: "rock", x, z, radius, height }));
 layout.push(...birches(layout.length));
 for (const at of avenue) layout.push({ id: layout.length, type: "tree", ...at, radius: 0.42, height: 11 });
+for (const { x, z } of avenueLogs)
+  for (const d of [-4.8, -1.6, 1.6, 4.8]) layout.push({ id: layout.length, type: "tree", x: x + d, z, radius: 0.9, height: 0.45 });

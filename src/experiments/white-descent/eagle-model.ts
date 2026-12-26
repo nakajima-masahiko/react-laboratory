@@ -13,7 +13,7 @@ const SCALE = 1.65;
 const ARM = 0.5;
 
 /** A flat feathered blade: [out, front, back] for each rib, slightly arched. */
-function blade(ribs: [number, number, number][], side: number, tone: (out: number, back: boolean) => T.Color) {
+export function blade(ribs: [number, number, number][], side: number, tone: (out: number, back: boolean) => T.Color) {
   const at: number[] = [],
     tint: number[] = [],
     index: number[] = [];

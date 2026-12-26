@@ -8,7 +8,8 @@ import { alpine as p } from "./palette";
 // a sign for each way.
 export const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
 
-function board(text: string, right: boolean, colour: string) {
+function board(text: string, side: -1 | 0 | 1, colour: string) {
+  const right = side > 0;
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 224;
@@ -21,13 +22,15 @@ function board(text: string, right: boolean, colour: string) {
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.font = `700 ${Math.min(132, 330 / text.length)}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
-  c.fillText(text, right ? 188 : 324, 118);
-  // The arrow, on the side of the way.
-  c.translate(right ? 418 : 94, 112);
-  if (!right) c.scale(-1, 1);
-  c.beginPath();
-  for (const [x, y] of [[-56, -20], [0, -20], [0, -58], [58, 0], [0, 58], [0, 20], [-56, 20]]) c.lineTo(x, y);
-  c.fill();
+  c.fillText(text, side ? (right ? 188 : 324) : 256, 118);
+  if (side) {
+    // The arrow, on the side of the way.
+    c.translate(right ? 418 : 94, 112);
+    if (!right) c.scale(-1, 1);
+    c.beginPath();
+    for (const [x, y] of [[-56, -20], [0, -20], [0, -58], [58, 0], [0, 58], [0, 20], [-56, 20]]) c.lineTo(x, y);
+    c.fill();
+  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -101,10 +104,20 @@ export function forkScenery(scene: T.Scene, r: Descent, fork: Fork, materials: T
     m.frustumCulled = false;
     scene.add(m);
   }
-  signScenery(scene, r, [{ x: fork.between - 1, z: fork.signs, left: "林道", right: "近道" }], materials);
+  signScenery(scene, r, [
+    {
+      x: fork.between - 1,
+      z: fork.signs,
+      boards: [
+        { text: "林道", side: -1, calm: true },
+        { text: "近道", side: 1 },
+      ],
+      hint: "",
+    },
+  ], materials);
 }
 
-/** Two signs side by side where ways part, high enough to ski under. */
+/** Signs side by side where ways part, or one before a stretch, high enough to ski under. */
 export function signScenery(scene: T.Scene, r: Descent, signs: readonly WaySign[], materials: T.Material[]) {
   const dim = dims[r.course.weather ?? "clear"];
   const own = <M extends T.Material>(m: M) => (materials.push(m), m);
@@ -115,17 +128,11 @@ export function signScenery(scene: T.Scene, r: Descent, signs: readonly WaySign[
     H = 2.8,
     LOW = 2.3;
   const face = new T.PlaneGeometry(W, H);
-  for (const [text, side, colour, sign] of signs.flatMap(
-    (s) =>
-      [
-        [s.left, -1, s.calm === "right" ? p.coral : p.pine, s],
-        [s.right, 1, s.calm === "right" ? p.pine : p.coral, s],
-      ] as const,
-  )) {
+  for (const { text, side, calm, sign } of signs.flatMap((sign) => sign.boards.map((b) => ({ ...b, sign })))) {
     const x = sign.x + side * (W / 2 + 0.5),
       z = sign.z,
       y = r.ground(x, z) + LOW + H / 2;
-    const map = board(text, side > 0, colour),
+    const map = board(text, side, calm ? p.pine : p.coral),
       m = new T.Mesh(face, own(new T.MeshBasicMaterial({ map, color: new T.Color(dim, dim, dim) })));
     m.material.addEventListener("dispose", () => map.dispose());
     m.position.set(x, y, z);

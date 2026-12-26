@@ -1886,9 +1886,10 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const card = hidden.getByTestId("wd-course-secret-valley");
   // What it has in store, as the rides of the park.
   await expect(card).toContainText("断崖の道");
+  await expect(card).toContainText("フクロウの森");
   await expect(card).toContainText("鐘の道");
   await expect(card).toContainText("裏");
-  await expect(card).toContainText("上級 · 2.0 km");
+  await expect(card).toContainText("上級 · 1.7 km");
   await expect(card).toContainText("記録なし");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "secret-valley");
@@ -1902,7 +1903,7 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
         for (let i = 0; i < 16000 && s.phase === "skiing"; i++) {
           // Straight on: stop half-way down the drop.
           if (straight && s.valley!.slipping && s.valley!.air < -1) break;
-          const t = straight ? { x: 0, z: 1990 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 1990 });
+          const t = straight ? { x: 0, z: 1650 } : (points.find((p) => p.z > s.z) ?? { x: 0, z: 1650 });
           const err = straight ? 0 : Math.atan2(t.x - s.x, Math.max(14, t.z - s.z)) - s.heading;
           api.setInput({
             steer: Math.max(-1, Math.min(1, err * 3)),
@@ -1934,20 +1935,20 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   });
   expect(back).toMatchObject({ falls: 1, phase: "skiing" });
   // On a lane again, a little higher up.
-  expect(back.z).toBeGreaterThanOrEqual(158);
+  expect(back.z).toBeGreaterThanOrEqual(128);
   expect(back.valley!.slipping).toBe(false);
   const safe = await ride("safe");
   await expect(game(page)).toHaveAttribute("data-phase", "finished");
   expect(safe.falls).toBe(0);
-  expect(Math.abs(safe.time - 102)).toBeLessThan(2.5);
-  await expect(page.getByTestId("wd-result-gates")).toContainText("8/8");
+  expect(Math.abs(safe.time - 84)).toBeLessThan(2.5);
+  await expect(page.getByTestId("wd-result-gates")).toContainText("7/7");
   // Past the bells: some ring, and the result tells how many.
-  await expect(page.getByTestId("wd-result-bells")).toContainText(/鐘の演奏 \d+\/21/);
+  await expect(page.getByTestId("wd-result-bells")).toContainText(/鐘の演奏 \d+\/9/);
   const fast = await ride("fast");
   expect(fast.falls).toBe(0);
   expect(fast.time).toBeLessThan(safe.time - 2.5);
   await expect(page.locator("[data-medal]")).toHaveAttribute("data-medal", "gold");
-  const kept = await page.evaluate((k) => [localStorage.getItem(k), localStorage.getItem(`${k}.1300`), localStorage.getItem(`${k}.1990`)], oldKey);
+  const kept = await page.evaluate((k) => [localStorage.getItem(k), localStorage.getItem(`${k}.1300`), localStorage.getItem(`${k}.1650`)], oldKey);
   expect(kept[0]).toBe(old);
   expect(kept[1]).toBe(old);
   expect(JSON.parse(kept[2]!).time).toBeCloseTo(fast.time, 1);
@@ -1988,11 +1989,13 @@ test("SECRET VALLEY: the bells sound as the skier passes, and the signs name the
       },
       { z, points: [...secretValley.gates, ...secretValley.routes!.safe].sort((a, b) => a.z - b.z) },
     );
-  await to(secretValley.signs![0].z - 30);
-  await expect(page.getByText("← 鐘の道 ／ 丸太 ↑ ／ ジャンプ →")).toBeVisible();
+  for (const sign of secretValley.signs!) {
+    await to(sign.z - 30);
+    await expect(page.getByText(sign.hint)).toBeVisible();
+  }
   let s = await to(secretValley.bells![0].z);
   for (let z = secretValley.bells![0].z; !s.bells!.rung; z += 2) s = await to(z);
-  await expect(page.getByText(/♪ 鐘 1 \/ 21/)).toBeVisible();
+  await expect(page.getByText(/♪ 鐘 1 \/ 9/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { struck: number }).struck)).toBeGreaterThan(0);
 });
 

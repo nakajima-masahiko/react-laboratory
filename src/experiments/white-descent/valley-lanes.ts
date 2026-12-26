@@ -1,3 +1,4 @@
+import { hareTo, type Hare } from "./comers";
 import type { Ledge, Narrows } from "./courses";
 
 // The lattice of SECRET VALLEY: four lanes side by side on the ridge, a drop
@@ -8,27 +9,27 @@ import type { Ledge, Narrows } from "./courses";
 type Snow = "ice" | "packed" | "powder";
 
 /** From, to, and half the width of a lane. */
-export const valleyPath = { start: 180, end: 640, half: 5.5 };
+export const valleyPath = { start: 150, end: 610, half: 5.5 };
 /** The middles of the lanes, from the middle of the lattice (m). */
 export const lanes = [-6, 11, 28, 45];
 /** Where snow lies across the drop right of lane `from`, as far as z b. */
 export const rungs = [
-  { from: 2, a: 226, b: 274 },
-  { from: 0, a: 236, b: 284 },
-  { from: 1, a: 296, b: 344 },
-  { from: 2, a: 350, b: 398 },
-  { from: 0, a: 362, b: 410 },
-  { from: 1, a: 420, b: 468 },
-  { from: 2, a: 478, b: 526 },
-  { from: 0, a: 486, b: 534 },
-  { from: 1, a: 546, b: 594 },
+  { from: 2, a: 196, b: 244 },
+  { from: 0, a: 206, b: 254 },
+  { from: 1, a: 266, b: 314 },
+  { from: 2, a: 320, b: 368 },
+  { from: 0, a: 332, b: 380 },
+  { from: 1, a: 390, b: 438 },
+  { from: 2, a: 448, b: 496 },
+  { from: 0, a: 456, b: 504 },
+  { from: 1, a: 516, b: 564 },
 ];
 // The snow of each lane, up to a z.
 const covers: [number, Snow][][] = [
-  [[257, "packed"], [383, "powder"], [507, "packed"], [999, "ice"]],
-  [[257, "packed"], [317, "ice"], [441, "powder"], [507, "ice"], [567, "powder"], [999, "packed"]],
-  [[247, "ice"], [317, "powder"], [371, "packed"], [441, "ice"], [499, "powder"], [567, "packed"], [999, "powder"]],
-  [[247, "powder"], [371, "ice"], [499, "packed"], [999, "powder"]],
+  [[227, "packed"], [353, "powder"], [477, "packed"], [999, "ice"]],
+  [[227, "packed"], [287, "ice"], [411, "powder"], [477, "ice"], [537, "powder"], [999, "packed"]],
+  [[217, "ice"], [287, "powder"], [341, "packed"], [411, "ice"], [469, "powder"], [537, "packed"], [999, "powder"]],
+  [[217, "powder"], [341, "ice"], [469, "packed"], [999, "powder"]],
 ];
 const { start, end, half } = valleyPath;
 /** The near edge of the broad way round, left of the lanes. */
@@ -101,15 +102,15 @@ export function lattice(centre: (z: number) => number, edge: number): Narrows {
       { left: (z) => centre(z) + lanes[last] + half, right: () => -edge, start, end },
     ],
     back: [
-      { x: 0, z: 158 },
-      { x: ROUND, z: 158 },
+      { x: 0, z: 128 },
+      { x: ROUND, z: 128 },
     ],
     // Twice back onto the lane one fell from, a little higher up; from then
     // on beside it, on the way round.
     rescue: (x, z, times) => {
-      const at = Math.max(158, z - 22),
+      const at = Math.max(128, z - 22),
         wide = times > 1;
-      if (at < start) return { x: wide ? ROUND : 0, z: 158 };
+      if (at < start) return { x: wide ? ROUND : 0, z: 128 };
       return { x: centre(at) + (wide ? ROUND : lanes[laneAt(x - centre(z))]), z: at };
     },
   };
@@ -118,10 +119,10 @@ export function lattice(centre: (z: number) => number, edge: number): Narrows {
 export const roundWay = (centre: (z: number) => number) => (z: number) => centre(z) + ROUND;
 // The rungs of the fast line, and the lane each leads to.
 const turns = [
-  { a: 226, b: 274, to: 3 },
-  { a: 350, b: 398, to: 2 },
-  { a: 420, b: 468, to: 1 },
-  { a: 486, b: 534, to: 0 },
+  { a: 196, b: 244, to: 3 },
+  { a: 320, b: 368, to: 2 },
+  { a: 390, b: 438, to: 1 },
+  { a: 456, b: 504, to: 0 },
 ];
 /** The fast line: from ice to ice. */
 export const fastLane = (centre: (z: number) => number) =>
@@ -131,3 +132,28 @@ export const fastLane = (centre: (z: number) => number) =>
     .map((z) => ({ x: centre(z) + lanes[turns.filter(({ b }) => z >= b - 16).at(-1)?.to ?? 2], z }));
 /** How a lane runs: ice carries one past the usual speed, deep snow holds. */
 export const laneGoing = (snow: Snow) => (snow === "ice" ? { over: 3, hold: 0 } : { over: 0, hold: snow === "powder" ? 0.05 : 0 });
+
+/** The hares: they sit at the edge of a lane and hop part of the way across
+ *  as someone comes, clear of the rungs. Lane, z, and the edge they sit at. */
+export const laneHares = (centre: (z: number) => number): Hare[] =>
+  (
+    [
+      [2, 184, 1],
+      [1, 190, -1],
+      [0, 224, -1],
+      [3, 268, -1],
+      [1, 288, -1],
+      [0, 306, -1],
+      [2, 338, -1],
+      [3, 392, 1],
+      [1, 412, -1],
+      [2, 420, 1],
+      [0, 440, 1],
+      [2, 508, 1],
+      [1, 546, -1],
+      [1, 584, 1],
+    ] as const
+  ).map(([lane, z, side]) => {
+    const at = (d: number) => centre(z) + lanes[lane] + side * d;
+    return hareTo({ x: at(3), z, start: at(4.6), stop: at(1.8), lead: 62 });
+  });
