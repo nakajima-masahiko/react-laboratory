@@ -12,7 +12,7 @@ import {
 import { northRidge, type Course, type Narrows, type Terrain } from "./courses";
 import { gridSurface, type Grid } from "./grid";
 import { rateOf } from "./pace";
-import { lordHits, lordHoles, pairHit, SIT, type Lord, type Pair } from "./lake-life";
+import { lordHits, lordHoles, pairHit, SIT, snowAt, type Lord, type Pair } from "./lake-life";
 import {
   BEAR,
   BEAR_TALL,
@@ -308,7 +308,7 @@ export class Descent {
     if (this.options.snow !== "auto") return this.options.snow;
     return this.trial
       ? trialSnow(this.x, this.z, this.trial)
-      : this.course.snow(this.x, this.z);
+      : snowAt(this.course, this.x, this.z);
   }
   configure(options: Partial<Settings>) {
     if (this.phase === "skiing") return;

@@ -14,7 +14,7 @@ import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import type { Comer } from "./comers";
 import type { Family } from "./cubs";
-import type { Lord, Pair } from "./lake-life";
+import type { Lord, Pair, Skateway } from "./lake-life";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
@@ -102,6 +102,8 @@ export type Course = {
   // The lord of a lake, and foxes that skate on it (lake-life.ts); absent: none.
   lords?: Lord[];
   pairs?: Pair[];
+  // A frozen stream with foxes that race the skier; absent: none.
+  skateway?: Skateway;
   // What comes at the skier from ahead (comers.ts); absent: nothing.
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.

@@ -1,3 +1,4 @@
+import { snowAt } from "./lake-life";
 import type { Course } from "./courses";
 import { EVERY, type Tape } from "./ghost";
 import { rateOf } from "./pace";
@@ -126,7 +127,7 @@ export function ridden(course: Course, tape: Tape): Ridden {
     const [toX, , toZ] = tape.data.slice(i * 6 + 6, i * 6 + 9);
     const way = Math.hypot(toX - x, toZ - z) / 100;
     if (way > LEAP) continue;
-    const under: Under = flags & 1 ? course.snow((x + toX) / 200, (z + toZ) / 200) : "air";
+    const under: Under = flags & 1 ? snowAt(course, (x + toX) / 200, (z + toZ) / 200) : "air";
     const sum = sums.get(under) ?? { way: 0, time: 0 };
     sum.way += way;
     sum.time += (i === n - 2 ? tape.time - (i * EVERY + 1) / 120 : EVERY / 120) / pace;
