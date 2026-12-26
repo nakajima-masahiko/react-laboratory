@@ -1306,6 +1306,98 @@ test("touch layout: one hand, right hand, pad size and dead zone apply and persi
   await page.screenshot({ path: `${artifactRoot}/touch-layout-right.png` });
   await context.close();
 });
+test("the jump is a large round button that also takes near misses, without taking the pad's or the edge button's touches", async ({
+  browser,
+}, info) => {
+  for (const [width, height, side, expert] of [
+    [390, 844, "left", false],
+    [390, 844, "one", true],
+    [320, 568, "one", true],
+    [844, 390, "right", true],
+    [568, 320, "left", false],
+  ] as const) {
+    const at = `${width}x${height} ${side}${expert ? " expert" : ""}`;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+      baseURL: info.project.use.baseURL,
+    });
+    const page = await context.newPage();
+    await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await openSettings(page);
+    await page.locator(".wd-touch-setup summary").tap();
+    await page.getByLabel("操作の配置").selectOption(side);
+    await page.getByLabel("操作部の大きさ").selectOption("large");
+    if (expert)
+      await page
+        .locator("select", { has: page.locator('option[value="expert"]') })
+        .first()
+        .selectOption("expert");
+    await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    const jump = (await page
+      .getByRole("button", { name: "ジャンプ", exact: true })
+      .boundingBox())!;
+    expect(jump.width, at).toBeGreaterThanOrEqual(96);
+    expect(Math.abs(jump.width - jump.height), at).toBeLessThan(1);
+    // Nothing on the ride is covered by the button.
+    for (const other of [".wd-hud", ".wd-header", ".wd-cross", ".wd-edge", ".wd-feel"]) {
+      if (other === ".wd-edge" && !expert) continue;
+      const b = (await page.locator(other).first().boundingBox())!;
+      expect(
+        b.x >= jump.x + jump.width ||
+          b.x + b.width <= jump.x ||
+          b.y >= jump.y + jump.height ||
+          b.y + b.height <= jump.y,
+        `${at} jump over ${other}`,
+      ).toBe(true);
+    }
+    // Which control a touch reaches, along the pad's rim and in the edge
+    // button's corners.
+    const stolen = await page.evaluate(() => {
+      const hit = (x: number, y: number) =>
+        !!document.elementFromPoint(x, y)?.closest(".wd-jump");
+      const pad = document.querySelector(".wd-cross")!.getBoundingClientRect();
+      const edge = document.querySelector(".wd-edge")?.getBoundingClientRect();
+      let n = 0;
+      for (let a = 0; a < 360; a += 5) {
+        const r = pad.width / 2 - 2;
+        const t = (a * Math.PI) / 180;
+        if (
+          hit(
+            pad.x + pad.width / 2 + r * Math.cos(t),
+            pad.y + pad.height / 2 + r * Math.sin(t),
+          )
+        )
+          n++;
+      }
+      if (edge)
+        for (const x of [edge.left + 8, edge.right - 8])
+          for (const y of [edge.top + 8, edge.bottom - 8]) if (hit(x, y)) n++;
+      return n;
+    });
+    expect(stolen, at).toBe(0);
+    // A thumb 12 px above the button still jumps, and lets go again.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ id: 1, x: jump.x + jump.width / 2, y: jump.y - 12 }],
+    });
+    await expect.poll(async () => (await snap(page)).input.jump, at).toBe(true);
+    await page.screenshot({
+      path: `${artifactRoot}/jump-button-${width}x${height}-${side}.png`,
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(async () => !!(await snap(page)).input.jump, at)
+      .toBe(false);
+    await context.close();
+  }
+});
 test("switching apps mid-run pauses, drops a held pad and brings the sound back on resume (#152)", async ({
   browser,
 }, info) => {
