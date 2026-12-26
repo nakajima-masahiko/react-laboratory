@@ -83,7 +83,7 @@ const terrain: NonNullable<Course["terrain"]> = (x, z, seed) => {
   );
 };
 const span = (from: number, to: number, by = 10) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
-const rows = [...span(-100, 1120), ridgeJump, ridgeJump + 1, ...span(1140, LENGTH + 300)];
+const rows = [...span(-100, 1120), ridgeJump, ridgeJump + 2.5, ...span(1140, LENGTH + 300)];
 const grid: Grid = { columns: [...span(-420, -100, 20), ...span(-90, -40), -32, -27, -22, -18, -14, -9, -4, 0, 4, 9, 14, 18, 22, 27, 32, ...span(40, 90), ...span(100, 420, 20)], rows, centres: rows.map(ridgeX) };
 
 /** How far to each side one can ski: the ropes along the crest. */
@@ -114,7 +114,7 @@ export const prayerRidge: Course = {
   id: "prayer-ridge",
   name: "PRAYER RIDGE",
   label: "雲の上の祈りの尾根",
-  note: "五色の旗がはためく雲の上の尾根を、ヤクとすれ違い、仏塔をまわって僧院へ",
+  note: "五色の旗がはためく雲の上の尾根を、ヤクとすれ違い、氷の塔とイエティの足あとを抜けて僧院へ",
   difficulty: "中級",
   coords: "28° N / 87° E",
   length: LENGTH,
@@ -136,7 +136,8 @@ export const prayerRidge: Course = {
     // Whoever left those prints slides on from here on the seat of its fur.
     mate("yeti", 15, [
       ...([[704, 3], [742, -5.6], [770, 0], [796, 6], [840, 3], [892, -3], [930, 2], [962, -3], [1000, 2], [1032, -2], [1080, 2]] as const).map(([z, side]): [number, number] => [z, ridgeX(z) + side]),
-      [1150, -3], [1200, 3], [1260, -2], [LENGTH + 20, -5],
+      // It does not jump: past the end of the lip.
+      [ridgeJump, ridgeX(ridgeJump) - 10.5], [1165, -6], [1200, 3], [1260, -2], [LENGTH + 20, -5],
     ]),
   ],
   obstacles: () => [
@@ -164,8 +165,8 @@ export const prayerRidge: Course = {
   },
   sights: [
     { id: "pr-lookout", kind: "lookout", name: "雲海の見晴らし台", note: "いちばん高い山が正面に見える", side: 1, z: 440 },
-    { id: "pr-bell", kind: "bell", name: "峠の鐘", note: "鳴らすと雲の下までひびく", side: -1, z: 864 },
-    { id: "pr-hut", kind: "hut", name: "バター茶の小屋", note: "しょっぱくて、よく温まる", side: 1, z: 1066 },
+    { id: "pr-bell", kind: "bell", name: "峠の鐘", note: "鳴らすと雲の下までひびく", side: -1, z: 878 },
+    { id: "pr-hut", kind: "hut", name: "バター茶の小屋", note: "しょっぱくて、よく温まる", side: 1, z: 1030 },
   ],
   stats: { km: "1.3", drop: 420, seconds: 57 },
 };

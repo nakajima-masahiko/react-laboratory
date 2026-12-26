@@ -11,7 +11,7 @@ import { smooth } from "./traps";
 // between farms with roofs of thatch and huts of snow the way leads to a jump
 // into the steaming street of the inns.
 const LENGTH = 1300;
-const HALF = 42;
+const HALF = 32;
 const smoothly = (from: number, to: number, z: number) => smooth((z - from) / (to - from));
 const hold = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -91,28 +91,27 @@ const terrain: NonNullable<Course["terrain"]> = (x, z, seed) => {
 };
 
 const span = (from: number, to: number, by = 10) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
-const rows = [...span(-100, 770), 780, SORI.z, 791, 795, 800, ...span(810, LENGTH + 300)];
+const rows = [...span(-100, 770), 780, SORI.z, SORI.z + 2.5, 796, 800, ...span(810, LENGTH + 300)];
 const grid: Grid = {
   columns: [...span(-300, -60, 20), ...span(-50, -30), -26, -23, -20, -17, -14, -11, -8.2, -6.6, -3, 0, 3, 6.6, 8.2, 11, 14, 17, 20, 23, 26, ...span(30, 50), ...span(60, 300, 20)],
   rows,
   centres: rows.map(() => 0),
 };
 
+// [z, how wide on each side]. It closes gently: a fence that comes in faster than
+// one can ski sideways would push the skier along.
+const room = [
+  [236, HALF], [330, 5.6], [490, 5.6], [522, 18], [576, 7.4], [734, 7.4], [752, 8.5], [780, 5.4], [800, 5.4],
+  [830, 14], [930, 14], [955, 10.6], [1094, 10.6], [1118, 13], [1196, 13], [1212, 15],
+] as const;
 /** How far to each side one can ski: the fences of the avenue, the bamboo,
  *  the rails of the bridge, and the street. */
 export const shrineLane = (z: number): [number, number] => {
-  const from = (a: number, b: number, c: number, d: number) => smoothly(a, b, z) * (1 - smoothly(c, d, z));
-  const half =
-    HALF -
-    (HALF - 5.6) * from(292, 330, 490, 522) -
-    (HALF - 7.4) * from(546, 576, 734, 752) -
-    (HALF - 5.4) * from(752, 780, 800, 824) -
-    (HALF - 14) * from(800, 830, 930, 955) -
-    (HALF - 10.6) * from(930, 955, 1105, 1140) -
-    (HALF - 13) * from(1105, 1140, 1196, 1212) -
-    (HALF - 15) * smoothly(1196, 1212, z);
-  const [mid, room] = [shrineWay(z), Math.max(5.4, half)];
-  return [mid - room, mid + room];
+  const i = room.findIndex(([at]) => at > z),
+    [from, wide] = room.at(i < 0 ? -1 : Math.max(0, i - 1))!,
+    [to, next] = i < 0 ? [from + 1, wide] : room[i],
+    half = wide + (next - wide) * smoothly(from, to, z);
+  return [shrineWay(z) - half, shrineWay(z) + half];
 };
 
 /** Lanterns of stone in the grove, and huts of snow with a light in them. */
@@ -156,11 +155,17 @@ export const snowShrine: Course = {
       [530, 1], [552, 3],
     ]),
     mate("crane", 23, [[20, 3], [50, -3], [90, 8], [138, -9], [168, -6], [202, 8.5], [235, 6], [262, -8.5], [290, -6]]),
-    // Two raccoon dogs take over at the grove.
+    // Two raccoon dogs take over at the grove and see one to the bridge. They
+    // do not jump, so two more wait beyond it.
     ...[0, 1].map((k) =>
       mate("tanuki", 12 + 5 * k, [
-        ...[566, 600, 636, 668, 700, 732, 756].map((z, i): [number, number] => [z + k, shrineWay(z) + [1.5, 0, -3.8, 0, 3.8, 0, 1][i] + (i % 2 ? 1.2 * (k - 0.5) : 0)]),
-        [790, 1 - 2 * k], [826, 2 - 3 * k], [858, -5 - k], [886, -8 - 1.8 * k], [914, -3 - k], [940, 3], [972, 6 + 1.6 * k], [1000, 1], [1026, -5.2 - 1.6 * k], [1054, 0], [1082, 5.2 + 1.6 * k], [1120, 2 - 4 * k], [1170, 3 - 6 * k], [1230, 2 - 5 * k], [LENGTH + 20 + 3 * k, 3 - 7 * k],
+        ...[566, 600, 636, 668, 700, 732].map((z, i): [number, number] => [z + k, shrineWay(z) + [1.5, 0, -3.8, 0, 3.8, 0][i] + (i % 2 ? 1.2 * (k - 0.5) : 0)]),
+        [768, 5 - 10 * k],
+      ]),
+    ),
+    ...[0, 1].map((k) =>
+      mate("tanuki", 12 + 5 * k, [
+        [808 + 2 * k, 2.4 - 4.8 * k], [830, 2 - 3 * k], [858, -5 - k], [886, -8 - 1.8 * k], [914, -3 - k], [940, 3], [972, 6 + 1.6 * k], [1000, 1], [1026, -5.2 - 1.6 * k], [1054, 0], [1082, 5.2 + 1.6 * k], [1120, 2 - 4 * k], [1170, 3 - 6 * k], [1230, 2 - 5 * k], [LENGTH + 20 + 3 * k, 3 - 7 * k],
       ]),
     ),
   ],

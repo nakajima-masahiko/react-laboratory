@@ -1,13 +1,13 @@
 // FJORD RUN (fjord-run.ts), the third course of the world tour.
-// It is not in the list of courses yet, so it is checked on its own.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, fjordRun: course, fjordLane, RACK, QUAY, TROLL, cairns, fjordJump, whaleAt, wayAt } = core;
 
-test("it is a trial: the game does not list it yet", () => {
-  assert.ok(!courses.includes(course) && course.world);
+test("the game lists it with the world tour, and its scenery is on no other course", () => {
+  assert.ok(courses.includes(course) && course.world && !course.secret);
+  for (const o of courses) assert.equal(Boolean(o.fjord), o === course, o.id);
 });
 
 test("every line comes to the finish, the clean ones without a fall in about 53 seconds", () => {

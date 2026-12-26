@@ -13,7 +13,7 @@ import { smooth } from "./traps";
 const LENGTH = 1300;
 /** How far the harbour lies below where the 30 s trial had it. */
 export const LONGER = LENGTH - 760;
-const HALF = 42;
+const HALF = 31;
 const smoothly = (from: number, to: number, z: number) => smooth((z - from) / (to - from));
 const hold = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -103,7 +103,7 @@ export const fjordRun: Course = {
   id: "fjord-run",
   name: "FJORD RUN",
   label: "海へ下るフィヨルド",
-  note: "両側に青い海を見て、尾根を海へ飛び込むように下り、赤い漁師小屋の港へ",
+  note: "両側に青い海を見て尾根を下り、岩のトロルの足の間をくぐって、赤い漁師小屋の港へ",
   difficulty: "中級",
   coords: "68° N / 13° E",
   length: LENGTH,

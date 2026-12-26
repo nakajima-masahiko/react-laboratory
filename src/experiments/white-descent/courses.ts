@@ -14,6 +14,10 @@ import { reindeerPass } from "./reindeer-pass";
 import { avalancheRun } from "./avalanche-run";
 import { auroraCourse } from "./aurora-pipe";
 import { alpenBahn } from "./alpen-bahn";
+import { snowShrine } from "./snow-shrine";
+import { fjordRun } from "./fjord-run";
+import { prayerRidge } from "./prayer-ridge";
+import { emberRun } from "./ember-run";
 import type { Pipe } from "./festival";
 import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
@@ -841,6 +845,10 @@ export const courses: Course[] = [
   avalancheRun,
   auroraCourse,
   alpenBahn,
+  snowShrine,
+  fjordRun,
+  prayerRidge,
+  emberRun,
 ];
 export * from "./secret-valley";
 export * from "./bear-hollow";
@@ -849,5 +857,9 @@ export * from "./reindeer-pass";
 export * from "./avalanche-run";
 export * from "./aurora-pipe";
 export * from "./alpen-bahn";
+export * from "./snow-shrine";
+export * from "./fjord-run";
+export * from "./prayer-ridge";
+export * from "./ember-run";
 export const courseById = (id: unknown) =>
   courses.find((c) => c.id === id) ?? northRidge;

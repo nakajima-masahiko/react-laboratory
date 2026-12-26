@@ -37,6 +37,7 @@ const stageNames = [
   "weather-tests",
   "secret-valley-tests",
   "hidden-course-tests",
+  "world-tour-tests",
   "saved-run-tests",
   "feedback",
   "play",
@@ -433,8 +434,15 @@ stage("hidden-course-tests", node, [
   "harness/white-descent/life-tests.mjs",
   // The friends that run ahead on the secret courses.
   "harness/white-descent/company-tests.mjs",
-  // The trial course of the world tour.
+]);
+// The courses of the world tour, one for each country.
+stage("world-tour-tests", node, [
+  "--test",
   "harness/white-descent/alps-tests.mjs",
+  "harness/white-descent/shrine-tests.mjs",
+  "harness/white-descent/fjord-tests.mjs",
+  "harness/white-descent/himal-tests.mjs",
+  "harness/white-descent/ember-tests.mjs",
 ]);
 stage("saved-run-tests", node, [
   "--test",

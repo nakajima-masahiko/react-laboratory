@@ -13,7 +13,7 @@ import { smooth } from "./traps";
 const LENGTH = 1300;
 /** How much further down the farm lies than in the 30 s trial. */
 export const FARTHER = LENGTH - 780;
-const HALF = 42;
+const HALF = 31;
 const smoothly = (from: number, to: number, z: number) => smooth((z - from) / (to - from));
 const hold = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -104,7 +104,7 @@ const terrain: NonNullable<Course["terrain"]> = (x, z, seed) => {
   return Math.max(-9, y - Math.max(0, z - SHORE) * 0.3);
 };
 const span = (from: number, to: number, by = 10) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
-const rows = [...span(-100, 510), 512, CAVE.from + 3, ...span(530, 680), CAVE.to + 8, ...span(700, 1000), ...span(1005, 1155, 5), emberJump, emberJump + 1, ...span(1175, LENGTH + 325)];
+const rows = [...span(-100, 510), 512, CAVE.from + 3, ...span(530, 680), CAVE.to + 8, ...span(700, 1000), ...span(1005, 1155, 5), emberJump, emberJump + 2.5, ...span(1175, LENGTH + 325)];
 const grid: Grid = { columns: [...span(-300, -60, 20), ...span(-51, -15, 3), -12.7, -11.1, -9, -5, 0, 5, 9, 11.1, 12.7, ...span(15, 51, 3), ...span(60, 300, 20)], rows, centres: rows.map(gorgeX) };
 
 /** How far to each side one can ski. */
@@ -133,7 +133,7 @@ export const gems = [{ x: 0, z: 748 }, { x: 0.5, z: 804 }, { x: -0.5, z: 860 }, 
 
 const crags = (
   [
-    [0, 92, 1.8, 3.2], [-1, 146, 1.9, 3.4], [1, 200, 1.9, 3.2], [0, 346, 2, 3.4], [0, 398, 1.9, 3.4], [0, 450, 2, 3.4],
+    [0, 92, 1.8, 3.2], [0, 146, 1.9, 3.4], [1, 200, 1.9, 3.2], [0, 346, 2, 3.4], [0, 398, 1.9, 3.4], [0, 450, 2, 3.4],
   ] as const
 ).map(([x, z, radius, height], id) => ({ id, type: "rock" as const, x, z, radius, height }));
 
@@ -141,7 +141,7 @@ export const emberRun: Course = {
   id: "ember-run",
   name: "EMBER RUN",
   label: "火と氷の谷",
-  note: "溶岩の川のとなりを滑り、間欠泉の間を抜け、柱状の岩の谷から黒い浜の馬たちのもとへ",
+  note: "溶岩の川のとなりを滑り、間欠泉と青い氷の洞窟を抜け、アザラシのいる黒い浜から馬たちのもとへ",
   difficulty: "中級",
   coords: "64° N / 19° W",
   length: LENGTH,
@@ -161,8 +161,10 @@ export const emberRun: Course = {
     ...[0, 1].map((k) =>
       mate("seal", 13 + 5 * k, [
         [672, 1.5 - 3 * k], [710, 2 - 4 * k], [748, 5.6 + 2.6 * k], [776, 1 - 3 * k], [804, -5 - 2.6 * k], [832, -1 + 3 * k], [860, 5 + 2.6 * k], [888, 1 - 3 * k], [916, -5 - 2.6 * k], [950, -1 + 2 * k], [990, 1 - 2 * k],
-        ...Array.from({ length: 10 }, (_, i): [number, number] => [1022 + i * 14, gorgeX(1022 + i * 14) + 2 - 4 * k]),
-        [1170, 3 - 6 * k], [1210, -3 + 6 * k], [1260, 2 - 4 * k], [LENGTH + 20 + 4 * k, -4 + 8 * k],
+        ...Array.from({ length: 9 }, (_, i): [number, number] => [1022 + i * 14, gorgeX(1022 + i * 14) + 2 - 4 * k]),
+        // They do not jump: each down its own end of the lip.
+        ...[[1148, 5.5], [emberJump, 10.6], [1180, 9.5]].map(([z, off]): [number, number] => [z, gorgeX(z) + off * (1 - 2 * k)]),
+        [1210, -3 + 6 * k], [1260, 2 - 4 * k], [LENGTH + 20 + 4 * k, -4 + 8 * k],
       ]),
     ),
   ],
@@ -179,7 +181,7 @@ export const emberRun: Course = {
     { x: 0, z: 278, half: 6 },
     { x: -6, z: 346, half: 4 },
     { x: 6, z: 398, half: 4 },
-    { x: -6, z: 450, half: 4 },
+    { x: -6.6, z: 450, half: 4 },
     { x: 4.8, z: 566, half: 3.1 },
     { x: -4.8, z: 630, half: 3.1 },
     { x: 6.4, z: 748, half: 4 },

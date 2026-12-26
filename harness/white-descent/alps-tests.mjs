@@ -5,9 +5,11 @@ import { core, lines, ride } from "./course-lines.mjs";
 
 const { Descent, courses, alpenBahn: course, alpenLane, ARCH, BRIDGE, TUNNEL, railX, railUp, railEnd, railY, trainFront, wayAt, mateAt } = core;
 
-test("it is the only course of the world tour, not a secret one, and no other has a fence or a railway", () => {
+test("the world tour is its five courses, none of them secret; only they have fences, and only this one a railway", () => {
   assert.ok(courses.includes(course) && course.world && !course.secret);
-  for (const c of courses.filter((c) => c !== course)) assert.deepEqual([c.lane, c.railway, c.world], [undefined, undefined, undefined], c.id);
+  assert.deepEqual(courses.filter((c) => c.world).map((c) => c.id), ["alpen-bahn", "snow-shrine", "fjord-run", "prayer-ridge", "ember-run"]);
+  for (const c of courses.filter((c) => !c.world)) assert.deepEqual([c.lane, c.world], [undefined, undefined], c.id);
+  for (const c of courses.filter((c) => c !== course)) assert.equal(c.railway, undefined, c.id);
 });
 
 test("every line comes to the finish without a fall, the clean ones in about a minute", () => {
