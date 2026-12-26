@@ -70,7 +70,7 @@ export function RivalPicker({
         <p>
           {course.name} · {weathers[course.weather ?? "clear"].label}
           {course.pace && ` · ${paces[course.pace].label}`}
-          。同じ雪、同じ物理で滑ります。ぶつかることはありません。
+          。同じ雪、同じ物理で滑ります。{course.pipe ? "相手も動物にぶつかると減速します。タイムはぶつからなかったときの目安です。" : "ぶつかることはありません。"}
         </p>
         <ul className="wd-map-list">
           {rivalOrder.map((id, i) => {

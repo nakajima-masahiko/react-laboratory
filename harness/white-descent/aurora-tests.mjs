@@ -167,6 +167,88 @@ test("a replay shows the animals where they were, and the same ones bumped", () 
   assert.equal(c.comers.filter((o) => shown.touched.has(o)).length, r.tumbles);
 });
 
+test("the drawn leopard: no bone stretches, both feet in the bindings, elbows and knees bend one way, nothing jerks", () => {
+  const { leopardRide, leopardJoints, LEOPARD, BINDING } = core;
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const knees = [];
+  let before;
+  const check = (ride, name) => {
+    const j = leopardJoints(leopardRide({ time: 0, sit: 0, greet: 0, look: -1.4, ...ride }));
+    j.legs.forEach(({ root, bend, end }, i) => {
+      assert.ok(Math.abs(far(root, bend) - LEOPARD.thigh) < 1e-9 && Math.abs(far(bend, end) - LEOPARD.shin) < 1e-9, name);
+      assert.ok(far(end, [0, BINDING.high, (i ? 1 : -1) * BINDING.wide]) < 0.012, `${name} foot ${far(end, [0, BINDING.high, (i ? 1 : -1) * BINDING.wide])}`);
+      // Forward of the line from hip to ankle: toward -x.
+      assert.ok(bend[0] < (root[0] + end[0]) / 2, `${name} knee`);
+    });
+    for (const { root, bend, end } of j.arms)
+      assert.ok(Math.abs(far(root, bend) - LEOPARD.upper) < 1e-9 && Math.abs(far(bend, end) - LEOPARD.fore) < 1e-9, name);
+    // Over its feet, not behind or before them.
+    const chest = j.chest.at;
+    if (!ride.sit) assert.ok(Math.abs(chest[0] + j.hips.at[0]) / 2 < 0.2, `${name} balance ${chest[0]} ${j.hips.at[0]}`);
+    const now = [...j.arms, ...j.legs].flatMap((l) => [l.root, l.bend, l.end]);
+    if (before) now.forEach((p, k) => assert.ok(far(p, before[k]) < 0.09, `${name}: ${k} jerks ${far(p, before[k])}`));
+    before = now;
+    const [a, b, d] = [j.legs[0].root, j.legs[0].bend, j.legs[0].end].map((v) => v);
+    const u = a.map((v, i) => b[i] - v), w = b.map((v, i) => d[i] - v);
+    return (Math.acos((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (LEOPARD.thigh * LEOPARD.shin)) * 180) / Math.PI;
+  };
+  // Twice there and back: the end of one crossing is the start of the next.
+  for (let i = 0; i <= 800; i++) knees.push(check({ crossing: (i / 200) % 2 }, `crossing ${i / 200}`));
+  assert.ok(Math.min(...knees) < 25 && Math.max(...knees) > 105, `${Math.min(...knees)} ${Math.max(...knees)}`);
+  before = null;
+  for (let i = 0; i <= 400; i++) check({ carve: Math.sin(i / 30), time: i / 60, greet: Math.max(0, Math.sin(i / 50)) }, `carve ${i}`);
+  before = null;
+  for (let i = 0; i <= 60; i++) check({ crossing: 0.4, sit: i / 60, greet: i / 60 }, `sits ${i}`);
+});
+
+test("the others run into the animals the player sees, slower as the player is; the player's run does not change", () => {
+  const { SkiSession, Field, rivalOrder, forecast } = core;
+  let bumps = 0, slower = 0;
+  for (const line of ["fast", "tuck", "straight"]) {
+    const alone = new SkiSession(147, undefined, c), s = new SkiSession(147, undefined, c), field = new Field(s.race);
+    field.select(rivalOrder, null);
+    const hands = [alone, s].map(() => lines[line](c, 147));
+    for (const o of [alone, s]) o.dispatch("start");
+    const met = field.runs.map(() => 0);
+    while (s.race.phase === "skiing") {
+      const speeds = field.runs.map((r) => r.race.speed);
+      [alone, s].forEach((o, i) => (o.setInput(hands[i](o.race)), o.stepTicks(1)));
+      field.runs.forEach(({ race }, i) => {
+        if (race.tumbles === met[i]) return;
+        met[i]++;
+        bumps++;
+        assert.ok(race.speed < speeds[i] * 0.75, `${line} ${race.speed} ${speeds[i]}`);
+        // Right there, where it is drawn, and it sits down.
+        const o = [...race.touched.keys()].at(-1), at = boarderAt(o, s.race.come(o));
+        assert.ok(Math.hypot(at.x - race.x, at.z - race.z) < BOARDER[o.who].near + 0.5);
+        assert.ok(s.race.sinceJostled(o) !== null);
+      });
+    }
+    assert.deepEqual(s.snapshot(), alone.snapshot());
+    // The order shown at the finish is the one they then come down in.
+    const before = field.figures(), ranking = field.ranking(80);
+    field.figures().forEach(({ figure }, i) => assert.ok(Math.hypot(figure.x - before[i].figure.x, figure.z - before[i].figure.z) < 0.5));
+    let last = field.figures();
+    for (let i = 0; i < 60 * 40; i++) {
+      field.frame(1 / 60);
+      const now = field.figures();
+      now.forEach(({ figure }, k) => assert.ok(Math.hypot(figure.x - last[k].figure.x, figure.z - last[k].figure.z) < 1.2, `${line} ${k} jumps`));
+      last = now;
+    }
+    for (const run of field.runs) {
+      assert.equal(run.race.phase, "finished");
+      assert.equal(ranking.find((r) => r.id === run.id).score, run.result.score);
+      if (run.result.score > forecast(run.id, c, 147).score + 1) slower++;
+    }
+    // The next race starts afresh.
+    s.dispatch("retry");
+    s.stepTicks(1);
+    assert.ok(field.runs.every((r) => r.race.tick === 1 && r.race.touched.size === 0));
+    assert.equal(s.race.jostled.size, 0);
+  }
+  assert.ok(bumps >= 8 && slower >= 4, `${bumps} ${slower}`);
+});
+
 test("the festival's music: four layers of one length that join in on the way and never clip", () => {
   const layers = core.lanternHop();
   assert.equal(new Set(layers.map((l) => l.length)).size, 1);

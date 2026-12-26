@@ -15,13 +15,21 @@ export class Field {
   // others still come down.
   clock = 0;
   private race: Descent;
+  // Where animals ride in the pipe everyone meets the same ones, so the
+  // others run into them too. How they get down then hangs on the player's
+  // run. Once that is over the animals stay where they are, so the rest of
+  // the others' runs can be skied at once: what is seen of it, by tick.
+  private films = new Map<RivalRun, Figure[]>();
   constructor(race: Descent) {
     this.race = race;
     race.onStep = (input) => this.follow(input);
   }
   /** After every step of the player's run. */
   follow(input: Input) {
-    if (this.race.tick === 1) for (const r of this.runs) r.start();
+    if (this.race.tick === 1) {
+      this.films.clear();
+      for (const r of this.runs) r.start();
+    }
     this.recorder.sample(this.race, input);
     this.run(this.race.tick);
   }
@@ -29,15 +37,27 @@ export class Field {
   select(ids: readonly RivalId[], ghost: Tape | null) {
     if (this.race.phase === "skiing" || this.race.phase === "paused") return;
     this.clock = 0;
+    this.films.clear();
     this.ghost = ghost;
     this.runs = rivalOrder
       .filter((id) => ids.includes(id))
       .map((id) => new RivalRun(id, this.race.course, this.race.seed));
+    if (this.shared) for (const r of this.runs) r.race.host = this.race;
+  }
+  private get shared() {
+    return !!this.race.course.pipe;
+  }
+  private step(r: RivalRun) {
+    const before = r.race.touched.size;
+    r.step();
+    if (!this.shared || r.race.touched.size === before) return;
+    for (const o of r.race.touched.keys())
+      if ("kind" in o && o.kind === "boarder" && !this.race.jostled.has(o)) this.race.jostled.set(o, this.race.time);
   }
   private run(tick: number) {
     this.clock = tick;
     for (const r of this.runs)
-      while (r.race.phase === "skiing" && r.race.tick < tick) r.step();
+      while (r.race.phase === "skiing" && r.race.tick < tick) this.step(r);
   }
   /** Once per drawn frame: the run-out after the finish, the line-up before. */
   frame(dt: number) {
@@ -45,32 +65,20 @@ export class Field {
       this.run(this.clock + Math.min(dt, 0.1) * 120 * this.race.pace);
     else if (this.race.tick === 0 && this.clock) {
       this.clock = 0;
+      this.films.clear();
       for (const r of this.runs) r.reset();
     }
   }
   /** What to draw: each rival, then the ghost. */
   figures(): { id: RivalId | "ghost"; figure: Figure }[] {
     const list: { id: RivalId | "ghost"; figure: Figure }[] = this.runs.map(
-      ({ id, race, input }) => ({
-        id,
+      (run) => ({
+        id: run.id,
         figure: this.past(
-          {
-            x: race.x,
-            y: race.y,
-            z: race.z,
-            heading: race.heading,
-            lean: race.edgeAngle * Math.min(1, race.speed / 9),
-            speed: race.speed,
-            grounded: race.grounded,
-            airTime: race.airTime,
-            airPitch: race.airPitch,
-            fallen: race.fallRemaining > 0,
-            tuck: input.tuck,
-            brake: input.brake,
-          },
-          race.phase === "finished" ? race.time : Infinity,
-          race.exitSpeed,
-          rivals[id].lane,
+          this.seen(run),
+          run.race.phase === "finished" ? run.race.time : Infinity,
+          run.race.exitSpeed,
+          rivals[run.id].lane,
         ),
       }),
     );
@@ -84,6 +92,36 @@ export class Field {
       });
     }
     return list;
+  }
+  private seen(run: RivalRun): Figure {
+    const film = this.films.get(run);
+    if (film?.length)
+      return film[Math.max(0, Math.min(film.length - 1, Math.round(this.clock) - run.race.tick + film.length - 1))];
+    const { race, input } = run;
+    return {
+      x: race.x,
+      y: race.y,
+      z: race.z,
+      heading: race.heading,
+      lean: race.edgeAngle * Math.min(1, race.speed / 9),
+      speed: race.speed,
+      grounded: race.grounded,
+      airTime: race.airTime,
+      airPitch: race.airPitch,
+      fallen: race.fallRemaining > 0,
+      tuck: input.tuck,
+      brake: input.brake,
+    };
+  }
+  // Skis the rest of a run at once, to be shown as time goes on.
+  private hurry(run: RivalRun) {
+    if (run.race.phase !== "skiing") return;
+    const film = [this.seen(run)];
+    while (run.race.phase === "skiing" && run.race.tick < 120 * 240) {
+      run.step();
+      film.push(this.seen(run));
+    }
+    this.films.set(run, film);
   }
   // Over the line the run is over and its time stands; the skier only
   // coasts to a stop behind it, clear of the player's celebration.
@@ -136,10 +174,11 @@ export class Field {
   /** The final order by score. Rivals still coming down are certain too:
    *  their runs are deterministic. */
   ranking(score: number): Ranked[] {
-    const list: Ranked[] = this.runs.map(({ id }) => ({
+    if (this.shared) for (const r of this.runs) this.hurry(r);
+    const list: Ranked[] = this.runs.map(({ id, result }) => ({
       id,
       name: rivals[id].name,
-      score: forecast(id, this.race.course, this.race.seed)?.score ?? Infinity,
+      score: (this.shared ? result : forecast(id, this.race.course, this.race.seed))?.score ?? Infinity,
     }));
     return [...list, { id: "you" as const, name: "あなた", score }].sort(
       (a, b) => a.score - b.score,
