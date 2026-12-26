@@ -89,7 +89,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     pecks = 0,
     cries = 0,
     throws = 0,
-    pelts = 0;
+    pelts = 0,
+    breaches = 0;
   const scream = (peak: number) => {
     const t = context.currentTime;
     cry.gain.cancelScheduledValues(t);
@@ -226,8 +227,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
     update(r: Descent, brake: boolean) {
       if (!(effectsEnabled || full) || !enabled || context.state !== "running")
         return;
-      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.throws < throws || r.pelts < pelts)
-        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = throws = pelts = 0;
+      if (r.landings < landings || r.falls < falls || r.drops < drops || r.bumps < bumps || r.slaps < slaps || r.nudges < nudges || r.knocks < knocks || r.crashes < crashes || r.pecks < pecks || r.cries < cries || r.throws < throws || r.pelts < pelts || r.breaches < breaches)
+        landings = falls = drops = bumps = slaps = nudges = knocks = crashes = pecks = cries = throws = pelts = breaches = 0;
       const speed = r.grounded && r.phase === "skiing" ? r.speed / 28 : 0;
       const bite = Math.min(
         1,
@@ -269,6 +270,12 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       landings = r.landings;
       // A fish: short and wet.
       if (r.slaps > slaps) hit(thump.gain, 0.26, 0.05);
+      // The lord of the lake breaks the ice: deep and long.
+      if (r.breaches > breaches) {
+        hit(thump.gain, 0.42, 0.2);
+        hit(boom.gain, 0.4, 0.4);
+      }
+      breaches = r.breaches;
       // Into a reindeer: like a bear, only lighter. A snowman: a burst of snow.
       if (r.nudges > nudges) hit(boom.gain, 0.26, 0.14);
       if (r.knocks > knocks) hit(thump.gain, 0.4, 0.13);

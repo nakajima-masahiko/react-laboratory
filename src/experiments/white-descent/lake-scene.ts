@@ -82,7 +82,15 @@ const ROUND = 14;
 // Middle, open water, the lit edge of the ice, its rim, the snow round it.
 const SHARES = [0, 0.55, 0.86, 1, 1.2];
 
-export function holeScenery(scene: T.Scene, r: Descent, pits: readonly Pit[], materials: T.Material[]) {
+export function holeScenery(
+  scene: T.Object3D,
+  r: Descent,
+  pits: readonly Pit[],
+  materials: T.Material[],
+  // How far each is open now (0..1), and whether floes drift in it.
+  openNow = (pit: Pit, i: number) => broken(pit, i, r.z),
+  floes = true,
+) {
   const at: number[] = [],
     index: number[] = [],
     each = 1 + 4 * ROUND;
@@ -135,7 +143,7 @@ export function holeScenery(scene: T.Scene, r: Descent, pits: readonly Pit[], ma
       index.push(i, i + 1, i + 2);
       tone(white, 3);
     }
-    if (thin(n)) return;
+    if (thin(n) || !floes) return;
     for (let k = 0; k < 3; k++) {
       const a = n * 1.3 + k * 2.2,
         d = pit.r * 0.52,
@@ -168,7 +176,7 @@ export function holeScenery(scene: T.Scene, r: Descent, pits: readonly Pit[], ma
   return () => {
     let fresh = false;
     pits.forEach((pit, n) => {
-      const open = broken(pit, n, r.z);
+      const open = openNow(pit, n);
       if (open === seen[n]) return;
       seen[n] = open;
       fresh = true;
