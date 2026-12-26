@@ -35,6 +35,7 @@ const stageNames = [
   "carving-tests",
   "skier-tests",
   "weather-tests",
+  "secret-valley-tests",
   "hidden-course-tests",
   "saved-run-tests",
   "feedback",
@@ -389,10 +390,13 @@ stage("weather-tests", node, [
 ]);
 // More of what carving-tests once ran alone. Last, so that they
 // do not slow each other down: together they came to its time limit in CI.
-stage("hidden-course-tests", node, [
+stage("secret-valley-tests", node, [
   "--test",
   "harness/white-descent/secret-tests.mjs",
   "harness/white-descent/trap-tests.mjs",
+]);
+stage("hidden-course-tests", node, [
+  "--test",
   "harness/white-descent/lake-tests.mjs",
   "harness/white-descent/reindeer-tests.mjs",
   "harness/white-descent/avalanche-tests.mjs",
