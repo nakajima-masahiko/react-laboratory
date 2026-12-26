@@ -4,6 +4,7 @@ import { bearModel } from "./bear-model";
 import { blob, join, mix as tint, rod, skin } from "./body-shapes";
 import { figure, SIZE as BOARDERS } from "./boarder-model";
 import { catchAt, clearOf, leadAt, mateAt, wayAt, type Fisher, type Mate } from "./company";
+import { seaEagle } from "./eagle-model";
 import type { Descent } from "./engine";
 import { bendHare, hareFigures } from "./hare-model";
 import { hoofed } from "./hoofed";
@@ -247,6 +248,11 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
       const { whole, pose } = craneFigure(coat);
       scene.add(whole);
       return { whole, shade: shadow(0.8, 0.7), faces: true, kicks: 0, pose };
+    },
+    eagle() {
+      const { whole, pose } = seaEagle(coat);
+      scene.add(whole);
+      return { whole, shade: shadow(0.8, 0.6), faces: true, kicks: 0, pose };
     },
     ball(m) {
       const whole = new T.Group(),

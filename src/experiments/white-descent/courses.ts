@@ -51,7 +51,8 @@ export type CourseId =
   | "avalanche-run"
   | "aurora-pipe"
   | "alpen-bahn"
-  | "snow-shrine";
+  | "snow-shrine"
+  | "fjord-run";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -193,6 +194,8 @@ export type Course = {
   lane?: (z: number) => [number, number];
   // The red railway of the Alps and all that belongs to it (alps-scene.ts).
   railway?: boolean;
+  // The sea and the harbour of Norway (fjord-scene.ts).
+  fjord?: boolean;
   // One of the world tour: on a map of its own (WorldTour.tsx).
   world?: boolean;
   // Speed limits (m/s) with and without the tuck.
