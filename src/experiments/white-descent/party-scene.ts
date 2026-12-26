@@ -1,9 +1,10 @@
 import * as T from "three";
-import { figure, leopard, penguin, poseLeopard, poseRabbit, rabbit, SIZE } from "./boarder-model";
+import { figure, leopard, poseLeopard, poseRabbit, rabbit, SIZE } from "./boarder-model";
 import type { Descent } from "./engine";
 import type { Who } from "./festival";
 import type { BoardPose } from "./board-pose";
 import { BINDING, leopardRide } from "./leopard-pose";
+import { penguin, posePenguin, STANDS, type Wing } from "./penguin-model";
 import { RABBIT_BINDING, rabbitRide, type RabbitPose } from "./rabbit-pose";
 import { alpine as p } from "./palette";
 import type { V } from "./bear-pose";
@@ -264,11 +265,25 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
         rock = Math.sin(beat * 5.5 + late * 3);
       parts.trunk.rotation.set((up * Math.PI) / 2 - (dive * Math.PI) / 2, 0, 0);
       parts.trunk.rotateY(0.12 * rock * up);
-      parts.trunk.position.set(0, up * 0.62, 0);
-      parts.head.rotation.set((-up * Math.PI) / 2, 0.2 * Math.sin(beat * 2 + late) * up, 0);
-      const flap = lerp(0.35, 0.3 + 0.75 * together + 0.3 * Math.sin(beat * 11 + late), up) + 0.6 * dive * Math.sin(beat * 24);
-      parts.armA.rotation.set(0, 0, -flap);
-      parts.armB.rotation.set(0, 0, flap);
+      parts.trunk.position.set(0, up * STANDS, 0);
+      // Flippers down its sides, then up with joy; stuck, they beat the air.
+      const beats = Math.sin(beat * 11 + late),
+        fuss = dive * Math.sin(beat * 24),
+        kick = dive ? Math.sin(beat * 17) : 0;
+      posePenguin(parts, {
+        stand: up,
+        arch: 0.1 * (1 - up) + 0.04 * up * Math.sin(beat * 1.9 + late),
+        raise: 0.55 * (1 - dive),
+        turn: 0.25 * Math.sin(beat * 2 + late) * up,
+        nod: 0.1 * up * Math.sin(beat * 1.3 + late),
+        tilt: -0.1 * rock * up,
+        wings: [-1, 1].map((s) => ({
+          lift: lerp(0.15, 0, up) + 0.6 * fuss,
+          sweep: lerp(0.5, lerp(1.2 + 0.08 * s * rock, -0.25 + 0.3 * beats, together), up),
+          bend: up * (0.12 - 0.25 * together * Math.cos(beat * 11 + late)) - 0.3 * fuss,
+        })) as [Wing, Wing],
+        feet: up ? [Math.max(0, rock) * up, Math.max(0, -rock) * up] : [0.7 * kick, -0.7 * kick],
+      });
       return parts;
     };
     {
@@ -291,8 +306,8 @@ export function partyScene(scene: T.Scene, r: Descent, skier: Skier, shadow: T.O
       hat.visible = out > 0.5;
       cast.diver.whole.updateMatrixWorld(true);
       parts.head.getWorldPosition(spot);
-      hat.position.set(spot.x + 0.03, spot.y + 0.44, spot.z + 0.02);
-      hat.scale.set(0.2, 0.09, 0.2);
+      hat.position.set(spot.x + 0.03, spot.y + 0.31, spot.z + 0.03);
+      hat.scale.set(0.15, 0.08, 0.15);
     }
     {
       const u = ramp(t, 5.9, 7);

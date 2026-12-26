@@ -2,9 +2,10 @@ import * as T from "three";
 import type { V } from "./bear-pose";
 import { blob, bone, join, mix, rod, skin } from "./body-shapes";
 import type { Descent } from "./engine";
-import { boarderAt, FLIGHT_EDGE as EDGE, type Boarder, type Riding, type Who } from "./festival";
+import { boarderAt, FLIGHT_EDGE as EDGE, type Boarder, type Who } from "./festival";
 import { boardJoints, type BoardPose, type Joints } from "./board-pose";
 import { BINDING, LEOPARD, leopardJoints, leopardRide, SCARF, TAIL } from "./leopard-pose";
+import { penguin, penguinRide } from "./penguin-model";
 import { RABBIT, RABBIT_BINDING, RABBIT_HOP, rabbitRide, type RabbitPose } from "./rabbit-pose";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
@@ -124,56 +125,6 @@ export function rabbit(jacket: string, scarf: string): Body {
   body.scarf0 = { shape: skin([[0.03, 0, 0, 0.04, 0.05], [-0.08, 0, 0, 0.046, 0.058], [-0.18, 0, 0, 0.044, 0.056]], () => warm), on: "chest", at: [0.05, 0.14, 0.09] };
   body.scarf1 = { shape: join([skin([[0.02, 0, 0, 0.04, 0.052], [-0.08, 0, 0, 0.05, 0.062], [-0.17, 0, 0, 0.05, 0.064]], () => warm), blob(white, [0, -0.2, 0], [0.062, 0.062, 0.062])]), on: "scarf0", at: [0, -0.17, 0] };
   return body;
-}
-
-// On its belly, the head toward -z.
-export function penguin(cap: string): Body {
-  const back = c(p.penguin),
-    beak = c(p.amber),
-    knit = c(cap);
-  const body = skin(
-    [
-      [-0.5, 0, 0.18, 0.05, 0.04],
-      [-0.42, 0, 0.21, 0.17, 0.14],
-      [-0.2, 0, 0.24, 0.27, 0.23],
-      [0.08, 0, 0.25, 0.28, 0.24],
-      [0.3, 0, 0.27, 0.2, 0.19],
-      [0.4, 0, 0.3, 0.13, 0.13],
-    ],
-    (_y, _x, up) => (up < 0.1 ? white : back),
-  );
-  body.rotateX(-Math.PI / 2);
-  const face: T.BufferGeometry[] = [
-    blob(back, [0, 0.1, -0.1], [0.19, 0.18, 0.18]),
-    blob(beak, [0, 0.06, -0.31], [0.055, 0.032, 0.1]),
-    // A woollen cap with a bobble.
-    skin([[0.16, 0, -0.08, 0.19, 0.18], [0.25, 0, -0.07, 0.15, 0.14], [0.31, 0, -0.06, 0.06, 0.06]], (y) => (y < 0.17 ? white : knit)),
-    blob(white, [0, 0.34, -0.06], [0.055, 0.055, 0.055]),
-  ];
-  for (const s of [-1, 1])
-    face.push(
-      blob(white, [s * 0.095, 0.1, -0.2], [0.075, 0.085, 0.08]),
-      blob(dark, [s * 0.1, 0.115, -0.272], [0.024, 0.034, 0.018]),
-    );
-  const flipper = skin(
-    [
-      [0, 0, 0, 0.05, 0.09],
-      [0.2, 0, 0.03, 0.035, 0.1],
-      [0.4, 0, 0.1, 0.012, 0.03],
-    ],
-    () => back,
-  );
-  const wing = (s: number) => {
-    const g = flipper.clone();
-    g.rotateZ((-s * Math.PI) / 2);
-    return g;
-  };
-  return {
-    trunk: { shape: join([body, blob(beak, [-0.1, 0.16, 0.56], [0.06, 0.03, 0.11]), blob(beak, [0.1, 0.16, 0.56], [0.06, 0.03, 0.11])]), on: "", at: [0, 0, 0] },
-    head: { shape: join(face), on: "trunk", at: [0, 0.27, -0.36] },
-    armA: { shape: wing(-1), on: "trunk", at: [-0.22, 0.28, -0.12] },
-    armB: { shape: wing(1), on: "trunk", at: [0.22, 0.28, -0.12] },
-  };
 }
 
 // Tall, long in the leg, a long scarf and a longer tail. Sideways like a hare.
@@ -383,58 +334,6 @@ function troupe(scene: T.Scene, body: Body, many: number, coat: T.Material) {
   };
 }
 
-type Mood = { time: number; number: number; sit: number; since: number | null; greet: number; calm: boolean };
-/** Half a turn about the middle of its body, which lies this high. */
-const MIDDLE = 0.24;
-function penguinPose(parts: Record<string, T.Object3D>, whole: T.Object3D, b: Boarder, here: Riding, m: Mood) {
-  const { time, number, sit, calm } = m,
-    { trunk, head, armA, armB } = parts,
-    sway = (rate: number, wide: number, late = number) => (calm ? 0 : wide * Math.sin(time * rate + late)),
-    // On its feet, until it is run into.
-    stands = b.play === "ring" || b.play === "surf" ? 1 - sit : 0,
-    flap = (v: number) => {
-      armA.rotation.set(0, 0, -v);
-      armB.rotation.set(0, 0, v);
-    };
-  // Run into, all of them spin on their bellies like tops.
-  const top = m.since !== null && sit && !calm ? smooth(m.since / 2.4) * 4 * Math.PI : 0;
-  trunk.position.set(0, 0, 0);
-  trunk.rotation.set(0, top, sway(6.5, 0.1, number * 2));
-  head.rotation.set(-0.12, sway(2, 0.3), 0);
-  if (stands) {
-    if (here.face !== undefined) whole.rotation.y = here.face;
-    // Up on its toes at every beat, and from one foot to the other.
-    const hop = calm ? 0 : Math.abs(Math.sin(time * 5.5 + (b.play === "ring" ? (b.place ?? 0) * 2 * Math.PI : 0)));
-    trunk.position.y = stands * (0.62 + (b.play === "ring" ? 0.16 * hop : 0));
-    trunk.rotation.set((stands * Math.PI) / 2, 0, 0);
-    trunk.rotateY(sway(5.5, b.play === "ring" ? 0.14 : 0.24));
-    head.rotation.set((-stands * Math.PI) / 2, sway(3, 0.35), 0);
-    // Flipper in flipper, or out like one who walks a rope.
-    if (b.play === "ring") flap(0.1 + 0.25 * hop);
-    else {
-      armA.rotation.set(0, 0, sway(7, 0.5));
-      armB.rotation.set(0, 0, sway(7, 0.5));
-    }
-  } else if (b.play === "leap" && !sit) {
-    // Nose up, over the top and down, or once head over heels.
-    const turn = (0.5 - here.air) * 1.1 + (calm ? 0 : (here.flip ?? 0) * 2 * Math.PI);
-    trunk.rotation.set(turn, 0, 0);
-    trunk.position.set(0, MIDDLE * (1 - Math.cos(turn)), MIDDLE * -Math.sin(turn));
-    flap(0.35 + sway(20, 0.7));
-  } else if (b.play === "spin") {
-    // On its back, flippers wide, round and round; run into, it rolls over.
-    const over = Math.PI * (1 - sit);
-    trunk.rotation.set(0, calm ? 0 : (here.spin ?? 0) * 2 * Math.PI + top, over);
-    trunk.position.y = 0.52 * (1 - sit);
-    head.rotation.set(0.25, sway(4, 0.4), 0);
-    flap(-0.2 + sway(8, 0.35));
-  } else {
-    // In a line, flippers up and down one after another; the rest greet.
-    flap(b.play === "train" ? 0.35 + sway(7, 0.6, -number * 0.9) + 0.5 * m.greet : 0.25 + 0.9 * m.greet);
-    trunk.rotation.x = sway(5, 0.12);
-  }
-}
-
 // Where the wall is measured for one that comes to its lip (x): nearer to it
 // the snow already bends over to the bank.
 const STEEP = 15;
@@ -565,7 +464,7 @@ export function boarderScenery(scene: T.Scene, r: Descent, boarders: readonly Bo
           // As far round as a neck goes; not at one right behind its back.
           look = ahead + (Math.max(-1.7, Math.min(1.7, to)) - ahead) * greet * (1 - smooth((Math.abs(to) - 1.9) / 1));
         if (b.who === "penguin") {
-          penguinPose(parts, whole, b, here, { time, number, sit, since, greet, calm });
+          penguinRide(parts, whole, b, here, { time, number, sit, since, greet, calm });
         } else if (b.who === "leopard") {
           const free = b.mid !== undefined;
           const pose = leopardRide({

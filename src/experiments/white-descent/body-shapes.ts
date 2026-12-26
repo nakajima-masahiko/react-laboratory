@@ -10,7 +10,7 @@ type Ring = [number, number, number, number, number];
 const ROUND = 14;
 
 /** A closed skin over rings, painted by its place along and round them. */
-export function skin(rings: Ring[], paint: (at: number, x: number, z: number) => T.Color) {
+export function skin(rings: Ring[], paint: (at: number, x: number, z: number) => T.Color, round = ROUND) {
   const at: number[] = [],
     tint: number[] = [],
     index: number[] = [];
@@ -19,18 +19,18 @@ export function skin(rings: Ring[], paint: (at: number, x: number, z: number) =>
     tint.push(c.r, c.g, c.b);
   };
   rings.forEach(([y, x, z, w, d], j) => {
-    for (let k = 0; k < ROUND; k++) {
-      const a = ((k + (j % 2) / 2) / ROUND) * 2 * Math.PI,
+    for (let k = 0; k < round; k++) {
+      const a = ((k + (j % 2) / 2) / round) * 2 * Math.PI,
         cx = Math.cos(a),
         cz = Math.sin(a);
       put(x + cx * w, y, z + cz * d, paint(y, cx, cz));
     }
   });
   for (let j = 0; j + 1 < rings.length; j++)
-    for (let k = 0; k < ROUND; k++) {
-      const n = (k + 1) % ROUND,
-        a = j * ROUND,
-        b = a + ROUND;
+    for (let k = 0; k < round; k++) {
+      const n = (k + 1) % round,
+        a = j * round,
+        b = a + round;
       if (j % 2) index.push(a + k, b + n, a + n, a + k, b + k, b + n);
       else index.push(a + k, b + k, a + n, a + n, b + k, b + n);
     }
@@ -41,9 +41,9 @@ export function skin(rings: Ring[], paint: (at: number, x: number, z: number) =>
     const [y, x, z] = rings[ring],
       mid = at.length / 3;
     put(x, y, z, paint(y, 0, 0));
-    for (let k = 0; k < ROUND; k++) {
-      const a = ring * ROUND + k,
-        b = ring * ROUND + ((k + 1) % ROUND);
+    for (let k = 0; k < round; k++) {
+      const a = ring * round + k,
+        b = ring * round + ((k + 1) % round);
       index.push(mid, flip ? b : a, flip ? a : b);
     }
   }
