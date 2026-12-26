@@ -11,7 +11,7 @@ import { deerAt, smooth, type Reindeer } from "./traps";
 // a whole herd costs a few draw calls. The joints are in reindeer-pose.ts.
 const SCALE = 1.55;
 
-function shapes() {
+export function deerShapes() {
   const coat = new T.Color(p.deer),
     pale = new T.Color(p.deerPale),
     dark = new T.Color(p.deerDark),
@@ -133,7 +133,7 @@ function shapes() {
 export function deerScenery(scene: T.Scene, r: Descent, herd: readonly Reindeer[], materials: T.Material[]) {
   const coat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   materials.push(coat);
-  const { nose: tip, ...shape } = shapes();
+  const { nose: tip, ...shape } = deerShapes();
   const { put, hide, done } = hoofed(scene, shape, herd.length, coat);
   // One of them is known for its nose: it leads the way over the bridge.
   const famous = herd.findIndex((d) => !d.weave),

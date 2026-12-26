@@ -9,11 +9,12 @@ import { smooth } from "./traps";
 // Red foxes that skate on their hind legs, hand in hand: the narrow muzzle and
 // large ears of a fox, its dark stockings, a pale breast and a brush with a
 // white tip that swings outward as they turn. Each wears a scarf and skates.
-const SCALE = 1.25;
-const HIP = 0.56;
+export const FOX_SCALE = 1.25;
+/** How high its hips are, before it is scaled. */
+export const HIP = 0.56;
 const SHOULDER = 1.02;
 
-function shapes(scarf: string) {
+export function foxShapes(scarf: string) {
   const c = (s: string) => new T.Color(s);
   const red = c(p.fox),
     pale = c(p.foxPale),
@@ -118,7 +119,7 @@ const materialsOf = () => ({
 });
 const disc = new T.CircleGeometry(0.62, 18).rotateX(-Math.PI / 2);
 /** One fox in the scene, with its joints. */
-function figure(scene: T.Scene, shape: ReturnType<typeof shapes>, coat: T.Material, dusk: T.Material) {
+export function foxFigure(scene: T.Scene, shape: ReturnType<typeof foxShapes>, coat: T.Material, dusk: T.Material) {
   const add = (to: T.Object3D, g: T.BufferGeometry, x: number, y: number, z: number) => {
     const o = new T.Mesh(g, coat);
     o.position.set(x, y, z);
@@ -129,7 +130,7 @@ function figure(scene: T.Scene, shape: ReturnType<typeof shapes>, coat: T.Materi
     trunk = new T.Group(),
     shade = new T.Mesh(disc, dusk);
   whole.rotation.order = "YXZ";
-  whole.scale.setScalar(SCALE);
+  whole.scale.setScalar(FOX_SCALE);
   trunk.position.y = HIP;
   scene.add(whole, shade);
   whole.add(trunk);
@@ -156,9 +157,9 @@ export function skaterScenery(scene: T.Scene, r: Descent, pairs: readonly Pair[]
   const { coat, dusk } = materialsOf(),
     line = new T.LineBasicMaterial({ color: p.white, transparent: true, opacity: 0.75 });
   materials.push(coat, dusk, line);
-  const looks = [shapes(p.zenith), shapes(p.gold)];
+  const looks = [foxShapes(p.zenith), foxShapes(p.gold)];
   const all = pairs.map((pair) => {
-    const foxes = looks.map((shape) => figure(scene, shape, coat, dusk));
+    const foxes = looks.map((shape) => foxFigure(scene, shape, coat, dusk));
     // What their blades have cut into the ice: the circle of their middle.
     const ring = new T.BufferGeometry().setFromPoints(
       Array.from({ length: 73 }, (_, i) => {
@@ -188,7 +189,7 @@ export function skaterScenery(scene: T.Scene, r: Descent, pairs: readonly Pair[]
           // Leaning back against each other as they turn; on their seats, up.
           back = 0.14 * (1 - down),
           step = low ? 0 : Math.sin(time * 4.8 + i * Math.PI);
-        f.whole.position.set(at.x, y - down * (HIP - 0.13) * SCALE, at.z);
+        f.whole.position.set(at.x, y - down * (HIP - 0.13) * FOX_SCALE, at.z);
         f.whole.rotation.set(back, Math.atan2(-at.to.x, -at.to.z), 0);
         f.shade.position.set(at.x, y + 0.06, at.z);
         f.shade.rotation.x = Math.atan((r.ground(at.x, at.z - 1) - r.ground(at.x, at.z + 1)) / 2);
@@ -224,8 +225,8 @@ export function racerScenery(scene: T.Scene, r: Descent, s: Skateway, materials:
   const { coat, dusk } = materialsOf();
   materials.push(coat, dusk);
   drawStream(scene, r, s, materials);
-  const foxes = [shapes(p.gold), shapes(p.zenith)].map((shape) => ({
-    ...figure(scene, shape, coat, dusk),
+  const foxes = [foxShapes(p.gold), foxShapes(p.zenith)].map((shape) => ({
+    ...foxFigure(scene, shape, coat, dusk),
     x: 0,
     z: 0,
   }));
@@ -275,7 +276,7 @@ export function racerScenery(scene: T.Scene, r: Descent, s: Skateway, materials:
         joy = done && won ? smooth((since - 1.5) / 0.3) : 0,
         hop = joy && !low ? Math.abs(Math.sin(since * 5 + i)) * 0.45 * joy : 0,
         bent = going * (1 - down);
-      f.whole.position.set(at, y + hop - (0.1 * bent + (HIP - 0.13) * down) * SCALE, z);
+      f.whole.position.set(at, y + hop - (0.1 * bent + (HIP - 0.13) * down) * FOX_SCALE, z);
       // Waiting, they look back up at the skier; then down the stream.
       const ahead = Math.atan2(s.way(z) - s.way(z + 4), -4),
         wait = 1 - smooth((z - s.wait) / 3);

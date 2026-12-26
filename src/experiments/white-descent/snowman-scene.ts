@@ -11,7 +11,7 @@ import type { Snowman } from "./traps";
 const BALLS = [0.62, 1.42, 1.98];
 const CHIPS = 14;
 
-function shapes() {
+export function snowmanShapes() {
   const snow = new T.Color(p.white),
     shade = new T.Color(p.sky),
     dark = new T.Color(p.dark),
@@ -71,7 +71,7 @@ export function snowmanScenery(scene: T.Scene, r: Descent, snowmen: readonly Sno
   const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     powder = new T.MeshLambertMaterial({ color: p.white });
   materials.push(m, powder);
-  const balls = shapes().map((g) => {
+  const balls = snowmanShapes().map((g) => {
     const all = new T.InstancedMesh(g, m, snowmen.length);
     all.frustumCulled = false;
     scene.add(all);

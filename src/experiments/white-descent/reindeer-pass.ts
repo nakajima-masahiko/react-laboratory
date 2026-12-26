@@ -1,5 +1,6 @@
 import type { Course } from "./courses";
 import { gridCentre, type Grid } from "./grid";
+import { mate, swing } from "./company";
 import { monkeyAt } from "./monkeys";
 import { pitField, smooth, type Bridge, type Reindeer, type Snowman } from "./traps";
 
@@ -202,7 +203,7 @@ export const reindeerPass: Course = {
   id: "reindeer-pass",
   name: "REINDEER PASS",
   label: "トナカイ峠",
-  note: "つり橋、走ってくるトナカイ、雪だるまの関所、雪玉を投げるサル",
+  note: "雪だるまのそりとの競走、つり橋、走ってくるトナカイ、雪だるまの関所、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -228,6 +229,16 @@ export const reindeerPass: Course = {
       { x: passRound, z: end + 8 },
     ],
   })),
+  // The sleigh: off from the start with the skier, down the whole of the way
+  // round, and back to race them to the finish.
+  company: [
+    mate(
+      "sleigh",
+      19,
+      [[28, -5], [62, -6.5], [96, -21], [130, -42], ...swing(() => -45, 170, 1135, 1.2), [1166, -38], [1196, -21], [1226, -14], [1280, -12], [1312, -11]],
+      LENGTH,
+    ),
+  ],
   // Before the first and the last bridge, and down to the finish.
   monkeys: [
     monkeyAt(30, 342),

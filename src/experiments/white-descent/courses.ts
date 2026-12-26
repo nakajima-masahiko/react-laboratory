@@ -22,6 +22,7 @@ import type { Family } from "./cubs";
 import type { Lord, Pair, Skateway } from "./lake-life";
 import type { Bell } from "./bells";
 import type { Monkey } from "./monkeys";
+import type { Fisher, Mate } from "./company";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
   cracks,
@@ -132,6 +133,10 @@ export type Course = {
   skateway?: Skateway;
   // What comes at the skier from ahead (comers.ts); absent: nothing.
   comers?: Comer[];
+  // Friends that run ahead of the skier, and foxes that fish (company.ts):
+  // to look at only.
+  company?: Mate[];
+  fishers?: Fisher[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.
   monkeys?: Monkey[];
   // Bells that ring as a skier passes (bells.ts), down the hill.

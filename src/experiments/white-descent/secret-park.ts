@@ -20,6 +20,7 @@ export const rides = {
   snowman: "雪だるまの関所",
   bridge: "つり橋",
   deer: "走ってくるトナカイ",
+  sleigh: "雪だるまのそり",
   ball: "巨大雪玉",
   slide: "雪崩",
   eagle: "イヌワシ",
@@ -74,7 +75,8 @@ export const stops: Partial<Record<CourseId, [Ride, number, number][]>> = {
     ["jumps", 36, 224],
   ],
   "reindeer-pass": [
-    ["snowman", 304, 145],
+    ["sleigh", 320, 137],
+    ["snowman", 299, 149],
     ["bridge", 296, 169],
     ["deer", 304, 194],
     ["monkey", 302, 218],

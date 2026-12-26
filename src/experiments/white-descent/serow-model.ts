@@ -13,7 +13,7 @@ import { deerBones, deerPose, STRIDE } from "./reindeer-pose";
 // is gone: where one bolts, a snowball is on its way.
 const SCALE = 1.45;
 
-function shapes(): HoofedShapes {
+export function serowShapes(): HoofedShapes {
   const coat = new T.Color(p.serow),
     pale = new T.Color(p.serowPale),
     dark = new T.Color(p.serowDark),
@@ -101,7 +101,7 @@ function shapes(): HoofedShapes {
 export function serowScenery(scene: T.Scene, r: Descent, serows: readonly Serow[], materials: T.Material[]) {
   const coat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   materials.push(coat);
-  const { put, hide, done } = hoofed(scene, shapes(), serows.length, coat);
+  const { put, hide, done } = hoofed(scene, serowShapes(), serows.length, coat);
   return () => {
     serows.forEach((s, i) => {
       if (s.z < r.z - 80 || s.z > r.z + 230) return hide(i);
