@@ -8,7 +8,7 @@ import { smooth } from "./traps";
 // where they were.
 type Spot = { x: number; z: number };
 export type Mate = {
-  kind: "hare" | "cub" | "sled" | "skater" | "sleigh" | "serow" | "ball" | "penguin" | "bernard" | "crane" | "eagle" | "yak" | "horse";
+  kind: "hare" | "cub" | "sled" | "skater" | "sleigh" | "serow" | "ball" | "penguin" | "bernard" | "crane" | "eagle" | "yak" | "horse" | "tanuki";
   // Its way down (x at z), from where it waits to where it stays behind.
   way: Spot[];
   // Metres it keeps ahead of the skier.

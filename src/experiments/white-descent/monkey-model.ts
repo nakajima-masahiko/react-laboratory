@@ -17,7 +17,8 @@ const PUFFS = 90;
 const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
 const UPPER = 0.17;
 
-function shapes() {
+/** The body of a macaque that sits: its trunk, head and arms. */
+export function macaqueShapes() {
   const fur = new T.Color(p.macaque),
     pale = new T.Color(p.macaquePale),
     deep = new T.Color(p.macaqueDark),
@@ -98,7 +99,7 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
   const cubs = r.course.throwers === "cubs";
   if (cubs) coat.color.setRGB(1.22, 1.16, 1.08);
   const cub = cubs ? bearModel(coat) : null;
-  const shape = cubs ? null : shapes(),
+  const shape = cubs ? null : macaqueShapes(),
     disc = new T.CircleGeometry(1, 20),
     hoop = new T.RingGeometry(0.78, 1, 28),
     round = new T.IcosahedronGeometry(1, 2);
@@ -130,7 +131,7 @@ export function monkeyScenery(scene: T.Scene, r: Descent, monkeys: readonly Monk
   // look: how far a monkey up in a tree turns its head to the skier.
   type Mood = { i: number; raise: number; swing: number; rest: number; glad: number; look?: number };
   // Whoever throws: its body, the ball it holds, and how it moves.
-  const macaque = (shape: ReturnType<typeof shapes>) => {
+  const macaque = (shape: ReturnType<typeof macaqueShapes>) => {
     const whole = new T.Group();
     whole.scale.setScalar(SCALE);
     const arms = [-1, 1].map((side) => {

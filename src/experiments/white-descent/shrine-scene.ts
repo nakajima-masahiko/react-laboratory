@@ -3,6 +3,7 @@ import { blob, join, skin } from "./body-shapes";
 import { titShape } from "./crane-model";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
+import { groveScenery } from "./shrine-valley-scene";
 import { AVENUE, avenueTurn, avenueX, shrineLane, shrineLine, torii } from "./snow-shrine";
 import { fence, heap, lerp, noise, plumes, type Heap, type P } from "./world-shapes";
 
@@ -26,7 +27,7 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
   const springs = village(still, lamps, r);
   for (const side of [0, 1] as const) {
     fence(still, r, side, AVENUE.from - 24, AVENUE.to + 22, p.vermilion);
-    fence(still, r, side, 596, r.length + 8, p.timber);
+    fence(still, r, side, 1196, r.length + 8, p.timber);
   }
   for (const [h, m] of [[still, solid], [lamps, light]] as const) {
     const o = new T.Mesh(h.shape(), m);
@@ -37,21 +38,24 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
 
   // The rime: that of the course, and a wood of it out to both sides.
   const o = new T.Object3D(),
-    coats: { x: number; z: number; size: number }[] = r.obstacles.map((t) => ({ x: t.x, z: t.z, size: t.height / 5.4 }));
+    coats: { x: number; z: number; size: number }[] = r.obstacles.filter((t) => t.type === "tree").map((t) => ({ x: t.x, z: t.z, size: t.height / 5.4 }));
   for (let i = 0; i < 200; i++) {
     const side = i % 2 ? 1 : -1,
       z = -30 + 620 * noise(i, 1),
       near = z < 330 ? 32 : 24,
       x = side * (near + 90 * noise(i, 2) ** 1.5);
-    if (z > 560 && Math.abs(x) < 60) continue;
+    if (z > 540) continue;
     if (coats.every((c) => Math.hypot(c.x - x, c.z - z) > 4.2)) coats.push({ x, z, size: 0.8 + 0.65 * noise(i, 3) });
   }
+  // Firs stand far out beside the rest of the way too.
+  for (let i = 0; i < 110; i++) coats.push({ x: (i % 2 ? 1 : -1) * (62 + 70 * noise(i, 12)), z: 560 + 760 * noise(i, 11), size: 1 + 0.7 * noise(i, 13) });
+  const COURSE = r.obstacles.filter((t) => t.type === "tree").length;
   // The small birds sit by twos and threes on the rime, and on the lanterns.
   const perches: P[] = [];
   // Those one skis among are drawn in full, the wood round them more simply.
   for (const near of [true, false])
     LEAN.forEach((lean, k) => {
-      const mine = coats.map((c, n) => ({ ...c, n })).filter(({ n }) => n % 4 === k && n < r.obstacles.length === near),
+      const mine = coats.map((c, n) => ({ ...c, n })).filter(({ n }) => n % 4 === k && n < COURSE === near),
         all = new T.InstancedMesh(rime(k, near), solid, mine.length);
       mine.forEach((c, i) => {
         o.position.set(c.x, r.ground(c.x, c.z) - 0.25, c.z);
@@ -71,7 +75,9 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
   const tits = new T.InstancedMesh(titShape(), solid, perches.length);
   tits.frustumCulled = false;
   scene.add(tits);
+  const grove = groveScenery(scene, r, materials);
   return () => {
+    grove();
     peak.position.set(0, shrineLine(r.z) - LOW, r.z);
     steam();
     const t = r.options.lowMotion ? 0 : r.time;
@@ -260,7 +266,9 @@ function gates(h: Heap, lit: Heap, r: Descent) {
 /** The inns of the hot springs and the lanterns over the street; returns
  *  where steam rises. */
 function village(h: Heap, lit: Heap, r: Descent) {
-  const steam: P[] = [];
+  const steam: P[] = [],
+    // The street was laid out for a way of 700 m.
+    S = r.length - 700;
   /** An inn whose front looks along turn: floors of paper windows behind
    *  galleries, a roof of snow over each. */
   const inn = (x: number, z: number, turn: number, w: number, d: number, floors: number, seed: number) => {
@@ -327,12 +335,12 @@ function village(h: Heap, lit: Heap, r: Descent) {
       [44, 656, UP + 0.6, 10, 8, 3], [-44, 670, UP - 0.6, 10, 7, 2], [30, 716, UP + 0.55, 11, 8, 3], [-31, 728, UP - 0.5, 11, 8, 2],
       [50, 700, UP + 0.6, 9, 7, 2], [-52, 706, UP - 0.6, 9, 7, 2],
     ] as [number, number, number, number, number, number][]
-  ).forEach(([x, z, turn, w, d, floors], i) => inn(x, z, turn, w, d, floors, i + 1));
+  ).forEach(([x, z, turn, w, d, floors], i) => inn(x, z + S, turn, w, d, floors, i + 1));
   // The old bath house at the end of the street, and its red bridge.
-  inn(0, 782, UP, 27, 13, 4, 40);
-  inn(-20, 779, UP, 12, 9, 2, 41);
-  inn(20, 779, UP, 12, 9, 2, 42);
-  const Z = 757,
+  inn(0, 782 + S, UP, 27, 13, 4, 40);
+  inn(-20, 779 + S, UP, 12, 9, 2, 41);
+  inn(20, 779 + S, UP, 12, 9, 2, 42);
+  const Z = 757 + S,
     bow = (u: number) => r.ground(0, Z) + 0.5 + 2.6 * (1 - u * u);
   for (let i = 0; i < 12; i++) {
     const [u, v] = [i / 6 - 1, (i + 1) / 6 - 1];
@@ -342,9 +350,9 @@ function village(h: Heap, lit: Heap, r: Descent) {
       h.beam([u * 9, bow(u), Z + e], [u * 9, bow(u) + 1.3, Z + e], 0.2, p.vermilion);
     }
   }
-  for (const [x, z] of [[-6, 768], [7, 768], [-14, 760], [15, 762]]) steam.push([x, r.ground(x, z), z]);
+  for (const [x, z] of [[-6, 768], [7, 768], [-14, 760], [15, 762]]) steam.push([x, r.ground(x, z + S), z + S]);
   // Lanterns on cords over the street.
-  for (const z of [612, 640, 668]) {
+  for (const z of [612 + S, 640 + S, 668 + S]) {
     const [a, b] = shrineLane(z),
       ends = [a - 1.5, b + 1.5].map((x): P => [x, r.ground(x, z) + 7, z]);
     for (const [x, y] of ends) h.beam([x, y - 7.3, z], [x, y + 0.2, z], 0.2, p.timber);

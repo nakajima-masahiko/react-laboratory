@@ -1,13 +1,16 @@
 import type { Course } from "./courses";
 import { mate } from "./company";
+import type { Grid } from "./grid";
 import { smooth } from "./traps";
 
-// SNOW SHRINE: the second course of the world tour, in Japan, about 30
-// seconds. A great even volcano stands straight ahead. Firs under thick rime,
+// SNOW SHRINE: the second course of the world tour, in Japan, 1.3 km
+// and about 55 seconds. A great even volcano stands straight ahead. Firs under thick rime,
 // the "snow monsters", crowd round the piste; then it dives into an avenue of
-// red torii that winds down the hill, and over a jump the steaming village of
-// the hot springs comes into view.
-const LENGTH = 700;
+// red torii that winds down the hill. Bamboo bends over the way under its snow,
+// a red bridge throws one over a stream, monkeys sit in their hot springs, and
+// between farms with roofs of thatch and huts of snow the way leads to a jump
+// into the steaming street of the inns.
+const LENGTH = 1300;
 const HALF = 42;
 const smoothly = (from: number, to: number, z: number) => smooth((z - from) / (to - from));
 const hold = (v: number) => Math.max(0, Math.min(1, v));
@@ -19,8 +22,13 @@ const slopes = [
   [140, 0.31],
   [320, 0.29],
   [500, 0.32],
-  [566, 0.36],
-  [640, 0.24],
+  [740, 0.31],
+  [800, 0.33],
+  [840, 0.3],
+  [940, 0.28],
+  [1100, 0.31],
+  [1166, 0.36],
+  [1240, 0.24],
   [LENGTH, 0.2],
   [LENGTH + 60, 0.05],
   [LENGTH + 300, 0.05],
@@ -50,28 +58,66 @@ export const avenueTurn = (z: number) => Math.atan2(avenueX(z + 0.5) - avenueX(z
 /** The torii of the avenue, down the hill. */
 export const torii = Array.from({ length: 32 }, (_, i) => AVENUE.from + 14 + i * 5);
 
-export const shrineJump = 560;
+/** The grove of bamboo, and where its middle runs. */
+export const GROVE = { from: 572, to: 738 };
+const groveX = (z: number) => {
+  const u = hold((z - GROVE.from) / (GROVE.to - GROVE.from));
+  return 9 * Math.sin(u * 2 * Math.PI) * smooth(u * 5) * smooth((1 - u) * 5);
+};
+/** Where the middle of the way runs. */
+export const shrineWay = (z: number) => avenueX(z) + groveX(z);
+/** The red bridge over the stream: its crown throws one into the air. */
+export const SORI = { z: 790, half: 6.6, water: 7 };
+/** The pools of the monkeys: [x, z, how wide, how long]. The first lies in
+ *  the middle of the way, with room on both sides of it. */
+export const pools = [[0, 886, 4.2, 4.6], [-19.5, 860, 4, 5], [19.5, 912, 4, 5]] as const;
+
+export const shrineJump = 1160;
 const KICK = 1.9;
 const terrain: NonNullable<Course["terrain"]> = (x, z, seed) => {
   const p = (seed % 1000) * 0.013,
     far = Math.abs(x),
     rough = 0.2 + 0.8 * smooth((far - 26) / 14);
+  // The bed of the stream, but for the way over it.
+  const stream = 3.4 * smooth((far - SORI.half) / 1.6) * (1 - smooth((Math.abs(z - SORI.z) - 5) / 5)) * (1 - smooth((far - 90) / 30));
   return (
-    shrineLine(z) +
+    shrineLine(z) -
+    stream +
+    (z === SORI.z ? 1.8 * hold((SORI.half + 0.6 - far) / 0.6) : 0) +
     (z === shrineJump ? KICK * hold((12 - far) / 4) : 0) +
     rough * (Math.sin(z * 0.021 + p) * 0.9 + Math.cos(x * 0.03 + z * 0.011 + p) * 1.3) +
     (Math.max(0, far - 26) / 60) ** 2 * 10
   );
 };
 
-/** How far to each side one can ski: the fences of the avenue and the street. */
-export const shrineLane = (z: number): [number, number] => {
-  const narrow = smoothly(292, 330, z) * (1 - smoothly(490, 522, z)),
-    street = smoothly(585, 625, z),
-    half = HALF - (HALF - 5.6) * narrow - (HALF - 15) * street;
-  return [avenueX(z) - half, avenueX(z) + half];
+const span = (from: number, to: number, by = 10) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
+const rows = [...span(-100, 770), 780, SORI.z, 791, 795, 800, ...span(810, LENGTH + 300)];
+const grid: Grid = {
+  columns: [...span(-300, -60, 20), ...span(-50, -30), -26, -23, -20, -17, -14, -11, -8.2, -6.6, -3, 0, 3, 6.6, 8.2, 11, 14, 17, 20, 23, 26, ...span(30, 50), ...span(60, 300, 20)],
+  rows,
+  centres: rows.map(() => 0),
 };
 
+/** How far to each side one can ski: the fences of the avenue, the bamboo,
+ *  the rails of the bridge, and the street. */
+export const shrineLane = (z: number): [number, number] => {
+  const from = (a: number, b: number, c: number, d: number) => smoothly(a, b, z) * (1 - smoothly(c, d, z));
+  const half =
+    HALF -
+    (HALF - 5.6) * from(292, 330, 490, 522) -
+    (HALF - 7.4) * from(546, 576, 734, 752) -
+    (HALF - 5.4) * from(752, 780, 800, 824) -
+    (HALF - 14) * from(800, 830, 930, 955) -
+    (HALF - 10.6) * from(930, 955, 1105, 1140) -
+    (HALF - 13) * from(1105, 1140, 1196, 1212) -
+    (HALF - 15) * smoothly(1196, 1212, z);
+  const [mid, room] = [shrineWay(z), Math.max(5.4, half)];
+  return [mid - room, mid + room];
+};
+
+/** Lanterns of stone in the grove, and huts of snow with a light in them. */
+export const toro = [636, 700].map((z) => ({ x: groveX(z), z }));
+export const huts = [{ x: 0, z: 972 }, { x: 1, z: 1026 }, { x: -1, z: 1082 }];
 // The firs in their coats of rime: [x, z, size]. Those in the middle stand
 // each inside a gate, and can be seen from the last one.
 const coats: [number, number, number][] = [
@@ -81,18 +127,24 @@ const coats: [number, number, number][] = [
   [-21, 180, 1.05], [14, 186, 0.95], [-14, 200, 1.1], [24, 204, 1.1], [-25, 216, 1.3], [15, 226, 1.2], [-14, 236, 1],
   [20, 246, 1.05], [-19, 258, 1.2], [14, 270, 1.05], [-13, 280, 1.1], [22, 286, 1.25], [-22, 296, 1.1], [16, 304, 1.15], [-15, 310, 1.2],
 ];
-const rime: ReturnType<Course["obstacles"]> = coats.map(([x, z, size], id) => ({ id, type: "tree" as const, x, z, radius: 1.35 * size, height: 5.4 * size }));
+const rime: ReturnType<Course["obstacles"]> = [
+  ...coats.map(([x, z, size], id) => ({ id, type: "tree" as const, x, z, radius: 1.35 * size, height: 5.4 * size })),
+  ...toro.map((o, i) => ({ id: 100 + i, type: "rock" as const, ...o, radius: 0.9, height: 3.2 })),
+  { id: 110, type: "rock", x: pools[0][0], z: pools[0][1], radius: 4.9, height: 2.4 },
+  ...huts.map((o, i) => ({ id: 120 + i, type: "rock" as const, ...o, radius: 2.3, height: 2.9 })),
+];
 
 export const snowShrine: Course = {
   id: "snow-shrine",
   name: "SNOW SHRINE",
-  label: "樹氷と鳥居の参道",
-  note: "樹氷の間を縫い、朱色の鳥居の参道をくぐって、湯けむりの温泉街へ",
+  label: "樹氷と鳥居と温泉の里",
+  note: "樹氷を縫って鳥居の参道をくぐり、竹林と朱色の橋を越え、サルの露天風呂の先の温泉街へ",
   difficulty: "中級",
   coords: "38° N / 140° E",
   length: LENGTH,
   half: HALF,
   terrain,
+  grid,
   lane: shrineLane,
   world: true,
   woods: "rime",
@@ -101,9 +153,16 @@ export const snowShrine: Course = {
     mate("crane", 15, [
       [14, -2], [45, 1], [75, 5], [105, 3], [138, -6], [170, -3], [200, 6], [232, 3], [262, -5], [296, -1],
       ...Array.from({ length: 13 }, (_, i): [number, number] => [320 + i * 15, avenueX(320 + i * 15)]),
-      [530, 1], [580, -3], [640, 2], [LENGTH + 22, 3],
+      [530, 1], [552, 3],
     ]),
     mate("crane", 23, [[20, 3], [50, -3], [90, 8], [138, -9], [168, -6], [202, 8.5], [235, 6], [262, -8.5], [290, -6]]),
+    // Two raccoon dogs take over at the grove.
+    ...[0, 1].map((k) =>
+      mate("tanuki", 12 + 5 * k, [
+        ...[566, 600, 636, 668, 700, 732, 756].map((z, i): [number, number] => [z + k, shrineWay(z) + [1.5, 0, -3.8, 0, 3.8, 0, 1][i] + (i % 2 ? 1.2 * (k - 0.5) : 0)]),
+        [790, 1 - 2 * k], [826, 2 - 3 * k], [858, -5 - k], [886, -8 - 1.8 * k], [914, -3 - k], [940, 3], [972, 6 + 1.6 * k], [1000, 1], [1026, -5.2 - 1.6 * k], [1054, 0], [1082, 5.2 + 1.6 * k], [1120, 2 - 4 * k], [1170, 3 - 6 * k], [1230, 2 - 5 * k], [LENGTH + 20 + 3 * k, 3 - 7 * k],
+      ]),
+    ),
   ],
   obstacles: () => rime,
   cracks: [],
@@ -114,27 +173,38 @@ export const snowShrine: Course = {
     { x: -7, z: 262, half: 5 },
     { x: 0, z: AVENUE.from, half: 6 },
     { x: 0, z: 520, half: 8 },
-    { x: 0, z: 632, half: 8 },
+    { x: shrineWay(636) - 3.8, z: 636, half: 3 },
+    { x: shrineWay(700) + 3.8, z: 700, half: 3 },
+    { x: 0, z: SORI.z, half: 5.2 },
+    { x: -9.3, z: 886, half: 3.6 },
+    { x: 6.4, z: 972, half: 3.6 },
+    { x: -5.6, z: 1026, half: 3.6 },
+    { x: 5.4, z: 1082, half: 3.6 },
+    { x: 0, z: 1232, half: 8 },
   ],
   medals: [
-    ["gold", 34],
-    ["silver", 40],
-    ["bronze", 50],
+    ["gold", 58],
+    ["silver", 67],
+    ["bronze", 83],
   ],
   cap: { tuck: 27, glide: 23 },
   snow: () => "packed",
-  kickers: [shrineJump],
-  kickerHalf: 10,
+  kickers: [SORI.z, shrineJump],
+  kickerHalf: 6,
   foxes: [],
   routes: {
     // Beside the jump.
     safe: [
-      { x: -15, z: 548 },
-      { x: -15, z: 566 },
+      { x: -12.4, z: 1148 },
+      { x: -12.4, z: 1166 },
     ],
     fast: [],
     jumps: [],
   },
-  sights: [],
-  stats: { km: "0.7", drop: 210, seconds: 32 },
+  sights: [
+    { id: "ss-lookout", kind: "lookout", name: "火山の見晴らし台", note: "樹氷の向こうに、いちばん大きく見える", side: 1, z: 236 },
+    { id: "ss-bell", kind: "bell", name: "里の釣り鐘", note: "サルたちの湯の時間を知らせる", side: 1, z: 842 },
+    { id: "ss-hut", kind: "hut", name: "いろりの茶屋", note: "おしるこの匂いがする", side: -1, z: 1122 },
+  ],
+  stats: { km: "1.3", drop: 390, seconds: 55 },
 };

@@ -1,16 +1,16 @@
-// SNOW SHRINE (snow-shrine.ts), the trial of the second course of the world
+// SNOW SHRINE (snow-shrine.ts), the second course of the world
 // tour. It is not in the list of courses yet, so it is checked on its own.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
-const { Descent, courses, snowShrine: course, shrineLane, AVENUE, avenueX, torii, wayAt } = core;
+const { Descent, courses, snowShrine: course, shrineLane, AVENUE, avenueX, torii, SORI, toro, huts, pools, wayAt } = core;
 
 test("it is a trial: the game does not list it yet", () => {
   assert.ok(!courses.includes(course) && course.world);
 });
 
-test("every line comes to the finish, the clean ones without a fall in about half a minute", () => {
+test("every line comes to the finish, the clean ones without a fall in about 55 seconds", () => {
   for (const seed of [147, 23, 9001])
     for (const name of Object.keys(lines)) {
       const o = ride(course, seed, name);
@@ -18,7 +18,7 @@ test("every line comes to the finish, the clean ones without a fall in about hal
       if (["fast", "safe"].includes(name)) assert.equal(o.falls + o.strikes + o.missed, 0, JSON.stringify(o));
     }
   const { time } = ride(course, 147, "fast");
-  assert.ok(time > 28 && time < 36, String(time));
+  assert.ok(time > 50 && time < 60, String(time));
 });
 
 test("the fences lead between the posts of every torii", () => {
@@ -36,9 +36,36 @@ test("the fences lead between the posts of every torii", () => {
   }
 });
 
-test("the cranes keep clear of the rime, and one flies down the avenue", () => {
+test("the company keeps clear of all that stands on the way, and a crane flies down the avenue", () => {
   const r = new Descent(147, {}, undefined, course);
   for (const m of course.company)
-    for (let z = m.way[0].z; z <= m.way.at(-1).z; z += 0.5) for (const o of r.obstacles) assert.ok(Math.hypot(o.x - wayAt(m, z), o.z - z) > o.radius + 2.5, `${z}`);
+    for (let z = m.way[0].z; z <= m.way.at(-1).z; z += 0.5) for (const o of r.obstacles) assert.ok(Math.hypot(o.x - wayAt(m, z), o.z - z) > o.radius + (m.kind === "crane" ? 2.5 : 1), `${m.kind} ${z}`);
   for (const z of torii) assert.ok(Math.abs(wayAt(course.company[0], z) - avenueX(z)) < 1.2, String(z));
+});
+
+test("lanterns, the pool of the monkeys and the huts leave a way round, and stand clear of the landing", () => {
+  const all = new Descent(147, {}, undefined, course).obstacles;
+  for (const { x, z } of [...toro, ...huts, { x: pools[0][0], z: pools[0][1] }]) {
+    const o = all.find((o) => o.x === x && o.z === z);
+    assert.ok(o, String(z));
+    const [left, right] = shrineLane(z);
+    assert.ok(Math.max(x - o.radius - left, right - x - o.radius) >= 4, String(z));
+    // Even the fastest flight off the bridge ends well before the pool.
+    assert.ok(z < SORI.z || z - SORI.z > 90, String(z));
+  }
+});
+
+test("the red bridge throws one into the air, and its rails hold", () => {
+  for (const steer of [-1, 0, 1]) {
+    const r = new Descent(147, {}, undefined, course);
+    r.start();
+    let high = 0;
+    while (r.phase === "skiing" && r.z < 830) {
+      const middle = Math.max(-1, Math.min(1, (core.shrineWay(r.z + 9) - r.x) * 0.12 - r.heading));
+      r.step({ steer: r.z < 768 ? middle : steer, tuck: false, brake: false });
+      if (r.z > SORI.z - 8 && r.z < SORI.z + 8) assert.ok(Math.abs(r.x) < SORI.half - 0.7, `${r.x} ${r.z}`);
+      if (r.z > SORI.z) high = Math.max(high, r.y - r.ground(r.x, r.z));
+    }
+    if (!steer) assert.ok(high > 0.6, String(high));
+  }
 });
