@@ -33,8 +33,10 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "skier-tests",
   "weather-tests",
   "hidden-course-tests",
+  "saved-run-tests",
   "feedback",
   "play",
   "trial-tests",
@@ -291,6 +293,10 @@ stage("carving-tests", node, [
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
   "harness/white-descent/condition-tests.mjs",
+]);
+// Apart from those above, which with every course come near the time limit.
+stage("skier-tests", node, [
+  "--test",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
@@ -396,6 +402,9 @@ stage("hidden-course-tests", node, [
   "harness/white-descent/bear-trick-tests.mjs",
   // The lord of the lake and the skating foxes.
   "harness/white-descent/life-tests.mjs",
+]);
+stage("saved-run-tests", node, [
+  "--test",
   // The three paces a run can be skied at.
   "harness/white-descent/pace-tests.mjs",
   // Free Ride: tricks and places to find (#153).

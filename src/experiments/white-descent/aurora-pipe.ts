@@ -98,7 +98,8 @@ export const auroraCourse: Course = {
     {
       x: -12,
       z: 66,
-      boards: [{ text: "まわり道", side: -1, calm: true }],
+      // No board: the way round has nothing to see, so none points to it.
+      boards: [],
       hint: "雪まつり会場 · まん中を突き抜けよう",
     },
   ],
