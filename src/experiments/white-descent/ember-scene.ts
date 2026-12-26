@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Descent } from "./engine";
-import { emberLane, emberLine, geyserAt, geysers, GORGE, gorgeX, LAKE, lava, SHORE } from "./ember-run";
+import { emberIce } from "./ember-ice-scene";
+import { emberLane, emberLine, FARTHER, geyserAt, geysers, GORGE, gorgeX, LAKE, lava, SHORE } from "./ember-run";
 import { hoofed } from "./hoofed";
 import { horseShapes } from "./horse-model";
 import { alpine as p } from "./palette";
@@ -35,11 +36,13 @@ export function emberScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   }
   river(fire, still, r);
   gorge(still, r);
+  const ice = emberIce(scene, r, materials, solid);
   const smokes = farm(still, fire, r);
   pools(still, fire, r);
   for (const side of [0, 1] as const) {
     fence(still, r, side, 6, 470, p.timber);
-    fence(still, r, side, 652, r.length + 24, p.timber);
+    fence(still, r, side, 700, 992, p.timber);
+    fence(still, r, side, 1172, r.length + 24, p.timber);
   }
   for (const [h, m] of [[still, clear], [fire, light], [range, far]] as const) {
     const o = new T.Mesh(h.shape(), m);
@@ -94,6 +97,7 @@ export function emberScenery(scene: T.Scene, r: Descent, materials: T.Material[]
   };
   return () => {
     sea.position.set(0, 0, r.z);
+    ice();
     steam();
     smoke();
     const calm = r.options.lowMotion,
@@ -159,10 +163,10 @@ export function emberScenery(scene: T.Scene, r: Descent, materials: T.Material[]
     fall.instanceMatrix.needsUpdate = true;
 
     // Six horses run along outside the fence, down to the farm.
-    const pace = Math.max(0, Math.min(1, (r.z - 600) / 40)) * (1 - Math.max(0, Math.min(1, (r.z - 742) / 60)));
+    const pace = Math.max(0, Math.min(1, (r.z - FARTHER - 600) / 40)) * (1 - Math.max(0, Math.min(1, (r.z - FARTHER - 742) / 60)));
     for (let i = 0; i < 6; i++) {
       const lead = 42 + (i % 3) * 7 + (i > 2 ? 3 : 0),
-        z = Math.min(r.length + 14 + (i % 3) * 6 + (i > 2 ? 3 : 0), Math.max(678 + (i % 3) * 7, r.z + lead) ),
+        z = Math.min(r.length + 14 + (i % 3) * 6 + (i > 2 ? 3 : 0), Math.max(FARTHER + 678 + (i % 3) * 7, r.z + lead) ),
         side = i > 2 ? 5.2 : 1.9,
         x = emberLane(z)[0] - 1.6 - side - 0.6 * Math.sin(i * 7),
         up = r.ground(x, z + 1) - r.ground(x, z - 1),
@@ -179,11 +183,13 @@ export function emberScenery(scene: T.Scene, r: Descent, materials: T.Material[]
     herd.forEach((h) => h.done());
   };
 }
-const CONE = { x: -165, z: 1400, high: 270 };
+const CONE = { x: -165, z: 1400 + FARTHER, high: 390 };
 const FELLS = [
-  [240, 1440, 200, 230], [470, 1330, 260, 270], [-520, 1300, 250, 280], [-790, 1150, 230, 320], [800, 1100, 250, 330],
-  [-480, 620, 150, 210], [500, 560, 160, 220], [-460, 60, 170, 220], [470, 20, 180, 220],
-] as const;
+  ...([[240, 1440, 280, 230], [470, 1330, 350, 270], [-520, 1300, 340, 280], [-790, 1150, 320, 320], [800, 1100, 340, 330]] as const).map(
+    ([x, z, high, wide]): [number, number, number, number] => [x, z + FARTHER, high, wide],
+  ),
+  [-490, 1080, 240, 220], [510, 1040, 260, 230], [-480, 560, 280, 220], [500, 500, 290, 230], [-460, 20, 320, 230], [470, -20, 330, 230],
+] as [number, number, number, number][];
 
 /** The volcano: a black cone, snow in its folds, fire down its side. */
 function volcano(h: Heap, haze: T.Color, dim: number) {
@@ -328,8 +334,9 @@ function pools(h: Heap, lit: Heap, r: Descent) {
 function farm(h: Heap, lit: Heap, r: Descent) {
   const chimneys: P[] = [],
     springs: P[] = [];
-  const house = (x: number, z: number, turn: number, gables: number, size: number) => {
-    const s = Math.sin(turn),
+  const house = (x: number, along: number, turn: number, gables: number, size: number) => {
+    const z = along + FARTHER,
+      s = Math.sin(turn),
       k = Math.cos(turn),
       w = 5 * size,
       d = 9 * size,
@@ -367,7 +374,7 @@ function farm(h: Heap, lit: Heap, r: Descent) {
   house(-39, 796, UP - 0.25, 3, 1.1);
   // The church.
   {
-    const [x, z] = [30, 806],
+    const [x, z] = [30, 806 + FARTHER],
       y = r.ground(x, z) - 0.3,
       turn = 0.22,
       s = Math.sin(turn),
@@ -389,7 +396,7 @@ function farm(h: Heap, lit: Heap, r: Descent) {
     lit.box(at(0, 8.6, -5.4), [1, 1.7, 0.2], p.lamplight, turn);
   }
   // The hot spring.
-  const [px, pz] = [-30, 752],
+  const [px, pz] = [-30, 752 + FARTHER],
     level = Math.min(...[-8, 0, 8].map((d) => r.ground(px, pz + d))) + 0.5,
     round = (w: number, up: number) => Array.from({ length: 16 }, (_, i): P => [px + w * 0.8 * Math.cos((i * Math.PI) / 8), level + up, pz + w * Math.sin((i * Math.PI) / 8)]);
   const [pool, edge, foot] = [round(7, 0), round(8.4, 0.5), round(9.6, -3)];

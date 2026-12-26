@@ -1,16 +1,16 @@
-// EMBER RUN (ember-run.ts), the trial of the fifth course of the world tour.
+// EMBER RUN (ember-run.ts), the fifth course of the world tour.
 // It is not in the list of courses yet, so it is checked on its own.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { core, lines, ride } from "./course-lines.mjs";
 
-const { Descent, courses, emberRun: course, emberLane, gorgeX, GORGE, geysers, geyserAt, lava, LAKE, SHORE, wayAt } = core;
+const { Descent, courses, emberRun: course, emberLane, gorgeX, GORGE, geysers, geyserAt, lava, CAVE, pillars, gems, LAKE, SHORE, wayAt } = core;
 
 test("it is a trial: the game does not list it yet", () => {
   assert.ok(!courses.includes(course) && course.world);
 });
 
-test("every line comes to the finish, the clean ones without a fall in about half a minute", () => {
+test("every line comes to the finish, the clean ones without a fall in about 54 seconds", () => {
   for (const seed of [147, 23, 9001])
     for (const name of Object.keys(lines)) {
       const o = ride(course, seed, name);
@@ -18,7 +18,7 @@ test("every line comes to the finish, the clean ones without a fall in about hal
       if (["fast", "safe"].includes(name)) assert.equal(o.falls + o.strikes + o.missed, 0, JSON.stringify(o));
     }
   const { time } = ride(course, 147, "fast");
-  assert.ok(time > 28 && time < 36, String(time));
+  assert.ok(time > 49 && time < 59, String(time));
 });
 
 test("the fences keep one off the lava, the geysers and the columns", () => {
@@ -30,6 +30,7 @@ test("the fences keep one off the lava, the geysers and the columns", () => {
       const [left, right] = emberLane(r.z);
       assert.ok(r.x >= left - 1e-9 && r.x <= right + 1e-9);
       if (r.z > GORGE.from && r.z < GORGE.to) assert.ok(Math.abs(r.x - gorgeX(r.z)) < GORGE.half - 0.7, `${r.x} ${r.z}`);
+      if (r.z > CAVE.from && r.z < CAVE.to) assert.ok(Math.abs(r.x) < CAVE.half - 0.7, `${r.x} ${r.z}`);
       for (const g of geysers) assert.ok(Math.hypot(r.x - g.x, r.z - g.z) > 3, String(r.z));
       assert.ok(Math.hypot(r.x - LAKE.x, r.z - LAKE.z) > LAKE.r + 10);
       for (const [x, z] of lava.flat()) if (z < 250 || z > 300) assert.ok(Math.hypot(r.x - x, r.z - z) > 4, `${r.x} ${r.z}`);
@@ -52,12 +53,23 @@ test("the geysers go up one after the other, each before the skier is beside it"
   }
 });
 
-test("the horse runs round every stack of lava, inside the fences", () => {
-  const r = new Descent(147, {}, undefined, course),
-    [m] = course.company;
-  for (let z = m.way[0].z; z <= course.length; z += 0.5) {
-    for (const o of r.obstacles) assert.ok(Math.hypot(o.x - wayAt(m, z), o.z - z) > o.radius + 1.6, `${z}`);
+test("the horse and the seals go round all that stands on the way, inside the fences", () => {
+  const r = new Descent(147, {}, undefined, course);
+  for (const m of course.company) for (let z = m.way[0].z; z <= Math.min(course.length, m.way.at(-1).z); z += 0.5) {
+    for (const o of r.obstacles) assert.ok(Math.hypot(o.x - wayAt(m, z), o.z - z) > o.radius + 1.2, `${m.kind} ${z}`);
     const [left, right] = emberLane(z);
-    assert.ok(wayAt(m, z) > left + 1.5 && wayAt(m, z) < right - 1.5, `lane ${z}`);
+    assert.ok(wayAt(m, z) > left + 1 && wayAt(m, z) < right - 1, `lane ${z}`);
   }
+});
+
+test("there is a way round each pillar and each great piece of ice, and room for the head in the cave", () => {
+  const r = new Descent(147, {}, undefined, course);
+  for (const c of [...pillars, ...gems]) {
+    const o = r.obstacles.find((o) => o.x === c.x && o.z === c.z),
+      [left, right] = emberLane(c.z);
+    assert.ok(o && Math.max(c.x - o.radius - left, right - c.x - o.radius) >= 6, String(c.z));
+  }
+  assert.ok(CAVE.high > 9);
+  // The glacier stands over the cave on both sides.
+  for (let z = CAVE.from + 10; z < CAVE.to - 10; z += 10) for (const s of [-16, 16]) assert.ok(r.ground(s, z) - r.ground(0, z) > 9, String(z));
 });

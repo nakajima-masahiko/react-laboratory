@@ -15,6 +15,7 @@ import { penguin, posePenguin } from "./penguin-model";
 import { craneFigure } from "./crane-model";
 import { deerShapes } from "./reindeer-model";
 import { deerPose, STRIDE } from "./reindeer-pose";
+import { sealFigure } from "./seal-model";
 import { serowShapes } from "./serow-model";
 import { FOX_SCALE, foxFigure, foxShapes, HIP } from "./skater-model";
 import { snowmanShapes } from "./snowman-scene";
@@ -253,6 +254,25 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     horse: () => herd(horseShapes(p.bay, p.bayMane), 1.42, false),
     yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
+    seal() {
+      const { whole, turned, pose } = sealFigure(coat);
+      whole.scale.setScalar(1.3);
+      scene.add(whole);
+      return {
+        whole,
+        shade: shadow(0.55, 1.2),
+        faces: true,
+        kicks: 1.4,
+        spin: (time) => 2 * Math.PI * smooth((time - 3.4) / 1.2),
+        pose({ i, time, run, lean, glad, calm }) {
+          const t = calm ? 0 : time + i * 1.3;
+          turned.rotation.z = -lean * 0.9 + 0.08 * Math.sin(t * 4) * run;
+          pose(t, { lift: 0.05 + 0.45 * glad, clap: glad * run, wag: run });
+          // A small hop now and then.
+          return calm ? 0 : 0.5 * run * Math.max(0, Math.sin(t * 2.1)) ** 3;
+        },
+      };
+    },
     yeti() {
       const { whole, turned, pose } = yetiFigure(coat);
       whole.scale.setScalar(1.45);
