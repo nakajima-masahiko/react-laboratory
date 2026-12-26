@@ -6,7 +6,7 @@ import type { Descent } from "./engine";
 import { QUAY, fjordLane, whaleAt, RACK } from "./fjord-run";
 import { alpine as p } from "./palette";
 import { smooth } from "./traps";
-import { fence, heap, lerp, noise, peaks, plumes, type Heap, type P } from "./world-shapes";
+import { fence, heap, lerp, noise, peaks, plumes, water, type Heap, type P } from "./world-shapes";
 
 // What stands and moves on FJORD RUN (fjord-run.ts): the sea with the peaks
 // that rise out of it, the racks of drying cod, the harbour with its cabins,
@@ -119,24 +119,6 @@ const PEAKS: [number, number, number, number][] = [
 ];
 const WHALE = { x: -3, z: QUAY + 78 };
 
-// -- the sea ----------------------------------------------------------------
-/** A wide sheet round the skier, deep blue close by and pale at the horizon. */
-function water(haze: T.Color, dim: number, view: number) {
-  const g = new T.RingGeometry(1, 1580, 48, 40).rotateX(-Math.PI / 2),
-    at = g.getAttribute("position"),
-    tint: number[] = [];
-  const deep = new T.Color(p.seaDeep),
-    blue = new T.Color(p.sea),
-    c = new T.Color();
-  for (let i = 0; i < at.count; i++) {
-    const out = Math.hypot(at.getX(i), at.getZ(i));
-    c.copy(deep).lerp(blue, Math.min(1, out / 500));
-    c.lerp(haze, Math.min(1, dim * 0.75 + (1 - dim * 0.75) * Math.min(1, out / view) ** 1.7 * 0.92));
-    tint.push(c.r, c.g, c.b);
-  }
-  g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
-  return g;
-}
 // -- the racks --------------------------------------------------------------
 /** Frames of poles hung with cod: one over the way, and long ones by the
  *  harbour. */

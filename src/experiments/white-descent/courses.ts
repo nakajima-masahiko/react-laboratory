@@ -53,7 +53,8 @@ export type CourseId =
   | "alpen-bahn"
   | "snow-shrine"
   | "fjord-run"
-  | "prayer-ridge";
+  | "prayer-ridge"
+  | "ember-run";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -199,6 +200,8 @@ export type Course = {
   fjord?: boolean;
   // The flags and the monastery of the Himalayas (himal-scene.ts).
   himal?: boolean;
+  // The lava, the geysers and the horses of Iceland (ember-scene.ts).
+  ember?: boolean;
   // One of the world tour: on a map of its own (WorldTour.tsx).
   world?: boolean;
   // Speed limits (m/s) with and without the tuck.

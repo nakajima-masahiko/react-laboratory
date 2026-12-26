@@ -8,6 +8,7 @@ import { seaEagle } from "./eagle-model";
 import type { Descent } from "./engine";
 import { bendHare, hareFigures } from "./hare-model";
 import { hoofed } from "./hoofed";
+import { horseShapes } from "./horse-model";
 import { troutShapes } from "./lake-scene";
 import { alpine as p } from "./palette";
 import { penguin, posePenguin } from "./penguin-model";
@@ -244,6 +245,7 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
+    horse: () => herd(horseShapes(p.bay, p.bayMane), 1.42, false),
     yak: (m) => herd(yakShapes(true), 1.3 * (m.size ?? 1), false),
     bernard: (m) => herd(bernardShapes(), 1.15 * (m.size ?? 1), false),
     crane() {
