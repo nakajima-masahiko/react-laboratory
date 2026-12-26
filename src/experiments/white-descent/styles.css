@@ -1565,10 +1565,77 @@
   .wd-settings select {
     min-height: 44px;
   }
-  /* The jump is the other thumb's whole job: a larger target. */
+  /* The other thumb's buttons: larger targets. */
   .white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-pedal {
     min-width: 96px;
     height: 72px;
+  }
+}
+/* The jump is a round button the thumb finds without looking. It is pressed
+   mid-run, so it also takes touches that land a little outside its edge: the
+   target grows, the snow it hides hardly does. The trial pages keep theirs. */
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals {
+  --wd-jump: min(calc(104px * var(--wd-pad-scale, 1)), 31vw, 33svh);
+  --wd-jump-slack: 18px;
+  justify-items: center;
+}
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-jump {
+  position: relative;
+  flex-direction: column;
+  gap: 4px;
+  width: var(--wd-jump);
+  min-width: 0;
+  height: var(--wd-jump);
+  padding: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--wd-white) 44%, transparent),
+    0 3px 12px var(--wd-rule);
+}
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-jump::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--wd-jump-slack));
+  border-radius: 32px;
+}
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-jump b {
+  font-size: 34px;
+}
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-jump span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-jump:active {
+  background: var(--wd-ink);
+  color: var(--wd-white);
+}
+/* Where the two meet, the pad and the edge button keep their own touches. */
+.white-descent:not(.wd-trial) .wd-cross-wrap,
+.white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals .wd-edge {
+  position: relative;
+  z-index: 1;
+}
+/* No height for two in a column: the edge button goes beside the jump, on
+   the inner side. */
+@media (max-height: 500px) {
+  .white-descent:not(.wd-trial) .wd-cross-wrap + .wd-pedals:has(.wd-edge) {
+    grid-template-columns: auto auto;
+    align-items: end;
+  }
+  .white-descent:not(.wd-trial) .wd-controls:not([data-side="right"]) .wd-edge {
+    order: -1;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .white-descent:not(.wd-trial)
+    .wd-controls[data-side="one"]
+    .wd-cross-wrap
+    + .wd-pedals:has(.wd-edge) {
+    grid-template-columns: auto auto;
+    align-items: end;
+  }
+  .white-descent:not(.wd-trial) .wd-controls[data-side="one"] .wd-edge {
+    order: -1;
   }
 }
 /* The settings summary shows only where the settings fold (#152). */
