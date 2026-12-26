@@ -38,7 +38,7 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
   // The rime: that of the course, and a wood of it out to both sides.
   const o = new T.Object3D(),
     coats: { x: number; z: number; size: number }[] = r.obstacles.map((t) => ({ x: t.x, z: t.z, size: t.height / 5.4 }));
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 200; i++) {
     const side = i % 2 ? 1 : -1,
       z = -30 + 620 * noise(i, 1),
       near = z < 330 ? 32 : 24,
@@ -48,9 +48,11 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
   }
   // The small birds sit by twos and threes on the rime, and on the lanterns.
   const perches: P[] = [];
-  LEAN.forEach((lean, k) => {
-      const mine = coats.map((c, n) => ({ ...c, n })).filter(({ n }) => n % 4 === k),
-        all = new T.InstancedMesh(rime(k), solid, mine.length);
+  // Those one skis among are drawn in full, the wood round them more simply.
+  for (const near of [true, false])
+    LEAN.forEach((lean, k) => {
+      const mine = coats.map((c, n) => ({ ...c, n })).filter(({ n }) => n % 4 === k && n < r.obstacles.length === near),
+        all = new T.InstancedMesh(rime(k, near), solid, mine.length);
       mine.forEach((c, i) => {
         o.position.set(c.x, r.ground(c.x, c.z) - 0.25, c.z);
         // All lean the same way: the wind has built them.
@@ -58,13 +60,13 @@ export function shrineScenery(scene: T.Scene, r: Descent, materials: T.Material[
         o.scale.set(c.size * 1.05, c.size, c.size * 1.05);
         o.updateMatrix();
         all.setMatrixAt(i, o.matrix);
-        if (c.n >= r.obstacles.length || c.n % 3 === 1) return;
+        if (!near || c.n % 3 === 1) return;
         for (const [x, y] of [[2.1 * lean, 5.45], [2.1 * lean - 0.42, 5.2], [2.1 * lean + 0.4, 5.12]].slice(0, 2 + (c.n % 2)))
           perches.push(new T.Vector3(x, y, -0.1).applyMatrix4(o.matrix).toArray());
       });
       all.frustumCulled = false;
       scene.add(all);
-  });
+    });
   for (const z of lanternRows) for (const s of [-1, 1]) if (noise(z, s) > 0.35) perches.push([avenueX(z) + s * LANTERN, r.ground(avenueX(z) + s * LANTERN, z) + 2.28, z]);
   const tits = new T.InstancedMesh(titShape(), solid, perches.length);
   tits.frustumCulled = false;
@@ -138,7 +140,7 @@ function volcano(haze: T.Color, dim: number) {
 const LEAN = [0.35, -0.3, 0.5, 0.15];
 /** A fir under so much rime that none of it shows: heaped, stooping, with
  *  tails of ice that grow into the wind. Some seem to have a face. */
-function rime(k: number) {
+function rime(k: number, near: boolean) {
   const white = new T.Color(p.rime),
     low = new T.Color(p.rimeShade),
     lean = LEAN[k];
@@ -155,13 +157,15 @@ function rime(k: number) {
       [5.45, 2.1 * lean, 0, 0.3, 0.28],
     ],
     (y, x) => low.clone().lerp(white, Math.min(1, 0.35 + y / 6 - x * 0.25)),
-    12,
+    near ? 12 : 8,
   );
-  const lumps = Array.from({ length: 26 }, (_, i) => {
-    const y = 0.35 + 4.4 * (i / 26) + 0.3 * noise(i, k),
+  const LUMPS = near ? 26 : 8,
+    round: [number, number] = near ? [8, 6] : [6, 4];
+  const lumps = Array.from({ length: LUMPS }, (_, i) => {
+    const y = 0.35 + 4.4 * (i / LUMPS) + 0.3 * noise(i, k),
       a = i * 2.4 + k,
       w = 1.32 - 0.13 * y;
-    return blob(low.clone().lerp(white, 0.55 + 0.45 * noise(i, k + 4)), [Math.cos(a) * w * 0.74 + lean * 0.05 * y * y, y, Math.sin(a) * w * 0.74], [0.46 + 0.16 * noise(i, 7), 0.3 + 0.16 * noise(i, 8), 0.48 + 0.2 * noise(i, 9)], -0.5 * Math.cos(a));
+    return blob(low.clone().lerp(white, 0.55 + 0.45 * noise(i, k + 4)), [Math.cos(a) * w * 0.74 + lean * 0.05 * y * y, y, Math.sin(a) * w * 0.74], [0.46 + 0.16 * noise(i, 7), 0.3 + 0.16 * noise(i, 8), 0.48 + 0.2 * noise(i, 9)], -0.5 * Math.cos(a), round);
   });
   const parts = [body, ...lumps];
   if (k === 2) {
