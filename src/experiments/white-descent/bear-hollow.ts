@@ -175,6 +175,13 @@ export const bearHollow: Course = {
     { x: -8.5, z: 877 },
   ],
   shakers: hollowShakers,
+  // Beside the way through the pits, on both sides by turns.
+  warnings: [
+    { x: 5.5, z: 393 },
+    { x: 0, z: 432 },
+    { x: 8.5, z: 476 },
+    { x: -1.5, z: 524 },
+  ],
   fork: hollowFork,
   pits,
   cracks: hollowLips.map((z, k) => ({

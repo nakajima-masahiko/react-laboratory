@@ -123,3 +123,35 @@ export function pairHit(p: Pair, time: number, x: number, z: number, feet: numbe
     u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(a.x + dx * u - x, a.z + dz * u - z) < PAIR.near + slack;
 }
+
+/** A frozen stream out of the lake, down to the finish: a strip of ice, and
+ *  two foxes that race the skier on it, side by side. They are company only:
+ *  they give way, and nobody runs into them. */
+export type Skateway = {
+  // Where it begins and ends (z), its middle (x at z) and half its width (m).
+  from: number;
+  to: number;
+  way: (z: number) => number;
+  half: number;
+  // Where the foxes wait for the skier (z), and the finish they race for.
+  wait: number;
+  goal: number;
+};
+export const onSkateway = (s: Skateway, x: number, z: number) =>
+  z >= s.from && z <= s.to && Math.abs(x - s.way(z)) < s.half;
+/** What a course is covered with here, its frozen stream included. */
+export const snowAt = <S>(c: { snow: (x: number, z: number) => S; skateway?: Skateway }, x: number, z: number) =>
+  c.skateway && onSkateway(c.skateway, x, z) ? "ice" : c.snow(x, z);
+/** Where the first of the two is (z) for a skier at z and this fast (m/s).
+ *  They take turns in the lead, and at the end the faster ones win: whoever
+ *  comes down in a tuck beats them, whoever stands up does not. */
+export function racerAt(s: Skateway, z: number, speed: number) {
+  const u = (z - s.wait) / (s.goal - s.wait),
+    near = 9.5 + 1.6 * Math.sin(u * 14),
+    end = Math.max(-5, Math.min(7, (FOXES - speed) * 1.6)),
+    last = smooth((u - 0.68) / 0.3);
+  // They set off as the skier comes up, already gliding.
+  return Math.max(s.wait, z + 26 * (1 - smooth((z - s.wait + 34) / 44)) + near + (end - near) * last);
+}
+/** How fast the foxes come over the finish (m/s). */
+export const FOXES = 24;

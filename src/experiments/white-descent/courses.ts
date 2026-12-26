@@ -16,7 +16,7 @@ import type { Comer } from "./comers";
 import type { Fork, Shaker, Sleeper } from "./bear-tricks";
 import type { Brood } from "./brood";
 import type { Family } from "./cubs";
-import type { Lord, Pair } from "./lake-life";
+import type { Lord, Pair, Skateway } from "./lake-life";
 import type { Monkey } from "./monkeys";
 import type { Bear, Bridge, Fish, Pit, Reindeer, Snowman } from "./traps";
 import {
@@ -104,6 +104,8 @@ export type Course = {
   // The lord of a lake, and foxes that skate on it (lake-life.ts); absent: none.
   lords?: Lord[];
   pairs?: Pair[];
+  // A frozen stream with foxes that race the skier; absent: none.
+  skateway?: Skateway;
   // What comes at the skier from ahead (comers.ts); absent: nothing.
   comers?: Comer[];
   // Macaques that throw snowballs (monkeys.ts); absent: none.
@@ -118,6 +120,8 @@ export type Course = {
   // Cubs that romp under the eyes of their mother (brood.ts).
   broods?: Brood[];
   shakers?: Shaker[];
+  // Signs that warn of bears: to look at only.
+  warnings?: { x: number; z: number }[];
   fork?: Fork;
   // A lip to leap from, right of left: a jump pressed from here on is kept
   // until the skis are at its edge (z).

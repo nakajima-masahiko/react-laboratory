@@ -320,7 +320,7 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1) {
       if (r.bounces > bounces) boing(0.16);
       if (r.shakes > shakes) {
         hit(thump.gain, 0.16, 0.3);
-        if (r.course.shakers?.some((s) => s.scare)) roar(0.16);
+        if (r.course.shakers?.some(({ scare }) => scare && Math.abs(scare.z - r.z) < 80 && Math.abs(scare.x - r.x) < 26)) roar(0.16);
       }
       if (r.dumps > dumps) {
         hit(thump.gain, 0.4, 0.2);

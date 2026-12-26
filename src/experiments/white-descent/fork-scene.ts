@@ -5,7 +5,7 @@ import { alpine as p } from "./palette";
 
 // Where a course divides: the forest road, packed snow between low posts, and
 // a sign for each way.
-const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
+export const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
 
 function board(text: string, right: boolean, colour: string) {
   const canvas = document.createElement("canvas");

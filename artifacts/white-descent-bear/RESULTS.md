@@ -99,9 +99,15 @@
 
 ## 雪玉を投げる子グマ
 
-このコースだけは、サルの代わりに子グマが座って雪玉を投げる（コースの `throwers: "cubs"`）。6頭の場所、狙い方、当たったときの減速は[サル](../white-descent-monkeys/RESULTS.md)と同じで、鳴き声は低い。関節は `bear-nap.ts` の `pitchPose`、描画は `monkey-model.ts`。遠くから見えるように、歩く子グマ（0.78倍）より大きい1.3倍で描く。
+このコースだけは、サルの代わりに子グマが座って雪玉を投げる（コースの `throwers: "cubs"`）。9頭（うち3頭は落とし穴の原）の場所、狙い方、当たったときの減速は[サル](../white-descent-monkeys/RESULTS.md)と同じで、鳴き声は低い。関節は `bear-nap.ts` の `pitchPose`、描画は `monkey-model.ts`。遠くから見えるように、歩く子グマ（0.78倍）より大きい1.3倍で描く。
 
 ![雪玉を構える子グマ](pc-thrower.jpg)
+
+## クマ注意の看板
+
+落とし穴の原の393 m、432 m、476 m、524 mに、黄色いひし形の看板を立てた（コースの `warnings`、描画は `warning-scene.ts`）。絵と英語は3種類（歩くクマ BEWARE OF BEARS、顔 BEAR CROSSING、雪玉を投げる子グマ CAUTION: CUBS）。通れる道から5 m以上離してある。飾りなので当たり判定は無い。
+
+![看板](pc-sign.jpg)
 
 ## 仕掛けを別のコースで使う
 

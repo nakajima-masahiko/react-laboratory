@@ -109,6 +109,15 @@ test("here cubs throw the snowballs, from where the macaques of the other course
   assert.ok(ready.end[1] > ready.root[1] + 0.3 && ready.end[2] > ready.root[2] && gone.end[2] < gone.root[2] - 0.3);
 });
 
+test("the signs that warn of bears stand beside the way through the pits, clear of every pit and cub", () => {
+  assert.equal(c.warnings.length, 4);
+  for (const { x, z } of c.warnings) {
+    assert.ok(z > fork.signs && z < fork.join && Math.abs(x - hollowWay(z)) > 5, `${z}`);
+    assert.ok(c.pits.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 1), `${z}`);
+    assert.ok(c.monkeys.every((m) => Math.hypot(m.x - x, m.z - z) > 5), `${z}`);
+  }
+});
+
 test("the fork: a wood on both sides of the road, none on it, no pit on it, and a belt between the two ways", () => {
   const trees = c.obstacles(147).filter((o) => o.type === "tree" && o.z > fork.split - 5 && o.z < fork.join + 5);
   assert.ok(trees.length > 60);

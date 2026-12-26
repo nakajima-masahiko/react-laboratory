@@ -115,11 +115,25 @@ const along = (way: (z: number) => number, from: number, to: number) =>
     z,
   }));
 
+// The stream that leaves the lake, beside the line through the last gate.
+const stream = [
+  [935, 6],
+  [985, 5.8],
+  [1060, -2.4],
+  [LENGTH, 0.4],
+  [LENGTH + 40, 0.4],
+];
+const bed = (z: number) => {
+  const i = Math.max(1, stream.findIndex((p) => p[0] >= z)),
+    [a, b] = [stream[i - 1], stream[i]];
+  return a[1] + (b[1] - a[1]) * smooth((z - a[0]) / (b[0] - a[0]));
+};
+
 export const mirrorLake: Course = {
   id: "mirror-lake",
   name: "MIRROR LAKE",
   label: "ミラーレイク",
-  note: "凍った湖、氷の割れ目、はねる魚、湖の主、キツネのスケート、雪玉を投げるサル",
+  note: "凍った湖、氷の割れ目、はねる魚、湖の主、キツネのスケートと競走、雪玉を投げるサル",
   difficulty: "上級",
   secret: true,
   coords: "??° N / ??° E",
@@ -152,6 +166,7 @@ export const mirrorLake: Course = {
     { x: 8, z: 600, round: 9, every: 8, offset: 1.75 },
   ],
   lords: [lordAt(225, 341, -9, 9), lordAt(640, 787, 6, -13)],
+  skateway: { from: 935, to: LENGTH + 40, way: bed, half: 2.2, wait: 958, goal: LENGTH },
   obstacles: () => firs,
   pits: holes.flat(),
   fish,
