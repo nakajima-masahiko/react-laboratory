@@ -79,8 +79,9 @@ export type Sight = {
 export type WaySign = {
   x: number;
   z: number;
-  // The name, the side it points to (0: straight on), and whether it is easy.
-  boards: { text: string; side: -1 | 0 | 1; calm?: boolean }[];
+  // The name, the side it points to (0: straight on), whether it is easy, and
+  // a picture over the name (sign-pictures.ts).
+  boards: { text: string; side: -1 | 0 | 1; calm?: boolean; picture?: "jump" | "round" | "owl" | "bell" }[];
   // The note on screen on the way there.
   hint: string;
 };

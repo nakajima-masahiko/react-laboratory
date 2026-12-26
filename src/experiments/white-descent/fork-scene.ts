@@ -3,26 +3,43 @@ import type { Fork } from "./bear-tricks";
 import type { WaySign } from "./courses";
 import type { Descent } from "./engine";
 import { alpine as p } from "./palette";
+import { pictures } from "./sign-pictures";
 
 // Where a course divides: the forest road, packed snow between low posts, and
 // a sign for each way.
 export const dims = { clear: 1, snowfall: 0.92, dusk: 0.72, night: 0.42 };
 
-function board(text: string, side: -1 | 0 | 1, colour: string) {
-  const right = side > 0;
+type Board = WaySign["boards"][number];
+// How high a sign is for its width, with a picture and without.
+const heightOf = ({ picture }: Board) => (picture ? 312 : 224);
+function board({ text, side, calm, picture }: Board) {
+  const right = side > 0,
+    high = heightOf({ text, side, picture }),
+    colour = calm ? p.pine : p.coral;
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 224;
+  canvas.height = high;
   const c = canvas.getContext("2d")!;
   c.fillStyle = p.white;
-  c.fillRect(0, 0, 512, 224);
+  c.fillRect(0, 0, 512, high);
   c.fillStyle = colour;
-  c.fillRect(12, 12, 488, 200);
+  c.fillRect(12, 12, 488, high - 24);
   c.fillStyle = p.white;
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.font = `700 ${Math.min(132, 330 / text.length)}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
-  c.fillText(text, side ? (right ? 188 : 324) : 256, 118);
+  if (picture) {
+    c.save();
+    c.translate(side ? (right ? 190 : 322) : 256, 112);
+    c.lineJoin = c.lineCap = "round";
+    c.strokeStyle = p.white;
+    pictures[picture](c, colour);
+    c.restore();
+    c.font = "900 78px sans-serif";
+    c.fillText(text, 256, 252, 460);
+  } else {
+    c.font = `700 ${Math.min(132, 330 / text.length)}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+    c.fillText(text, side ? (right ? 188 : 324) : 256, 118);
+  }
   if (side) {
     // The arrow, on the side of the way.
     c.translate(right ? 418 : 94, 112);
@@ -125,24 +142,25 @@ export function signScenery(scene: T.Scene, r: Descent, signs: readonly WaySign[
     cap = own(new T.MeshLambertMaterial({ color: p.white })),
     box = new T.BoxGeometry(1, 1, 1);
   const W = 6.4,
-    H = 2.8,
     LOW = 2.3;
-  const face = new T.PlaneGeometry(W, H);
-  for (const { text, side, calm, sign } of signs.flatMap((sign) => sign.boards.map((b) => ({ ...b, sign })))) {
-    const x = sign.x + side * (W / 2 + 0.5),
+  for (const { sign, ...b } of signs.flatMap((sign) => sign.boards.map((b) => ({ ...b, sign })))) {
+    const { side } = b,
+      H = (W * heightOf(b)) / 512,
+      face = new T.PlaneGeometry(W, H),
+      x = sign.x + side * (W / 2 + 0.5),
       z = sign.z,
       y = r.ground(x, z) + LOW + H / 2;
-    const map = board(text, side, calm ? p.pine : p.coral),
+    const map = board(b),
       m = new T.Mesh(face, own(new T.MeshBasicMaterial({ map, color: new T.Color(dim, dim, dim) })));
     m.material.addEventListener("dispose", () => map.dispose());
     m.position.set(x, y, z);
     m.rotation.y = Math.PI;
     scene.add(m);
     const put = (material: T.Material, dx: number, dy: number, w: number, h: number, d: number) => {
-      const b = new T.Mesh(box, material);
-      b.position.set(x + dx, y + dy, z + 0.2);
-      b.scale.set(w, h, d);
-      scene.add(b);
+      const part = new T.Mesh(box, material);
+      part.position.set(x + dx, y + dy, z + 0.2);
+      part.scale.set(w, h, d);
+      scene.add(part);
     };
     for (const dx of [-W / 2 + 0.5, W / 2 - 0.5]) put(wood, dx, -(LOW + 0.4) / 2, 0.24, LOW + H + 0.4, 0.24);
     put(wood, 0, 0, W, H, 0.1);
