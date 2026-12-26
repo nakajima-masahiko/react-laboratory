@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bernardShapes } from "./alps-animals";
 import { bearModel } from "./bear-model";
 import { blob, join, mix as tint, rod, skin } from "./body-shapes";
 import { figure, SIZE as BOARDERS } from "./boarder-model";
@@ -240,6 +241,7 @@ export function companyScenery(scene: T.Scene, r: Descent, mates: readonly Mate[
     },
     sleigh,
     serow: () => herd(serowShapes(), 1.35, true),
+    bernard: () => herd(bernardShapes(), 1.15, false),
     ball(m) {
       const whole = new T.Group(),
         ball = mesh(snowballs(), whole),

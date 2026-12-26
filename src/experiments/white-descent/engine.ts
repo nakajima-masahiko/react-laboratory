@@ -1323,6 +1323,12 @@ export class Descent {
       this.steering * (0.66 + pressure * 0.17) * (outward ? 1 - guard : 1) -
       Math.sign(this.x) * guard * 0.14;
     if (this.narrows.length && !expert && this.grounded) target = this.balance(target);
+    // The same beside a fence, over its last 6 m.
+    const lane = this.trial ? undefined : this.course.lane?.(this.z);
+    if (lane) {
+      const near = clamp((this.x - lane[1]) / 6 + 1, 0, 1) - clamp((lane[0] - this.x) / 6 + 1, 0, 1);
+      target = target * (near * this.steering > 0 ? 1 - Math.abs(near) : 1) - near * 0.14;
+    }
     const hold = !this.trial && this.course.pipe && this.grounded ? pipeHold(this.course.pipe, this.x, this.z) : null;
     if (hold) target += hold.side * hold.push * 0.7;
     this.heading +=
@@ -1380,6 +1386,7 @@ export class Descent {
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -this.half, this.half);
     this.z = Math.min(this.length, this.z + vz * STEP);
+    if (lane) this.x = clamp(this.x, ...this.course.lane!(this.z));
     if (!this.trial && this.course.pipe) {
       // Never put there at once, only led: the walls rise under the skis.
       const to = pipeHold(this.course.pipe, this.x, this.z)?.x ?? this.x,

@@ -48,7 +48,8 @@ export type CourseId =
   | "mirror-lake"
   | "reindeer-pass"
   | "avalanche-run"
-  | "aurora-pipe";
+  | "aurora-pipe"
+  | "alpen-bahn";
 // A stretch where only the ledges can be stood on; beside them is a drop.
 // Whoever goes over an edge is set back at the first place of back, and from
 // the second time on at the next one, before the way round.
@@ -184,6 +185,11 @@ export type Course = {
   medals: [Medal, number][];
   // Half the piste's width (m); 65 when absent.
   half?: number;
+  // How far to the left and right one can ski at z, where that is less than
+  // half: a fence stands there.
+  lane?: (z: number) => [number, number];
+  // The red railway of the Alps and all that belongs to it (alps-scene.ts).
+  railway?: boolean;
   // Speed limits (m/s) with and without the tuck.
   cap: { tuck: number; glide: number };
   snow: (x: number, z: number) => Exclude<Settings["snow"], "auto">;

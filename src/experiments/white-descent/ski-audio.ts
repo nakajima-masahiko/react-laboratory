@@ -180,6 +180,21 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
     whistle.frequency.setValueAtTime(110, t);
     for (let i = 1; i <= 20; i++) whistle.frequency.linearRampToValueAtTime(110 + 95 * Math.sin((i / 20) * Math.PI) + (i % 2 ? 22 : -22), t + i * 0.042);
   };
+  // The horn of a mountain train: two notes, the second one lower and longer.
+  const toot = (peak: number) => {
+    const t = context.currentTime;
+    cry.gain.cancelScheduledValues(t);
+    whistle.frequency.cancelScheduledValues(t);
+    cry.gain.setValueAtTime(0, t);
+    for (const [at, long, hz] of [[0, 0.26, 622], [0.34, 0.6, 494]]) {
+      whistle.frequency.setValueAtTime(hz, t + at);
+      cry.gain.setValueAtTime(0, t + at);
+      cry.gain.linearRampToValueAtTime(peak, t + at + 0.03);
+      cry.gain.setValueAtTime(peak, t + at + long * 0.7);
+      cry.gain.linearRampToValueAtTime(0, t + at + long);
+    }
+  };
+  let reached = 0;
   // Persistent nodes with gain envelopes: nothing to stop on pause or close.
   const hit = (gain: AudioParam, peak: number, decay: number) => {
     const t = context.currentTime;
@@ -386,6 +401,9 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
         }
       }
       jingled = beat;
+      // It sounds as it sets off, and before the bridge.
+      if (r.course.railway && [6, 385].some((z) => reached < z && r.z >= z)) toot(0.05);
+      reached = r.z;
       const bells = r.course.bells;
       if (bells) {
         if (rung.size && !bells.some((b) => rung.has(b) && r.sinceRung(b) !== null)) rung = new Set();
