@@ -207,3 +207,31 @@ test("at every pace a retry is the same run; its replay shows them as they were;
       assert.ok(old.calm && c.lords.every((l) => old.sinceLeap(l) === null) && c.pairs.every((p) => old.sinceParted(p) === null));
     }
 });
+
+test("the foxes on the stream: ahead of the skier all the way, first over the line unless the skier is fast", () => {
+  const { racerAt, onSkateway, snowAt, FOXES } = core, s = c.skateway;
+  for (const speed of [8, 16, 22, 28]) {
+    let last = -Infinity;
+    for (let z = s.wait - 100; z <= s.goal; z += 0.25) {
+      const at = racerAt(s, z, speed);
+      assert.ok(last === -Infinity || (at >= s.wait && at >= last - 1e-9 && at - last < 1.2), `${speed} ${z} ${at - last}`);
+      // Beside or before the skier, near enough to be seen.
+      if (z > s.wait) assert.ok(at - z > -6 && at - z < 22, `${speed} ${z} ${at - z}`);
+      last = at;
+    }
+    assert.equal(last < s.goal, speed > FOXES, `${speed}`);
+  }
+  // Its ice begins on the lake, runs through the last gate and over the finish.
+  const gate = c.gates.at(-1);
+  assert.ok(onLake(s.way(s.from), s.from) && Math.abs(s.way(gate.z) - gate.x) < gate.half - s.half);
+  assert.ok(s.to > c.length);
+  for (let z = s.from; z <= c.length; z += 5) {
+    const x = s.way(z);
+    assert.ok(onSkateway(s, x, z) && !onSkateway(s, x + s.half + 0.1, z));
+    assert.equal(snowAt(c, x, z), "ice");
+    const r = put(descent(), x, z, 0);
+    assert.equal(r.snow, "ice");
+    assert.ok(r.obstacles.every((o) => far(o, { x, z }) > s.half + 3));
+  }
+  for (const o of courses) if (o !== c) assert.equal(o.skateway, undefined);
+});
