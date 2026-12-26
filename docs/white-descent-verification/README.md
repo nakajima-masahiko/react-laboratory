@@ -23,7 +23,7 @@ Stages: locked contract -> checks without a browser, all at once (focused strict
 
 Target: full under 15 minutes on 4 CPUs. The browser tests ride in real time, so one at a time left about 60% of the CPU idle. Now:
 
-- The checks without a browser run at once, as many as there are CPUs.
+- The checks without a browser run at once, as many as there are CPUs. A `node --test` stage counts as the number of files it runs side by side (up to CPUs - 1); counted as one, such stages crowded each other out and reached their 120 s limit on slow GitHub machines (2026-12-26).
 - Browser tests run 3 at a time (`playwright.white-descent.config.ts`), 1 at a time below 4 CPUs. The two trial groups run side by side, with 3 and 2 pages. `WD_WORKERS` overrides the count; the GitHub workflow sets 1, because its machines draw 2-3 times slower and 5 of 55 tests failed there with 3. One at a time, the browser group does not finish there within its 30 minutes, so run full in a Cloud session. The game keeps real time only above 10 frames a second, so do not raise the count without checking the CPU load.
 - `verify.mjs` turns the Playwright trace off: recording every test cost about a quarter of the CPU. When a browser stage fails, its failed tests run once more, one by one, with the trace on, into `diagnosis/<stage>/`. This never changes the stage's status: a failure stays a failure even if `diagnosis.passedAlone` is true in `verify.json`. There are still no retries.
 - The demo runs alone because its video is evidence of motion.

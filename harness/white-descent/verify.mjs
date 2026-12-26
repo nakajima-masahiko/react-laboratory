@@ -74,7 +74,7 @@ const root = resolve(
 );
 mkdirSync(dirname(root), { recursive: true });
 mkdirSync(root); // Never silently reuse stale evidence.
-// Independent stages share the machine; `slots` bounds how many run at once.
+// Independent stages share the machine; `slots` bounds how many CPUs they take at once.
 const cpus = availableParallelism();
 let slots = cpus;
 // Browser tests at once. A slow machine can be told to take fewer.
@@ -114,10 +114,35 @@ let blocked = false;
 const launched = [];
 let running = 0;
 const waiting = [];
-const release = () => {
-  running--;
-  waiting.shift()?.();
+/** Starts waiting stages in order, as long as the next one fits. */
+const admit = () => {
+  while (
+    waiting.length &&
+    (running === 0 || running + waiting[0].weight <= slots)
+  ) {
+    const next = waiting.shift();
+    running += next.weight;
+    next.resolve();
+  }
 };
+const acquire = (weight) =>
+  new Promise((resolve) => {
+    waiting.push({ weight, resolve });
+    admit();
+  });
+const release = (weight) => {
+  running -= weight;
+  admit();
+};
+/**
+ * The CPUs a stage keeps busy: `node --test` runs its files side by side, one
+ * fewer than there are CPUs. Counted as one, such stages crowded each other
+ * out and reached the time limit on a slow machine.
+ */
+const weightOf = (argv) =>
+  argv[0] === "--test"
+    ? Math.min(argv.length - 1, Math.max(1, cpus - 1))
+    : 1;
 /** Waits for every stage launched so far. */
 const settle = () => Promise.all(launched.splice(0));
 /** Queues a stage; call settle() before anything that depends on it. */
@@ -223,10 +248,10 @@ async function runStage(
   report.stages.push(entry);
   save();
   if (!selected || blocked) return;
-  if (running >= slots) await new Promise((resolve) => waiting.push(resolve));
-  running++;
+  const weight = weightOf(argv);
+  await acquire(weight);
   // An earlier stage may have failed while this one waited.
-  if (blocked) return release();
+  if (blocked) return release(weight);
   const start = performance.now(),
     logPath = join(root, `${name}.log`),
     stageEnv = { ...env, ...extraEnv };
@@ -261,7 +286,7 @@ async function runStage(
     await diagnose(entry, command, argv, stageEnv);
     save();
   }
-  release();
+  release(weight);
 }
 // The lock is review friction and reproducibility, NOT an authorization/security boundary.
 try {
