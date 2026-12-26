@@ -33,8 +33,11 @@ const stageNames = [
   "legacy-physics",
   "harness-tests",
   "carving-tests",
+  "skier-tests",
   "weather-tests",
+  "secret-valley-tests",
   "hidden-course-tests",
+  "saved-run-tests",
   "feedback",
   "play",
   "trial-tests",
@@ -71,7 +74,7 @@ const root = resolve(
 );
 mkdirSync(dirname(root), { recursive: true });
 mkdirSync(root); // Never silently reuse stale evidence.
-// Independent stages share the machine; `slots` bounds how many run at once.
+// Independent stages share the machine; `slots` bounds how many CPUs they take at once.
 const cpus = availableParallelism();
 let slots = cpus;
 // Browser tests at once. A slow machine can be told to take fewer.
@@ -111,10 +114,35 @@ let blocked = false;
 const launched = [];
 let running = 0;
 const waiting = [];
-const release = () => {
-  running--;
-  waiting.shift()?.();
+/** Starts waiting stages in order, as long as the next one fits. */
+const admit = () => {
+  while (
+    waiting.length &&
+    (running === 0 || running + waiting[0].weight <= slots)
+  ) {
+    const next = waiting.shift();
+    running += next.weight;
+    next.resolve();
+  }
 };
+const acquire = (weight) =>
+  new Promise((resolve) => {
+    waiting.push({ weight, resolve });
+    admit();
+  });
+const release = (weight) => {
+  running -= weight;
+  admit();
+};
+/**
+ * The CPUs a stage keeps busy: `node --test` runs its files side by side, one
+ * fewer than there are CPUs. Counted as one, such stages crowded each other
+ * out and reached the time limit on a slow machine.
+ */
+const weightOf = (argv) =>
+  argv[0] === "--test"
+    ? Math.min(argv.length - 1, Math.max(1, cpus - 1))
+    : 1;
 /** Waits for every stage launched so far. */
 const settle = () => Promise.all(launched.splice(0));
 /** Queues a stage; call settle() before anything that depends on it. */
@@ -220,10 +248,10 @@ async function runStage(
   report.stages.push(entry);
   save();
   if (!selected || blocked) return;
-  if (running >= slots) await new Promise((resolve) => waiting.push(resolve));
-  running++;
+  const weight = weightOf(argv);
+  await acquire(weight);
   // An earlier stage may have failed while this one waited.
-  if (blocked) return release();
+  if (blocked) return release(weight);
   const start = performance.now(),
     logPath = join(root, `${name}.log`),
     stageEnv = { ...env, ...extraEnv };
@@ -258,7 +286,7 @@ async function runStage(
     await diagnose(entry, command, argv, stageEnv);
     save();
   }
-  release();
+  release(weight);
 }
 // The lock is review friction and reproducibility, NOT an authorization/security boundary.
 try {
@@ -291,6 +319,10 @@ stage("carving-tests", node, [
   // Course data and line comparison (#153).
   "harness/white-descent/course-tests.mjs",
   "harness/white-descent/condition-tests.mjs",
+]);
+// Apart from those above, which with every course come near the time limit.
+stage("skier-tests", node, [
+  "--test",
   // The full course's jointed skier, measured (#153).
   "harness/white-descent/pose-tests.mjs",
   // The AI skiers and the ghost (#153).
@@ -383,18 +415,25 @@ stage("weather-tests", node, [
 ]);
 // More of what carving-tests once ran alone. Last, so that they
 // do not slow each other down: together they came to its time limit in CI.
-stage("hidden-course-tests", node, [
+stage("secret-valley-tests", node, [
   "--test",
   "harness/white-descent/secret-tests.mjs",
   "harness/white-descent/trap-tests.mjs",
+]);
+stage("hidden-course-tests", node, [
+  "--test",
   "harness/white-descent/lake-tests.mjs",
   "harness/white-descent/reindeer-tests.mjs",
   "harness/white-descent/avalanche-tests.mjs",
+  "harness/white-descent/aurora-tests.mjs",
   "harness/white-descent/monkey-tests.mjs",
   "harness/white-descent/cub-tests.mjs",
   "harness/white-descent/bear-trick-tests.mjs",
   // The lord of the lake and the skating foxes.
   "harness/white-descent/life-tests.mjs",
+]);
+stage("saved-run-tests", node, [
+  "--test",
   // The three paces a run can be skied at.
   "harness/white-descent/pace-tests.mjs",
   // Free Ride: tricks and places to find (#153).

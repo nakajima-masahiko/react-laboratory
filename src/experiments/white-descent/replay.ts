@@ -237,7 +237,18 @@ export class Replay {
       down = f.fallen;
       const one = down && !begun ? null : race.struck(f.x, f.y, f.z, begun ? 0.6 : 0);
       if (one) race.touched.set(one, tick / 120);
+      // Two of a ring of animals can be run into within these two ticks.
+      const more = one?.kind === "boarder" ? race.struck(f.x, f.y, f.z) : null;
+      if (more) race.touched.set(more, tick / 120);
       if (down) continue;
+      if (race.course.pipe && !one) {
+        // An animal only grazed: the tape is a few centimetres out, but it
+        // shows that the speed is gone.
+        const soon = playTape(saved.tape, tick + 12, (x, z) => race.ground(x, z)),
+          last = Math.max(-9, ...race.touched.values()),
+          grazed = soon.speed < f.speed * 0.85 && tick / 120 > last + 0.2 ? race.struck(f.x, f.y, f.z, 0.1) : null;
+        if (grazed) race.touched.set(grazed, tick / 120);
+      }
       if (families || broods) {
         race.time = tick / 120;
         // The tape shows the skier only once held in front of a bear, but

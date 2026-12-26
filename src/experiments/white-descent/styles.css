@@ -2831,3 +2831,68 @@
     margin-right: auto;
   }
 }
+/* AURORA PIPE: the animals share the joy behind the result, so it keeps to
+   one edge: along the bottom upright, on the left on its side. */
+.white-descent[data-party="true"] .wd-hud,
+.white-descent[data-party="true"] .wd-card .wd-eyebrow,
+.white-descent[data-party="true"] .wd-card > h1,
+.white-descent[data-party="true"] .wd-card > p,
+.white-descent[data-party="true"] .wd-result-note {
+  display: none;
+}
+.white-descent[data-party="true"] .wd-shade,
+.white-descent[data-course="aurora-pipe"][data-phase="skiing"] .wd-shade {
+  background: none;
+}
+.white-descent[data-course="aurora-pipe"][data-phase="skiing"] .wd-brand,
+.white-descent[data-party="true"] .wd-brand,
+.white-descent[data-party="true"] .wd-location {
+  color: var(--wd-white);
+}
+.white-descent[data-party="true"] .wd-overlay {
+  background: none;
+  pointer-events: none;
+}
+.white-descent[data-party="true"] .wd-card {
+  display: block;
+  width: min(330px, 44vw);
+  max-width: none;
+  max-height: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--wd-snow) 88%, transparent);
+  pointer-events: auto;
+}
+.white-descent[data-party="true"] .wd-card .wd-result {
+  margin: 0;
+}
+.white-descent[data-party="true"] .wd-card .wd-primary {
+  width: 100%;
+  margin: 10px 0 8px;
+  padding: 12px 18px;
+}
+.white-descent[data-party="true"] .wd-card .wd-actions {
+  margin: 0;
+}
+.wd-hush {
+  position: absolute;
+  right: 14px;
+  top: 76px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--wd-ink);
+  background: color-mix(in srgb, var(--wd-snow) 82%, transparent);
+}
+@media (orientation: portrait) {
+  .white-descent[data-party="true"] .wd-overlay {
+    align-items: flex-end;
+    padding: 10px 12px;
+  }
+  .white-descent[data-party="true"] .wd-card {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}

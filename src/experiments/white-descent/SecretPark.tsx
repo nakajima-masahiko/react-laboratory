@@ -235,6 +235,32 @@ const signs: Record<Ride, ReactNode> = {
       <circle cy="-3.4" r="2" className="wd-park-sun" />
     </>
   ),
+  pipe: (
+    <>
+      <path d="M-8.6 -5 H-6 Q-5.6 4 0 4 Q5.6 4 6 -5 H8.6 V7 H-8.6 Z" className="wd-park-ice" />
+      <circle cx="1.4" cy="-1.8" r="2.4" className="wd-park-snow" />
+      <path d="M.4 -4 L-.8 -8 M2.2 -4 L3 -8.2 M-2.6 .8 L5 2.4" className="wd-park-ink" />
+    </>
+  ),
+  parade: (
+    <>
+      <ellipse cx="1.4" cy="1.4" rx="7" ry="3.8" className="wd-park-hole" />
+      <ellipse cx="1" cy="3" rx="5.6" ry="2.2" className="wd-park-snow" />
+      <circle cx="-5.4" cy="-.6" r="3" className="wd-park-hole" />
+      <path d="M-8 -.8 L-10 .4 L-7.6 1 Z" className="wd-park-sun" />
+      <path d="M-6 -1.4v.1" stroke="var(--wd-white)" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M-8 7.4 H8" className="wd-park-ink" />
+    </>
+  ),
+  champion: (
+    <>
+      <circle cx="-4.4" cy="-4.4" r="2" className="wd-park-rock" />
+      <circle cx="4.4" cy="-4.4" r="2" className="wd-park-rock" />
+      <circle r="6" className="wd-park-snow" />
+      <path d="M-5.6 -1.8 H5.6 L4.8 1.4 H1 L0 -.4 L-1 1.4 H-4.8 Z" className="wd-park-hole" />
+      <path d="M-1.4 3.6 Q.6 4.6 2.2 3" className="wd-park-ink" />
+    </>
+  ),
   leap: (
     <>
       <path d="M-9 0 L-4.4 1 L-3.4 8 L-8 7 Z M9 3 L4.4 3 L3.4 8 L8 7 Z" className="wd-park-rock" />

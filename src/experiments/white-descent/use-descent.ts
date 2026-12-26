@@ -5,6 +5,7 @@ import {
   advanceLesson,
   effects,
   GATE_PENALTY,
+  medal,
   lessonSteps,
   startLesson,
   type Lesson,
@@ -112,6 +113,8 @@ export function useDescent(
   // Whether the lesson was ever completed (stored), past any reset.
   const [learnt, setLearnt] = useState(lessonDone);
   const recorded = useRef(false);
+  // The fireworks of the festival, sent away by a press.
+  const hushed = useRef(false);
   // Gate progress for the HUD: next gate, misses, the last split.
   const [course, setCourse] = useState({
     gate: 0,
@@ -130,7 +133,7 @@ export function useDescent(
       const sound = effects(variant).sound || level > 0;
       if (!sound && !music && !audio.current) return;
       try {
-        audio.current ??= skiAudio(sound, full, level);
+        audio.current ??= skiAudio(sound, full, level, Boolean(full && edition?.course?.pipe));
         audio.current.effects(level);
         void audio.current.resume(music).then(
           () => setAudioFailed(false),
@@ -140,7 +143,7 @@ export function useDescent(
         setAudioFailed(true);
       }
     },
-    [variant, edition?.music, edition?.effects, full],
+    [variant, edition?.music, edition?.effects, edition?.course, full],
   );
   const [session] = useState(() => {
     const testing =
@@ -260,6 +263,7 @@ export function useDescent(
             },
       );
     if (race.phase !== "finished") {
+      hushed.current = false;
       recorded.current = false;
       setUnsaved(false);
     } else if (full && !recorded.current) {
@@ -430,6 +434,13 @@ export function useDescent(
                 probe,
                 field: field ?? undefined,
                 free: free ?? undefined,
+                party: {
+                  gold: () =>
+                    modeRef.current === "race" &&
+                    medal(race.time / race.pace + race.missed.length * GATE_PENALTY, race.course.medals) === "gold",
+                  hushed: () => hushed.current,
+                  onBurst: () => audio.current?.burst(),
+                },
                 onFrame: () => {
                   trackLesson();
                   if (race.phase === "skiing")
@@ -501,6 +512,7 @@ export function useDescent(
     };
     const hidden = () => {
       if (document.hidden) interrupt("hidden");
+      audio.current?.away(document.hidden);
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -578,6 +590,9 @@ export function useDescent(
   const pad: PadInput = (id, value) => session.cross(id, value);
   return {
     pad,
+    hushFireworks: () => {
+      hushed.current = true;
+    },
     musicVolume: (volume: number) => {
       if (!muted && race.phase === "skiing") enable(volume);
     },

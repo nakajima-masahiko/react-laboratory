@@ -123,7 +123,7 @@ export function skierRig(
     });
   }
   // The finish celebration: standing tall, arms and poles going up.
-  const cheer = (rise: number) =>
+  const cheer = (rise: number, fist = 0) =>
     pose({
       lean: 0,
       flex: 0,
@@ -134,6 +134,7 @@ export function skierRig(
       plant: [0, 0],
       twist: 0,
       cheer: rise,
+      fist,
     });
-  return { skis, body, arms, pose, cheer };
+  return { skis, body, arms, head, poles: armBones.map((b) => b.pole.o), pose, cheer };
 }

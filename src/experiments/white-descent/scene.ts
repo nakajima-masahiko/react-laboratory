@@ -25,9 +25,12 @@ import {
   Descent,
   type Input,
 } from "./engine";
+import { boarderAt } from "./festival";
 import { gridCells } from "./grid";
 import { trapScenery } from "./traps-scene";
 import { paintIce } from "./lake-scene";
+import { auroraSky } from "./aurora-scene";
+import { partyScene, type Party } from "./party-scene";
 import { alpine as p } from "./palette";
 import type { ReplayView } from "./camera";
 import { offset, takeOver, type Orbit } from "./orbit";
@@ -49,6 +52,8 @@ export type SceneHooks = {
   replay?: Replay;
   // Where the free view stands; the other views leave their place in it.
   orbit?: Orbit;
+  // Everyone's joy after a course that ends in a festival.
+  party?: Party;
   // Filming (#154): pictures of this size, each drawn only when asked for, so
   // many seconds after the last. Nothing runs by itself.
   film?: {
@@ -88,7 +93,7 @@ export function mountDescent(
   // Each sky brings its own light and fog colour. Physics is untouched.
   const light = skies[sky ?? "classic"].light;
   // The condition the full course is skied in (#153). Clear changes nothing.
-  const weather = race.trial ? "clear" : (race.course.weather ?? "clear");
+  const weather = race.trial ? "clear" : (race.course.hour ?? race.course.weather ?? "clear");
   const [fogNear, fogFar] = fogRange[weather];
   const glow = snowLight(weather, race.half, length);
   scene.fog = new T.Fog(light.fog, fogNear, race.trial ? 1130 : Math.min(680, fogFar));
@@ -197,7 +202,8 @@ export function mountDescent(
           colors.push(color.r * r, color.g * g, color.b * b);
         }
       }
-      if (race.grid)
+      // The walls of a pipe are of snow.
+      if (race.grid && (race.trial || !race.course.pipe))
         for (let i = positions.length / 9 - 2; i < positions.length / 9; i++) {
           const v = positions.slice(i * 9, i * 9 + 9);
           const e = [v[3] - v[0], v[4] - v[1], v[5] - v[2]],
@@ -974,6 +980,7 @@ export function mountDescent(
   spray.frustumCulled = false;
   skier.add(spray);
   // Keep the skier visible above the snow in flight.
+  const northern = !race.trial && race.course.pipe ? auroraSky(scene, race, materials) : null;
   const shadow = mesh(sphere, trailMat, scene, 0, 0, 0, 0.58, 0.015, 1.12);
   // Ring buffer of ski tracks: bounded memory, reset on retry.
   const trackGeo = new T.PlaneGeometry(0.11, 2.3);
@@ -1046,6 +1053,12 @@ export function mountDescent(
   renderer.domElement.addEventListener("webglcontextlost", lost);
   renderer.domElement.addEventListener("webglcontextrestored", restored);
   let followYaw = 0;
+  let gaze = 0;
+  const celebrate =
+    rig && hooks.party && race.course.pipe
+      ? partyScene(scene, race, { group: skier, head: rig.head, poles: rig.poles, skis, cheer: rig.cheer }, shadow, hooks.party, materials)
+      : null;
+  const flyers = ((!race.trial && race.course.comers) || []).filter((o) => o.kind === "boarder").filter((o) => o.who === "leopard");
   // Full course: the chosen graphics quality, applied live (#150). Auto
   // (#152) moves along the levels on frame times; a fixed choice stays.
   let quality: Quality | undefined;
@@ -1354,6 +1367,15 @@ export function mountDescent(
       );
       target.set(race.x + dx * 12, base - 1.6 - drop, race.z + dz * 12);
     }
+    // Whoever flies over the pipe ahead draws the eye up.
+    if (flyers.length && (mode === "chase" || mode === "action")) {
+      const up = flyers.reduce((most, b) => {
+        const at = boarderAt(b, race.come(b)),
+          ahead = at.z - race.z;
+        return at.over ? Math.max(most, Math.sin(Math.PI * at.air) * Math.min(1, Math.max(0, (48 - ahead) / 20)) * Math.min(1, Math.max(0, (ahead + 2) / 6))) : most;
+      }, 0);
+      gaze += (up - gaze) * blend * 0.6;
+    } else gaze = 0;
     if (race.grid && mode !== "first" && mode !== "free" && !beside) {
       // On a slope of 35 degrees the snow behind the skier stands higher than
       // the usual eye: keep above it, and look down along the slope.
@@ -1362,6 +1384,7 @@ export function mountDescent(
       target.y = Math.min(target.y, race.rim(target.x, target.z) + 0.8);
     }
     camera.position.copy(cameraGoal);
+    if (gaze > 0.001 && !low) target.y += 3.8 * gaze;
     camera.lookAt(target);
     if (hooks.orbit && mode !== "free")
       takeOver(
@@ -1402,8 +1425,10 @@ export function mountDescent(
     if (race.phase === "finished") body.visible = true;
     if (rig) rig.arms.visible = body.visible;
     animateTraps?.();
-    animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
-    if (animatePlay) {
+    const party = celebrate?.(dt, camera);
+    northern?.(party ? race.length + 26 : race.z, Boolean(party));
+    if (!party) animatePlay?.(dt, skier, body, camera, shadow, rig?.cheer);
+    if (animatePlay && !party) {
       // The skis turn uphill while the torso stays upright. Follow the local slope.
       for (const ski of skis)
         ski.rotation.x =

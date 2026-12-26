@@ -31,6 +31,8 @@ import {
 } from "./trial";
 import { RunAnalysis } from "./RunAnalysis";
 import { RunResult } from "./RunResult";
+import { HushFireworks } from "./HushFireworks";
+import { medal } from "./trial";
 import { ReplayList } from "./ReplayList";
 import { ReplayPlayer } from "./ReplayPlayer";
 import type { SavedRun } from "./replay";
@@ -190,9 +192,10 @@ function CourseGame({
   // bring their own sky.
   const weather = layout.weather ?? "clear";
   const pace = layout.pace ?? "standard";
+  const night = layout.hour ?? weather;
   const sky =
-    weather !== "clear"
-      ? weatherSky[weather]
+    night !== "clear"
+      ? weatherSky[night]
       : skyChoice === "auto"
         ? pickSky(skySeed)
         : skyChoice;
@@ -252,6 +255,7 @@ function CourseGame({
     configure,
     pad,
     toggleMute,
+    hushFireworks,
     race: descent,
     field,
   } = useDescent(undefined, undefined, false, muted, edition);
@@ -357,6 +361,7 @@ function CourseGame({
       data-weather={weather}
       data-pace={pace}
       data-map={playing && miniMap}
+      data-party={finished && Boolean(layout.pipe)}
       data-hand={padSide}
       style={
         Object.fromEntries(
@@ -524,6 +529,8 @@ function CourseGame({
                     ? "イヌワシと接触 · 減速"
                   : view.traps?.owl
                     ? "フクロウと接触 · 減速"
+                  : view.traps?.boarder
+                    ? "ごつん！ 減速"
                   : view.traps?.hare
                     ? "ユキウサギと接触 · 減速"
                   : view.bells?.ringing
@@ -1025,6 +1032,9 @@ function CourseGame({
             )}
           </section>
         </div>
+      )}
+      {finished && layout.pipe && result.mode === "race" && !view.options.lowMotion && medal(result.run.score, layout.medals) === "gold" && (
+        <HushFireworks onHush={hushFireworks} />
       )}
       <footer className="wd-footer">
         <span>

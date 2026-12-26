@@ -1,3 +1,4 @@
+import { boarderAt, pipeHold } from "./festival";
 import {
   type Trial,
   trialLength,
@@ -53,6 +54,8 @@ import {
 /** DOM-free, metre/second simulation. Terrain uses the same triangular surface as the GPU. */
 export const ENGINE_VERSION = "white-descent-2.0";
 export const STEP = 1 / 120;
+// How fast the wall of a half-pipe turns a skier back (rad/s).
+const HOLD = 3.2;
 export const LENGTH = 1800;
 export const CELL = 10;
 export type Input = {
@@ -143,6 +146,7 @@ export type CoreEvent = {
     | "slide"
     | "eagle"
     | "owl"
+    | "boarder"
     | "monkey"
     | "bounce"
     | "shake"
@@ -222,6 +226,10 @@ export class Descent {
   // Owls that have set off, and that brushed the skier.
   hoots = 0;
   flaps = 0;
+  // Animals on boards run into, and passed so closely that they wave.
+  tumbles = 0;
+  cheers = 0;
+  private readonly greeted = new Set<Comer>();
   // Macaques (monkeys.ts): the ball of each that has thrown, how many have,
   // and how often one hit. Friendly ones only watch: in a replay of a run
   // from before they were there.
@@ -518,6 +526,8 @@ export class Descent {
     this.pit = this.met = this.slap = null;
     this.bumps = this.slaps = this.nudges = this.knocks = 0;
     this.crashes = this.pecks = this.cries = this.hoots = this.flaps = this.throws = this.pelts = 0;
+    this.tumbles = this.cheers = 0;
+    this.greeted.clear();
     this.poised = false;
     this.touched.clear();
     this.coming.clear();
@@ -969,13 +979,29 @@ export class Descent {
     const feet = y - this.rim(x, z);
     return this.comers.find((o) => !this.touched.has(o) && strikes(o, this.come(o), x, z, feet, slack)) ?? null;
   }
+  // Close by an animal on its board, or under one in the air: it is pleased.
+  private greet() {
+    for (const o of this.comers) {
+      if (o.kind !== "boarder" || this.greeted.has(o) || this.touched.has(o)) continue;
+      const at = boarderAt(o, this.come(o));
+      if (this.z < at.z || this.z > at.z + 4) continue;
+      this.greeted.add(o);
+      if (at.over || Math.abs(at.x - this.x) < 4.5) this.cheers++;
+    }
+  }
   // A snowball bowls the skier over, an avalanche takes most of the speed,
   // and an eagle, an owl or a hare only brushes past.
   private brave() {
+    this.greet();
     const o = this.struck(this.x, this.y, this.z);
     if (!o || o.kind === "serow") return;
     this.touched.set(o, this.time);
     this.emit(o.kind);
+    if (o.kind === "boarder") {
+      this.tumbles++;
+      this.speed *= 0.68;
+      return;
+    }
     if (o.kind === "eagle" || o.kind === "owl" || o.kind === "hare") {
       if (o.kind === "owl") this.flaps++;
       if (o.kind === "eagle") this.pecks++;
@@ -1284,6 +1310,8 @@ export class Descent {
       this.steering * (0.66 + pressure * 0.17) * (outward ? 1 - guard : 1) -
       Math.sign(this.x) * guard * 0.14;
     if (this.narrows.length && !expert && this.grounded) target = this.balance(target);
+    const hold = !this.trial && this.course.pipe && this.grounded ? pipeHold(this.course.pipe, this.x, this.z) : null;
+    if (hold) target += hold.side * hold.push * 0.7;
     this.heading +=
       (target - this.heading) * (1 - Math.exp(-STEP * (this.grounded ? 7 : 2)));
     const n = this.surface(this.x, this.z).normal;
@@ -1304,7 +1332,7 @@ export class Descent {
       const drift =
         (gravity.across * (expert ? 0.75 : 0.32)) / Math.max(4, this.speed);
       this.travelHeading = clamp(
-        this.travelHeading + (yaw + drift) * STEP,
+        this.travelHeading + (yaw + drift + (hold ? hold.side * hold.push ** 2 * HOLD : 0)) * STEP,
         -1.12,
         1.12,
       );
@@ -1339,6 +1367,13 @@ export class Descent {
       vz = Math.cos(this.travelHeading) * this.speed;
     this.x = clamp(this.x + vx * STEP, -this.half, this.half);
     this.z = Math.min(this.length, this.z + vz * STEP);
+    if (!this.trial && this.course.pipe) {
+      // Never put there at once, only led: the walls rise under the skis.
+      const to = pipeHold(this.course.pipe, this.x, this.z)?.x ?? this.x,
+        spare = Math.sqrt(Math.max(0, this.course.cap.tuck ** 2 - vz ** 2)),
+        most = Math.max(Math.abs(vx), Math.min(this.speed * 0.2, spare)) * STEP;
+      this.x = previous.x + clamp(to - previous.x, -most, most);
+    }
     let floor = this.surface(this.x, this.z);
     if (this.grounded) {
       const leap = this.leaping;
@@ -1505,6 +1540,7 @@ export class Descent {
                     slide: this.lately(this.comers.filter((o) => o.kind === "slide")),
                     eagle: this.lately(this.comers.filter((o) => o.kind === "eagle")),
                     ...(this.comers.some((o) => o.kind === "owl") ? { owl: this.lately(this.comers.filter((o) => o.kind === "owl")) } : {}),
+                    ...(this.course.pipe ? { boarder: this.lately(this.comers.filter((o) => o.kind === "boarder")) } : {}),
                     hare: this.lately(this.comers.filter((o) => o.kind === "hare")),
                     leap: this.leaping,
                   }

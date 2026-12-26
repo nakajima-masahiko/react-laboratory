@@ -53,6 +53,8 @@ export type PoseInput = {
   twist: number;
   // Finish celebration: arms up, 0..1. Undefined while skiing.
   cheer?: number;
+  // One fist (+x) held out to the side instead, 0..1, with cheer only.
+  fist?: number;
 };
 
 export type Pose = {
@@ -236,6 +238,10 @@ export function solvePose(p: PoseInput): Pose {
     let pole: V3;
     if (cheer !== undefined) {
       hand = add(shoulder, [s * (0.12 + 0.3 * cheer), lerp(-0.4, 0.48, cheer), 0.12]);
+      if (s > 0 && p.fist) {
+        const out = add(shoulder, [0.5, -0.16, 0.2]);
+        hand = [0, 1, 2].map((k) => lerp(hand[k], out[k], p.fist!)) as V3;
+      }
       pole = unit([s * lerp(0.12, 0.45, cheer), lerp(-0.72, 0.85, cheer), lerp(-0.68, -0.25, cheer)]);
     } else {
       const plant = p.plant[i];
