@@ -7,6 +7,8 @@ export const STROKE_LABELS: Record<StrokeId, string> = {
   forehand: 'フォアハンド',
   backhand2: '両手バックハンド',
   backhand1: '片手バックハンド',
+  sliceF: 'フォアハンドスライス',
+  dropF: 'フォアハンドドロップ',
   slice: 'バックハンドスライス',
   volleyF: 'フォアボレー',
   volleyB: 'バックボレー',

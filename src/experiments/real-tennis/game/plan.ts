@@ -9,8 +9,16 @@ export function offsetFor(f: Fighter, stroke: StrokeId): { x: number; y: number;
   return { x: x * f.sign, y, z: z * f.sign };
 }
 
+/** 地面で弾んだ球を打つ種目の、体のどちら側で打つか。それ以外の種目は null */
+export function groundSide(stroke: StrokeId): 'fore' | 'back' | null {
+  if (stroke === 'forehand' || stroke === 'sliceF' || stroke === 'dropF') return 'fore';
+  return stroke === 'backhand1' || stroke === 'backhand2' || stroke === 'slice' ? 'back' : null;
+}
+const sameSide = (a: StrokeId, b: StrokeId) => a === b || (groundSide(a) !== null && groundSide(a) === groundSide(b));
+
 export function groundStrokes(f: Fighter, shot: ShotType): [StrokeId, StrokeId] {
-  return ['forehand', shot === 'slice' || shot === 'drop' ? 'slice' : f.twoHandedBackhand ? 'backhand2' : 'backhand1'];
+  const fore = shot === 'slice' ? 'sliceF' : shot === 'drop' ? 'dropF' : 'forehand';
+  return [fore, shot === 'slice' || shot === 'drop' ? 'slice' : f.twoHandedBackhand ? 'backhand2' : 'backhand1'];
 }
 
 /**
@@ -51,9 +59,9 @@ export function planHit(
         run * 0.28 +
         short * 12 +
         left * 0.35 +
-        (stroke === 'forehand' ? -0.12 : 0) +
+        (groundSide(stroke) === 'fore' ? -0.12 : 0) +
         // 一度決めた打ち方を小刻みに変えない
-        (f.plan && f.plan.stroke !== stroke ? 0.35 : 0);
+        (f.plan && !sameSide(f.plan.stroke, stroke) ? 0.35 : 0);
       if (cost < bestCost) {
         bestCost = cost;
         best = { stroke, at, point: [...p.p], x, z };

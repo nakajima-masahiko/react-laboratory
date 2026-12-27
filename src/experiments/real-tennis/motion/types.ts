@@ -11,6 +11,8 @@ export type StrokeId =
   | 'backhand2'
   | 'backhand1'
   | 'slice'
+  | 'sliceF'
+  | 'dropF'
   | 'serve'
   | 'smash'
   | 'volleyF'

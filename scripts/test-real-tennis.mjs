@@ -64,7 +64,7 @@ test('物理: トップスピンは早く落ち、バウンド後はスライス
 
 test('フォーム: 全種目がそろい、打点が体の正しい側・高さにある', () => {
   for (const s of STROKES) assert.equal(set[s].poses.length, FRAME_COUNT);
-  for (const s of ['forehand', 'volleyF']) assert.ok(contactOffset(set[s])[0] > 0.4, s);
+  for (const s of ['forehand', 'sliceF', 'dropF', 'volleyF']) assert.ok(contactOffset(set[s])[0] > 0.4, s);
   for (const s of ['backhand1', 'backhand2', 'slice', 'volleyB']) assert.ok(contactOffset(set[s])[0] < -0.4, s);
   for (const s of STROKES) assert.ok(contactOffset(set[s])[2] < 0, `${s}: 打点は体より前`);
   for (const s of ['serve', 'smash']) assert.ok(contactOffset(set[s])[1] > 2.45, s);
@@ -75,7 +75,7 @@ test('フォーム: 全種目がそろい、打点が体の正しい側・高さ
 });
 
 test('フォーム: 前後に開いた両足が同じ高さで地面に着いている', () => {
-  for (const s of ['forehand', 'backhand2', 'backhand1', 'slice']) {
+  for (const s of ['forehand', 'backhand2', 'backhand1', 'slice', 'sliceF', 'dropF']) {
     const k = solveSkeleton(poseAt(set[s], PREP));
     assert.ok(Math.abs(k.ankleL[1] - k.ankleR[1]) < 0.12, `${s}: ${k.ankleL[1]} ${k.ankleR[1]}`);
   }
@@ -124,6 +124,48 @@ test('フォーム: 力を伝える順に、腰・胸・ラケットの速さが
     assert.ok(hips < chest - 0.02 && chest <= racket + 0.011, `${s}: ${hips} ${chest} ${racket}`);
     assert.ok(Math.abs(racket) < 0.04, `${s}: 打点の近くで最速 ${racket}`);
   }
+});
+
+test('フォーム: スライスとドロップは、面を上へ向けて高い所から下ろし、ドロップは短く止める', () => {
+  const tip = (s, t) => {
+    const i = indexAtTime(set[s], t);
+    return solveSkeleton(poseAt(set[s], i)).handR.map((v, k) => v + 0.52 * racketAt(s, i).shaft[k]);
+  };
+  const travel = (s) => Math.hypot(...tip(s, 0).map((v, k) => tip(s, 0.3)[k] - v));
+  for (const s of ['sliceF', 'dropF']) {
+    assert.ok(tip(s, -0.15)[1] > tip(s, 0)[1] + 0.2, `${s}: 上から下ろす`);
+    assert.ok(racketAt(s, IMPACT_INDEX).face[1] > 0.15, `${s}: 面が上を向く`);
+  }
+  assert.ok(tip('forehand', -0.12)[1] < tip('forehand', 0)[1], 'ドライブは下から上へ');
+  assert.ok(racketAt('dropF', IMPACT_INDEX).face[1] > racketAt('sliceF', IMPACT_INDEX).face[1]);
+  assert.ok(travel('dropF') < travel('sliceF') * 0.75, `${travel('dropF')} ${travel('sliceF')}`);
+});
+
+test('ためて打ち分け: 選んだ打ち方の振り方になり、合図の時刻は動かない', () => {
+  const used = new Set();
+  for (const [shot, strokes] of [['slice', ['sliceF', 'slice']], ['drop', ['dropF', 'slice']], ['drive', ['forehand', 'backhand2']]]) {
+    const t = new Tennis(set, set, 21);
+    t.start({ mode: 'practice', difficulty: 'easy', games: 2, assist: true, skill: true });
+    for (let n = 0, i = 0; n < 6 && i < 60 * 120; i++) {
+      t.update(1 / 60);
+      const left = t.cueLeft;
+      // 輪が縮み始めてから押しても、打つ瞬間は変わらない
+      if (left !== null && left > 0.3 && left < CUE_SPAN - 0.05 && !t.charge && !t.tapped) {
+        t.hold(shot, { x: 0, y: 0 });
+        assert.equal(t.cueLeft, left);
+      }
+      if (t.charge && left !== null && left <= 0) t.letFly();
+      for (const e of t.events) {
+        if (e.type !== 'hit' || e.side !== 0) continue;
+        const { stroke, hit } = t.fighters[0].swing ?? {};
+        if (stroke) assert.ok(hit && (strokes.includes(stroke) || /volley|smash/.test(stroke)), `${shot}: ${stroke}`);
+        if (stroke) used.add(stroke);
+        n++;
+      }
+      t.events = [];
+    }
+  }
+  for (const s of ['sliceF', 'dropF', 'slice', 'forehand']) assert.ok(used.has(s), [...used].join());
 });
 
 test('フォーム: コマの間で腕や脚が急に裏返らない', () => {

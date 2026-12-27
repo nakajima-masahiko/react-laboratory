@@ -7,7 +7,7 @@ import type { MotionSet } from './contact';
 import { COURT, inServiceBox, inSingles } from './court';
 import { createFighter, moveFighter, runTo } from './fighter';
 import type { Fighter, ShotType, Swing } from './fighter';
-import { groundStrokes, offsetFor, planHit } from './plan';
+import { groundSide, groundStrokes, offsetFor, planHit } from './plan';
 import { Score, other } from './score';
 import type { Side } from './score';
 import { tossStart } from './toss';
@@ -348,9 +348,12 @@ export class Tennis {
     if (!this.skill || (waiting && this.tapped) || this.phase === 'paused') return;
     this.charge = { shot, aim, power: 0 };
     const f = this.fighters[0];
-    const back = (s: string) => s === 'backhand1' || s === 'backhand2' || s === 'slice';
-    // まだ振り始めていなければ、選んだ打ち方の構えに替える
-    if (f.plan && !f.swing && back(f.plan.stroke)) f.plan = { ...f.plan, stroke: groundStrokes(f, shot)[1] };
+    const side = f.plan && !f.swing ? groundSide(f.plan.stroke) : null;
+    if (!f.plan || !side) return;
+    // まだ振り始めていなければ、選んだ打ち方の構えに替える。打点と時刻は変えないので、合図は動かない
+    const stroke = groundStrokes(f, shot)[side === 'fore' ? 0 : 1];
+    const o = offsetFor(f, stroke);
+    f.plan = { ...f.plan, stroke, x: f.plan.point[0] - o.x, z: f.plan.point[2] - o.z };
   }
   aimTo(aim: TennisInput): void {
     if (this.charge) this.charge.aim = aim;
