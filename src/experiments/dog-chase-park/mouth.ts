@@ -1,4 +1,5 @@
-// 「白の宿」の scene/concierge-mouth.ts からの複製（実験同士の import を避けるため）。
+// GNM Head の形状と表情を分離する考え方を参考にした軽量な表情リグ。
+// GNM の学習済みモデル・係数ではなく、この GLB 専用の手作業の変形。
 // hotel-concierge.glb の顔メッシュの唇を分割し、口の開閉と口角・頬・目元の笑顔を作る。
 import {
   BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, MathUtils,
@@ -77,10 +78,24 @@ export function installMouth(model: Object3D) {
   face.geometry = splitLips(original);
   const position = face.geometry.getAttribute('position');
   const base = new Float32Array(position.array);
-  const affected: number[] = [];
+  const affected: { index: number; side: number; front: number; jaw: number; corner: number; cheeks: number; eyes: number }[] = [];
   for (let i = 0; i < position.count; i++) {
     const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
-    if (Math.abs(x) < 0.065 && y > MOUTH_Y - 0.043 && y < 1.606 && z > 0.040) affected.push(i);
+    if (Math.abs(x) >= 0.065 || y <= MOUTH_Y - 0.043 || y >= 1.606 || z <= 0.040) continue;
+    const dy = y - lipLine(x);
+    // Fade every displacement to zero at the patch boundary; avoid a visible seam.
+    const envelope = (1 - MathUtils.smoothstep(Math.abs(x), 0.050, 0.065))
+      * MathUtils.smoothstep(y, MOUTH_Y - 0.043, MOUTH_Y - 0.028)
+      * (1 - MathUtils.smoothstep(y, 1.594, 1.606));
+    const front = MathUtils.smoothstep(z, 0.05, 0.078) * envelope;
+    affected.push({
+      index: i, front,
+      side: Math.max(0, 1 - (x / 0.029) ** 2) ** 1.5,
+      jaw: Math.exp(-((dy / (dy < 0 ? 0.024 : 0.007)) ** 2)),
+      corner: Math.exp(-(((Math.abs(x) - 0.023) / 0.014) ** 2) - (dy / 0.017) ** 2) * front,
+      cheeks: Math.exp(-(((Math.abs(x) - 0.033) / 0.020) ** 2) - ((y - 1.558) / 0.020) ** 2) * front,
+      eyes: Math.exp(-(((Math.abs(x) - 0.034) / 0.016) ** 2) - ((y - 1.578) / 0.007) ** 2) * front,
+    });
   }
   const skin = (geometry: BufferGeometry, material: MeshBasicMaterial, name: string) => {
     const count = geometry.attributes.position.count;
@@ -116,19 +131,15 @@ export function installMouth(model: Object3D) {
   return {
     set(open: number, smile = 0) {
       const value = MathUtils.clamp(open, 0, 1), smileValue = MathUtils.clamp(smile, 0, 1);
-      for (const i of affected) {
+      for (const { index: i, side, front, jaw, corner, cheeks, eyes } of affected) {
         const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2], dy = y - lipLine(x);
-        const side = Math.max(0, 1 - (x / 0.029) ** 2) ** 1.5;
-        const front = MathUtils.smoothstep(z, 0.05, 0.078);
-        const jaw = Math.exp(-((dy / (dy < 0 ? 0.024 : 0.007)) ** 2));
-        const corner = Math.exp(-(((Math.abs(x) - 0.023) / 0.014) ** 2) - (dy / 0.017) ** 2) * front;
-        const cheeks = Math.exp(-(((Math.abs(x) - 0.033) / 0.020) ** 2) - ((y - 1.558) / 0.020) ** 2) * front;
-        const eyes = Math.exp(-(((Math.abs(x) - 0.034) / 0.016) ** 2) - ((y - 1.578) / 0.007) ** 2) * front;
+        // Cheek raise and lower-lid lift accompany the lip-corner pull.
+        const cheekRaise = smileValue * smileValue;
         position.setXYZ(i,
           x * (1 - 0.055 * value * side * jaw * front) + Math.sign(x) * 0.0021 * smileValue * corner,
           y + value * side * jaw * front * (dy < 0 ? -0.010 : 0.0014)
-            + smileValue * (0.0041 * corner + 0.0012 * cheeks - (y - 1.578) * 0.09 * eyes),
-          z + value * side * jaw * front * 0.0007 + smileValue * 0.00065 * cheeks,
+            + smileValue * (0.0036 * corner) + cheekRaise * (0.0020 * cheeks + 0.0007 * eyes),
+          z + value * side * jaw * front * 0.0007 + cheekRaise * 0.0010 * cheeks,
         );
       }
       position.needsUpdate = true;
@@ -144,3 +155,4 @@ export function installMouth(model: Object3D) {
     },
   };
 }
+
