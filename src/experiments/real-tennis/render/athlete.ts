@@ -5,10 +5,12 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../motion/types';
 import { add, cross, dot, lerp, mid, norm, scale, sub } from '../motion/vec';
+import { headGroup } from './head';
+import type { HeadKit } from './head';
 import type { RigFrame } from './rig';
 
-export interface Kit {
-  skin: string; hair: string; shirt: string; trim: string; shorts: string; shoes: string; racket: string; band: string;
+export interface Kit extends HeadKit {
+  shirt: string; trim: string; shorts: string; shoes: string; racket: string;
 }
 
 const AROUND = 14;
@@ -109,70 +111,11 @@ const SHORTS: Profile = [[0, 0.088], [0.1, 0.104], [0.26, 0.107], [0.38, 0.106]]
 /** 胴体: [骨盤 → 首 の割合, 横の半径, 前後の半径, 前へのずれ] */
 const SHIRT: [number, number, number, number][] = [
   [-0.02, 0.172, 0.13, 0], [0.05, 0.164, 0.122, 0], [0.16, 0.148, 0.106, 0.004], [0.32, 0.144, 0.102, 0.008], [0.52, 0.158, 0.111, 0.012],
-  [0.7, 0.174, 0.116, 0.012], [0.84, 0.18, 0.106, 0.006], [0.93, 0.158, 0.088, 0], [0.99, 0.112, 0.071, -0.004], [1.04, 0.07, 0.06, -0.006], [1.05, 0.056, 0.054, -0.006],
+  [0.7, 0.174, 0.116, 0.012], [0.84, 0.18, 0.106, 0.006], [0.93, 0.158, 0.088, 0], [0.99, 0.112, 0.071, -0.004], [1.045, 0.082, 0.068, -0.004], [1.065, 0.07, 0.064, -0.002],
 ];
 const HIPS: [number, number, number, number][] = [
   [-0.26, 0.03, 0.03, 0], [-0.22, 0.13, 0.095, 0], [-0.14, 0.168, 0.12, 0], [-0.04, 0.166, 0.121, 0], [0.06, 0.152, 0.11, 0], [0.12, 0.13, 0.09, 0],
 ];
-
-function headGroup(kit: Kit): THREE.Group {
-  const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: kit.skin, roughness: 0.62 });
-  const hair = new THREE.MeshStandardMaterial({ color: kit.hair, roughness: 0.88 });
-  const band = new THREE.MeshStandardMaterial({ color: kit.band, roughness: 0.8 });
-  const skull = new THREE.SphereGeometry(1, 28, 22);
-  const p = skull.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    let y = p.getY(i);
-    let z = p.getZ(i);
-    // 下半分を顎へ絞り、顔の面を少し平らにする（顔は -z）
-    const low = Math.max(0, -y);
-    const w = 1 - 0.36 * low ** 1.6;
-    if (z < 0) z *= 0.94 + 0.05 * low;
-    else z *= 1 - 0.32 * low;
-    if (y < 0) y *= 1.1;
-    p.setXYZ(i, x * 0.076 * w, y * 0.112, z * 0.098 * (1 - 0.1 * low));
-  }
-  skull.computeVertexNormals();
-  g.add(new THREE.Mesh(skull, skin));
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hair);
-  cap.scale.set(0.083, 0.115, 0.107);
-  cap.position.set(0, 0.008, 0.009);
-  cap.rotation.x = 0.42;
-  g.add(cap);
-  const head = new THREE.Mesh(new THREE.TorusGeometry(0.0885, 0.011, 8, 32), band);
-  head.scale.set(0.93, 1.14, 1.9);
-  head.rotation.x = Math.PI / 2 + 0.14;
-  head.position.set(0, 0.042, 0.002);
-  g.add(head);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.0125, 0.036, 8), skin);
-  nose.position.set(0, -0.013, -0.096);
-  nose.rotation.x = 0.3;
-  g.add(nose);
-  const white = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.3 });
-  const iris = new THREE.MeshStandardMaterial({ color: '#2a1d16', roughness: 0.25 });
-  const lip = new THREE.MeshStandardMaterial({ color: new THREE.Color(kit.skin).multiplyScalar(0.72), roughness: 0.6 });
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0118, 12, 10), white);
-    eye.scale.set(1.15, 0.7, 0.6);
-    eye.position.set(s * 0.029, 0.008, -0.0835);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 10, 8), iris);
-    pupil.position.set(s * 0.0285, 0.008, -0.0885);
-    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0032, 0.022, 3, 6), hair);
-    brow.rotation.z = Math.PI / 2 - s * 0.12;
-    brow.position.set(s * 0.03, 0.0245, -0.0875);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), skin);
-    ear.scale.set(0.4, 1, 0.65);
-    ear.position.set(s * 0.076, -0.002, 0.008);
-    g.add(eye, pupil, brow, ear);
-  }
-  const mouth = new THREE.Mesh(new THREE.CapsuleGeometry(0.0034, 0.026, 3, 6), lip);
-  mouth.rotation.z = Math.PI / 2;
-  mouth.position.set(0, -0.05, -0.0845);
-  g.add(mouth);
-  return g;
-}
 
 function shoe(kit: Kit): THREE.Group {
   const g = new THREE.Group();
@@ -301,6 +244,7 @@ export class Athlete {
   private readonly shorts: [Tube, Tube];
   private readonly socks: [Tube, Tube];
   private readonly wrist: Tube;
+  private readonly palms: [Tube, Tube];
   private readonly head: THREE.Group;
   private readonly hands: [THREE.Group, THREE.Group];
   private readonly shoes: [THREE.Group, THREE.Group];
@@ -315,18 +259,19 @@ export class Athlete {
     const pair = (rings: number, m: THREE.Material): [Tube, Tube] => [new Tube(rings, m), new Tube(rings, m)];
     this.shirt = new Tube(SHIRT.length * 2 - 1, shirt);
     this.hips = new Tube(HIPS.length, shorts);
-    this.neck = new Tube(4, skin);
+    this.neck = new Tube(6, skin);
     this.arms = pair(26, skin);
     this.sleeves = pair(8, shirt);
     this.legs = pair(28, skin);
     this.shorts = pair(9, shorts);
     this.socks = pair(5, mat('#f4f4f4', 0.9));
     this.wrist = new Tube(4, mat(kit.band, 0.9));
+    this.palms = pair(3, skin);
     this.head = headGroup(kit);
     this.racket = racketGroup(kit);
     this.hands = [hand(kit), hand(kit)];
     this.shoes = [shoe(kit), shoe(kit)];
-    const tubes = [this.shirt, this.hips, this.neck, this.wrist, ...this.arms, ...this.sleeves, ...this.legs, ...this.shorts, ...this.socks];
+    const tubes = [this.shirt, this.hips, this.neck, this.wrist, ...this.palms, ...this.arms, ...this.sleeves, ...this.legs, ...this.shorts, ...this.socks];
     this.body.add(...tubes.map((t) => t.mesh), this.head, this.racket, ...this.hands, ...this.shoes);
     this.body.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
     const g = new THREE.BufferGeometry();
@@ -363,8 +308,10 @@ export class Athlete {
       const f = norm(sub(front, scale(d, dot(front, d))));
       const u = cross(f, d);
       const [r, bulge] = profileAt(profile, t);
-      const taper = i === 0 && from === 0 ? 0.6 : 1;
-      tube.ring(i, add(p, scale(f, -bulge)), scale(u, (r + grow) * taper), scale(f, (r + grow) * taper));
+      // 付け根は丸く閉じる
+      const cap = i === 0 && from === 0;
+      const taper = cap ? 0.03 : 1;
+      tube.ring(i, add(p, cap ? scale(d, -0.5 * r) : scale(f, -bulge)), scale(u, (r + grow) * taper), scale(f, (r + grow) * taper));
     }
     tube.commit();
   }
@@ -400,11 +347,18 @@ export class Athlete {
     // 首と頭
     const headUp = norm(sub(s.head, s.neck));
     const gz = norm(gaze);
-    const skull = add(s.head, add(scale(headUp, 0.045), scale(gz, 0.012)));
-    for (let i = 0; i < 4; i++) {
-      const c = lerp(add(s.neck, scale(up, -0.02)), add(skull, scale(headUp, -0.05)), i / 3);
-      const x = across(1);
-      this.neck.ring(i, c, scale(x, 0.058 - i * 0.002), scale(forwardOf(x), 0.056 - i * 0.002));
+    const skull = add(s.head, add(scale(headUp, -0.018), scale(gz, 0.014)));
+    // 首は背骨の延長から、頭の中心より後ろ（頭蓋の底）へ入る。前に出すと顎が埋まる
+    const crown = norm(sub(headUp, scale(gz, dot(headUp, gz))));
+    const base = add(skull, add(scale(crown, -0.045), scale(gz, -0.026)));
+    const root = add(s.neck, scale(up, -0.03));
+    const [x0, x1] = [across(1), norm(cross(gz, crown))];
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const x = norm(lerp(x0, x1, k));
+      const fw = norm(lerp(forwardOf(x0), gz, k));
+      const flare = (1 - k) ** 3;
+      this.neck.ring(i, lerp(root, base, k), scale(x, 0.05 + 0.03 * flare), scale(norm(sub(fw, scale(x, dot(fw, x)))), 0.051 + 0.013 * flare));
     }
     this.neck.commit();
     face(this.head, skull, gz, headUp);
@@ -422,6 +376,17 @@ export class Athlete {
       this.limb(this.shorts[i], q.hip, q.kn, q.an, SHORTS, q.foot, 0, 0.38);
       this.limb(this.socks[i], q.hip, q.kn, q.an, LEG, q.foot, 0.87, 1, 0.005);
       face(this.shoes[i], q.an, q.foot, norm(sub(q.kn, q.an)));
+    });
+    // 前腕の先から手のひらまで
+    sides.forEach(({ wr, el, h }, i) => {
+      const d = norm(sub(h, wr));
+      const bone = norm(sub(wr, el));
+      const u = norm(cross(chest, d));
+      const v = cross(d, u);
+      for (let k = 0; k < 3; k++) {
+        this.palms[i].ring(k, k === 0 ? add(wr, scale(bone, -0.012)) : lerp(wr, h, k * 0.42), scale(u, 0.027 + 0.002 * k), scale(v, 0.027 + 0.004 * k));
+      }
+      this.palms[i].commit();
     });
     // リストバンド（利き手）
     this.limb(this.wrist, add(s.shoulderR, scale(up, -0.045)), s.elbowR, s.wristR, ARM, chest, 0.86, 0.95, 0.006);

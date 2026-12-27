@@ -11,8 +11,8 @@ import type { Kit } from './athlete';
 import { Rig } from './rig';
 import { createStadium } from './stadium';
 
-const PLAYER_KIT: Kit = { skin: '#d9a27c', hair: '#2a1d17', shirt: '#f4f6f8', trim: '#ff7a3d', shorts: '#22354d', shoes: '#fafafa', racket: '#ff6a2b', band: '#ff7a3d' };
-const RIVAL_KIT: Kit = { skin: '#b9805a', hair: '#15110f', shirt: '#d8f04a', trim: '#1b2b3a', shorts: '#f3f4f6', shoes: '#1f2d3a', racket: '#1f6fd6', band: '#f4f6f8' };
+const PLAYER_KIT: Kit = { skin: '#d9a27c', hair: '#40291c', shirt: '#f4f6f8', trim: '#ff7a3d', shorts: '#22354d', shoes: '#fafafa', racket: '#ff6a2b', band: '#ff7a3d', stubble: 0.35 };
+const RIVAL_KIT: Kit = { skin: '#b9805a', hair: '#1f1814', shirt: '#d8f04a', trim: '#1b2b3a', shorts: '#f3f4f6', shoes: '#1f2d3a', racket: '#1f6fd6', band: '#f4f6f8', stubble: 0.8 };
 
 /** フォーム研究の表示状態。UI が書き、描画側が進める */
 export interface LabState {
