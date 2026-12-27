@@ -9,6 +9,12 @@ export interface ExperimentEntry {
 
 export const experiments: ExperimentEntry[] = [
   {
+    id: 'real-tennis',
+    title: 'REAL TENNIS — フォーム再現3Dテニス',
+    description: '上級者24人の動画384本を骨格推定AIで解析し、そのフォームで打つ3Dテニス。フォーム研究モード、自分の動画からのフォーム取り込み、PC・タッチ操作対応',
+    component: lazy(() => import('./real-tennis')),
+  },
+  {
     id: 'dog-chase-park',
     title: 'イヌを追いかける公園 — 歩行分析3D',
     description: '白の宿のコンシェルジュが笑顔でイヌを追いかける3D公園。歩行分析にもとづく歩き・小走り、関節を持つイヌの歩様切替、群れで飛ぶスズメ、骨格表示',
