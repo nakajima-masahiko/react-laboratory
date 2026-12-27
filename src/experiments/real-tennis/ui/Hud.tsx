@@ -1,4 +1,4 @@
-import { LESSON } from '../game/engine';
+import { LESSON, PERFECT_RANGE } from '../game/engine';
 import type { Tennis } from '../game/engine';
 import type { Feedback } from '../use-tennis';
 
@@ -8,18 +8,35 @@ function hint(game: Tennis, touch: boolean): string {
   const push = touch ? 'タップ' : 'クリック';
   if (game.simple) {
     if (game.mode === 'match' && game.phase === 'serve' && game.server === 0) return `画面を${push}してサーブ`;
+    if (game.phase === 'rally' && game.letGo) return '外れる球！ 見送り';
     if (game.phase !== 'rally' || !game.playerPlan) return '';
     const step = game.lessonStep;
-    if (step?.side) return `${game.frozen ? 'いま！ ' : ''}画面の${step.side > 0 ? '右' : '左'}側を${push}`;
-    if (step?.freeze) return game.frozen ? `いま！ 画面を${push}` : '輪が縮むのを待つ…';
-    if (step) return `今度は止まりません。輪が重なったら${push}`;
-    return game.stats.perfect < 3 ? `輪が重なったら、打ちたい側を${push}` : '';
+    if (step?.side) return `${game.frozen ? '' : '重なったら '}画面の${step.side > 0 ? '右' : '左'}側を${push}`;
+    if (step?.freeze) return game.frozen ? `画面を${push}！` : '外の輪が内側に重なるまで待つ…';
+    if (step) return `止まりません。重なる瞬間に${push}`;
+    return game.stats.perfect < 3 ? `重なる瞬間に、打ちたい側を${push}` : '';
   }
   if (game.mode === 'practice' && game.rally <= 1) return touch ? '輪が縮んだらボタン。スティックで狙う' : '輪が縮んだら SPACE。矢印キーで狙う';
   if (game.server !== 0) return '';
   if (game.phase === 'serve') return touch ? 'ボタンでトス' : 'SPACE でトス';
   if (game.phase === 'toss' && !game.serveSwing) return '輪が重なったらもう一度';
   return '';
+}
+
+/** 押した瞬間が、ちょうどよい範囲からどれだけずれたか */
+function Meter({ offset }: { offset: number }) {
+  const at = (v: number) => `${((Math.max(-0.6, Math.min(0.6, v)) + 0.6) / 1.2) * 100}%`;
+  const [from, to] = PERFECT_RANGE;
+  return (
+    <div className="rt-meter" aria-hidden="true">
+      <em>早い</em>
+      <div>
+        <u style={{ left: at(from), width: `${((to - from) / 1.2) * 100}%` }} />
+        <i style={{ left: at(offset) }} />
+      </div>
+      <em>遅い</em>
+    </div>
+  );
 }
 
 export function Hud({ game, feedback, touch }: Props) {
@@ -58,11 +75,12 @@ export function Hud({ game, feedback, touch }: Props) {
       {feedback && game.phase !== 'serve' && (
         <div key={feedback.id} className={`rt-feedback is-${feedback.tone}`}>
           <b>{feedback.text}</b>
+          {feedback.offset !== undefined && <Meter offset={feedback.offset} />}
           <span>{Math.round(feedback.speed)} km/h</span>
         </div>
       )}
       {game.playerPlan && step?.side ? <div className={step.side > 0 ? 'rt-side is-right' : 'rt-side'} /> : null}
-      {game.tapNow && !step?.freeze && <div className="rt-now">いま！</div>}
+      {game.tapNow && <div className="rt-now">いま！</div>}
       {text && <div className={`rt-hint${game.simple ? ' is-low' : ''}${game.frozen ? ' is-now' : ''}`}>{text}</div>}
     </div>
   );

@@ -18,7 +18,7 @@ export default function RealTennis() {
   const [chosen, setChosen] = useState<Partial<Record<StrokeId, string>>>({});
   const forms = useMemo(() => [...standardForms(), ...custom], [custom]);
   const playerSet = useMemo(() => buildSet(chosen, forms), [chosen, forms]);
-  const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, tapAt, toggleAudio, retry } = useTennis(playerSet);
+  const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry } = useTennis(playerSet);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [settings, setSettings] = useState<MatchSettings | null>(null);
@@ -32,6 +32,7 @@ export default function RealTennis() {
     setSettings(s);
     setNotice('');
     game.start(s);
+    startAudio();
     refresh();
   };
   const quit = () => {

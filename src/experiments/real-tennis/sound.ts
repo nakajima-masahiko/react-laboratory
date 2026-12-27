@@ -64,6 +64,9 @@ export class TennisSound {
       } else if (e.type === 'bounce') {
         this.tone(190, 80, 0.16, 0.07);
         this.burst(900, 1, 0.12, 0.05);
+      } else if (e.type === 'beat') {
+        // 等間隔の拍で、次の瞬間を耳でも予測できるようにする
+        this.tone(e.left > 0 ? 620 : 1040, e.left > 0 ? 600 : 1000, e.left > 0 ? 0.13 : 0.24, e.left > 0 ? 0.05 : 0.11);
       } else if (e.type === 'net') this.burst(320, 0.8, 0.35, 0.2);
       else if (e.type === 'miss') this.burst(700, 0.6, 0.1, 0.18);
       else if (e.type === 'point' || e.type === 'over') {

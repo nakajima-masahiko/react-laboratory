@@ -187,21 +187,38 @@
 .rt-hint.is-now { background: var(--rt-ball); color: var(--rt-ink); font-size: clamp(16px, 4.6vw, 20px); }
 .rt-now {
   position: absolute;
-  left: 50%;
-  top: 30%;
-  transform: translateX(-50%);
-  padding: 4px 22px;
+  left: var(--cue-x, 50%);
+  top: var(--cue-y, 30%);
+  transform: translate(-50%, -100%);
+  padding: 2px 16px;
   border-radius: 999px;
   background: var(--rt-ball);
   color: var(--rt-ink);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 800;
+  white-space: nowrap;
 }
+.rt-meter { display: flex; align-items: center; gap: 8px; }
+.rt-meter em { white-space: nowrap; font-size: 12px; font-style: normal; }
+.rt-meter div { position: relative; width: 150px; height: 12px; border-radius: 6px; background: var(--rt-panel); }
+.rt-meter u { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--rt-ball); }
+.rt-meter i { position: absolute; top: -5px; width: 6px; height: 22px; margin-left: -3px; border: 1px solid var(--rt-ink); border-radius: 3px; background: var(--rt-white); }
 .rt-side { position: absolute; inset: 0 50% 0 0; background: #e4f53c26; border-right: 2px solid var(--rt-ball); }
 .rt-side.is-right { inset: 0 0 0 50%; border-right: 0; border-left: 2px solid var(--rt-ball); }
 
 /* --- かんたん操作 --- */
 .rt-tap { position: absolute; inset: 0; z-index: 2; touch-action: none; cursor: pointer; }
+.rt-tap span {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--rt-glass);
+  font-weight: 700;
+  pointer-events: none;
+}
+.rt-tap span + span { left: auto; right: max(16px, env(safe-area-inset-right)); }
 .rt-tap i {
   position: absolute;
   width: 70px;
@@ -358,7 +375,7 @@
   .rt-title { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 4vw; transform: none; max-height: calc(100% - 76px); gap: 10px; padding: 16px; }
   .rt-title h1 { font-size: 26px; }
   .rt-hint { bottom: 190px; }
-  .rt-hint.is-low { bottom: 72px; }
+  .rt-hint.is-low { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); }
   .rt-lab-panel { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 148px); right: 12px; width: auto; max-height: 34%; }
   .rt-chips { flex-wrap: nowrap; overflow-x: auto; }
   .rt-chips button { flex: none; }

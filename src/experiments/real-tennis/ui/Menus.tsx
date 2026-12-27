@@ -56,7 +56,7 @@ export function PauseMenu({ simple, touch, onResume, onQuit }: { simple: boolean
       {simple ? (
         <dl className="rt-help">
           <div><dt>サーブ</dt><dd>画面を1回{touch ? 'タップ' : 'クリック（SPACE でも可）'}</dd></div>
-          <div><dt>打ち返す</dt><dd>縮む輪が内側の輪に重なったら{touch ? 'タップ' : 'クリック'}</dd></div>
+          <div><dt>打ち返す</dt><dd>外の輪が内側に重なる瞬間に{touch ? 'タップ' : 'クリック'}</dd></div>
           <div><dt>狙い</dt><dd>画面の右側なら右へ、左側なら左へ飛ぶ</dd></div>
           <div><dt>押さないと</dt><dd>自動でゆるく返す。走るのも自動</dd></div>
         </dl>

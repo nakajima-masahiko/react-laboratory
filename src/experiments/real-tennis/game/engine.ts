@@ -25,6 +25,8 @@ export interface TennisInput {
 export type GameEvent =
   | { type: 'hit'; side: Side; speed: number; shot: ShotType | 'serve'; quality: number; timing: number; auto?: boolean }
   | { type: 'bounce'; x: number; z: number; speed: number }
+  /** かんたん操作の合図の拍。left = 0 が打つ瞬間 */
+  | { type: 'beat'; left: number }
   | { type: 'net' }
   | { type: 'miss'; side: Side }
   | { type: 'call'; text: string; tone: 'good' | 'bad' | 'plain' }
@@ -35,19 +37,27 @@ interface Level {
   speed: number; react: number; quality: number; spread: number; power: number; aim: number; serve: number;
   /** かんたん操作の打球の乱れやすさ。[押したとき, 押さずに自動で返したとき] */
   simple: [number, number];
+  /** かんたん操作で、押す瞬間を過ぎてから当たるまでの試合時計の速さ。小さいほど待ってくれる */
+  hold: number;
 }
 const LEVELS: Record<Difficulty, Level> = {
-  easy: { speed: 4.1, react: 0.4, quality: 0.5, spread: 0.24, power: 0.76, aim: 0.25, serve: 0.72, simple: [0.55, 1.15] },
-  normal: { speed: 4.6, react: 0.3, quality: 0.72, spread: 0.2, power: 0.9, aim: 0.55, serve: 0.86, simple: [0.85, 1.9] },
-  hard: { speed: 5.3, react: 0.2, quality: 0.88, spread: 0.14, power: 1.04, aim: 0.8, serve: 0.98, simple: [1, 2.4] },
+  easy: { speed: 4.1, react: 0.4, quality: 0.5, spread: 0.24, power: 0.76, aim: 0.25, serve: 0.72, simple: [0.55, 1.15], hold: 0.25 },
+  normal: { speed: 4.6, react: 0.3, quality: 0.72, spread: 0.2, power: 0.9, aim: 0.55, serve: 0.86, simple: [0.85, 1.9], hold: 0.3 },
+  hard: { speed: 5.3, react: 0.2, quality: 0.88, spread: 0.14, power: 1.04, aim: 0.8, serve: 0.98, simple: [1, 2.4], hold: 0.36 },
 };
 
 /** インパクトのこの秒数前に押すとちょうどよい */
 export const IDEAL_LEAD = 0.38;
 /** かんたん操作で、インパクトのこの秒数前に押すとちょうどよい。球が体に届く直前 */
 export const SIMPLE_LEAD = 0.14;
-/** かんたん操作で PERFECT になる幅（試合時計の秒） */
-export const SIMPLE_WINDOW = 0.11;
+/** 合図が始まってから、ちょうどよい瞬間までの試合時計の秒。この間は速さを変えず、次を予測できるようにする */
+export const CUE_SPAN = 0.72;
+/** 合図の間の、実時間に対する試合時計の速さ */
+const CUE_PACE = 0.6;
+/** 等間隔の拍。ちょうどよい瞬間までの試合時計の秒で、最後の 0 が打つ瞬間 */
+const BEATS = [0.48, 0.24, 0];
+/** PERFECT になる範囲（実時間の秒、早い側と遅い側）。合図を見てから押す人のために遅い側を広くする */
+export const PERFECT_RANGE = [-0.13, 0.36] as const;
 /** これより遅いと振り遅れ */
 export const LAST_LEAD = 0.12;
 /** これより前は受け付けない */
@@ -101,7 +111,6 @@ export class Tennis {
   frozen = false;
   /** かんたん操作で、次の打球のために押された内容 */
   tap: { aim: TennisInput; quality: number; timing: number; early: boolean } | null = null;
-  private pace = 1;
   input: TennisInput = { x: 0, y: 0 };
   events: GameEvent[] = [];
   call = '';
@@ -116,6 +125,8 @@ export class Tennis {
   private tossed = false;
   private path: PathPoint[] = [];
   private pathStart = 0;
+  /** 相手の球がこのまま外れる。押す合図を出さずに見送る */
+  letGo = false;
   private lastHitter: Side = 0;
   private bounces = 0;
   private serving = false;
@@ -227,10 +238,42 @@ export class Tennis {
     return this.lesson >= LESSON.length;
   }
 
+  /** ちょうどよい瞬間までの試合時計の秒。過ぎると負。かんたん操作で球を待っている間だけ */
+  get cueLeft(): number | null {
+    const plan = this.simple && !this.letGo && !this.fighters[0].swing?.done ? this.playerPlan : null;
+    return plan && plan.at - SIMPLE_LEAD - this.time - this.lag;
+  }
+  /** もう打つと決まったか */
+  get tapped(): boolean {
+    return this.tap !== null && !this.tap.early;
+  }
   /** かんたん操作で、いま押すとちょうどよいか */
   get tapNow(): boolean {
-    const plan = this.simple && !(this.tap && !this.tap.early) ? this.playerPlan : null;
-    return plan !== null && Math.abs(plan.at - this.time - SIMPLE_LEAD) < SIMPLE_WINDOW;
+    const left = this.cueLeft;
+    return left !== null && !this.tapped && left <= 0.03;
+  }
+  /** 描画用。まだ刻みに満たず、試合時計に入っていない秒 */
+  get lag(): number {
+    return this.phase === 'paused' || this.frozen ? 0 : this.acc * this.pace;
+  }
+
+  /** 実時間に対する試合時計の速さ */
+  private get pace(): number {
+    if (!this.simple) return 1;
+    const plan = this.letGo || this.fighters[0].swing?.done ? null : this.playerPlan;
+    const left = plan ? plan.at - SIMPLE_LEAD - this.time : Infinity;
+    if (left > CUE_SPAN) return 0.9;
+    // 押したらすぐ当てて、押した手応えにする
+    if (this.tapped) return 1.5;
+    return left > 0 ? CUE_PACE : LEVELS[this.difficulty].hold;
+  }
+
+  /** いまから打点までの球の通り道 */
+  incoming(count: number): Vec3[] {
+    const plan = this.playerPlan;
+    if (!plan) return [];
+    const path = this.path.filter((p) => this.pathStart + p.t > this.time && this.pathStart + p.t < plan.at);
+    return Array.from({ length: Math.min(count, path.length) }, (_, i) => path[Math.floor((i * path.length) / Math.min(count, path.length))].p);
   }
 
   /** かんたん操作。1 回押すだけでサーブも返球もできる */
@@ -241,13 +284,15 @@ export class Tennis {
       return;
     }
     const plan = this.playerPlan;
-    if (!plan || this.fighters[0].swing?.done || (this.tap && !this.tap.early)) return;
+    const left = this.cueLeft;
+    if (!plan || left === null || this.tapped) return;
     const step = this.lessonStep;
     if (step?.freeze && (!this.frozen || aim.x * step.side < 0 || (step.side !== 0 && Math.abs(aim.x) < 0.1))) return;
-    const timing = SIMPLE_LEAD - (plan.at - this.time);
+    // 実時間でのずれ。早い = 負
+    const timing = -left / (left > 0 ? CUE_PACE : LEVELS[this.difficulty].hold);
     // 早すぎるときは狙いだけ受け取り、もう一度押せるようにする
-    const early = timing < -0.5;
-    const quality = clamp(1 - Math.max(0, Math.abs(timing) - SIMPLE_WINDOW) / 0.9, 0.55, 1);
+    const early = timing < -0.7;
+    const quality = clamp(1 - Math.max(0, PERFECT_RANGE[0] - timing, timing - PERFECT_RANGE[1]) / 0.9, 0.55, 1);
     this.tap = { aim, early, timing, quality: early ? 0.55 : quality };
     this.frozen = false;
   }
@@ -366,12 +411,23 @@ export class Tennis {
     this.events.push({ type: 'hit', side, speed: kmh, shot: 'serve', quality: s.quality, timing: s.timing });
   }
 
+  /** 相手の打球の最初のバウンドが、コート（サーブならサービスボックス）に入るか */
+  private landsIn(): boolean {
+    const land = this.path.find((p) => p.bounces === 1);
+    if (!land) return false;
+    const [x, , z] = land.p;
+    if (this.phase !== 'toss') return z > 0 && inSingles(x, z);
+    const right = this.score.deuceSide ? 1 : -1;
+    return inServiceBox(x, z, 1, right);
+  }
+
   private launch(side: Side, ball: BallState): void {
     this.ball = ball;
     this.lastHitter = side;
     this.bounces = 0;
     this.path = predictPath(ball);
     this.pathStart = this.time;
+    this.letGo = this.simple && side === 1 && !this.landsIn();
     const receiver = this.fighters[other(side)];
     if (side === 1) this.tap = null;
     receiver.plan = null;
@@ -568,7 +624,9 @@ export class Tennis {
         moveFighter(f, 0, 0, STEP);
         return;
       }
-      if (this.replan <= 0) f.plan = this.makePlan(f, 'drive');
+      // 合図が始まったら打点を動かさない
+      const cued = human && this.simple && f.plan !== null && f.plan.at - SIMPLE_LEAD - this.time <= CUE_SPAN;
+      if (this.replan <= 0 && !cued) f.plan = this.makePlan(f, 'drive');
       if (human && !this.assist) {
         moveFighter(f, this.input.x * f.maxSpeed, -this.input.y * f.maxSpeed, STEP);
         return;
@@ -583,7 +641,7 @@ export class Tennis {
         return;
       }
       runTo(f, f.plan.x, f.plan.z, STEP, f.plan.at - this.time);
-      if (human && this.simple && f.plan.at - this.time < IDEAL_LEAD) {
+      if (human && this.simple && !this.letGo && f.plan.at - this.time < IDEAL_LEAD) {
         f.swing = { ...f.plan, shot: 'drive', quality: 0.5, timing: 0, done: false, hit: false };
       }
       if (!human && f.plan.at - this.time < IDEAL_LEAD) {
@@ -609,13 +667,9 @@ export class Tennis {
 
   /** 実時間 dt 秒ぶん進める */
   update(dt: number): void {
-    // かんたん操作では、球が近づくと少しゆっくりにして、押す時を見分けやすくする
-    const plan = this.simple && this.phase === 'rally' ? this.playerPlan : null;
-    const near = plan !== null && !this.fighters[0].swing?.done && plan.at - this.time < 0.8;
-    this.pace += ((near ? 0.6 : this.simple ? 0.9 : 1) - this.pace) * Math.min(1, dt * 10);
-    this.acc = Math.min(this.acc + dt * this.pace, 0.1);
-    while (this.acc >= STEP) {
-      this.acc -= STEP;
+    this.acc = Math.min(this.acc + dt, 0.1);
+    for (let need = STEP / this.pace; this.acc >= need; need = STEP / this.pace) {
+      this.acc -= need;
       this.tick();
     }
   }
@@ -628,6 +682,11 @@ export class Tennis {
       if (this.frozen) return;
     }
     this.time += STEP;
+    const cue = this.simple && !this.letGo && !this.tapped && !this.fighters[0].swing?.done ? this.playerPlan : null;
+    if (cue) {
+      const left = cue.at - SIMPLE_LEAD - this.time;
+      for (const b of BEATS) if (left <= b && left + STEP > b) this.events.push({ type: 'beat', left: b });
+    }
     this.replan = this.replan <= 0 ? 0.05 : this.replan - STEP;
     if (this.phase === 'serve') {
       this.wait -= STEP;

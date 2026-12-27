@@ -73,10 +73,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     const hint = page.locator('.rt-hint');
     const tapSide = (x: number) => page.touchscreen.tap(viewport.width * x, viewport.height * 0.6);
     // 球が止まって待つので、案内どおりに押せば進む
-    for (const [text, x, next] of [['いま！ 画面をタップ', 0.5, '2 / 5'], ['いま！ 画面の右側', 0.8, '3 / 5'], ['いま！ 画面の左側', 0.2, '4 / 5']] as const) {
-      await expect(hint).toContainText(text, { timeout: 40_000 });
+    for (const [text, x, next] of [['画面をタップ', 0.5, '2 / 5'], ['画面の右側', 0.8, '3 / 5'], ['画面の左側', 0.2, '4 / 5']] as const) {
+      await expect(page.locator('.rt-hint.is-now')).toContainText(text, { timeout: 40_000 });
+      // 合図の文字は、打点のそばで画面の中に出る
+      await expect(page.locator('.rt-now')).toBeInViewport({ ratio: 1 });
       await expect(hint).toBeInViewport({ ratio: 1 });
       await tapSide(x);
+      await expect(page.locator('.rt-meter')).toBeVisible();
       await expect(page.locator('.rt-practice')).toContainText(next, { timeout: 20_000 });
     }
     const done = page.getByRole('dialog', { name: '体験の終わり' });

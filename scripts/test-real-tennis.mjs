@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../src/experiments/real-tennis/', import.meta.url);
 const load = (path) => import(new URL(path, root).href);
 const { solveShot, predictPath } = await load('game/ball.ts');
-const { Tennis, IDEAL_LEAD, SIMPLE_LEAD } = await load('game/engine.ts');
+const { Tennis, IDEAL_LEAD, SIMPLE_LEAD, CUE_SPAN } = await load('game/engine.ts');
 const { Score } = await load('game/score.ts');
 const { contactOffset } = await load('game/contact.ts');
 const { inServiceBox } = await load('game/court.ts');
@@ -278,6 +278,55 @@ test('かんたん操作: 押した側へ飛ぶ', () => {
     for (let i = 0; i < 600 && !t.events.some((e) => e.type === 'bounce'); i++) t.tick();
     assert.ok(t.events.find((e) => e.type === 'bounce').x * x > 0);
   }
+});
+
+test('打つ合図: 一定の速さで縮み、等間隔の拍が鳴り、押す瞬間は飛ばない', () => {
+  const t = new Tennis(set, set, 4);
+  t.start({ mode: 'match', difficulty: 'easy', games: 2, assist: true, simple: true });
+  let prev = null;
+  let real = 0;
+  let beats = [];
+  let checked = 0;
+  while (checked < 12 && real < 600) {
+    t.update(1 / 60);
+    real += 1 / 60;
+    if (t.phase === 'serve' && t.server === 0) t.tapAt({ x: 0, y: 0 });
+    const left = t.cueLeft;
+    if (left !== null && prev !== null && prev < CUE_SPAN - 0.02 && left > 0) {
+      assert.ok(Math.abs(prev - left - 0.6 / 60) < 1e-6, `${prev} -> ${left}`);
+    }
+    for (const e of t.events) {
+      if (e.type === 'beat') beats.push(real);
+      if (e.type === 'hit') beats = [];
+      if (e.type === 'beat' && e.left === 0) {
+        assert.equal(beats.length, 3);
+        assert.ok(Math.abs(beats[2] - 2 * beats[1] + beats[0]) < 0.04);
+        checked++;
+      }
+    }
+    if (left !== null && left <= 0) t.tapAt({ x: 0.5, y: 0 });
+    prev = left;
+    t.events = [];
+  }
+  assert.equal(checked, 12);
+});
+
+test('打つ合図: 外れる球には合図を出さず、出した球は必ず入っている', () => {
+  const t = new Tennis(set, set, 11);
+  t.start({ mode: 'match', difficulty: 'easy', games: 4, assist: true, simple: true });
+  let outs = 0;
+  for (let i = 0; i < 120 * 1200 && t.phase !== 'over'; i++) {
+    t.tick();
+    if (t.phase === 'serve' && t.server === 0) t.tapAt({ x: 0, y: 0 });
+    if (t.letGo) assert.equal(t.cueLeft, null);
+    for (const e of t.events) {
+      if (e.type !== 'call' || t.fighters[0].swing?.done) continue;
+      const out = /^(アウト|ネット|フォルト|ダブルフォルト)/.test(e.text) && t.lastHitter === 1;
+      if (out) { outs++; assert.ok(t.letGo, e.text); }
+    }
+    t.events = [];
+  }
+  assert.ok(outs > 0);
 });
 
 test('遊び方の体験: 押すまで球が止まり、指定した側だけ受け付け、最後まで進む', () => {

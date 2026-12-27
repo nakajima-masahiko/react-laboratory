@@ -1,6 +1,6 @@
 /** three.js の描画ループ。試合 (Tennis) の状態を読むだけで、書き換えない */
 import * as THREE from 'three';
-import { IDEAL_LEAD, FIRST_LEAD, SIMPLE_LEAD, SIMPLE_WINDOW } from '../game/engine';
+import { IDEAL_LEAD, FIRST_LEAD, CUE_SPAN } from '../game/engine';
 import type { GameEvent, Tennis } from '../game/engine';
 import { BALL_RADIUS } from '../game/court';
 import { indexAtTime, timeAtIndex } from '../motion/skeleton';
@@ -99,6 +99,23 @@ export function mountScene(
   const core = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 36), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
   ring.renderOrder = core.renderOrder = 5;
   scene.add(ring, core);
+  // --- かんたん操作の合図。目が球を追ったまま見える打点に、まとめて出す ---
+  const cueColor = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, side: THREE.DoubleSide, depthTest: false, toneMapped: false });
+  const cueFill = cueColor.clone();
+  const closing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), cueColor.clone());
+  const target = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), cueColor);
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48), cueFill);
+  const cue = new THREE.Group();
+  cue.add(fill, target, closing);
+  cue.children.forEach((c) => { c.renderOrder = 6; });
+  scene.add(cue);
+  const DOTS = 14;
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#f1ff7a', transparent: true, opacity: 0.6, depthWrite: false }), DOTS);
+  dots.frustumCulled = false;
+  scene.add(dots);
+  let pulse = 0;
+  /** 合図の画面上の位置を HTML 側へ渡す要素 */
+  const around = host.parentElement ?? host;
   // --- 狙いの印 ---
   const aim = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 36), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
   aim.rotation.x = -Math.PI / 2;
@@ -142,7 +159,7 @@ export function mountScene(
     const m = f.motions.serve;
     const at = game.phase === 'serve' || (game.phase === 'paused' && game.serveAt < game.time - 5) ? game.time - timeAtIndex(m, 0) : game.serveAt;
     const busy = serving && !f.swing && game.time - at < m.followTime + 0.25;
-    const frame = rigs[i].update(f, game.time, dt, game.phase, busy ? { at } : null);
+    const frame = rigs[i].update(f, game.time + game.lag, dt, game.phase, busy ? { at } : null);
     athletes[i].group.position.set(f.x, 0, f.z);
     athletes[i].group.rotation.y = f.sign > 0 ? 0 : Math.PI;
     athletes[i].update(frame);
@@ -188,6 +205,11 @@ export function mountScene(
 
   const drawCamera = (dt: number) => {
     if (camera.view?.enabled) camera.clearViewOffset();
+    // 縦長の画面と低い画面では選手を上げて、親指や案内で打点が隠れないようにする
+    if (game.simple && (portrait || host.clientHeight < 480) && game.phase !== 'title') {
+      const [w, h] = [host.clientWidth, host.clientHeight];
+      camera.setViewOffset(w, h, 0, h * 0.12, w, h);
+    }
     // タイトルでは選手をパネルの外に見せる
     if (game.phase === 'title') {
       const [w, h] = [host.clientWidth, host.clientHeight];
@@ -219,11 +241,54 @@ export function mountScene(
     camera.lookAt(look);
   };
 
+  const drawCue = (dt: number) => {
+    pulse = Math.max(0, pulse - dt * 5);
+    const left = game.cueLeft;
+    const plan = game.playerPlan;
+    cue.visible = left !== null && plan !== null;
+    dots.visible = cue.visible && !game.tapped;
+    if (left === null || !plan) return;
+    cue.position.set(...plan.point);
+    cue.quaternion.copy(camera.quaternion);
+    // 画面の大きさによらず、指で隠れにくく見やすい大きさにする
+    const depth = cue.position.clone().sub(camera.position).dot(camera.getWorldDirection(V));
+    const px = Math.max(24, Math.min(46, Math.min(host.clientWidth, host.clientHeight) * 0.075));
+    const size = (px / host.clientHeight) * 2 * depth * Math.tan((camera.fov * Math.PI) / 360);
+    const now = left <= 0.03;
+    const good = game.tapped ? (game.tap?.quality ?? 0) > 0.92 : now;
+    const color = game.tapped && !good ? '#ff9b6b' : good ? '#e8ff3c' : '#ffffff';
+    cueColor.color.set(color);
+    cueFill.color.set(color);
+    cueFill.opacity = game.tapped ? 0.75 : now ? 0.3 : 0.06 + pulse * 0.2;
+    target.scale.setScalar(size * (1 + pulse * 0.12));
+    fill.scale.copy(target.scale);
+    // 外の輪は、一定の速さで縮む。速さが変わると、重なる瞬間を予測できない
+    closing.visible = !game.tapped && left > 0 && left <= CUE_SPAN;
+    closing.scale.setScalar(size * (1 + (3.2 * left) / CUE_SPAN));
+    // 「いま！」の文字を打点のそばに出す
+    V.copy(cue.position).project(camera);
+    around.style.setProperty('--cue-x', `${((V.x + 1) / 2) * host.clientWidth}px`);
+    around.style.setProperty('--cue-y', `${((1 - V.y) / 2) * host.clientHeight - px * 1.5}px`);
+    if (dots.visible) {
+      const points = game.incoming(DOTS);
+      for (let i = 0; i < DOTS; i++) {
+        const p = points[i];
+        const s = p ? 0.012 * Math.max(4, camera.position.z - p[2]) * 0.45 : 0;
+        M.makeScale(s, s, s);
+        if (p) M.setPosition(p[0], p[1], p[2]);
+        dots.setMatrixAt(i, M);
+      }
+      dots.instanceMatrix.needsUpdate = true;
+    }
+  };
+
   const drawGuides = (dt: number) => {
+    drawCue(dt);
     const plan = game.playerPlan;
     let at: number | null = null;
-    let lead = game.simple ? SIMPLE_LEAD : IDEAL_LEAD;
-    if (plan && !(game.fighters[0].swing?.done)) {
+    let lead = IDEAL_LEAD;
+    if (game.simple) at = null;
+    else if (plan && !(game.fighters[0].swing?.done)) {
       V.set(...plan.point);
       at = plan.at;
     } else if (game.phase === 'toss' && game.server === 0 && !game.serveSwing) {
@@ -234,16 +299,14 @@ export function mountScene(
     }
     const left = at === null ? -1 : at - game.time;
     const show = left > 0 && left < FIRST_LEAD;
-    const pressed = game.simple ? game.tap !== null && !game.tap.early : (game.fighters[0].swing ?? game.serveSwing) !== null;
+    const pressed = (game.fighters[0].swing ?? game.serveSwing) !== null;
     ring.visible = core.visible = show && !pressed;
     if (show) {
       const off = left - lead;
-      const big = game.simple ? 1.9 : 1;
-      const size = 0.155 * big + Math.max(0, off) * 0.95 * big;
-      const good = Math.abs(off) < (game.simple ? SIMPLE_WINDOW : 0.07);
+      const size = 0.155 + Math.max(0, off) * 0.95;
+      const good = Math.abs(off) < 0.07;
       // 重なったら内側の輪を消し、色の変わった輪を見せる
       core.visible = ring.visible && !good;
-      core.scale.setScalar(big);
       ring.position.copy(V);
       core.position.copy(V);
       ring.scale.setScalar(size);
@@ -276,9 +339,11 @@ export function mountScene(
       history.length = 0;
       return;
     }
-    ball.position.set(...game.ball.p);
+    // 刻みの間を補い、球が近づいてゆっくりになってもなめらかに動かす
+    const lag = game.phase === 'rally' ? game.lag : 0;
+    ball.position.set(...game.ball.p).addScaledVector(V.set(...game.ball.v), lag);
     // 遠くの球が見えなくならないよう、離れるほどわずかに大きくする
-    ball.scale.setScalar(1 + Math.max(0, camera.position.distanceTo(ball.position) - 8) * 0.045);
+    ball.scale.setScalar(1 + Math.max(0, camera.position.distanceTo(ball.position) - 8) * 0.045 + (game.simple ? 0.5 : 0));
     history.unshift(ball.position.clone());
     if (history.length > TRAIL) history.length = TRAIL;
     for (let i = 0; i < TRAIL; i++) {
@@ -293,7 +358,7 @@ export function mountScene(
   let last = performance.now();
   let fps = 60;
   let report = 0;
-  let cue = false;
+  let told = false;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const real = Math.min(0.25, (now - last) / 1000);
@@ -302,7 +367,7 @@ export function mountScene(
     clock += dt;
     if (real > 0) fps += (1 / real - fps) * 0.05;
     if (lab.active) {
-      ball.visible = trail.visible = ring.visible = core.visible = aim.visible = mark.visible = false;
+      ball.visible = trail.visible = ring.visible = core.visible = aim.visible = mark.visible = cue.visible = dots.visible = false;
       drawLab(dt);
       athletes.forEach((a) => a.setSkeleton(lab.skeleton));
     } else {
@@ -315,6 +380,7 @@ export function mountScene(
         for (const e of events) {
           if (e.type === 'bounce') { mark.position.set(e.x, 0.012, e.z); markAge = 0; }
           if (e.type === 'hit') rigs[e.side === 0 ? 1 : 0].splitStep();
+          if (e.type === 'beat') pulse = 1;
           if (e.type === 'point') cheer = 1;
           if (e.type === 'over') cheer = 1.6;
         }
@@ -336,7 +402,7 @@ export function mountScene(
     renderer.render(scene, camera);
     report += real;
     // 「いま！」の合図は、定期の更新を待たずに出す
-    if (report > 0.1 || game.tapNow !== cue) { report = 0; cue = game.tapNow; onFrame(fps); }
+    if (report > 0.1 || game.tapNow !== told) { report = 0; told = game.tapNow; onFrame(fps); }
   };
   const lost = (e: Event) => {
     e.preventDefault();

@@ -8,7 +8,7 @@ import { mountScene } from './render/scene';
 import type { LabState, SceneOptions } from './render/scene';
 import { TennisSound } from './sound';
 
-export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number }
+export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number; offset?: number }
 
 const SHOT_KEYS: Record<string, ShotType> = {
   Space: 'drive', KeyZ: 'drive', KeyJ: 'drive', KeyX: 'slice', KeyK: 'slice', KeyC: 'lob', KeyL: 'lob',
@@ -16,6 +16,11 @@ const SHOT_KEYS: Record<string, ShotType> = {
 const MOVE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 
 function feedbackOf(e: Extract<GameEvent, { type: 'hit' }>, id: number): Feedback {
+  if (e.auto === false) {
+    // かんたん操作。押した瞬間のずれを、そのまま見せる
+    const tone = e.quality > 0.92 ? 'perfect' : e.timing < 0 ? 'early' : 'late';
+    return { id, tone, speed: e.speed, offset: e.timing, text: { perfect: 'PERFECT', early: '早い', late: '遅い' }[tone] };
+  }
   if (e.auto) return { id, tone: 'auto', speed: e.speed, text: '自動で返球' };
   const tone = e.quality > 0.92 ? 'perfect' : e.quality > 0.68 ? 'good' : e.timing < 0 ? 'early' : 'late';
   return { id, tone, speed: e.speed, text: { perfect: 'PERFECT', good: 'GOOD', early: '早い', late: '遅い' }[tone] };
@@ -36,6 +41,7 @@ export function useTennis(playerSet: MotionSet) {
   const [attempt, setAttempt] = useState(0);
   const [audio, setAudio] = useState(false);
   const [light, setLight] = useState(() => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
+  const muted = useRef(false);
   const held = useRef(new Set<string>());
 
   useEffect(() => {
@@ -70,7 +76,12 @@ export function useTennis(playerSet: MotionSet) {
           el, game, lab, options,
           (events) => {
             sound.play(events);
-            for (const e of events) if (e.type === 'hit' && e.side === 0) setFeedback(feedbackOf(e, ++count));
+            for (const e of events) {
+              if (e.type !== 'hit' || e.side !== 0) continue;
+              setFeedback(feedbackOf(e, ++count));
+              // 対応する端末（主に Android）だけ、手応えを振動で返す
+              if (e.auto === false) navigator.vibrate?.(e.quality > 0.92 ? 28 : 12);
+            }
           },
           (v) => {
             setFps(v);
@@ -146,7 +157,14 @@ export function useTennis(playerSet: MotionSet) {
     }, [lab]),
     tapAt: useCallback((v: TennisInput) => { game.tapAt(v); }, [game]),
     setInput: useCallback((v: TennisInput) => { game.input = v; }, [game]),
-    toggleAudio: useCallback(() => void sound.toggle().then(setAudio), [sound]),
+    toggleAudio: useCallback(() => {
+      muted.current = sound.enabled;
+      void sound.toggle().then(setAudio);
+    }, [sound]),
+    /** 試合の始めに音を出す。自分で切った人には出さない */
+    startAudio: useCallback(() => {
+      if (!sound.enabled && !muted.current) void sound.toggle().then(setAudio);
+    }, [sound]),
     retry: useCallback(() => { setError(''); setAttempt((a) => a + 1); }, []),
   };
 }
