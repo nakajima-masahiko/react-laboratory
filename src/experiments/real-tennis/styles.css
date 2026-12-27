@@ -11,6 +11,8 @@
   --rt-bad: #ff8f7d;
   --rt-gap: 8px;
   --rt-radius: 12px;
+  /* スマートフォンの「戻る」は画面の左右の端から始まる。指をずらす操作は、その帯の外に置く */
+  --rt-edge: 48px;
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -25,6 +27,8 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* 横へずらす指の動きで、ブラウザが前のページへ戻らないようにする */
+html:has(.real-tennis) { overscroll-behavior: none; }
 .real-tennis * { box-sizing: border-box; }
 .real-tennis h1,
 .real-tennis h2,
@@ -58,23 +62,11 @@
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   pointer-events: none;
 }
 .rt-bar > * { pointer-events: auto; }
-.rt-bar span { display: flex; gap: 6px; }
-.rt-bar a {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--rt-radius);
-  color: var(--rt-white);
-  background: var(--rt-glass);
-  text-decoration: none;
-  font-weight: 600;
-}
 .rt-fps { position: absolute; left: 0; bottom: 0; opacity: 0; pointer-events: none; }
 
 /* --- タイトル --- */
@@ -236,7 +228,7 @@
 .rt-skill {
   position: absolute;
   z-index: 3;
-  right: max(14px, env(safe-area-inset-right));
+  right: max(var(--rt-edge), env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
   display: grid;
   grid-template: 'lob drop' 66px 'slice drive' 92px / 78px 104px;
@@ -269,7 +261,7 @@
 .rt-touch { position: absolute; inset: auto 0 0; z-index: 3; pointer-events: none; }
 .rt-stick {
   position: absolute;
-  left: max(18px, env(safe-area-inset-left));
+  left: max(18px, min(var(--rt-edge), 50vw - 164px), env(safe-area-inset-left));
   bottom: max(22px, env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
@@ -284,7 +276,7 @@
 .rt-stick i { width: 54px; height: 54px; border-radius: 50%; background: var(--rt-white); opacity: 0.9; }
 .rt-shots {
   position: absolute;
-  right: max(18px, env(safe-area-inset-right));
+  right: max(18px, min(var(--rt-edge), 50vw - 164px), env(safe-area-inset-right));
   bottom: max(22px, env(safe-area-inset-bottom));
   width: 176px;
   height: 160px;
@@ -405,6 +397,12 @@
   color: var(--rt-ink) !important;
 }
 
+@media (min-width: 641px) {
+  /* 右上のボタンと並べても重ならない幅があれば、得点を一番上に置く */
+  .rt-score,
+  .rt-practice { top: max(10px, env(safe-area-inset-top)); }
+  .rt-chance { top: calc(max(10px, env(safe-area-inset-top)) + 74px); }
+}
 @media (max-width: 640px) and (orientation: portrait) {
   .rt-title { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 4vw; transform: none; max-height: calc(100% - 76px); gap: 10px; padding: 16px; }
   .rt-title h1 { font-size: 26px; }
@@ -435,7 +433,7 @@
   .rt-timeline button { padding: 0 8px; white-space: nowrap; }
   .rt-timeline input { flex-basis: 60px; min-width: 60px; }
   .rt-hint { bottom: 12px; }
-  .rt-hint.is-skill { left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 236px); transform: none; border-radius: 14px; white-space: normal; }
+  .rt-hint.is-skill { left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 270px); transform: none; border-radius: 14px; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rt-feedback { animation-timing-function: step-end; }

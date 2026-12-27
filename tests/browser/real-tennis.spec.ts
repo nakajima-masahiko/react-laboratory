@@ -119,6 +119,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(page.locator('.rt-hint')).toBeInViewport({ ratio: 1 });
       await expect(button).toBeInViewport({ ratio: 1 });
       const box = (await button.boundingBox())!;
+      // 端末の「戻る」が始まる画面の端から離れている
+      expect(viewport.width - box.x - box.width).toBeGreaterThanOrEqual(44);
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       await touch('touchStart', x, y);
       if (dx) await touch('touchMove', x + dx, y);
@@ -130,6 +132,36 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await context.close();
   });
 }
+
+test('ためている間に「戻る」が働いても、ページを離れずに一時停止する', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('http://127.0.0.1:4173/react-laboratory/');
+  await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
+  const game = page.getByTestId('real-tennis');
+  await page.getByRole('button', { name: '打ち分け' }).tap();
+  await page.getByRole('button', { name: '遊び方を体験' }).tap();
+  const cdp = await context.newCDPSession(page);
+  for (let i = 0; i < 2; i++) {
+    const box = (await page.getByRole('button', { name: 'ドライブ', exact: true }).boundingBox())!;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 50, y: box.y + 40 }] });
+    await expect(page.locator('.is-held')).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(game).toHaveAttribute('data-phase', 'paused');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.getByRole('button', { name: '続ける' }).tap();
+    await expect(game).not.toHaveAttribute('data-phase', 'paused');
+    await expect(page.locator('.is-held, .rt-power')).toHaveCount(0);
+  }
+  // 画面のボタンでタイトルへ戻った後は、「戻る」1 回で一覧へ戻れる
+  await page.getByRole('button', { name: '一時停止' }).tap();
+  await page.getByRole('button', { name: 'タイトルへ' }).tap();
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.rtGuard))).toBe(false);
+  await page.evaluate(() => history.back());
+  await expect(game).toHaveCount(0);
+  await context.close();
+});
 
 test('タッチ端末では操作パッドで打てる', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

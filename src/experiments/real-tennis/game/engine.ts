@@ -231,6 +231,7 @@ export class Tennis {
   pause(): void {
     if (this.phase === 'paused' || this.phase === 'title' || this.phase === 'over') return;
     this.resumeTo = this.phase;
+    this.charge = null;
     this.phase = 'paused';
   }
   resume(): void {
