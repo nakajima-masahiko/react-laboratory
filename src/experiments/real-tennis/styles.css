@@ -101,7 +101,9 @@
 .rt-choice button { flex: 1; padding: 0 6px; white-space: nowrap; font-size: 13px; }
 .rt-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rt-actions button { padding: 0 6px; font-size: 13px; }
-.rt-title .is-primary { grid-column: 1 / -1; min-height: 52px; font-size: 16px; }
+.rt-title .rt-actions { grid-template-columns: repeat(6, 1fr); }
+.rt-title .rt-actions button { grid-column: span 2; }
+.rt-title .rt-actions .is-wide { grid-column: span 3; min-height: 52px; font-size: 15px; }
 
 /* --- 試合中 --- */
 .rt-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -161,6 +163,7 @@
 .rt-feedback span { font-weight: 600; }
 .rt-feedback.is-perfect b { color: var(--rt-ball); }
 .rt-feedback.is-good b { color: var(--rt-good); }
+.rt-feedback.is-auto b { font-size: 16px; }
 .rt-feedback.is-early b,
 .rt-feedback.is-late b { color: var(--rt-bad); }
 @keyframes rt-pop {
@@ -179,6 +182,37 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+.rt-hint.is-low { bottom: max(10px, env(safe-area-inset-bottom)); }
+.rt-hint.is-now { background: var(--rt-ball); color: var(--rt-ink); font-size: clamp(16px, 4.6vw, 20px); }
+.rt-now {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  padding: 4px 22px;
+  border-radius: 999px;
+  background: var(--rt-ball);
+  color: var(--rt-ink);
+  font-size: 26px;
+  font-weight: 800;
+}
+.rt-side { position: absolute; inset: 0 50% 0 0; background: #e4f53c26; border-right: 2px solid var(--rt-ball); }
+.rt-side.is-right { inset: 0 0 0 50%; border-right: 0; border-left: 2px solid var(--rt-ball); }
+
+/* --- かんたん操作 --- */
+.rt-tap { position: absolute; inset: 0; z-index: 2; touch-action: none; cursor: pointer; }
+.rt-tap i {
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  margin: -35px;
+  border: 4px solid var(--rt-ball);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: rt-ripple 0.45s ease-out both;
+}
+@keyframes rt-ripple { from { opacity: 1; scale: 0.4; } to { opacity: 0; scale: 1.2; } }
 
 /* --- タッチ操作 --- */
 .rt-touch { position: absolute; inset: auto 0 0; z-index: 3; pointer-events: none; }
@@ -324,6 +358,7 @@
   .rt-title { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 4vw; transform: none; max-height: calc(100% - 76px); gap: 10px; padding: 16px; }
   .rt-title h1 { font-size: 26px; }
   .rt-hint { bottom: 190px; }
+  .rt-hint.is-low { bottom: 72px; }
   .rt-lab-panel { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 148px); right: 12px; width: auto; max-height: 34%; }
   .rt-chips { flex-wrap: nowrap; overflow-x: auto; }
   .rt-chips button { flex: none; }
@@ -338,7 +373,7 @@
   .rt-title h1 { font-size: 22px; }
   .rt-title p { display: none; }
   .rt-choice { grid-template-columns: 78px 1fr; align-items: center; }
-  .rt-title .is-primary { min-height: 44px; }
+  .rt-title .rt-actions .is-wide { min-height: 44px; }
   .rt-lab-panel { width: 270px; max-height: calc(100% - 132px); padding: 10px; }
   .rt-chips { flex-wrap: nowrap; overflow-x: auto; }
   .rt-chips button { flex: none; }

@@ -25,6 +25,8 @@ export interface Swing extends HitPlan {
   done: boolean;
   /** 打点のずれ。描画で腕を伸ばす量に使う */
   hit: boolean;
+  /** かんたん操作で、押さずに自動で返した */
+  auto?: boolean;
 }
 
 export interface Fighter {

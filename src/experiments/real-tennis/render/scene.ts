@@ -1,6 +1,6 @@
 /** three.js の描画ループ。試合 (Tennis) の状態を読むだけで、書き換えない */
 import * as THREE from 'three';
-import { IDEAL_LEAD, FIRST_LEAD } from '../game/engine';
+import { IDEAL_LEAD, FIRST_LEAD, SIMPLE_LEAD, SIMPLE_WINDOW } from '../game/engine';
 import type { GameEvent, Tennis } from '../game/engine';
 import { BALL_RADIUS } from '../game/court';
 import { indexAtTime, timeAtIndex } from '../motion/skeleton';
@@ -94,8 +94,8 @@ export function mountScene(
   const history: THREE.Vector3[] = [];
 
   // --- タイミングの輪 ---
-  const ringMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, side: THREE.DoubleSide, depthTest: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), ringMaterial);
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, toneMapped: false, side: THREE.DoubleSide, depthTest: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), ringMaterial);
   const core = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 36), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
   ring.renderOrder = core.renderOrder = 5;
   scene.add(ring, core);
@@ -222,7 +222,7 @@ export function mountScene(
   const drawGuides = (dt: number) => {
     const plan = game.playerPlan;
     let at: number | null = null;
-    let lead = IDEAL_LEAD;
+    let lead = game.simple ? SIMPLE_LEAD : IDEAL_LEAD;
     if (plan && !(game.fighters[0].swing?.done)) {
       V.set(...plan.point);
       at = plan.at;
@@ -234,12 +234,16 @@ export function mountScene(
     }
     const left = at === null ? -1 : at - game.time;
     const show = left > 0 && left < FIRST_LEAD;
-    const pressed = game.fighters[0].swing ?? game.serveSwing;
+    const pressed = game.simple ? game.tap !== null && !game.tap.early : (game.fighters[0].swing ?? game.serveSwing) !== null;
     ring.visible = core.visible = show && !pressed;
     if (show) {
       const off = left - lead;
-      const size = 0.155 + Math.max(0, off) * 0.95;
-      const good = Math.abs(off) < 0.07;
+      const big = game.simple ? 1.9 : 1;
+      const size = 0.155 * big + Math.max(0, off) * 0.95 * big;
+      const good = Math.abs(off) < (game.simple ? SIMPLE_WINDOW : 0.07);
+      // 重なったら内側の輪を消し、色の変わった輪を見せる
+      core.visible = ring.visible && !good;
+      core.scale.setScalar(big);
       ring.position.copy(V);
       core.position.copy(V);
       ring.scale.setScalar(size);
@@ -250,10 +254,12 @@ export function mountScene(
     }
     const f = game.fighters[0];
     const aiming = game.phase === 'rally' ? game.playerPlan !== null : game.server === 0 && (game.phase === 'serve' || game.phase === 'toss');
-    aim.visible = aiming && !(f.swing?.done);
-    if (aim.visible) {
-      if (game.phase === 'rally') aim.position.set(Math.max(-3.7, Math.min(3.7, game.input.x * 3.45)), 0.03, -(game.input.y < 0 ? 9.4 + game.input.y * 3.2 : 9.4 + game.input.y * 1.25));
-      else aim.position.set((game.score.deuceSide ? -1 : 1) * 2.05 + game.input.x * 1.6, 0.03, -5.55);
+    // かんたん操作では、押すまで狙いが決まらない
+    const tapped = game.simple ? (game.phase === 'rally' ? game.tap?.aim : game.serveSwing?.aim) : game.input;
+    aim.visible = aiming && !(f.swing?.done) && tapped !== undefined;
+    if (aim.visible && tapped) {
+      if (game.phase === 'rally') aim.position.set(Math.max(-3.7, Math.min(3.7, tapped.x * 3.45)), 0.03, -(tapped.y < 0 ? 9.4 + tapped.y * 3.2 : 9.4 + tapped.y * 1.25));
+      else aim.position.set((game.score.deuceSide ? -1 : 1) * 2.05 + tapped.x * 1.6, 0.03, -5.55);
     }
     markAge += dt;
     mark.visible = markAge < 1.6;
@@ -287,6 +293,7 @@ export function mountScene(
   let last = performance.now();
   let fps = 60;
   let report = 0;
+  let cue = false;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const real = Math.min(0.25, (now - last) / 1000);
@@ -328,7 +335,8 @@ export function mountScene(
     } else slowSince = 0;
     renderer.render(scene, camera);
     report += real;
-    if (report > 0.1) { report = 0; onFrame(fps); }
+    // 「いま！」の合図は、定期の更新を待たずに出す
+    if (report > 0.1 || game.tapNow !== cue) { report = 0; cue = game.tapNow; onFrame(fps); }
   };
   const lost = (e: Event) => {
     e.preventDefault();

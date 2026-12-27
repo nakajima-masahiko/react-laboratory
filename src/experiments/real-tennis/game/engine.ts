@@ -23,7 +23,7 @@ export interface TennisInput {
 }
 
 export type GameEvent =
-  | { type: 'hit'; side: Side; speed: number; shot: ShotType | 'serve'; quality: number; timing: number }
+  | { type: 'hit'; side: Side; speed: number; shot: ShotType | 'serve'; quality: number; timing: number; auto?: boolean }
   | { type: 'bounce'; x: number; z: number; speed: number }
   | { type: 'net' }
   | { type: 'miss'; side: Side }
@@ -33,15 +33,21 @@ export type GameEvent =
 
 interface Level {
   speed: number; react: number; quality: number; spread: number; power: number; aim: number; serve: number;
+  /** かんたん操作の打球の乱れやすさ。[押したとき, 押さずに自動で返したとき] */
+  simple: [number, number];
 }
 const LEVELS: Record<Difficulty, Level> = {
-  easy: { speed: 4.1, react: 0.4, quality: 0.5, spread: 0.24, power: 0.76, aim: 0.25, serve: 0.72 },
-  normal: { speed: 4.6, react: 0.3, quality: 0.72, spread: 0.2, power: 0.9, aim: 0.55, serve: 0.86 },
-  hard: { speed: 5.3, react: 0.2, quality: 0.88, spread: 0.14, power: 1.04, aim: 0.8, serve: 0.98 },
+  easy: { speed: 4.1, react: 0.4, quality: 0.5, spread: 0.24, power: 0.76, aim: 0.25, serve: 0.72, simple: [0.55, 1.15] },
+  normal: { speed: 4.6, react: 0.3, quality: 0.72, spread: 0.2, power: 0.9, aim: 0.55, serve: 0.86, simple: [0.85, 1.9] },
+  hard: { speed: 5.3, react: 0.2, quality: 0.88, spread: 0.14, power: 1.04, aim: 0.8, serve: 0.98, simple: [1, 2.4] },
 };
 
 /** インパクトのこの秒数前に押すとちょうどよい */
 export const IDEAL_LEAD = 0.38;
+/** かんたん操作で、インパクトのこの秒数前に押すとちょうどよい。球が体に届く直前 */
+export const SIMPLE_LEAD = 0.14;
+/** かんたん操作で PERFECT になる幅（試合時計の秒） */
+export const SIMPLE_WINDOW = 0.11;
 /** これより遅いと振り遅れ */
 export const LAST_LEAD = 0.12;
 /** これより前は受け付けない */
@@ -57,6 +63,24 @@ export interface Stats {
   aces: [number, number];
 }
 
+/** 「遊び方を体験」の段階。freeze は押すまで球を止める。side は押してほしい側 */
+export interface LessonStep { freeze: boolean; side: -1 | 0 | 1 }
+export const LESSON: LessonStep[] = [
+  { freeze: true, side: 0 },
+  { freeze: true, side: 1 },
+  { freeze: true, side: -1 },
+  { freeze: false, side: 0 },
+  { freeze: false, side: 0 },
+];
+
+export interface StartOptions {
+  mode: Mode; difficulty: Difficulty; games: number; assist: boolean;
+  /** かんたん操作。走る・構える・振るは自動で、押すと強く狙って打つ */
+  simple?: boolean;
+  /** 遊び方の体験。練習でだけ使う */
+  lesson?: boolean;
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export class Tennis {
@@ -70,6 +94,14 @@ export class Tennis {
   score = new Score(4);
   difficulty: Difficulty = 'normal';
   assist = true;
+  simple = false;
+  /** 体験の何段目か。体験でなければ -1 */
+  lesson = -1;
+  /** 体験で、押されるのを待って球を止めている */
+  frozen = false;
+  /** かんたん操作で、次の打球のために押された内容 */
+  tap: { aim: TennisInput; quality: number; timing: number; early: boolean } | null = null;
+  private pace = 1;
   input: TennisInput = { x: 0, y: 0 };
   events: GameEvent[] = [];
   call = '';
@@ -80,7 +112,7 @@ export class Tennis {
   /** サーブのインパクト時刻 */
   serveAt = 0;
   tossAt = 0;
-  serveSwing: { shot: ShotType; quality: number; timing: number } | null = null;
+  serveSwing: { shot: ShotType; quality: number; timing: number; aim?: TennisInput } | null = null;
   private tossed = false;
   private path: PathPoint[] = [];
   private pathStart = 0;
@@ -124,13 +156,17 @@ export class Tennis {
     return this.phase === 'rally' && this.lastHitter === 1 ? this.fighters[0].swing ?? this.fighters[0].plan : null;
   }
 
-  start(options: { mode: Mode; difficulty: Difficulty; games: number; assist: boolean }): void {
+  start(options: StartOptions): void {
     this.mode = options.mode;
     this.difficulty = options.difficulty;
-    this.assist = options.assist;
+    this.simple = options.simple ?? false;
+    this.assist = options.assist || this.simple;
+    this.lesson = options.lesson && options.mode === 'practice' ? 0 : -1;
+    this.frozen = false;
+    this.tap = null;
     this.score = new Score(options.games, 0);
     this.stats = Tennis.emptyStats();
-    this.fighters[0].maxSpeed = 5.6;
+    this.fighters[0].maxSpeed = this.simple ? 6.4 : 5.6;
     this.fighters[1].maxSpeed = LEVELS[options.difficulty].speed;
     this.secondServe = false;
     this.events = [];
@@ -184,8 +220,44 @@ export class Tennis {
     this.wait = this.server === 1 ? 1.5 : 0.25;
   }
 
+  get lessonStep(): LessonStep | null {
+    return this.lesson < 0 ? null : LESSON[this.lesson] ?? null;
+  }
+  get lessonDone(): boolean {
+    return this.lesson >= LESSON.length;
+  }
+
+  /** かんたん操作で、いま押すとちょうどよいか */
+  get tapNow(): boolean {
+    const plan = this.simple && !(this.tap && !this.tap.early) ? this.playerPlan : null;
+    return plan !== null && Math.abs(plan.at - this.time - SIMPLE_LEAD) < SIMPLE_WINDOW;
+  }
+
+  /** かんたん操作。1 回押すだけでサーブも返球もできる */
+  tapAt(aim: TennisInput): void {
+    if (this.phase === 'serve' && this.server === 0 && this.wait <= 0) {
+      this.toss();
+      this.serveSwing = { shot: 'drive', quality: 0.95, timing: 0, aim };
+      return;
+    }
+    const plan = this.playerPlan;
+    if (!plan || this.fighters[0].swing?.done || (this.tap && !this.tap.early)) return;
+    const step = this.lessonStep;
+    if (step?.freeze && (!this.frozen || aim.x * step.side < 0 || (step.side !== 0 && Math.abs(aim.x) < 0.1))) return;
+    const timing = SIMPLE_LEAD - (plan.at - this.time);
+    // 早すぎるときは狙いだけ受け取り、もう一度押せるようにする
+    const early = timing < -0.5;
+    const quality = clamp(1 - Math.max(0, Math.abs(timing) - SIMPLE_WINDOW) / 0.9, 0.55, 1);
+    this.tap = { aim, early, timing, quality: early ? 0.55 : quality };
+    this.frozen = false;
+  }
+
   /** 決定ボタン。サーブではトス → インパクト、ラリーではスイング */
   press(shot: ShotType): void {
+    if (this.simple) {
+      this.tapAt({ ...this.input });
+      return;
+    }
     if (this.phase === 'serve' && this.server === 0 && this.wait <= 0) {
       this.toss();
       return;
@@ -266,12 +338,13 @@ export class Tennis {
     const right = this.score.deuceSide ? 1 : -1;
     const lv = LEVELS[this.difficulty];
     // aim = -1 で相手コートの左端、+1 で右端（サーバーから見て）
-    const aimX = side === 0 ? this.input.x : (this.random() * 2 - 1) * lv.aim;
+    const aim = s.aim ?? this.input;
+    const aimX = side === 0 ? aim.x : (this.random() * 2 - 1) * lv.aim;
     const kind = { drive: { v: 54, spin: 90, side: 0, risk: 1 }, slice: { v: 46, spin: 90, side: 190, risk: 0.72 }, lob: { v: 41, spin: 330, side: 0, risk: 0.45 } }[s.shot];
     const centre = -right * 2.05;
-    const noise = (0.16 + 0.95 * (1 - s.quality)) * kind.risk;
+    const noise = (0.16 + 0.95 * (1 - s.quality)) * kind.risk * (this.simple && side === 0 ? 0.6 : 1);
     const localX = clamp(centre + aimX * 1.6, -3.75, 3.75) + this.gauss() * noise;
-    const depth = 5.55 + (side === 0 ? this.input.y * 0.3 : 0) + this.gauss() * noise * 1.15;
+    const depth = 5.55 + (side === 0 ? aim.y * 0.3 : 0) + this.gauss() * noise * 1.15;
     const power = (0.8 + 0.2 * s.quality) * (side === 1 ? lv.serve : 1);
     this.launch(side, solveShot({
       from: [...this.ball.p],
@@ -300,6 +373,7 @@ export class Tennis {
     this.path = predictPath(ball);
     this.pathStart = this.time;
     const receiver = this.fighters[other(side)];
+    if (side === 1) this.tap = null;
     receiver.plan = null;
     receiver.swing = null;
     this.fighters[side].plan = null;
@@ -320,8 +394,15 @@ export class Tennis {
 
   private strike(f: Fighter, s: Swing): void {
     s.done = true;
+    const easy = this.simple && f.side === 0;
+    if (easy) {
+      s.quality = this.tap?.quality ?? 0.5;
+      s.timing = this.tap?.timing ?? 0;
+      s.auto = !this.tap;
+      if (this.lesson >= 0 && this.tap && !this.tap.early) this.lesson++;
+    }
     const miss = Math.hypot(f.x - s.x, f.z - s.z);
-    if (miss > 0.95) {
+    if (miss > (easy ? 1.3 : 0.95)) {
       this.events.push({ type: 'miss', side: f.side });
       return;
     }
@@ -330,15 +411,15 @@ export class Tennis {
     if (!ai) this.aimHeld = true;
     const lv = LEVELS[this.difficulty];
     const incoming = Math.hypot(...this.ball.v);
-    const [ax, ay] = ai ? this.aiAim : [this.input.x, this.input.y];
+    const [ax, ay] = ai ? this.aiAim : easy ? [clamp(this.tap?.aim.x ?? 0, -0.85, 0.85), this.tap?.aim.y ?? 0] : [this.input.x, this.input.y];
     const stretch = Math.max(0, miss - 0.15);
     const running = Math.hypot(f.vx, f.vz) / f.maxSpeed;
-    const error = (1 - s.quality) * 1.15 + stretch * 1.5 + running * 0.3 + Math.max(0, incoming - 22) * 0.04 +
+    const error = (easy ? lv.simple[s.auto ? 1 : 0] : 1) * ((1 - s.quality) * 1.15 + stretch * 1.5 + running * 0.3 + Math.max(0, incoming - 22) * 0.04 +
       // ラリーが長引くほど疲れて乱れる
-      Math.min(0.9, this.rally * 0.035);
+      Math.min(0.9, this.rally * 0.035));
     const back = s.stroke.startsWith('backhand') || s.stroke === 'slice' || s.stroke === 'volleyB';
     // 早く振ると引っ張り、遅れると流れる
-    const pull = clamp(-s.timing * 3.2, -1.6, 1.6) * (back ? 1 : -1);
+    const pull = easy ? 0 : clamp(-s.timing * 3.2, -1.6, 1.6) * (back ? 1 : -1);
     const volley = s.stroke === 'volleyF' || s.stroke === 'volleyB';
     const smash = s.stroke === 'smash';
     let speed: number;
@@ -384,7 +465,7 @@ export class Tennis {
       if (s.quality > 0.92) this.stats.perfect++;
     }
     this.stats.longestRally = Math.max(this.stats.longestRally, this.rally);
-    this.events.push({ type: 'hit', side: f.side, speed: kmh, shot: s.shot, quality: s.quality, timing: s.timing });
+    this.events.push({ type: 'hit', side: f.side, speed: kmh, shot: s.shot, quality: s.quality, timing: s.timing, auto: s.auto });
   }
 
   private endPoint(winner: Side, text: string, kind: 'winner' | 'error' | 'ace'): void {
@@ -393,7 +474,7 @@ export class Tennis {
     else if (kind === 'ace') this.stats.aces[winner]++;
     else this.stats.errors[other(winner)]++;
     this.phase = 'between';
-    this.wait = 2.1;
+    this.wait = this.lesson >= 0 ? 1.1 : 2.1;
     this.secondServe = false;
     this.setCall(text, winner === 0 ? 'good' : 'bad');
     if (this.mode === 'practice') return;
@@ -444,7 +525,7 @@ export class Tennis {
 
   private feedPractice(): void {
     const f = this.fighters[1];
-    const x = (this.random() * 2 - 1) * 2.6;
+    const x = this.lesson >= 0 ? 0.8 + this.random() * 0.6 : (this.random() * 2 - 1) * 2.6;
     const from: Vec3 = [f.x + 0.5, 1.1, f.z + 0.5];
     this.ballLive = true;
     this.phase = 'rally';
@@ -496,7 +577,15 @@ export class Tennis {
         moveFighter(f, 0, 0, STEP);
         return;
       }
+      // 体験では打ち返さず、押した球が決まるところを見せる
+      if (!human && this.lesson >= 0) {
+        moveFighter(f, 0, 0, STEP);
+        return;
+      }
       runTo(f, f.plan.x, f.plan.z, STEP, f.plan.at - this.time);
+      if (human && this.simple && f.plan.at - this.time < IDEAL_LEAD) {
+        f.swing = { ...f.plan, shot: 'drive', quality: 0.5, timing: 0, done: false, hit: false };
+      }
       if (!human && f.plan.at - this.time < IDEAL_LEAD) {
         const shot: ShotType = this.fighters[0].z < 5 && this.random() < 0.45 ? 'lob' : f.plan.stroke === 'backhand2' && this.random() < 0.2 ? 'slice' : 'drive';
         const plan = this.makePlan(f, shot) ?? f.plan;
@@ -520,7 +609,11 @@ export class Tennis {
 
   /** 実時間 dt 秒ぶん進める */
   update(dt: number): void {
-    this.acc = Math.min(this.acc + dt, 0.1);
+    // かんたん操作では、球が近づくと少しゆっくりにして、押す時を見分けやすくする
+    const plan = this.simple && this.phase === 'rally' ? this.playerPlan : null;
+    const near = plan !== null && !this.fighters[0].swing?.done && plan.at - this.time < 0.8;
+    this.pace += ((near ? 0.6 : this.simple ? 0.9 : 1) - this.pace) * Math.min(1, dt * 10);
+    this.acc = Math.min(this.acc + dt * this.pace, 0.1);
     while (this.acc >= STEP) {
       this.acc -= STEP;
       this.tick();
@@ -529,6 +622,11 @@ export class Tennis {
 
   tick(): void {
     if (this.phase === 'title' || this.phase === 'paused' || this.phase === 'over') return;
+    if (this.lessonStep?.freeze && !this.tap) {
+      const plan = this.playerPlan;
+      this.frozen = plan !== null && plan.at - this.time <= SIMPLE_LEAD;
+      if (this.frozen) return;
+    }
     this.time += STEP;
     this.replan = this.replan <= 0 ? 0.05 : this.replan - STEP;
     if (this.phase === 'serve') {
@@ -569,6 +667,9 @@ export class Tennis {
           this.phase = 'over';
           this.ballLive = false;
           this.events.push({ type: 'over', winner: this.score.winner });
+        } else if (this.lessonDone) {
+          this.phase = 'over';
+          this.ballLive = false;
         } else this.setupPoint();
       }
     }

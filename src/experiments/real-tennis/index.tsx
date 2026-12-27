@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { STANDARD, buildSet, standardForms, loadCustomForms, saveCustomForms } from './forms';
+import { STANDARD, buildSet, standardForms, loadCustomForms, loadLearned, saveCustomForms, saveLearned } from './forms';
 import type { FormEntry } from './forms';
 import type { StrokeId, StrokeMotion } from './motion/types';
 import { timeAtIndex } from './motion/skeleton';
 import { FormLab } from './ui/FormLab';
 import { Hud } from './ui/Hud';
-import { PauseMenu, ResultScreen, TitleScreen } from './ui/Menus';
+import { LessonDone, PauseMenu, ResultScreen, TitleScreen } from './ui/Menus';
 import type { MatchSettings } from './ui/Menus';
+import { TapZone } from './ui/TapZone';
 import { TouchPad } from './ui/TouchPad';
 import { VideoImport } from './ui/VideoImport';
 import { useTennis } from './use-tennis';
@@ -17,13 +18,17 @@ export default function RealTennis() {
   const [chosen, setChosen] = useState<Partial<Record<StrokeId, string>>>({});
   const forms = useMemo(() => [...standardForms(), ...custom], [custom]);
   const playerSet = useMemo(() => buildSet(chosen, forms), [chosen, forms]);
-  const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, toggleAudio, retry } = useTennis(playerSet);
+  const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, tapAt, toggleAudio, retry } = useTennis(playerSet);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [settings, setSettings] = useState<MatchSettings | null>(null);
   const [touch] = useState(() => matchMedia('(pointer: coarse)').matches);
 
+  const [learned, setLearned] = useState(loadLearned);
+
   const start = (s: MatchSettings) => {
+    setLearned(true);
+    saveLearned();
     setSettings(s);
     setNotice('');
     game.start(s);
@@ -58,14 +63,18 @@ export default function RealTennis() {
         </span>
       </nav>
       {playing && <Hud game={game} feedback={feedback} touch={touch} />}
-      {playing && touch && game.phase !== 'paused' && (
+      {playing && game.simple && game.phase !== 'paused' && <TapZone onTap={tapAt} />}
+      {playing && touch && !game.simple && game.phase !== 'paused' && (
         <TouchPad onMove={setInput} onShot={(s) => game.press(s)} />
       )}
       {!lab.active && game.phase === 'title' && (
-        <TitleScreen onStart={start} onLab={() => openLab(true)} onVideo={() => setImporting(true)} />
+        <TitleScreen learned={learned} onStart={start} onLab={() => openLab(true)} onVideo={() => setImporting(true)} />
       )}
-      {!lab.active && game.phase === 'paused' && <PauseMenu onResume={() => { game.resume(); refresh(); }} onQuit={quit} />}
-      {!lab.active && game.phase === 'over' && settings && <ResultScreen game={game} onAgain={() => start(settings)} onQuit={quit} />}
+      {!lab.active && game.phase === 'paused' && <PauseMenu simple={game.simple} touch={touch} onResume={() => { game.resume(); refresh(); }} onQuit={quit} />}
+      {!lab.active && game.phase === 'over' && settings?.lesson && (
+        <LessonDone onMatch={() => start({ ...settings, mode: 'match', lesson: false })} onAgain={() => start(settings)} onQuit={quit} />
+      )}
+      {!lab.active && game.phase === 'over' && settings && !settings.lesson && <ResultScreen game={game} onAgain={() => start(settings)} onQuit={quit} />}
       {lab.active && (
         <FormLab
           lab={lab} forms={forms} chosen={chosen} edit={editLab}

@@ -19,6 +19,7 @@ for (const viewport of [
     await expect(game.locator('canvas')).toBeVisible();
     await expect(game).toHaveAttribute('data-phase', 'title');
     // はじめるボタンはスクロールせずに見えている
+    await expect(page.getByRole('button', { name: '遊び方を体験' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: '試合をはじめる' })).toBeInViewport({ ratio: 1 });
 
     await page.getByRole('button', { name: '試合をはじめる' }).click();
@@ -51,6 +52,7 @@ for (const viewport of [
 test('練習で打ち返せる', async ({ page }) => {
   await page.goto(PAGE);
   await page.getByRole('button', { name: '軽量' }).click();
+  await page.getByRole('button', { name: '打ち分け' }).click();
   await page.getByRole('button', { name: '練習' }).click();
   await expect(page.getByTestId('real-tennis')).toHaveAttribute('data-phase', 'rally');
   // 輪が出ている間に押せば、時機に応じた評価が出る
@@ -61,10 +63,44 @@ test('練習で打ち返せる', async ({ page }) => {
   await expect(page.locator('.rt-feedback')).toContainText('km/h');
 });
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }]) {
+  test(`タップだけで、遊び方の体験から試合まで進める ${viewport.width}x${viewport.height}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
+    await page.getByRole('button', { name: '遊び方を体験' }).tap();
+    const hint = page.locator('.rt-hint');
+    const tapSide = (x: number) => page.touchscreen.tap(viewport.width * x, viewport.height * 0.6);
+    // 球が止まって待つので、案内どおりに押せば進む
+    for (const [text, x, next] of [['いま！ 画面をタップ', 0.5, '2 / 5'], ['いま！ 画面の右側', 0.8, '3 / 5'], ['いま！ 画面の左側', 0.2, '4 / 5']] as const) {
+      await expect(hint).toContainText(text, { timeout: 40_000 });
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      await tapSide(x);
+      await expect(page.locator('.rt-practice')).toContainText(next, { timeout: 20_000 });
+    }
+    const done = page.getByRole('dialog', { name: '体験の終わり' });
+    await expect(async () => {
+      if (await page.locator('.rt-now').isVisible()) await tapSide(0.5);
+      await expect(done).toBeVisible({ timeout: 50 });
+    }).toPass({ intervals: [30], timeout: 90_000 });
+    await done.getByRole('button', { name: '試合をはじめる' }).tap();
+    const game = page.getByTestId('real-tennis');
+    await expect(async () => {
+      await tapSide(0.5);
+      await expect(game).toHaveAttribute('data-phase', /toss|rally/, { timeout: 500 });
+    }).toPass();
+    // 押さなくても自動で返し、ラリーが始まる
+    await expect(game).toHaveAttribute('data-phase', 'rally', { timeout: 20_000 });
+    await context.close();
+  });
+}
+
 test('タッチ端末では操作パッドで打てる', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
+  await page.getByRole('button', { name: '打ち分け' }).tap();
   await page.getByRole('button', { name: '試合をはじめる' }).tap();
   const drive = page.getByRole('button', { name: 'ドライブ' });
   await expect(drive).toBeInViewport({ ratio: 1 });

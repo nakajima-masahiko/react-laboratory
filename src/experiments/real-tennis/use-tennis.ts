@@ -8,7 +8,7 @@ import { mountScene } from './render/scene';
 import type { LabState, SceneOptions } from './render/scene';
 import { TennisSound } from './sound';
 
-export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late'; speed: number }
+export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number }
 
 const SHOT_KEYS: Record<string, ShotType> = {
   Space: 'drive', KeyZ: 'drive', KeyJ: 'drive', KeyX: 'slice', KeyK: 'slice', KeyC: 'lob', KeyL: 'lob',
@@ -16,6 +16,7 @@ const SHOT_KEYS: Record<string, ShotType> = {
 const MOVE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 
 function feedbackOf(e: Extract<GameEvent, { type: 'hit' }>, id: number): Feedback {
+  if (e.auto) return { id, tone: 'auto', speed: e.speed, text: '自動で返球' };
   const tone = e.quality > 0.92 ? 'perfect' : e.quality > 0.68 ? 'good' : e.timing < 0 ? 'early' : 'late';
   return { id, tone, speed: e.speed, text: { perfect: 'PERFECT', good: 'GOOD', early: '早い', late: '遅い' }[tone] };
 }
@@ -143,6 +144,7 @@ export function useTennis(playerSet: MotionSet) {
       Object.assign(lab, patch);
       setTick((t) => t + 1);
     }, [lab]),
+    tapAt: useCallback((v: TennisInput) => { game.tapAt(v); }, [game]),
     setInput: useCallback((v: TennisInput) => { game.input = v; }, [game]),
     toggleAudio: useCallback(() => void sound.toggle().then(setAudio), [sound]),
     retry: useCallback(() => { setError(''); setAttempt((a) => a + 1); }, []),

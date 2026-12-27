@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../src/experiments/real-tennis/', import.meta.url);
 const load = (path) => import(new URL(path, root).href);
 const { solveShot, predictPath } = await load('game/ball.ts');
-const { Tennis, IDEAL_LEAD } = await load('game/engine.ts');
+const { Tennis, IDEAL_LEAD, SIMPLE_LEAD } = await load('game/engine.ts');
 const { Score } = await load('game/score.ts');
 const { contactOffset } = await load('game/contact.ts');
 const { inServiceBox } = await load('game/court.ts');
@@ -234,6 +234,78 @@ test('試合: 押さなければ返球できず、一時停止中は進まない
   t.resume();
   t.tick();
   assert.ok(t.time > before);
+});
+
+/** かんたん操作の試合。press(plan の残り秒, t) が狙いを返したら押す */
+function simpleMatch(difficulty, seed, tapWhen) {
+  const t = new Tennis(set, set, seed);
+  t.start({ mode: 'match', difficulty, games: 2, assist: true, simple: true });
+  const rallies = [];
+  let steps = 0;
+  while (t.phase !== 'over' && steps++ < 120 * 3600) {
+    t.tick();
+    if (t.phase === 'serve' && t.server === 0) t.tapAt({ x: 0, y: 0 });
+    const plan = t.playerPlan;
+    if (plan && tapWhen !== null && plan.at - t.time <= tapWhen) t.tapAt({ x: t.fighters[1].x > 0 ? 0.8 : -0.8, y: 0 });
+    for (const e of t.events) if (e.type === 'point') rallies.push(t.rally);
+    t.events = [];
+  }
+  assert.equal(t.phase, 'over');
+  return { win: t.score.winner === 0, rally: rallies.reduce((a, b) => a + b, 0) / rallies.length };
+}
+
+test('かんたん操作: 押さなくてもラリーが続き、押せば勝てる', () => {
+  const idle = [1, 2, 3, 4].map((s) => simpleMatch('easy', s, null));
+  assert.ok(idle.every((m) => m.rally > 4), JSON.stringify(idle));
+  assert.ok([1, 2, 3, 4].every((s) => simpleMatch('easy', s, SIMPLE_LEAD).win));
+  assert.ok([1, 2, 3, 4].every((s) => !simpleMatch('hard', s, null).win));
+});
+
+test('かんたん操作: 押した側へ飛ぶ', () => {
+  for (const x of [-0.8, 0.8]) {
+    const t = new Tennis(set, set, 3);
+    t.start({ mode: 'practice', difficulty: 'easy', games: 2, assist: true, simple: true });
+    let hit = false;
+    for (let i = 0; i < 120 * 20 && !hit; i++) {
+      t.tick();
+      const plan = t.playerPlan;
+      if (plan && plan.at - t.time <= SIMPLE_LEAD) t.tapAt({ x, y: 0 });
+      hit = t.events.some((e) => e.type === 'hit' && e.side === 0);
+      t.events = [];
+    }
+    assert.ok(hit);
+    t.events = [];
+    for (let i = 0; i < 600 && !t.events.some((e) => e.type === 'bounce'); i++) t.tick();
+    assert.ok(t.events.find((e) => e.type === 'bounce').x * x > 0);
+  }
+});
+
+test('遊び方の体験: 押すまで球が止まり、指定した側だけ受け付け、最後まで進む', () => {
+  const t = new Tennis(set, set, 9);
+  t.start({ mode: 'practice', difficulty: 'easy', games: 2, assist: true, simple: true, lesson: true });
+  const until = (f, max = 120 * 30) => { let n = 0; while (!f() && n++ < max) t.tick(); assert.ok(f()); };
+  for (const side of [0, 1, -1]) {
+    until(() => t.frozen);
+    const at = t.time;
+    for (let i = 0; i < 600; i++) t.tick();
+    assert.equal(t.time, at);
+    if (side) {
+      t.tapAt({ x: -side * 0.5, y: 0 });
+      assert.ok(t.frozen);
+    }
+    const step = t.lesson;
+    t.tapAt({ x: side * 0.5, y: 0 });
+    until(() => t.lesson === step + 1);
+  }
+  // 止まらない段は、押さなければ先へ進まない
+  for (let i = 0; i < 120 * 15; i++) t.tick();
+  assert.equal(t.lesson, 3);
+  until(() => {
+    const plan = t.playerPlan;
+    if (plan && plan.at - t.time <= SIMPLE_LEAD) t.tapAt({ x: 0, y: 0 });
+    return t.phase === 'over';
+  }, 120 * 60);
+  assert.ok(t.lessonDone);
 });
 
 test('サービスボックスの判定', () => {

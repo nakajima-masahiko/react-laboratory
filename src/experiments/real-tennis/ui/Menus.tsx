@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import type { Difficulty, Mode, Tennis } from '../game/engine';
+import type { Difficulty, Mode, StartOptions, Tennis } from '../game/engine';
 
-export interface MatchSettings { mode: Mode; difficulty: Difficulty; games: number; assist: boolean }
+export type MatchSettings = StartOptions;
+
+/** かんたん = タップだけ、ボタン = 打ち分け、フル = 移動も自分で */
+type Control = 'simple' | 'buttons' | 'full';
 
 const DIFFICULTY: [Difficulty, string][] = [['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'つよい']];
 
@@ -20,22 +23,24 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   );
 }
 
-export function TitleScreen({ onStart, onLab, onVideo }: {
-  onStart: (s: MatchSettings) => void; onLab: () => void; onVideo: () => void;
+export function TitleScreen({ learned, onStart, onLab, onVideo }: {
+  learned: boolean;   onStart: (s: MatchSettings) => void; onLab: () => void; onVideo: () => void;
 }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [games, setGames] = useState(2);
-  const [assist, setAssist] = useState(true);
-  const start = (mode: Mode) => onStart({ mode, difficulty, games, assist });
+  const [control, setControl] = useState<Control>('simple');
+  const start = (mode: Mode, lesson = false) =>
+    onStart({ mode, difficulty, games, assist: control !== 'full', simple: lesson || control === 'simple', lesson });
   return (
     <section className="rt-title" aria-label="スタート画面">
       <h1>REAL TENNIS</h1>
-      <p>関節の可動域と筋肉の働きから手作りしたフォームで打つテニス。</p>
+      <p>球が来たら、打ちたい側を押すだけ。走るのも構えるのも自動です。</p>
       <Choice label="相手の強さ" value={difficulty} options={DIFFICULTY} onChange={setDifficulty} />
       <Choice label="試合の長さ" value={games} options={[[2, '2 ゲーム先取'], [4, '4 ゲーム'], [6, '6 ゲーム']]} onChange={setGames} />
-      <Choice label="移動" value={assist ? 1 : 0} options={[[1, '自動で追う'], [0, '自分で動く']]} onChange={(v) => setAssist(v === 1)} />
+      <Choice label="操作" value={control} options={[['simple', 'タップだけ'], ['buttons', '打ち分け'], ['full', '移動も自分で']]} onChange={setControl} />
       <div className="rt-actions">
-        <button type="button" className="is-primary" onClick={() => start('match')}>試合をはじめる</button>
+        <button type="button" className={learned ? 'is-wide' : 'is-wide is-primary'} onClick={() => start('practice', true)}>遊び方を体験</button>
+        <button type="button" className={learned ? 'is-wide is-primary' : 'is-wide'} onClick={() => start('match')}>試合をはじめる</button>
         <button type="button" onClick={() => start('practice')}>練習</button>
         <button type="button" onClick={onLab}>フォーム研究</button>
         <button type="button" onClick={onVideo}>自分の動画</button>
@@ -44,18 +49,39 @@ export function TitleScreen({ onStart, onLab, onVideo }: {
   );
 }
 
-export function PauseMenu({ onResume, onQuit }: { onResume: () => void; onQuit: () => void }) {
+export function PauseMenu({ simple, touch, onResume, onQuit }: { simple: boolean; touch: boolean; onResume: () => void; onQuit: () => void }) {
   return (
     <div className="rt-modal" role="dialog" aria-modal="true" aria-label="一時停止">
       <h2>一時停止</h2>
-      <dl className="rt-help">
+      {simple ? (
+        <dl className="rt-help">
+          <div><dt>サーブ</dt><dd>画面を1回{touch ? 'タップ' : 'クリック（SPACE でも可）'}</dd></div>
+          <div><dt>打ち返す</dt><dd>縮む輪が内側の輪に重なったら{touch ? 'タップ' : 'クリック'}</dd></div>
+          <div><dt>狙い</dt><dd>画面の右側なら右へ、左側なら左へ飛ぶ</dd></div>
+          <div><dt>押さないと</dt><dd>自動でゆるく返す。走るのも自動</dd></div>
+        </dl>
+      ) : <dl className="rt-help">
         <div><dt>ドライブ</dt><dd>SPACE / Z。サーブのトスと打球も同じ</dd></div>
         <div><dt>スライス</dt><dd>X。手前を狙うとドロップショット</dd></div>
         <div><dt>ロブ</dt><dd>C。サーブでは入りやすいスピン</dd></div>
         <div><dt>狙いと移動</dt><dd>矢印 / WASD / スティック</dd></div>
-      </dl>
+      </dl>}
       <div className="rt-actions">
         <button type="button" className="is-primary" autoFocus onClick={onResume}>続ける</button>
+        <button type="button" onClick={onQuit}>タイトルへ</button>
+      </div>
+    </div>
+  );
+}
+
+export function LessonDone({ onMatch, onAgain, onQuit }: { onMatch: () => void; onAgain: () => void; onQuit: () => void }) {
+  return (
+    <div className="rt-modal" role="dialog" aria-modal="true" aria-label="体験の終わり">
+      <h2>これで遊べます！</h2>
+      <p>試合も同じ操作です。サーブは画面を1回押すだけ。押し遅れても自動で返すので、気楽に続けてください。</p>
+      <div className="rt-actions">
+        <button type="button" className="is-primary" autoFocus onClick={onMatch}>試合をはじめる</button>
+        <button type="button" onClick={onAgain}>もう一度体験</button>
         <button type="button" onClick={onQuit}>タイトルへ</button>
       </div>
     </div>

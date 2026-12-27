@@ -55,3 +55,20 @@ export function buildSet(chosen: Partial<Record<StrokeId, string>>, forms: FormE
     STROKES.map((s) => [s, forms.find((f) => f.motion.stroke === s && f.motion.id === chosen[s])?.motion ?? STANDARD[s]]),
   ) as MotionSet;
 }
+
+const LEARNED = 'real-tennis:learned';
+/** 一度でも遊び始めたか。最初の画面で「遊び方を体験」を目立たせるかどうかに使う */
+export function loadLearned(): boolean {
+  try {
+    return localStorage.getItem(LEARNED) === '1';
+  } catch {
+    return false;
+  }
+}
+export function saveLearned(): void {
+  try {
+    localStorage.setItem(LEARNED, '1');
+  } catch {
+    // 保存できなくても遊べる
+  }
+}
