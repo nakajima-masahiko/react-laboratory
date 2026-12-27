@@ -52,7 +52,7 @@ for (const viewport of [
 test('練習で打ち返せる', async ({ page }) => {
   await page.goto(PAGE);
   await page.getByRole('button', { name: '軽量' }).click();
-  await page.getByRole('button', { name: '打ち分け' }).click();
+  await page.getByRole('button', { name: '移動も自分で' }).click();
   await page.getByRole('button', { name: '練習' }).click();
   await expect(page.getByTestId('real-tennis')).toHaveAttribute('data-phase', 'rally');
   // 輪が出ている間に押せば、時機に応じた評価が出る
@@ -99,11 +99,43 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
   });
 }
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+  test(`ためて打ち分ける体験を、押して離すだけで進める ${viewport.width}x${viewport.height}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
+    await page.getByRole('button', { name: '打ち分け' }).tap();
+    const spill = await page.locator('.rt-title').evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(spill).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: '遊び方を体験' }).tap();
+    // 本物の指と同じく、押す・ずらす・離すを別々に送る
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    for (const [name, dx, next] of [['ドライブ', 0, '2 / 7'], ['ドライブ', 40, '3 / 7'], ['スライス', 0, '4 / 7'], ['ドロップ', 0, '5 / 7'], ['ロブ', 0, '6 / 7']] as const) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(page.locator('.rt-hint')).toContainText(`「${name}」を押し続ける`, { timeout: 40_000 });
+      await expect(page.locator('.rt-hint')).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const box = (await button.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await touch('touchStart', x, y);
+      if (dx) await touch('touchMove', x + dx, y);
+      await expect(page.locator('.rt-power')).toContainText(name);
+      await expect(page.locator('.rt-now')).toHaveText('離す！', { timeout: 40_000 });
+      await touch('touchEnd');
+      await expect(page.locator('.rt-practice')).toContainText(next, { timeout: 20_000 });
+    }
+    await context.close();
+  });
+}
+
 test('タッチ端末では操作パッドで打てる', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
-  await page.getByRole('button', { name: '打ち分け' }).tap();
+  await page.getByRole('button', { name: '移動も自分で' }).tap();
   await page.getByRole('button', { name: '試合をはじめる' }).tap();
   const drive = page.getByRole('button', { name: 'ドライブ' });
   await expect(drive).toBeInViewport({ ratio: 1 });

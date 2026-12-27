@@ -10,7 +10,7 @@ export function offsetFor(f: Fighter, stroke: StrokeId): { x: number; y: number;
 }
 
 export function groundStrokes(f: Fighter, shot: ShotType): [StrokeId, StrokeId] {
-  return ['forehand', shot === 'slice' ? 'slice' : f.twoHandedBackhand ? 'backhand2' : 'backhand1'];
+  return ['forehand', shot === 'slice' || shot === 'drop' ? 'slice' : f.twoHandedBackhand ? 'backhand2' : 'backhand1'];
 }
 
 /**

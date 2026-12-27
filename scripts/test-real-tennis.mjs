@@ -357,6 +357,102 @@ test('遊び方の体験: 押すまで球が止まり、指定した側だけ受
   assert.ok(t.lessonDone);
 });
 
+/** ためて打ち分けの 1 球。ちょうどよい瞬間に離し、最初のバウンドまで進める */
+function skillShot(shot, power, x = 0) {
+  const t = new Tennis(set, set, 3);
+  t.start({ mode: 'practice', difficulty: 'easy', games: 2, assist: true, skill: true });
+  let hit;
+  for (let i = 0; i < 60 * 30 && !hit; i++) {
+    t.update(1 / 60);
+    const left = t.cueLeft;
+    if (left !== null && !t.charge && !t.tapped && left > 0) t.hold(shot, { x, y: 0 });
+    if (t.charge) {
+      t.charge.power = power;
+      if (left !== null && left <= 0) t.letFly();
+    }
+    hit = t.events.find((e) => e.type === 'hit' && e.side === 0);
+    t.events = [];
+  }
+  assert.equal(hit.shot, shot);
+  let top = 0;
+  for (let i = 0; i < 1200; i++) {
+    t.tick();
+    top = Math.max(top, t.ball.p[1]);
+    const land = t.events.find((e) => e.type === 'bounce');
+    if (land) return { speed: hit.speed, x: land.x, depth: -land.z, top };
+    t.events = [];
+  }
+  assert.fail('バウンドしない');
+}
+
+test('ためて打ち分け: 打ち方ごとに球筋が変わり、ためが効き、ずらした側へ飛ぶ', () => {
+  const drive = skillShot('drive', 0);
+  const strong = skillShot('drive', 1);
+  assert.ok(strong.speed > drive.speed * 1.2, `${drive.speed} ${strong.speed}`);
+  assert.ok(skillShot('slice', 0.5).speed < drive.speed);
+  const drop = skillShot('drop', 0.5);
+  assert.ok(drop.depth > 0 && drop.depth < 5, `${drop.depth}`);
+  assert.ok(drive.depth > 7);
+  assert.ok(skillShot('lob', 0.5).top > 4);
+  assert.ok(skillShot('drive', 0.5, 0.8).x > 1);
+  assert.ok(skillShot('drive', 0.5, -0.8).x < -1);
+});
+
+test('ためて打ち分け: 離すのが早すぎればやり直せ、押したまま待つと遅れて打つ', () => {
+  const t = new Tennis(set, set, 3);
+  t.start({ mode: 'match', difficulty: 'easy', games: 2, assist: true, skill: true });
+  let phase = 0;
+  for (let i = 0; i < 60 * 60 && phase < 3; i++) {
+    t.update(1 / 60);
+    if (t.phase === 'serve' && t.server === 0 && !t.charge) t.hold('slice', { x: 0, y: 0 });
+    else if (t.phase === 'serve' && t.charge?.power === 1) t.letFly();
+    if (t.cueLeft !== null && phase === 0 && t.cueLeft > 0.6) {
+      t.hold('drive', { x: 0, y: 0 });
+      t.letFly();
+      assert.equal(t.tap, null);
+      t.hold('lob', { x: 0, y: 0 });
+      phase = 1;
+    }
+    for (const e of t.events) {
+      if (phase === 1 && e.type === 'hit' && e.side === 0) {
+        assert.equal(e.shot, 'lob');
+        assert.ok(e.timing > 0 && !e.auto);
+        assert.equal(t.charge, null);
+        phase = 2;
+        // 打ち終わった直後から、次の球のためを始められる
+        t.hold('drop', { x: 0, y: 0 });
+        assert.equal(t.charge.shot, 'drop');
+        phase = 3;
+      }
+    }
+    t.events = [];
+  }
+  assert.equal(phase, 3);
+});
+
+test('ためて打ち分けの体験: 指定した打ち方とためを求め、最後まで進む', () => {
+  const t = new Tennis(set, set, 9);
+  t.start({ mode: 'practice', difficulty: 'easy', games: 2, assist: true, skill: true, lesson: true });
+  let wrong = 0;
+  for (let i = 0; i < 60 * 240 && t.phase !== 'over'; i++) {
+    t.update(1 / 60);
+    const step = t.lessonStep;
+    if (step && t.frozen && wrong === t.lesson) {
+      // 違う打ち方や、足りないためでは進まない
+      t.hold(step.shot === 'lob' ? 'drive' : 'lob', { x: 0.5, y: 0 });
+      t.letFly();
+      if (step.charge) { t.hold(step.shot, { x: 0, y: 0 }); t.letFly(); }
+      assert.ok(t.frozen);
+      wrong++;
+    }
+    if (step && t.cueLeft !== null && !t.charge && !t.tapped) t.hold(step.shot ?? 'drive', { x: 0.6, y: 0 });
+    if (t.charge?.power === 1 && t.cueLeft !== null && t.cueLeft <= 0) t.letFly();
+    t.events = [];
+  }
+  assert.equal(wrong, 5);
+  assert.ok(t.lessonDone);
+});
+
 test('サービスボックスの判定', () => {
   assert.equal(inServiceBox(-2, -5, -1, -1), true);
   assert.equal(inServiceBox(2, -5, -1, -1), false);

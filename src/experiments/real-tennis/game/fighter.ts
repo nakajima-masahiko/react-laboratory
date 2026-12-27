@@ -2,7 +2,7 @@ import type { StrokeId, Vec3 } from '../motion/types';
 import type { MotionSet } from './contact';
 import type { Side } from './score';
 
-export type ShotType = 'drive' | 'slice' | 'lob';
+export type ShotType = 'drive' | 'slice' | 'drop' | 'lob';
 
 /** どこで・いつ・どの打ち方で打つか */
 export interface HitPlan {
@@ -27,6 +27,8 @@ export interface Swing extends HitPlan {
   hit: boolean;
   /** かんたん操作で、押さずに自動で返した */
   auto?: boolean;
+  /** ためた力 0..1 */
+  power?: number;
 }
 
 export interface Fighter {

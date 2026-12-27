@@ -8,10 +8,10 @@ import { mountScene } from './render/scene';
 import type { LabState, SceneOptions } from './render/scene';
 import { TennisSound } from './sound';
 
-export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number; offset?: number }
+export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number; offset?: number; shot?: ShotType }
 
 const SHOT_KEYS: Record<string, ShotType> = {
-  Space: 'drive', KeyZ: 'drive', KeyJ: 'drive', KeyX: 'slice', KeyK: 'slice', KeyC: 'lob', KeyL: 'lob',
+  Space: 'drive', KeyZ: 'drive', KeyJ: 'drive', KeyX: 'slice', KeyK: 'slice', KeyC: 'lob', KeyL: 'lob', KeyV: 'drop',
 };
 const MOVE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 
@@ -19,7 +19,7 @@ function feedbackOf(e: Extract<GameEvent, { type: 'hit' }>, id: number): Feedbac
   if (e.auto === false) {
     // かんたん操作。押した瞬間のずれを、そのまま見せる
     const tone = e.quality > 0.92 ? 'perfect' : e.timing < 0 ? 'early' : 'late';
-    return { id, tone, speed: e.speed, offset: e.timing, text: { perfect: 'PERFECT', early: '早い', late: '遅い' }[tone] };
+    return { id, tone, speed: e.speed, offset: e.timing, shot: e.power !== undefined && e.shot !== 'serve' ? e.shot : undefined, text: { perfect: 'PERFECT', early: '早い', late: '遅い' }[tone] };
   }
   if (e.auto) return { id, tone: 'auto', speed: e.speed, text: '自動で返球' };
   const tone = e.quality > 0.92 ? 'perfect' : e.quality > 0.68 ? 'good' : e.timing < 0 ? 'early' : 'late';
@@ -42,6 +42,8 @@ export function useTennis(playerSet: MotionSet) {
   const [audio, setAudio] = useState(false);
   const [light, setLight] = useState(() => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
   const muted = useRef(false);
+  /** 力をためるために押しているキー */
+  const charging = useRef('');
   const held = useRef(new Set<string>());
 
   useEffect(() => {
@@ -54,9 +56,12 @@ export function useTennis(playerSet: MotionSet) {
       x: has('ArrowRight', 'KeyD') - has('ArrowLeft', 'KeyA'),
       y: has('ArrowUp', 'KeyW') - has('ArrowDown', 'KeyS'),
     };
+    if (charging.current) game.aimTo({ x: game.input.x * 0.8, y: 0 });
   }, [game]);
   const release = useCallback(() => {
     held.current.clear();
+    charging.current = '';
+    game.cancelCharge();
     game.input = { x: 0, y: 0 };
   }, [game]);
 
@@ -119,7 +124,12 @@ export function useTennis(playerSet: MotionSet) {
       if (['title', 'over', 'paused'].includes(game.phase)) return;
       if (SHOT_KEYS[e.code]) {
         e.preventDefault();
-        if (!e.repeat) game.press(SHOT_KEYS[e.code]);
+        if (e.repeat) return;
+        if (!game.skill) game.press(SHOT_KEYS[e.code]);
+        else if (!charging.current) {
+          charging.current = e.code;
+          game.hold(SHOT_KEYS[e.code], { x: game.input.x * 0.8, y: 0 });
+        }
       } else if (MOVE_KEYS.includes(e.code)) {
         e.preventDefault();
         held.current.add(e.code);
@@ -127,6 +137,10 @@ export function useTennis(playerSet: MotionSet) {
       }
     };
     const up = (e: KeyboardEvent) => {
+      if (charging.current === e.code) {
+        charging.current = '';
+        game.letFly();
+      }
       if (held.current.delete(e.code)) syncKeys();
     };
     const hide = () => {

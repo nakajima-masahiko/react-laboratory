@@ -57,17 +57,18 @@ export function buildSet(chosen: Partial<Record<StrokeId, string>>, forms: FormE
 }
 
 const LEARNED = 'real-tennis:learned';
-/** 一度でも遊び始めたか。最初の画面で「遊び方を体験」を目立たせるかどうかに使う */
-export function loadLearned(): boolean {
+/** その操作（タップだけ / ためて打ち分け）で一度でも遊び始めたか。最初の画面で「遊び方を体験」を目立たせるかどうかに使う */
+const learnedKey = (skill: boolean) => (skill ? `${LEARNED}:skill` : LEARNED);
+export function loadLearned(skill: boolean): boolean {
   try {
-    return localStorage.getItem(LEARNED) === '1';
+    return localStorage.getItem(learnedKey(skill)) === '1';
   } catch {
     return false;
   }
 }
-export function saveLearned(): void {
+export function saveLearned(skill: boolean): void {
   try {
-    localStorage.setItem(LEARNED, '1');
+    localStorage.setItem(learnedKey(skill), '1');
   } catch {
     // 保存できなくても遊べる
   }

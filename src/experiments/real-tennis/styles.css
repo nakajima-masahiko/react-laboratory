@@ -98,7 +98,7 @@
 .rt-choice { display: grid; gap: 4px; }
 .rt-choice > span { color: var(--rt-muted); font-size: 12px; }
 .rt-choice > div { display: flex; gap: 6px; }
-.rt-choice button { flex: 1; padding: 0 6px; white-space: nowrap; font-size: 13px; }
+.rt-choice button { flex: 1 1 0; min-width: 0; padding: 0 6px; white-space: nowrap; font-size: 13px; }
 .rt-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rt-actions button { padding: 0 6px; font-size: 13px; }
 .rt-title .rt-actions { grid-template-columns: repeat(6, 1fr); }
@@ -198,6 +198,7 @@
   font-weight: 800;
   white-space: nowrap;
 }
+.rt-now.is-under { top: calc(var(--cue-y, 30%) + 3 * var(--cue-r, 30px)); transform: translate(-50%, 0); }
 .rt-meter { display: flex; align-items: center; gap: 8px; }
 .rt-meter em { white-space: nowrap; font-size: 12px; font-style: normal; }
 .rt-meter div { position: relative; width: 150px; height: 12px; border-radius: 6px; background: var(--rt-panel); }
@@ -230,6 +231,39 @@
   animation: rt-ripple 0.45s ease-out both;
 }
 @keyframes rt-ripple { from { opacity: 1; scale: 0.4; } to { opacity: 0; scale: 1.2; } }
+
+/* --- ためて打ち分け --- */
+.rt-skill {
+  position: absolute;
+  z-index: 3;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template: 'lob drop' 66px 'slice drive' 92px / 78px 104px;
+  gap: 10px;
+  touch-action: none;
+}
+.real-tennis .rt-kind { display: grid; place-content: center; padding: 0; border: 2px solid var(--rt-line); border-radius: 20px; font-size: 14px; touch-action: none; }
+.rt-kind small { font-weight: 500; opacity: 0.75; }
+.real-tennis .rt-kind.is-drive { grid-area: drive; background: var(--rt-orange); color: var(--rt-ink); font-size: 17px; }
+.rt-kind.is-slice { grid-area: slice; }
+.rt-kind.is-drop { grid-area: drop; }
+.rt-kind.is-lob { grid-area: lob; }
+.real-tennis .rt-kind.is-held { border-color: var(--rt-ball); background: var(--rt-ball); color: var(--rt-ink); }
+.real-tennis .rt-kind.is-want { border-color: var(--rt-ball); box-shadow: 0 0 0 4px #e4f53c66; }
+.rt-power {
+  position: absolute;
+  left: var(--me-x, 50%);
+  top: var(--me-y, 50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  transform: translate(-50%, -100%);
+  font-size: 13px;
+  text-shadow: 0 1px 4px var(--rt-ink);
+}
+.rt-power div { overflow: hidden; width: 92px; height: 12px; border: 2px solid var(--rt-white); border-radius: 7px; background: var(--rt-ink); }
+.rt-power i { display: block; height: 100%; background: linear-gradient(90deg, #ffe14d, #ff5a2b) 0 0 / 88px 100%; transform: scaleX(var(--power, 0)); transform-origin: left; }
 
 /* --- タッチ操作 --- */
 .rt-touch { position: absolute; inset: auto 0 0; z-index: 3; pointer-events: none; }
@@ -375,6 +409,8 @@
   .rt-title { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 4vw; transform: none; max-height: calc(100% - 76px); gap: 10px; padding: 16px; }
   .rt-title h1 { font-size: 26px; }
   .rt-hint { bottom: 190px; }
+  .rt-hint.is-skill { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 180px); padding: 6px 12px; font-size: min(14px, 3.6vw); }
+  .rt-hint.is-skill.is-now { font-size: min(15px, 3.6vw); }
   .rt-hint.is-low { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); }
   .rt-lab-panel { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 148px); right: 12px; width: auto; max-height: 34%; }
   .rt-chips { flex-wrap: nowrap; overflow-x: auto; }
@@ -399,6 +435,7 @@
   .rt-timeline button { padding: 0 8px; white-space: nowrap; }
   .rt-timeline input { flex-basis: 60px; min-width: 60px; }
   .rt-hint { bottom: 12px; }
+  .rt-hint.is-skill { left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 236px); transform: none; border-radius: 14px; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rt-feedback { animation-timing-function: step-end; }

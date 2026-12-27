@@ -1,6 +1,6 @@
 /** three.js の描画ループ。試合 (Tennis) の状態を読むだけで、書き換えない */
 import * as THREE from 'three';
-import { IDEAL_LEAD, FIRST_LEAD, CUE_SPAN } from '../game/engine';
+import { IDEAL_LEAD, FIRST_LEAD, CUE_SPAN, shotDepth } from '../game/engine';
 import type { GameEvent, Tennis } from '../game/engine';
 import { BALL_RADIUS } from '../game/court';
 import { indexAtTime, timeAtIndex } from '../motion/skeleton';
@@ -243,6 +243,14 @@ export function mountScene(
 
   const drawCue = (dt: number) => {
     pulse = Math.max(0, pulse - dt * 5);
+    // ためた力の目盛りを、球を見たまま読める選手の頭上に出す
+    if (game.charge) {
+      const f = game.fighters[0];
+      V.set(f.x, 2.15, f.z).project(camera);
+      around.style.setProperty('--me-x', `${((V.x + 1) / 2) * host.clientWidth}px`);
+      around.style.setProperty('--me-y', `${((1 - V.y) / 2) * host.clientHeight}px`);
+      around.style.setProperty('--power', String(game.charge.power));
+    }
     const left = game.cueLeft;
     const plan = game.playerPlan;
     cue.visible = left !== null && plan !== null;
@@ -269,6 +277,7 @@ export function mountScene(
     V.copy(cue.position).project(camera);
     around.style.setProperty('--cue-x', `${((V.x + 1) / 2) * host.clientWidth}px`);
     around.style.setProperty('--cue-y', `${((1 - V.y) / 2) * host.clientHeight - px * 1.5}px`);
+    around.style.setProperty('--cue-r', `${px}px`);
     if (dots.visible) {
       const points = game.incoming(DOTS);
       for (let i = 0; i < DOTS; i++) {
@@ -318,10 +327,13 @@ export function mountScene(
     const f = game.fighters[0];
     const aiming = game.phase === 'rally' ? game.playerPlan !== null : game.server === 0 && (game.phase === 'serve' || game.phase === 'toss');
     // かんたん操作では、押すまで狙いが決まらない
-    const tapped = game.simple ? (game.phase === 'rally' ? game.tap?.aim : game.serveSwing?.aim) : game.input;
+    const tapped = game.simple ? (game.phase === 'rally' ? game.tap?.aim : game.serveSwing?.aim) ?? game.charge?.aim : game.input;
     aim.visible = aiming && !(f.swing?.done) && tapped !== undefined;
+    aim.scale.setScalar(game.simple ? 1.7 : 1);
     if (aim.visible && tapped) {
-      if (game.phase === 'rally') aim.position.set(Math.max(-3.7, Math.min(3.7, tapped.x * 3.45)), 0.03, -(tapped.y < 0 ? 9.4 + tapped.y * 3.2 : 9.4 + tapped.y * 1.25));
+      const shot = game.tap ?? game.charge;
+      if (game.skill && game.phase === 'rally' && shot) aim.position.set(Math.max(-0.85, Math.min(0.85, tapped.x)) * 3.45, 0.03, -shotDepth(shot.shot, shot.power));
+      else if (game.phase === 'rally') aim.position.set(Math.max(-3.7, Math.min(3.7, tapped.x * 3.45)), 0.03, -(tapped.y < 0 ? 9.4 + tapped.y * 3.2 : 9.4 + tapped.y * 1.25));
       else aim.position.set((game.score.deuceSide ? -1 : 1) * 2.05 + tapped.x * 1.6, 0.03, -5.55);
     }
     markAge += dt;
