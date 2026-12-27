@@ -78,3 +78,7 @@ onChange={(range) => {
 - アニメーションミキサーの後に首の傾きを加算する場合、次のフレームのミキサー更新前に元のクォータニオンへ戻す。戻さないと回転が蓄積する。
 - Web Speechの終了と中断は区別する。request IDと現在のutteranceを照合して、`cancel()` 後の古いイベントを無視する。初回の自動音声が拒否されても、再生ボタンではお辞儀を繰り返さず、クリック中に `speak()` を呼べるようにする。
 - 検証環境の標準Playwrightブラウザ取得URLは不完全なZIPを返した。検証専用のPlaywright 1.56.1ではMicrosoft配信先へのフォールバックでChromiumを取得できた。アプリ依存関係には追加していない。
+
+## MediaPipe Pose Landmarker（動画からのフォーム抽出）
+
+世界座標に残る遠近のゆがみ、`@mediapipe/tasks-vision` の wasm の配信方法などは [real-tennis の README](../src/experiments/real-tennis/README.md#動画の取り込みで分かっていること再調査しないために) にまとめている。
