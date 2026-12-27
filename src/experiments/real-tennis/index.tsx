@@ -11,6 +11,7 @@ import { SkillPad } from './ui/SkillPad';
 import { TapZone } from './ui/TapZone';
 import { TouchPad } from './ui/TouchPad';
 import { VideoImport } from './ui/VideoImport';
+import { useBackGuard } from './use-back-guard';
 import { useTennis } from './use-tennis';
 import './styles.css';
 
@@ -54,17 +55,20 @@ export default function RealTennis() {
     openLab(true, motion);
   };
   const playing = !lab.active && !['title', 'over'].includes(game.phase);
+  // 「戻る」は、試合中なら一時停止、一時停止中と結果の画面ならタイトルへ
+  useBackGuard(playing && game.phase !== 'paused', game.phase === 'title', () => {
+    if (game.phase === 'paused' || game.phase === 'over') game.toTitle();
+    else game.pause();
+    refresh();
+  });
 
   return (
     <main className="real-tennis" data-testid="real-tennis" data-phase={lab.active ? 'lab' : game.phase}>
       <div className="rt-canvas" ref={host} />
       <nav className="rt-bar" aria-label="ゲームの操作">
-        <a href="#/" aria-label="実験一覧へ戻る">← 一覧</a>
-        <span>
-          <button type="button" aria-pressed={audio} onClick={toggleAudio}>音 {audio ? 'ON' : 'OFF'}</button>
-          <button type="button" aria-pressed={light} onClick={() => setLight(!light)}>軽量</button>
-          {playing && <button type="button" onClick={() => { game.pause(); refresh(); }}>一時停止</button>}
-        </span>
+        <button type="button" aria-pressed={audio} onClick={toggleAudio}>音 {audio ? 'ON' : 'OFF'}</button>
+        <button type="button" aria-pressed={light} onClick={() => setLight(!light)}>軽量</button>
+        {playing && <button type="button" onClick={() => { game.pause(); refresh(); }}>一時停止</button>}
       </nav>
       {playing && <Hud game={game} feedback={feedback} touch={touch} />}
       {playing && game.simple && !game.skill && game.phase !== 'paused' && <TapZone onTap={tapAt} />}
