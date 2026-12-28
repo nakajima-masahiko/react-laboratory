@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createVisitor } from './visitor';
 import { createDog } from './dog';
 import { buildPark } from './environment';
 import { createRig } from './rig';
@@ -23,7 +24,7 @@ export function mountPark(host: HTMLDivElement, commands: ParkCommands, callback
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.className = 'dog-chase-park__canvas';
-  canvas.setAttribute('aria-label', 'イヌを追いかける女性とスズメの3Dシーン');
+  canvas.setAttribute('aria-label', 'イヌを追いかける女性、公園を散歩する女性とスズメの3Dシーン');
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
@@ -39,6 +40,7 @@ export function mountPark(host: HTMLDivElement, commands: ParkCommands, callback
   const path = createFigureEight();
   const sites = buildPark(scene);
   const woman = createWoman(scene, path);
+  const visitor = createVisitor(scene, path);
   const dog = createDog(scene, path);
   const sparrows = createSparrows(scene, sites);
   woman.place(0); dog.place(2);
@@ -87,6 +89,7 @@ export function mountPark(host: HTMLDivElement, commands: ParkCommands, callback
   new GLTFLoader().load(modelUrl, gltf => {
     if (disposed) return;
     try {
+      visitor.install(gltf.scene);
       rig = createRig(gltf.scene, woman.root);
       translucent.push(...rig.materials);
       applySkeleton(skeletonOn, true);
@@ -133,6 +136,7 @@ export function mountPark(host: HTMLDivElement, commands: ParkCommands, callback
 
   let hudTimer = 0, blinkTimer = 0, last = performance.now(), frame = 0;
   function step(dt: number) {
+    visitor.step(dt, commands.useModel);
     const gap = dog.step(dt, woman.state.distance, woman.root.position);
     sparrows.step(dt, woman.root.position, dog.root.position);
     const pose = woman.step(dt, commands.mode, { gap, waiting: !dog.state.running && gap < 2.6, position: dog.root.position });
@@ -192,6 +196,7 @@ export function mountPark(host: HTMLDivElement, commands: ParkCommands, callback
         m.dispose();
       }
     });
+    visitor.dispose();
     woman.face.open.dispose(); woman.face.closed.dispose();
     renderer.dispose(); canvas.remove();
   };
