@@ -6,10 +6,10 @@ import { noise } from './horse-model';
 
 export const HAZE = '#e3a67c';
 /** 地面の模様と、草木の並びの繰り返しの長さ（m） */
-const TILE = 12;
+export const TILE = 12;
 const LOOP = 180;
 
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
@@ -117,7 +117,7 @@ function mesa(seed: number, wide: number, tall: number): THREE.BufferGeometry {
 }
 
 /** 細い葉の束。やぶと枯れ草に使う */
-function tuft(blades: number, tall: number, spread: number, width: number, seed: number): THREE.BufferGeometry {
+export function tuft(blades: number, tall: number, spread: number, width: number, seed: number): THREE.BufferGeometry {
   const r = random(seed);
   const pos: number[] = [];
   const nor: number[] = [];
@@ -140,7 +140,7 @@ function tuft(blades: number, tall: number, spread: number, width: number, seed:
   return g;
 }
 
-function rock(seed: number): THREE.BufferGeometry {
+export function rock(seed: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -174,10 +174,13 @@ function dustMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMater
 
 export interface Desert {
   group: THREE.Group;
-  update: (distance: number, t: number, prints: readonly Print[]) => void;
+  /** 進んだ距離、右へ寄った距離、時刻、蹄の跡 */
+  update: (distance: number, aside: number, t: number, prints: readonly Print[]) => void;
+  soil: THREE.Texture;
 }
 
-export function createDesert(): Desert {
+/** open は、見渡す限りの荒野。false なら、道ばたの物は別に置く */
+export function createDesert(open = true): Desert {
   const group = new THREE.Group();
   group.add(sky());
 
@@ -187,6 +190,11 @@ export function createDesert(): Desert {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  if (!open) {
+    // 道や影を地面に重ねても、遠くでちらつかないようにする
+    ground.renderOrder = -9;
+    ground.material.depthWrite = false;
+  }
   group.add(ground);
 
   // --- 遠くの台地 ---
@@ -230,9 +238,11 @@ export function createDesert(): Desert {
     moving.add(inst);
   };
   const leaf = () => new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide });
-  scatter(tuft(150, 0.62, 0.6, 0.02, 3), leaf(), 150, 4.5, 90, () => 0.7 + r() * 0.9, ['#8b8f6c', '#7d8462', '#a39a74']);
-  scatter(tuft(46, 0.42, 0.24, 0.007, 9), leaf(), 260, 2.6, 60, () => 0.6 + r() * 0.8, ['#d8b06c', '#c99a58', '#e0bf82']);
-  scatter(rock(2), new THREE.MeshStandardMaterial({ roughness: 0.95 }), 90, 3.6, 80, () => 0.08 + r() ** 3 * 0.8, ['#a5603f', '#8d4e35', '#bd7a54']);
+  if (open) {
+    scatter(tuft(150, 0.62, 0.6, 0.02, 3), leaf(), 150, 4.5, 90, () => 0.7 + r() * 0.9, ['#8b8f6c', '#7d8462', '#a39a74']);
+    scatter(tuft(46, 0.42, 0.24, 0.007, 9), leaf(), 260, 2.6, 60, () => 0.6 + r() * 0.8, ['#d8b06c', '#c99a58', '#e0bf82']);
+    scatter(rock(2), new THREE.MeshStandardMaterial({ roughness: 0.95 }), 90, 3.6, 80, () => 0.08 + r() ** 3 * 0.8, ['#a5603f', '#8d4e35', '#bd7a54']);
+  }
 
   // --- 足跡と砂ぼこり ---
   const shoe = new THREE.RingGeometry(0.036, 0.06, 18, 1, -0.75, Math.PI + 1.5);
@@ -245,14 +255,14 @@ export function createDesert(): Desert {
   const spot = dust.geometry.attributes.spot as THREE.InstancedBufferAttribute;
   const fade = dust.geometry.attributes.fade as THREE.InstancedBufferAttribute;
 
-  const update = (distance: number, t: number, prints: readonly Print[]) => {
-    texture.offset.y = (distance / TILE) % 1;
+  const update = (distance: number, aside: number, t: number, prints: readonly Print[]) => {
+    texture.offset.set((aside / TILE) % 1, (distance / TILE) % 1);
     moving.position.z = distance % LOOP;
     let n = 0;
     prints.forEach((p, i) => {
       // 蹄先の位置から、蹄の中心へずらす
       const z = distance - p.ground;
-      marks.setMatrixAt(i, M.makeTranslation(p.side, 0.004, z + 0.06));
+      marks.setMatrixAt(i, M.makeTranslation(p.side - aside, 0.004, z + 0.06));
       const age = t - p.t;
       const strong = smooth(2, 15, p.v);
       const life = mix(0.7, 1.5, strong);
@@ -263,7 +273,7 @@ export function createDesert(): Desert {
         const u = age / life;
         const out = 1 - Math.exp(-age * 3.2);
         // 蹴られた砂は後ろへ飛び、すぐに止まって漂う
-        spot.setXYZW(n, p.side + (a - 0.5) * 0.7 * out, 0.05 + (0.12 + 0.5 * b * strong) * out - 0.06 * age, z + 0.08 + (0.2 + 0.7 * c * strong) * out, (0.12 + 0.75 * out * (0.5 + b * 0.6)) * mix(0.5, 1, strong));
+        spot.setXYZW(n, p.side - aside + (a - 0.5) * 0.7 * out, 0.05 + (0.12 + 0.5 * b * strong) * out - 0.06 * age, z + 0.08 + (0.2 + 0.7 * c * strong) * out, (0.12 + 0.75 * out * (0.5 + b * 0.6)) * mix(0.5, 1, strong));
         fade.setX(n, 0.36 * strong ** 0.6 * smooth(0, 0.05, age) * (1 - u) ** 1.5);
         n++;
       }
@@ -274,5 +284,5 @@ export function createDesert(): Desert {
     spot.needsUpdate = true;
     fade.needsUpdate = true;
   };
-  return { group, update };
+  return { group, update, soil: texture };
 }

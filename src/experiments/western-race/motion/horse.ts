@@ -4,9 +4,9 @@
  * 前脚は、着いている間は腕節（前膝）を伸ばした 1 本の柱になり、肩と球節で衝撃を吸う。
  * 後ろ脚は、膝と飛節がいっしょに曲がり伸びする（馬の相反装置）。
  */
-import { CANTER, GALLOP, duty, frequency, isFore, reach, sideOf, stanceAt, standing, track } from './gait';
+import { CANTER, GALLOP, duty, frequency, fromBody, isFore, reach, sideOf, stanceAt, standing, toGround, track } from './gait';
 import type { Hoof, RunState } from './gait';
-import { D2R, TAU, at, boneFrame, clamp, curve, mix, pitched, place, smooth, sub, dist } from './vec';
+import { D2R, TAU, at, boneFrame, clamp, curve, mix, pitched, place, smooth, dist } from './vec';
 import type { Curve, Frame, Vec3 } from './vec';
 
 export const BONE = {
@@ -187,7 +187,8 @@ function solveLeg(s: RunState, leg: number, root: Vec3): LegPose {
   const fore = isFore(leg);
   const hoof = s.hooves[leg];
   // 脚は、根元と蹄を通る少し内へ傾いた平面の中で動く。傾きの分だけ高さを伸ばして、平面の中の長さにそろえる
-  const sideAt = hoof.planted ? hoof.side : mix(hoof.fromSide, track(leg, s.g), smooth(0, 1, hoof.swing));
+  const under = fromBody(s, hoof.ground, hoof.side);
+  const sideAt = hoof.planted ? under.side : mix(hoof.fromSide, track(leg, s.g), smooth(0, 1, hoof.swing));
   const tilt = (root[0] - sideAt) / (root[1] - CORONET.up);
   const tall = Math.hypot(1, tilt);
   const raise = (p: P2): P2 => [p[0], p[1] * tall];
@@ -196,8 +197,8 @@ function solveLeg(s: RunState, leg: number, root: Vec3): LegPose {
   let chain: Chain;
   if (hoof.planted) {
     const still = s.v < 0.02;
-    const q = still ? 0 : stanceAt(leg, s.v, s.g, hoof.ground - s.x);
-    foot = stanceFoot(fore, hoof.ground - s.x, q, s.v);
+    const q = still ? 0 : stanceAt(leg, s.v, s.g, under.f);
+    foot = stanceFoot(fore, under.f, q, s.v);
     chain = fore ? foreChain(top, foot.fetlock, 1, s.v, 0) : hindChain(top, foot.fetlock);
   } else {
     const u = hoof.swing;
@@ -283,13 +284,13 @@ export function poseHorse(s: RunState, still = false): HorsePose {
   const bob = k * (wave(SWAY.bob1, s) + wave(SWAY.bob2, s, 2));
   const pitch = k * wave(SWAY.pitch, s) * D2R;
   const tuck = (k * wave(SWAY.tuck, s) + 2 * quick) * D2R;
-  const trunk = pitched([0, TRUNK_HEIGHT + 0.022 - 0.036 * smooth(0.3, 1.5, s.v) - 0.036 * quick * smooth(2, 6, s.v) + bob + breath * 0.002, 0], pitch, k * wave(SWAY.roll, s) * D2R);
+  const trunk = pitched([0, TRUNK_HEIGHT + 0.022 - 0.036 * smooth(0.3, 1.5, s.v) - 0.036 * quick * smooth(2, 6, s.v) + bob + breath * 0.002, 0], pitch, k * wave(SWAY.roll, s) * D2R + s.lean);
   const lumbarAt = place(trunk, LUMBAR);
   // 腰を丸めると、骨盤の下が前へ出る
   const lumbar = pitched(lumbarAt, pitch + tuck * 0.4);
   const pelvis = pitched(place(lumbar, PELVIS), pitch + tuck);
-  const rise = curve(RISE, s.g) + k * (wave(SWAY.neck1, s) + wave(SWAY.neck2, s, 2)) + breath * 0.8;
-  const nose = curve(NOSE, s.g) + k * wave(SWAY.head, s) + breath * 0.6;
+  const rise = curve(RISE, s.g) + k * (wave(SWAY.neck1, s) + wave(SWAY.neck2, s, 2)) + breath * 0.8 + s.mood * (s.mood > 0 ? -3.5 : -8);
+  const nose = curve(NOSE, s.g) + k * wave(SWAY.head, s) + breath * 0.6 + s.mood * (s.mood > 0 ? -5 : -6);
   const legs = [0, 1, 2, 3].map((i) => solveLeg(s, i, isFore(i) ? place(trunk, SCAPULA(sideOf(i))) : place(pelvis, HIP(sideOf(i)))));
   return { trunk, lumbar, pelvis, ...headAndNeck(trunk, rise, nose), legs };
 }
@@ -310,7 +311,8 @@ export function jointGap(leg: LegPose, index: number): number {
 export function toeOnGround(s: RunState, leg: LegPose): Vec3 {
   const hoof = leg.bones[leg.bones.length - 1];
   const toe = place(hoof, at(CORONET.back, -CORONET.up));
-  return sub(toe, [0, 0, s.x]);
+  const spot = toGround(s, -toe[2], toe[0]);
+  return [spot.side, toe[1], -spot.ground];
 }
 
 /** 骨の束の並び。胴・腰・骨盤・首 3 本・頭、つづいて脚が LEGS の順 */

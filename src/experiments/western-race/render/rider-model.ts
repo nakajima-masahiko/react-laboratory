@@ -38,6 +38,7 @@ export class RiderModel {
   readonly armature: Armature;
   private readonly scarf: Strands;
   private readonly braid: Strands | null;
+  private readonly head: THREE.Group;
 
   constructor(rider: Rider) {
     const { build: b, look } = rider;
@@ -158,7 +159,8 @@ export class RiderModel {
     });
     make(hands, look.glove ?? look.skin, 0.0046, look.glove ? 0.7 : 0.6);
 
-    this.armature.fix(HEAD, headParts(look));
+    this.head = headParts(look);
+    this.armature.fix(HEAD, this.head);
 
     // --- スカーフと三つ編み ---
     const cloth = new THREE.Color(look.scarf);
@@ -175,6 +177,16 @@ export class RiderModel {
     this.armature.group.add(this.scarf.mesh);
     this.braid = look.braid ? new Strands(1, 22, new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.6 }), undefined, 8) : null;
     if (this.braid) this.armature.group.add(this.braid.mesh);
+  }
+
+  /** 騎手の目から見るときは、自分の顔と帽子を描かない。影には残す */
+  hideHead(on: boolean): void {
+    this.head.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const m = o.material as THREE.Material;
+      m.colorWrite = !on;
+      m.depthWrite = !on;
+    });
   }
 
   /** wind は 0..1、beat は完歩の通し番号 */

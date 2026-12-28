@@ -58,7 +58,7 @@ export function poseRider(b: Build, s: RunState, horse: HorsePose, calm: HorsePo
   // --- 腰: 鞍の面に乗せたまま、わずかに前後へすべらせる ---
   const f = SEAT + 0.012 * fast - rise * 0.25;
   const seat = place(trunk, at(f, seatHeight(f)));
-  const lean = curve([[1, 4], [2, 9], [3, 21], [4, 36]], s.g) + b.lean * mix(0.3, 1, fast);
+  const lean = curve([[1, 4], [2, 9], [3, 21], [4, 36]], s.g) + b.lean * mix(0.3, 1, fast) + s.mood * (s.mood > 0 ? 5 : 13);
   const hipTilt = -(lean * 0.36) * D2R + pitch * 0.55;
   const root = pitched(seat, hipTilt);
   const hip = place(root, at(0, b.hip));

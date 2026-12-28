@@ -1,22 +1,122 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 const PAGE = '#/experiments/western-race';
-
-for (const viewport of [
+const SIZES = [
   { width: 1180, height: 820 },
   { width: 820, height: 1180 },
   { width: 390, height: 844 },
   { width: 844, height: 390 },
-]) {
-  test(`走りを観察できる ${viewport.width}x${viewport.height}`, async ({ page }) => {
+];
+
+function watch(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.text().includes('Shader Error')) errors.push(m.text()); });
+  return errors;
+}
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+for (const viewport of SIZES) {
+  test(`走り出し、操作し、止めて戻れる ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.text().includes('Shader Error')) errors.push(m.text()); });
+    const errors = watch(page);
     await page.goto(PAGE);
     const race = page.getByTestId('western-race');
     await expect(race).toHaveAttribute('data-status', 'ready');
-    await expect(race.locator('canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'イライジャ' }).click();
+    await expect(page.getByRole('button', { name: 'イライジャ' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: '走る', exact: true }).click();
+    await expect(race).toHaveAttribute('data-phase', 'race');
+    await expect(page.getByTestId('hint')).toContainText('光の輪', { timeout: 90_000 });
+
+    // 操作の部品が画面に収まり、重ならない
+    const boxes = await Promise.all([
+      page.getByRole('button', { name: '追う' }), page.getByRole('button', { name: '抑える' }),
+      page.getByRole('button', { name: /気合い/ }), page.getByTestId('steer'),
+    ].map((l) => l.boundingBox()));
+    for (const b of boxes) {
+      expect(b).not.toBeNull();
+      if (!b) continue;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+      expect(b.y + b.height).toBeLessThanOrEqual(viewport.height);
+    }
+    const [push, rein, , steer] = boxes;
+    expect(steer && rein && steer.x + steer.width <= rein.x).toBeTruthy();
+    expect(push && rein && rein.x + rein.width <= push.x + 1).toBeTruthy();
+
+    await page.getByRole('button', { name: '追う' }).dispatchEvent('pointerdown', { pointerId: 5, isPrimary: true });
+    await expect(page.locator('.wr-hit')).toBeAttached({ timeout: 5_000 });
+    await page.getByRole('button', { name: /気合い/ }).dispatchEvent('pointerdown', { pointerId: 6, isPrimary: true });
+    await expect(page.getByRole('button', { name: '気合い 残り2回' })).toBeVisible();
+    if (steer) {
+      const [x, y] = [steer.x + steer.width / 2, steer.y + steer.height - 60];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 50, y);
+      await expect(page.getByTestId('steer')).toHaveAttribute('data-active', 'true');
+      await page.mouse.up();
+      await expect(page.getByTestId('steer')).toHaveAttribute('data-active', 'false');
+    }
+    await page.getByRole('button', { name: '騎手の目' }).click();
+    await expect(page.getByRole('button', { name: '後ろから' })).toBeVisible();
+
+    // 止めると時計も止まる
+    await page.getByRole('button', { name: '一時停止' }).click();
+    const stopped = page.getByRole('dialog', { name: '一時停止' });
+    await expect(stopped).toBeVisible();
+    await expect(race).toHaveAttribute('data-phase', 'pause');
+    await stopped.getByRole('button', { name: '続ける' }).click();
+    await expect(race).toHaveAttribute('data-phase', 'race');
+    // 端末の「戻る」では、ページを離れずに止まる
+    await page.goBack();
+    await expect(race).toHaveAttribute('data-phase', 'pause');
+    await page.getByRole('button', { name: 'やめる' }).click();
+    await expect(race).toHaveAttribute('data-phase', 'menu');
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+    await race.getByRole('link', { name: '← ホーム' }).click();
+    await expect(page.getByRole('heading', { name: /西部直線競馬/ })).toBeVisible();
+  });
+}
+
+test('キーボードで 800m を走り切り、時計が残る', async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.setViewportSize({ width: 480, height: 330 });
+  const errors = watch(page);
+  await page.goto(PAGE);
+  const race = page.getByTestId('western-race');
+  await expect(race).toHaveAttribute('data-status', 'ready');
+  await page.getByRole('button', { name: '走る', exact: true }).click();
+  await expect(page.getByTestId('hint')).toContainText('光の輪', { timeout: 90_000 });
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.press(' ');
+  await expect(page.locator('.wr-hit')).toBeAttached({ timeout: 5_000 });
+  await page.keyboard.up('ArrowRight');
+  await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 500_000 });
+  const time = Number((await page.getByTestId('time').locator('b').textContent()) ?? 0);
+  expect(time).toBeGreaterThan(48);
+  expect(time).toBeLessThan(65);
+  await expect(page.getByTestId('rate')).toContainText('fps');
+  expect(await page.evaluate(() => Number(localStorage.getItem('western-race:best')))).toBeCloseTo(time, 1);
+  await page.getByRole('button', { name: 'もう一度走る' }).click();
+  await expect(race).toHaveAttribute('data-phase', 'race');
+  await expect(page.getByTestId('left')).toHaveText('800');
+  expect(errors).toEqual([]);
+});
+
+for (const viewport of SIZES) {
+  test(`走りを観察できる ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors = watch(page);
+    await page.goto(PAGE);
+    await expect(page.getByTestId('western-race')).toHaveAttribute('data-status', 'ready');
+    await page.getByRole('button', { name: '走りを観察' }).click();
+    const lab = page.getByTestId('western-race-lab');
+    await expect(lab).toHaveAttribute('data-status', 'ready');
+    await expect(lab.locator('canvas')).toBeVisible();
     await expect(page.getByTestId('gait')).toContainText('襲歩');
 
     const drift = page.getByLabel('ずれの測定').locator('[data-ok="true"]');
@@ -39,10 +139,9 @@ for (const viewport of [
     await expect(page.getByTestId('gait')).toContainText('停止', { timeout: 90_000 });
     await expect(drift).toHaveCount(4);
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
-    await race.getByRole('link', { name: '← ホーム' }).click();
-    await expect(page.getByRole('heading', { name: /西部直線競馬/ })).toBeVisible();
+    await lab.getByRole('button', { name: '← レースへ戻る' }).click();
+    await expect(page.getByTestId('western-race')).toHaveAttribute('data-phase', 'menu');
   });
 }

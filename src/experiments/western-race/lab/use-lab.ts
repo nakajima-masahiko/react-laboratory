@@ -1,10 +1,10 @@
 /** 走りの観察を画面につなぐ。毎コマの計算は Lab と描画側が持ち、React は変わった表示だけを描き直す */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lab } from './motion/lab';
-import { VIEWS, mountScene } from './render/scene';
-import type { Readout, ViewName, ViewState } from './render/scene';
-import { RIDERS } from './riders';
-import type { Rider } from './riders';
+import { Lab } from '../motion/lab';
+import { VIEWS, mountScene } from '../render/scene';
+import type { Readout, ViewName, ViewState } from '../render/scene';
+import { RIDERS } from '../riders';
+import type { Rider } from '../riders';
 
 const START_SPEED = 16;
 
