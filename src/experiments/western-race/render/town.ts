@@ -5,7 +5,9 @@ import type { Solids } from './solids';
 
 /** 店の正面と、歩道の端の、道の中央からの距離 */
 const FRONT = 8.4;
-const WALK = 6.1;
+export const WALK = 6.1;
+/** 歩道の高さ */
+export const WALK_TALL = 0.24;
 
 interface Shop { name: string; long: number; tall: number; wall: string; trim: string; storeys: 1 | 2; style: 'false' | 'step' | 'gable' | 'brick' }
 const LEFT: Shop[] = [
@@ -28,7 +30,9 @@ const RIGHT: Shop[] = [
   { name: 'DRY GOODS', long: 11, tall: 7.6, wall: '#7f8f99', trim: '#e6d8b8', storeys: 2, style: 'false' },
   { name: 'STAGE LINE', long: 11, tall: 6, wall: '#b2703f', trim: '#4a2e1e', storeys: 1, style: 'step' },
 ];
-const NAMES = [...LEFT, ...RIGHT].map((s) => s.name);
+/** ゴールの判定台の看板 */
+const JUDGES = 'JUDGES';
+const NAMES = [...LEFT, ...RIGHT].map((s) => s.name).concat(JUDGES);
 
 /** 看板の文字を 1 枚の絵にまとめる */
 export function signTexture(): THREE.CanvasTexture {
@@ -104,7 +108,7 @@ function shop(s: Solids, b: Shop, side: number, x0: number, signs: THREE.BufferG
   if (b.storeys === 2) for (const k of [-1.5, -0.5, 0.5, 1.5]) window(0.95, 4.35, 1.5, k * long * 0.235, Math.floor(x0 + k * 2) % 3 === 0);
 
   // 歩道とひさし
-  s.box(X((FRONT + WALK) / 2), 0, z, FRONT - WALK, 0.24, b.long, '#9b7a55');
+  s.box(X((FRONT + WALK) / 2), 0, z, FRONT - WALK, WALK_TALL, b.long, '#9b7a55');
   const roof = b.storeys === 2 ? 3.35 : 3.0;
   if (b.style !== 'gable') {
     const [i, o] = [X(FRONT), X(WALK + 0.05)];
@@ -137,21 +141,59 @@ function shop(s: Solids, b: Shop, side: number, x0: number, signs: THREE.BufferG
 }
 
 export const TOWN_FROM = 598;
-/** 町並み。chunk には、どこからどこまでの建物かを添えて渡す */
-export function buildTown(chunk: (from: number, to: number, fill: (s: Solids, signs: THREE.BufferGeometry[]) => void) => void): void {
+export interface Lot { shop: Shop; side: -1 | 1; from: number }
+/** どの店が、どちら側のどこから始まるか */
+export function shops(): Lot[] {
+  const lots: Lot[] = [];
   for (const [side, list] of [[-1, LEFT], [1, RIGHT]] as const) {
     let x = TOWN_FROM + (side > 0 ? 5 : 0);
     // 店の並びは、2 回目から左右の店を交互に選び、ゴールの先まで続ける
     for (let i = 0; x < LENGTH + 105; i++) {
-      const b = i < list.length ? list[i] : (i % 2 === 0 ? LEFT : RIGHT)[(i * 3 + (side > 0 ? 1 : 4)) % list.length];
-      const from = x;
-      chunk(from, from + b.long, (s, signs) => shop(s, b, side, from, signs));
-      x += b.long + 0.4;
-      // ゴールのわきは、路地をあけて見通しをよくする
-      if (from < LENGTH - 8 && x > LENGTH - 8) x += 5;
+      const shop = i < list.length ? list[i] : (i % 2 === 0 ? LEFT : RIGHT)[(i * 3 + (side > 0 ? 1 : 4)) % list.length];
+      // ゴールのわきは空き地にして、判定台と見物人を置く
+      if (x < LENGTH + 6 && x + shop.long > LENGTH - 3) x = LENGTH + 6;
+      lots.push({ shop, side, from: x });
+      x += shop.long + 0.4;
     }
   }
+  return lots;
+}
+/** 町並み。chunk には、どこからどこまでの建物かを添えて渡す */
+export function buildTown(chunk: (from: number, to: number, fill: (s: Solids, signs: THREE.BufferGeometry[]) => void) => void): void {
+  for (const lot of shops()) chunk(lot.from, lot.from + lot.shop.long, (s, signs) => shop(s, lot.shop, lot.side, lot.from, signs));
+  chunk(LENGTH, LENGTH + 5, judgeStand);
   chunk(LENGTH + 135, LENGTH + 160, church);
+}
+
+/** 判定人の足もと。コースの右への位置、高さ、コースに沿った距離 */
+export const STAND = { x: -7.25, y: 1.3, s: LENGTH + 2.6 } as const;
+/** 旗飾りのついた、木の判定台 */
+function judgeStand(s: Solids, signs: THREE.BufferGeometry[]): void {
+  const { x, y } = STAND;
+  const z = -STAND.s;
+  const [w, d] = [2.1, 2.4];
+  s.box(x, y - 0.12, z, w, 0.12, d, '#a9835a');
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    s.box(x + a * (w / 2 - 0.08), 0, z + b * (d / 2 - 0.08), 0.14, y - 0.12, 0.14, '#6b4a32');
+    // 正面の右前だけは、判定人が見えるように柱を立てない
+    if (a < 0) s.box(x + a * (w / 2 - 0.08), y, z + b * (d / 2 - 0.08), 0.1, 2.5, 0.1, '#7b5638');
+  }
+  s.beam([x - w / 2 + 0.08, y + 2.45, z - d / 2], [x - w / 2 + 0.08, y + 2.45, z + d / 2], 0.1, '#7b5638');
+  for (const h of [0.45, 0.85]) {
+    s.box(x - w / 2 + 0.08, y + h, z, 0.06, 0.07, d, '#8a6442');
+    for (const b of [-1, 1]) s.box(x, y + h, z + b * (d / 2 - 0.08), w, 0.07, 0.06, '#8a6442');
+  }
+  // 台の正面の布飾り
+  const X = x + w / 2 + 0.02;
+  const cloth = ['#a5352a', '#efe0bf', '#3d5468'];
+  for (let k = 0; k < 9; k++) {
+    const [a, b] = [z + d / 2 - (k / 9) * d, z + d / 2 - ((k + 1) / 9) * d];
+    const hem = y - (k % 3 === 1 ? 0.66 : 0.54);
+    s.quad([X, hem, a], [X, hem, b], [X, y - 0.02, b], [X, y - 0.02, a], cloth[k % 3]);
+  }
+  // 段
+  for (let k = 0; k < 4; k++) s.box(x - w / 2 - 0.2 - 0.26 * k, 0, z, 0.28, y - 0.28 - 0.28 * k, 0.9, '#8a6442');
+  signs.push(sign(JUDGES, -1, x - w / 2 + 0.16, y + 2.28, z, 2.1, 0.42));
 }
 
 function church(s: Solids): void {
@@ -202,7 +244,12 @@ export function finishBanner(): { frame: (s: Solids) => void; cloth: THREE.Mesh 
   }
   plane.computeVertexNormals();
   // 逆光でも読めるように、布は少し光を通す
-  const cloth = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.38, roughness: 0.95, side: THREE.DoubleSide }));
+  const cloth = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.38, roughness: 0.95 }));
+  // 裏からも読めるように、もう 1 枚を背中合わせに張る
+  const back = new THREE.Mesh(plane, cloth.material);
+  back.rotation.y = Math.PI;
+  back.position.z = -0.03;
+  cloth.add(back);
   cloth.position.set(0, 4.95, -LENGTH);
   return { frame, cloth };
 }

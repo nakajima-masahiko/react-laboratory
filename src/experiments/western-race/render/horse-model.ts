@@ -417,20 +417,30 @@ export class HorseModel {
     mane.commit();
 
     const dock = place(p.pelvis, local(this.bind.pelvis, at(-0.885, 1.265)));
-    const swish = 0.1 * Math.sin(s.t * 1.1) * (1 - beat);
+    // 立っているときは、ゆっくり振り、ときどき大きく払う
+    const flick = Math.max(0, Math.sin(s.t * 0.83) - 0.72) / 0.28;
+    const idle = (1 - beat) * (0.16 * Math.sin(s.t * 1.1) + 0.75 * flick * Math.sin(s.t * 5.2));
+    // 走りの向かい風のむら。完歩とずれた周期で、同じ形が繰り返されないようにする
+    const gust = 0.6 * Math.sin(s.t * 2.9) + 0.4 * Math.sin(s.t * 4.7 + 1.3);
     const lift = Math.sin(TAU * (s.phase - 0.12)) * beat;
     for (let i = 0; i < tails; i++) {
       const [n, m] = [noise(i + 200), noise(i + 400)];
       const ring = (i / tails) * TAU * 3;
       const spread = 0.018 + 0.014 * m;
       const line: Vec3[] = [add(dock, [Math.cos(ring) * spread, Math.sin(ring) * spread, 0.0])];
-      const length = (0.62 + 0.24 * n) * (this.coat.tail ?? 1);
+      const length = (0.7 + 0.32 * n) * (this.coat.tail ?? 1);
+      // 束ごとに少しずつ遅れて揺れ、先でほどけて広がる
+      const lag = 0.16 * (m - 0.5);
+      const fan = Math.cos(ring) * 0.2 + (m - 0.5) * 0.3;
       for (let k = 1; k < tailRows; k++) {
         const t = k / (tailRows - 1);
-        const ripple = beat * 0.34 * Math.sin(TAU * (s.phase - 0.12 - 0.55 * t) + (n - 0.5) * 0.9);
+        // 根元で起きた波が、大きくなりながら先へ伝わる
+        const ripple = beat * 0.44 * Math.sin(TAU * (s.phase - 0.12 - 0.62 * t - lag));
+        const snake = beat * (0.5 * Math.sin(Math.PI * s.phase - 4.2 * t - 5 * lag) + 0.24 * gust);
         // 根元は尾の骨で持ち上がり、先ほど重さで垂れる
-        const angle = mix(mix(1.0, 0.06, smooth(0, 0.35, t)), mix(1.75, 1.32, t), wind) + ripple * mix(0.35, 1, t) + lift * 0.1 * wind - pitch;
-        const sway = swish * t + (Math.cos(ring) * 0.16 + (m - 0.5) * 0.12) * t + 0.07 * beat * Math.sin(Math.PI * s.phase * 2 - 2.5 * t);
+        const angle = mix(mix(1.0, 0.06, smooth(0, 0.35, t)), mix(1.95, 1.42, t), wind) + ripple * mix(0.3, 1, t) + lift * 0.12 * wind - pitch;
+        // 曲がるときは、体の外側へ振れる
+        const sway = (idle + snake - 5 * s.lean) * mix(0.25, 1, t) + fan * t * (1 + 0.35 * lift);
         line.push(add(line[k - 1], scale(norm([sway, -Math.cos(angle), Math.sin(angle)]), length / (tailRows - 1))));
       }
       tail.set(i, line, [Math.cos(ring), 0.2, Math.sin(ring)], (t) => wide * 0.032 * Math.sin(Math.PI * (0.22 + 0.72 * t)) + 0.003, (t) => 0.014 * (1 - 0.7 * t));

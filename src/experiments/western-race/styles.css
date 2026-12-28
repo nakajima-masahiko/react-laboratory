@@ -416,3 +416,52 @@
   .western-race .wr-tiles button { min-height: 44px; }
   .western-race .wr-tiles--horses button { font-size: 11px; }
 }
+
+/* --- 着順の発表とリプレイ --- */
+.wr-call {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 26px);
+  left: 50%;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 24px));
+  padding: 14px 20px;
+  border: 1px solid var(--wr-line);
+  border-radius: 14px;
+  background: var(--wr-panel);
+  transform: translateX(-50%);
+}
+.wr-call p { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+/* 行が増えても札の高さが変わらないように、4 行分を空けておく */
+.wr-call ol { min-height: 144px; margin: 0 0 8px; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.wr-call li { display: flex; gap: 12px; align-items: center; box-sizing: border-box; height: 36px; padding: 0 8px; border-radius: 8px; font-size: 17px; animation: wr-call 0.35s ease-out both; }
+.wr-call li[data-own='true'] { background: rgba(255, 180, 87, 0.24); font-weight: 700; }
+.wr-call li b { width: 40px; color: var(--wr-accent); }
+.wr-call li span { flex: 1; white-space: nowrap; }
+.wr-call li i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border: 1px solid var(--wr-on-accent); border-radius: 50%; }
+.wr-call li small { margin-left: 10px; color: var(--wr-soft); font-size: 13px; font-weight: 400; }
+.wr-call li em { font-style: normal; }
+.wr-call button { display: block; margin-left: auto; }
+.wr-card--result .wr-card__go button { flex: 1 1 120px; }
+@media (min-height: 521px) { .western-race .wr-card--result .wr-go { flex-basis: 100%; } }
+@media (max-height: 520px) { .western-race .wr-card--result .wr-card__go button { flex: 1 1 80px; padding: 0 4px; font-size: 13px; } }
+@keyframes wr-call { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .wr-call li { animation: none; } }
+.wr-replay { position: absolute; inset: 0; pointer-events: none; }
+.wr-replay p { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 14px); margin: 0; padding: 8px 14px; border-radius: 10px; background: var(--wr-panel); font-size: 16px; }
+.wr-replay p span { margin-left: 12px; }
+.wr-replay p b { color: var(--wr-accent); }
+.wr-replay div { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 24px); right: calc(env(safe-area-inset-right) + 24px); display: flex; gap: 8px; }
+.western-race .wr-replay button { min-width: 108px; min-height: 52px; background: var(--wr-panel); font-size: 16px; pointer-events: auto; }
+@media (max-width: 480px) {
+  .wr-replay p { padding: 6px 10px; font-size: 13px; }
+  .wr-call { padding: 10px 12px; }
+  .wr-call li { gap: 8px; font-size: 15px; }
+  .wr-replay p span { display: block; margin: 0; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .wr-call { right: calc(env(safe-area-inset-right) + 10px); bottom: 10px; left: auto; width: min(360px, 48vw); padding: 8px 12px; transform: none; }
+  .wr-call p { font-size: 16px; }
+  .wr-call ol { min-height: 112px; }
+  .wr-call li { height: 28px; font-size: 14px; }
+  .wr-call li small { font-size: 11px; }
+}

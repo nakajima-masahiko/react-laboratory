@@ -14,12 +14,18 @@ import type { Act, Hold, RaceState } from './race';
 /** 操作の記録。tick 刻み目の直前に受け取ったもの。種と合わせると、同じレースを再現できる */
 export type Input = { tick: number } & ({ act: Act } | { hold: Hold });
 export interface Tape { plan: FieldPlan; inputs: Input[] }
+/** 途中の控え。field は tick 刻み目を進める直前の姿で、hold はそのとき押していた操作 */
+export interface Mark { tick: number; field: Field; hold: Hold }
+/** 控えをとる間隔（刻み）。0.5 秒ごと */
+const EVERY = 60;
 
 export class Runner {
   /** 人が乗る組 */
   pair: Pair;
   field: Field;
   tape: Tape;
+  /** 控え。状態は書き換えないので、そのまま持っておける */
+  marks: Mark[] = [];
   private hold: Hold = { steer: 0, rein: false };
   private rest = 0;
   private tick = 0;
@@ -37,6 +43,7 @@ export class Runner {
   restart(seed: number, solo = false): void {
     this.tape = { plan: { seed, player: this.pair, solo }, inputs: [] };
     this.field = lineUp(this.tape.plan);
+    this.marks = [];
     this.rest = 0;
     this.tick = 0;
     this.hold = { steer: 0, rein: false };
@@ -79,15 +86,19 @@ export class Runner {
     this.rest += dt;
     while (this.rest >= STEP) {
       this.rest -= STEP;
+      if (this.tick % EVERY === 0) this.marks.push({ tick: this.tick, field: this.field, hold: this.hold });
       this.field = stepField(this.field, this.hold);
       this.tick++;
     }
   }
   snapshot(): Snapshot {
-    const state = this.state.run;
-    const horse = poseHorse(state);
-    return { state, horse, rider: poseRider(riderOf(this.pair.jockey.id).build, state, horse, poseHorse(state, true)) };
+    return snapshotOf(this.field);
   }
+}
+/** 先頭の馬と騎手の姿勢 */
+export function snapshotOf({ entries: [{ jockey, state: { run } }] }: Field): Snapshot {
+  const horse = poseHorse(run);
+  return { state: run, horse, rider: poseRider(riderOf(jockey.id).build, run, horse, poseHorse(run, true)) };
 }
 
 /** 記録から、同じレースをもう一度走らせる。each は 1 刻みごとの途中経過 */

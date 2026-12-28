@@ -4,32 +4,35 @@ import { useBackGuard } from '../../../components/use-back-guard';
 import { readBest, saveBest } from '../race/best';
 import type { Mode } from '../race/best';
 import { readChoice, saveChoice } from '../race/choice';
-import { placeOf } from '../race/field';
+import { allHome, placeOf } from '../race/field';
 import type { Field } from '../race/field';
 import { stopped } from '../race/race';
 import type { Pair } from '../race/pair';
 import type { Act, RaceState } from '../race/race';
+import { Rerun } from '../race/rerun';
+import type { ShotId } from '../race/rerun';
 import { Runner } from '../race/runner';
 import { mountRace } from '../render/race-scene';
 import type { Eye, FrameRate, RaceView } from '../render/race-scene';
-import { HoofSound } from '../sound';
+import { RaceSound } from '../sound';
 
-export type Phase = 'menu' | 'race' | 'pause' | 'result';
+export type Phase = 'menu' | 'race' | 'pause' | 'judge' | 'result' | 'replay';
 export type Status = 'loading' | 'ready' | 'error';
 export interface Result { time: number; best: number; record: boolean; rate: FrameRate | null; state: RaceState; mode: Mode; place: number }
 
 /** レースごとに変わる種 */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
-/** ゴールしてから結果を出すまで（秒） */
+/** ゴールしてから次の場面へ移るまで（秒）。全頭がそろうのを待つのは、長くても MOST まで */
 const LINGER = 2.6;
+const MOST = 8;
 
 export function useRace() {
   const host = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLElement>(null);
   const [runner] = useState(() => new Runner(readChoice(), newSeed()));
-  const [sound] = useState(() => new HoofSound());
-  const view = useRef<RaceView>({ mode: 'menu', eye: 'chase', coverBottom: 0, coverSide: 0 });
+  const [sound] = useState(() => new RaceSound());
+  const view = useRef<RaceView>({ mode: 'menu', rerun: null, eye: 'chase', coverBottom: 0, coverSide: 0 });
   const shown = useRef(false);
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState('');
@@ -42,6 +45,18 @@ export function useRace() {
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(() => readBest('field'));
   const [result, setResult] = useState<Result | null>(null);
+  const [shot, setShot] = useState<ShotId | null>(null);
+
+  const go = useCallback((to: Phase) => {
+    view.current.mode = to === 'result' ? 'race' : to;
+    if (to !== 'replay') view.current.rerun = null;
+    if (to !== 'race') runner.release();
+    if (to === 'menu' || to === 'result') sound.rest();
+    sound.hush(to === 'pause');
+    setPhase(to);
+  }, [runner, sound]);
+  /** 結果の札へ。リプレイの後は、走り終えたレースの姿に戻す */
+  const toResult = useCallback(() => { setField(runner.field); go('result'); }, [runner, go]);
 
   useEffect(() => {
     const element = host.current;
@@ -51,6 +66,7 @@ export function useRace() {
       const s = field.entries[0].state;
       const mode: Mode = field.entries.length > 1 ? 'field' : 'solo';
       if (s.finish === null || shown.current || (s.t - s.finish < LINGER && !stopped(s))) return;
+      if (!allHome(field) && s.t - s.finish < MOST) return;
       shown.current = true;
       const old = readBest(mode);
       const record = old === null || s.finish < old;
@@ -58,7 +74,9 @@ export function useRace() {
       const top = record ? s.finish : old;
       if (mode === 'field') setBest(top);
       setResult({ time: s.finish, best: top, record, rate, state: s, mode, place: placeOf(field, 0) });
-      setPhase('result');
+      // 1 頭の練習には、着順の発表がない
+      go(mode === 'field' ? 'judge' : 'result');
+      if (mode === 'field') sound.tune(placeOf(field, 0) === 1);
     };
     try {
       const scene = mountRace(element, runner, view.current, {
@@ -72,7 +90,8 @@ export function useRace() {
           style.setProperty('--glow', u === null ? '0' : Math.max(0, 1 - Math.min(u, 1 - u) / 0.11).toFixed(3));
           style.setProperty('--show', u === null ? '0' : Math.min(1, 0.25 + u).toFixed(3));
         },
-        hooves: (s) => sound.follow(s),
+        hear: (f) => { if (view.current.mode !== 'menu' && !(shown.current && view.current.mode === 'race')) sound.follow(f); },
+        shot: (id) => { if (id) setShot(id); else toResult(); },
         error: fail,
       });
       return () => scene.dispose();
@@ -80,7 +99,7 @@ export function useRace() {
       console.error(e);
       queueMicrotask(() => fail('3D 表示を開始できませんでした。WebGL に対応したブラウザでお試しください。'));
     }
-  }, [runner, sound, attempt]);
+  }, [runner, sound, attempt, go, toResult]);
   useEffect(() => () => sound.dispose(), [sound]);
 
   // 組を選ぶ札に隠れない所へ、馬を置く
@@ -99,11 +118,6 @@ export function useRace() {
     return () => observer.disconnect();
   }, [phase, status]);
 
-  const go = useCallback((to: Phase) => {
-    view.current.mode = to === 'result' ? 'race' : to;
-    if (to !== 'race') runner.release();
-    setPhase(to);
-  }, [runner]);
   const pause = useCallback(() => { if (phase === 'race') go('pause'); }, [phase, go]);
   /** 用意してある 8 頭のレースを始める。一度走った後なら、新しい路面で並び直す */
   const run = useCallback((mode: Mode, fresh: boolean) => {
@@ -123,6 +137,14 @@ export function useRace() {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     go('race');
   }, [sound, go]);
+  const replay = useCallback(() => {
+    if (runner.marks.length === 0) return;
+    view.current.rerun = new Rerun(runner.marks, runner.tape.inputs);
+    setShot(view.current.rerun.id);
+    sound.start();
+    go('replay');
+  }, [runner, sound, go]);
+  const nextShot = useCallback(() => view.current.rerun?.skip(), []);
   const toMenu = useCallback(() => { runner.restart(newSeed()); setField(runner.field); go('menu'); }, [runner, go]);
   const choose = useCallback((p: Pair) => { runner.choose(p); saveChoice(p); setPair(p); setField(runner.field); }, [runner]);
   const press = useCallback((a: Act) => { runner.act(a); setField(runner.field); }, [runner]);
@@ -134,14 +156,17 @@ export function useRace() {
     setEye(next);
   }, []);
 
-  useBackGuard(phase === 'race', phase === 'menu', pause);
+    const back = useCallback(() => { if (phase === 'judge' || phase === 'replay') toResult(); else pause(); }, [phase, toResult, pause]);
+  useBackGuard(phase === 'race' || phase === 'replay', phase === 'menu', back);
 
   // 画面を離れたら止める
   useEffect(() => {
-    const away = () => { if (document.hidden) pause(); };
+    const away = () => {
+      if (phase === 'race') { if (document.hidden) pause(); } else sound.hush(document.hidden || phase === 'pause');
+    };
     document.addEventListener('visibilitychange', away);
     return () => document.removeEventListener('visibilitychange', away);
-  }, [pause]);
+  }, [phase, sound, pause]);
 
   // キーボード
   useEffect(() => {
@@ -174,10 +199,10 @@ export function useRace() {
   }, [phase, pause, resume, press, steer, rein, look]);
 
   const ui = {
-    status, error, phase, field, race: field.entries[0].state, fps, pair, eye, muted, best, result,
+    status, error, phase, field, race: field.entries[0].state, fps, pair, eye, muted, best, result, shot,
     retry: () => { setStatus('loading'); setError(''); setAttempt((n) => n + 1); },
     toggleSound: () => { sound.mute(!muted); setMuted(!muted); },
-    choose, start, practice, again, pause, resume, toMenu, press, steer, rein, look,
+    choose, start, practice, again, pause, resume, toMenu, toResult, replay, nextShot, press, steer, rein, look,
   };
   return { host, button, card, ui };
 }
