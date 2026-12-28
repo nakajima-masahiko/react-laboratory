@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Controls } from './Controls';
-import { PauseMenu, ResultCard, StartMenu } from './Menus';
+import { PauseMenu, ResultCard } from './Menus';
 import { RaceHud } from './RaceHud';
+import { StartMenu } from './StartMenu';
 import { useRace } from './use-race';
 
 /** 800m のレースの画面 */
 export function RaceScreen({ onLab }: { onLab: () => void }) {
-  const { host, button, ui } = useRace();
+  const { host, button, card, ui } = useRace();
   const { status, phase } = ui;
   const riding = phase === 'race' || phase === 'pause';
   return (
@@ -15,7 +16,7 @@ export function RaceScreen({ onLab }: { onLab: () => void }) {
       {phase === 'menu' && (
         <header className="wr-head">
           <Link to="/">← ホーム</Link>
-          <h2>西部直線競馬 <small>8頭で競う試作</small></h2>
+          <h2>西部直線競馬 <small>組を選んで競う試作</small></h2>
         </header>
       )}
       {riding && <RaceHud field={ui.field} />}
@@ -26,7 +27,7 @@ export function RaceScreen({ onLab }: { onLab: () => void }) {
         <button type="button" onClick={ui.toggleSound} aria-pressed={!ui.muted} aria-label="蹄の音">{ui.muted ? '音なし' : '音あり'}</button>
         {status === 'ready' && <output className="wr-rate" aria-label="毎秒のコマ数">{Math.round(ui.fps)} fps</output>}
       </div>
-      {status === 'ready' && phase === 'menu' && <StartMenu ui={ui} onLab={onLab} />}
+      {status === 'ready' && phase === 'menu' && <StartMenu ui={ui} card={card} onLab={onLab} />}
       {phase === 'pause' && <PauseMenu ui={ui} />}
       {phase === 'result' && <ResultCard ui={ui} />}
       {status === 'loading' && <p className="wr-wait" role="status">馬とコースを用意しています…</p>}

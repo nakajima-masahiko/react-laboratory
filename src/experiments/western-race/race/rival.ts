@@ -38,17 +38,17 @@ const SAVE: Record<Style, Curve> = {
   lead: [[0, 96], [150, 76], [350, 56], [500, 45], [620, 32], [800, 0]],
   stalk: [[0, 98], [150, 82], [350, 62], [500, 49], [620, 37], [800, 0]],
   late: [[0, 100], [150, 88], [350, 69], [500, 54], [630, 42], [800, 0]],
-  close: [[0, 100], [150, 91], [350, 75], [500, 60], [640, 46], [800, 0]],
+  close: [[0, 100], [150, 89], [350, 70], [500, 54], [640, 41], [800, 0]],
 };
 
 /** 進路 y の良し悪し。小さいほどよい */
-function costOf(y: number, me: RaceState, others: readonly RaceState[], ground: Ground, saving: boolean): number {
+function costOf(y: number, me: RaceState, others: readonly RaceState[], ground: Ground, saving: boolean, slip: number): number {
   const { x, v } = me.run;
   let cost = 0.09 * Math.abs(y - me.run.y);
   // 路面: この先の数十 m
   for (let d = 6; d < 60; d += 9) for (const p of ground) {
     const k = depthIn(p, x + d, y);
-    if (k > 0) cost += k * (p.soil === 'rut' ? -0.13 : p.soil === 'sand' ? 0.34 : 0.26) * (1 - d / 90);
+    if (k > 0) cost += k * (p.soil === 'rut' ? -0.13 : (p.soil === 'sand' ? 0.34 : 0.26) * slip) * (1 - d / 90);
   }
   for (const o of others) {
     const dx = o.run.x - x;
@@ -69,17 +69,17 @@ function costOf(y: number, me: RaceState, others: readonly RaceState[], ground: 
 }
 
 function chooseLane(field: Field, i: number, mind: Mind, saving: boolean): number {
-  const me = field.entries[i].state;
+  const { state: me, horse: { slip } } = field.entries[i];
   const others = field.entries.filter((_, j) => j !== i).map((e) => e.state);
   const { x, y, v } = me.run;
   const room = Math.min(halfWidth(x + 5), halfWidth(x + v * 2.5)) - MARGIN - 0.25;
   const near = (a: number) => clamp(a, -room, room);
   let best = near(Number.isNaN(mind.lane) ? y : mind.lane);
   // 決めた進路は、はっきり良い所が見つかるまで変えない
-  let least = costOf(best, me, others, field.ground, saving) - 0.16;
+  let least = costOf(best, me, others, field.ground, saving, slip) - 0.16;
   for (let k = -9; k <= 9; k++) {
     const to = near(y + k * 0.6);
-    const c = costOf(to, me, others, field.ground, saving);
+    const c = costOf(to, me, others, field.ground, saving, slip);
     if (c < least) { least = c; best = to; }
   }
   return best;

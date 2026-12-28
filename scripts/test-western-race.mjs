@@ -58,7 +58,7 @@ test('ずれの測定は、本当にずれたときに気づく', () => {
 test('騎手を走りの途中で入れ替えても、馬の走りは変わらず、ずれも出ない', () => {
   const [a, b] = [new Lab(RIDERS[0], 16), new Lab(RIDERS[0], 16)];
   for (let i = 0; i < 240; i++) {
-    if (i % 20 === 0) b.ride(RIDERS[(i / 20) % 2]);
+    if (i % 20 === 0) b.ride(RIDERS[(i / 20) % RIDERS.length]);
     a.advance(DT);
     b.advance(DT);
     const [p, q] = [a.snapshot(), b.snapshot()];
@@ -89,27 +89,30 @@ test('歩様: 着く順と、四肢が浮く間', () => {
 });
 
 test('動きが飛ばない: 骨の位置が 1 コマで不自然に跳ねない', () => {
-  for (const rider of RIDERS) {
-    const lab = new Lab(rider, 0);
-    let past = [];
-    let worst = { a: 0 };
-    for (const { state, horse, rider: r } of ride(lab, 1 / 960)) {
+  // 馬の走りは騎手によらないので 1 度だけ走らせ、同じ瞬間に全員を乗せて測る
+  const all = RIDERS.map(() => ({ past: [], worst: { a: 0 } }));
+  for (const { state, horse } of ride(new Lab(RIDERS[0], 0), 1 / 960)) {
+    const calm = poseHorse(state, true);
+    RIDERS.forEach((rider, n) => {
+      const seen = all[n];
+      const { past } = seen;
+      const r = poseRider(rider.build, state, horse, calm);
       const now = {};
-      horse.legs.forEach((l, i) => l.joints.forEach((p, k) => { now[`${LEGS[i]}${k}`] = p; }));
-      now.poll = horse.head.o;
+      if (n === 0) horse.legs.forEach((l, i) => l.joints.forEach((p, k) => { now[`${LEGS[i]}${k}`] = p; }));
+      if (n === 0) now.poll = horse.head.o;
       Object.entries(r.joints).forEach(([k, v]) => { if (Array.isArray(v[0])) { now[`${k}0`] = v[0]; now[`${k}1`] = v[1]; } else now[k] = v; });
       if (past.length === 2) {
         for (const k of Object.keys(now)) {
           const [a, b, c] = [past[0][k], past[1][k], now[k]];
           const jump = dist([2 * b[0] - a[0], 2 * b[1] - a[1], 2 * b[2] - a[2]], c);
-          if (jump > worst.a) worst = { a: jump, k, v: state.v, g: state.g, t: state.t };
+          if (jump > seen.worst.a) seen.worst = { a: jump, k, v: state.v, g: state.g, t: state.t };
         }
       }
-      past = [...past.slice(-1), now];
-    }
-    // 刻みを細かくしても残るずれは、姿勢の飛び。地面を蹴る瞬間の速さの変化は、この刻みなら 2cm に届かない
-    assert.ok(worst.a < 0.02, JSON.stringify(worst));
+      seen.past = [...past.slice(-1), now];
+    });
   }
+  // 刻みを細かくしても残るずれは、姿勢の飛び。地面を蹴る瞬間の速さの変化は、この刻みなら 2cm に届かない
+  RIDERS.forEach((r, n) => assert.ok(all[n].worst.a < 0.02, `${r.name} ${JSON.stringify(all[n].worst)}`));
 });
 
 test('体の曲がり: 腕節は逆に曲がらず、飛節・騎手の膝と肘は無理のない範囲', () => {

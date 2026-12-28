@@ -1,6 +1,7 @@
 /**
  * 相手の馬と騎手。プレイヤーの馬と同じ骨の計算で走り、形だけを粗くする。
  * 1 頭を、馬・騎手・毛・手綱の数枚の面にまとめ、描く回数と三角形の数を抑える。
+ * プレイヤーの組と同じ馬は、影だけを落とす型として使う。
  */
 import * as THREE from 'three';
 import type { RunState } from '../motion/gait';
@@ -9,8 +10,12 @@ import type { HorsePose } from '../motion/horse';
 import { BALL, poseRider } from '../motion/rider';
 import type { Build, RiderPose } from '../motion/rider';
 import { add, mix, mixV, scale, smooth } from '../motion/vec';
-import { EXTRAS } from '../cast';
-import type { Extra } from '../cast';
+import { HORSES } from '../race/horses';
+import type { Horse } from '../race/horses';
+import type { JockeyId } from '../race/jockeys';
+import type { Pair } from '../race/pair';
+import { EVERYONE } from '../riders';
+import type { Rider } from '../riders';
 import { Armature, Strands } from './armature';
 import { COATS, HorseModel, LITE } from './horse-model';
 import { RiderModel } from './rider-model';
@@ -71,48 +76,36 @@ function strip(armature: Armature, keep: readonly THREE.Object3D[]): void {
   old.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); });
 }
 
-/** 全頭で共有する材質。solid は普段、ghost はカメラの前をふさぐとき */
-interface Look { solid: THREE.Material; ghost: THREE.Material }
-const look = (options: THREE.MeshStandardMaterialParameters): Look => ({
+/** 全頭で共有する材質。solid は普段、ghost はカメラの前をふさぐとき、shade は影だけを落とすとき */
+type Dress = 'solid' | 'ghost' | 'shade';
+type Look = Record<Dress, THREE.Material>;
+const look = (options: THREE.MeshStandardMaterialParameters, shade: THREE.Material): Look => ({
   solid: new THREE.MeshStandardMaterial(options),
   ghost: new THREE.MeshStandardMaterial({ ...options, transparent: true, opacity: 0.16 }),
+  shade,
 });
-export interface Looks { horse: Look; rider: Look; hair: Look; strap: Look }
-/** 色を塗らず、影だけを落とす材質 */
-export function unseen(): Looks {
+interface Looks { horse: Look; rider: Look; hair: Look; strap: Look }
+const looks = (): Looks => {
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-  const l: Look = { solid: none, ghost: none };
-  return { horse: l, rider: l, hair: l, strap: l };
-}
-const looks = (): Looks => ({
-  horse: look({ vertexColors: true, roughness: 0.58 }),
-  rider: look({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
-  hair: look({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
-  strap: look({ color: '#54301a', roughness: 0.55 }),
-});
+  return {
+    horse: look({ vertexColors: true, roughness: 0.58 }, none),
+    rider: look({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }, none),
+    hair: look({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }, none),
+    strap: look({ color: '#54301a', roughness: 0.55 }, none),
+  };
+};
 
-export class Rival {
-  readonly group = new THREE.Group();
-  private readonly horse: HorseModel;
-  private readonly rider: Armature;
-  private readonly build: Build;
-  private readonly lines = new Strands(4, 5, new THREE.MeshStandardMaterial(), undefined, 4);
-  private readonly parts: [THREE.Mesh, Look][];
-  private readonly riderBones: (p: RiderPose) => void;
-  private faded = false;
+/** 粗い形の騎手。どの馬にも乗れる。あぶみは足に付ける */
+class Figure {
+  readonly build: Build;
+  readonly mesh: THREE.SkinnedMesh;
+  readonly group: THREE.Group;
+  private readonly model: RiderModel;
 
-  constructor(id: string, extra: Extra, mold: HorseModel, set: Looks) {
-    this.build = extra.build;
-    // --- 馬: 形は共通、毛色と敷物の色だけを変える ---
-    this.horse = new HorseModel(COATS[id], LITE, mold);
-    saddleUp(this.horse, TACK, extra.silk);
-    const hair = this.horse.hair.map((h) => h.mesh);
-    const hide = flatten(this.horse.armature, hair);
-    strip(this.horse.armature, hair);
-    const horse = this.horse.armature.skin(hide, set.horse.solid);
-
-    // --- 騎手: あぶみは足に付ける ---
-    const model = new RiderModel(extra, RIDER);
+  constructor(rider: Rider, material: THREE.Material) {
+    this.build = rider.build;
+    this.model = new RiderModel(rider, RIDER);
+    const { armature, streamers } = this.model;
     const wood = new THREE.MeshStandardMaterial({ color: '#6b4a2c' });
     for (const i of [0, 1]) {
       const tread = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.02, 0.07), wood);
@@ -120,41 +113,69 @@ export class Rival {
       const bow = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.011, 3, 7, Math.PI), wood);
       bow.scale.set(1, 1.95, 2);
       bow.position.set(BALL[0], BALL[1], BALL[2]);
-      model.armature.fix(FOOT + i, tread, bow);
+      armature.fix(FOOT + i, tread, bow);
     }
-    const flying = model.streamers;
-    const cloth = flatten(model.armature, flying);
-    strip(model.armature, []);
-    this.rider = model.armature;
-    this.riderBones = (p) => model.settle(p);
-    const rider = this.rider.skin(cloth, set.rider.solid);
+    const cloth = flatten(armature, streamers);
+    strip(armature, []);
+    this.mesh = armature.skin(cloth, material);
+    this.group = armature.group;
+  }
+  settle(p: RiderPose): void {
+    this.model.settle(p);
+  }
+}
 
-    this.lines.mesh.material = set.strap.solid;
-    this.parts = [[horse, set.horse], [rider, set.rider], ...hair.map((m): [THREE.Mesh, Look] => [m, set.hair]), [this.lines.mesh, set.strap]];
+export class Rival {
+  readonly group = new THREE.Group();
+  private readonly horse: HorseModel;
+  private figure: Figure | null = null;
+  private readonly lines = new Strands(4, 5, new THREE.MeshStandardMaterial(), undefined, 4);
+  private readonly parts: [THREE.Mesh, Look][];
+  private readonly set: Looks;
+  private dressed: Dress = 'solid';
+
+  constructor({ id, silk }: Horse, mold: HorseModel, set: Looks) {
+    this.set = set;
+    // 形は共通の型から作り、毛色と体つきと敷物の色を変える
+    this.horse = new HorseModel(COATS[id], LITE, mold);
+    saddleUp(this.horse, COATS[id], silk, TACK);
+    const hair = this.horse.hair.map((h) => h.mesh);
+    const hide = flatten(this.horse.armature, hair);
+    strip(this.horse.armature, hair);
+    const horse = this.horse.armature.skin(hide, set.horse.solid);
+    this.parts = [[horse, set.horse], ...hair.map((m): [THREE.Mesh, Look] => [m, set.hair]), [this.lines.mesh, set.strap]];
     this.parts.forEach(([m, l]) => { m.material = l.solid; });
-    this.group.add(this.horse.armature.group, this.rider.group, this.lines.mesh);
+    this.group.add(this.horse.armature.group, this.lines.mesh);
   }
 
-  /** カメラの前をふさぐあいだは、透かして見せる */
-  fade(on: boolean): void {
-    if (on === this.faded) return;
-    this.faded = on;
-    this.parts.forEach(([m, l]) => { m.material = on ? l.ghost : l.solid; });
+  /** 騎手を乗せる。前の馬からは、自動で降りる */
+  seat(figure: Figure): void {
+    if (figure === this.figure && figure.group.parent === this.group) return;
+    if (this.figure?.group.parent === this.group) this.group.remove(this.figure.group);
+    this.figure = figure;
+    this.group.add(figure.group);
+    figure.mesh.material = this.set.rider[this.dressed];
   }
-  owns(o: THREE.Object3D): boolean {
-    return this.parts.some(([m]) => m === o);
+  /** 見せ方を変える */
+  dress(as: Dress): void {
+    if (as === this.dressed) return;
+    this.dressed = as;
+    this.parts.forEach(([m, l]) => { m.material = l[as]; });
+    if (this.figure) this.figure.mesh.material = this.set.rider[as];
   }
   shadow(on: boolean): void {
     this.parts.forEach(([m]) => { m.castShadow = on; });
+    if (this.figure) this.figure.mesh.castShadow = on;
   }
 
   update(run: RunState): void {
+    if (!this.figure) return;
     const horse = poseHorse(run);
-    this.pose(run, horse, poseRider(this.build, run, horse, poseHorse(run, true)));
+    this.pose(run, horse, poseRider(this.figure.build, run, horse, poseHorse(run, true)));
   }
   pose(run: RunState, horse: HorsePose, rider: RiderPose): void {
     this.horse.update(horse, run);
-    this.riderBones(rider);
+    this.figure?.settle(rider);
     this.tie(horse, rider);
   }
   /** 手綱と、あぶみ革 */
@@ -169,16 +190,39 @@ export class Rival {
   }
 }
 
-/** 相手の馬を、画面を止めないように 1 頭ずつ用意する。mold は形の型 */
-export async function gather(ids: readonly string[], mold: HorseModel, pause: () => Promise<void>, gone: () => boolean): Promise<Rival[]> {
-  const set = looks();
-  const out: Rival[] = [];
-  for (const id of ids) {
-    await pause();
-    if (gone()) return out;
-    out.push(new Rival(id, EXTRAS[id], mold, set));
+/** 粗い形の 8 頭と 8 人。組み合わせは、レースごとに乗せ替えるだけで変えられる */
+export class Herd {
+  readonly group = new THREE.Group();
+  private readonly set = looks();
+  private readonly horses = new Map<string, Rival>();
+  private readonly figures = new Map<JockeyId, Figure>();
+
+  /** 画面を止めないように 1 つずつ用意する。mold は形の型 */
+  async gather(mold: HorseModel, pause: () => Promise<void>, gone: () => boolean): Promise<void> {
+    for (const h of HORSES) {
+      await pause();
+      if (gone()) return;
+      const rival = new Rival(h, mold, this.set);
+      this.horses.set(h.id, rival);
+      this.group.add(rival.group);
+    }
+    for (const r of EVERYONE) {
+      await pause();
+      if (gone()) return;
+      this.figures.set(r.id, new Figure(r, this.set.rider.solid));
+    }
   }
-  return out;
+  /** その馬を、今の組の騎手を乗せて返す */
+  of({ horse, jockey }: Pair): Rival {
+    const [rival, figure] = [this.horses.get(horse.id), this.figures.get(jockey.id)];
+    if (!rival || !figure) throw new Error(`用意していない組: ${horse.id} ${jockey.id}`);
+    rival.seat(figure);
+    return rival;
+  }
+  /** 全頭に同じことをする */
+  each(f: (r: Rival) => void): void {
+    this.horses.forEach(f);
+  }
 }
 
 /** 遠くの馬の足もとの影。夕日の本当の影が届かない所だけに、薄い丸を置く */

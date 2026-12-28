@@ -360,5 +360,59 @@
   .wr-order li { gap: 5px; padding: 1px 3px; }
   .wr-card--result .wr-card__go { position: sticky; bottom: -10px; padding: 6px 0; background: #3d221a; }
   .wr-order small { display: none; }
-  .wr-card--start { right: 12px; left: auto; width: min(390px, 48vw); transform: none; }
+}
+
+/* --- 組を選ぶ --- */
+.western-race .wr-card--start { right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); left: auto; width: min(480px, 50vw); max-height: calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 12px 14px 0; transform: none; }
+.wr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wr-tiles--horses { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.western-race .wr-card .wr-tiles { display: grid; margin-bottom: 8px; }
+.western-race .wr-tiles button { min-width: 0; min-height: 48px; padding: 3px 2px; font-size: 14px; line-height: 1.3; }
+.western-race .wr-tiles--horses button { font-size: 13px; letter-spacing: -0.02em; }
+.wr-card .wr-tiles small { display: block; margin: 0; overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+.wr-tiles small i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid var(--wr-on-accent); border-radius: 50%; }
+.wr-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; margin: 2px 0 8px; padding: 9px 11px; border-radius: 10px; background: rgba(255, 236, 210, 0.08); font-size: 13px; }
+.wr-pair h3 { margin: 0 0 3px; font-size: 16px; }
+.wr-pair h3 small { display: block; color: var(--wr-soft); font-size: 11px; font-weight: 400; }
+.wr-card .wr-pair p { margin: 0 0 2px; }
+.wr-pair div > p b { margin-right: 6px; color: var(--wr-soft); font-size: 11px; font-weight: 400; }
+.wr-card .wr-pair .wr-mood { grid-column: 1 / -1; min-height: 2.8em; margin: 0; padding-left: 9px; border-left: 3px solid var(--wr-good); }
+.wr-pair .wr-mood[data-mood='2'] { border-color: var(--wr-accent); }
+.wr-pair .wr-mood[data-mood='3'] { border-color: var(--wr-bad); }
+.wr-card .wr-traits { margin: 0; }
+.wr-card .wr-traits div { padding: 0; border: 0; font-size: 12px; }
+.wr-traits dd { color: var(--wr-accent); letter-spacing: 1px; }
+.wr-traits dd span { color: rgba(255, 236, 210, 0.2); }
+.wr-card .wr-best { margin: 6px 0 0; font-size: 12px; }
+.western-race .wr-card--start .wr-keys { margin: 4px 0 0; }
+/* 「走る」は、札を送ってもいつも見える */
+.wr-card--start .wr-card__go { position: sticky; bottom: 0; margin: 8px -14px 0; padding: 8px 14px 12px; background: #3d221a; }
+.wr-pick { min-width: 118px; }
+.wr-pick select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--wr-line); border-radius: 9px; background: #4a2c20; color: inherit; font-size: 16px; }
+@media (max-aspect-ratio: 1/1) {
+  .western-race .wr-card--start { left: calc(env(safe-area-inset-left) + 12px); width: auto; max-height: 60dvh; }
+}
+@media (max-width: 480px) {
+  .wr-tiles--horses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wr-card--start .wr-card__go { flex-wrap: nowrap; gap: 6px; }
+  .western-race .wr-card--start .wr-go { flex: 1 1 60px; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .western-race .wr-card--start { max-height: calc(100dvh - 72px); bottom: 8px; }
+  .wr-card--start .wr-card__go { flex-wrap: nowrap; gap: 6px; padding-bottom: 8px; }
+  .western-race .wr-card--start .wr-go { flex: 1 1 60px; }
+  .wr-pick { display: flex; flex: 1 1 130px; gap: 4px; align-items: center; min-width: 0; }
+  .wr-pick select { min-width: 0; padding: 0 2px; }
+}
+@media (max-width: 480px), (max-height: 520px) and (min-width: 560px) {
+  /* 狭い画面では、組の様子を先に見せる */
+  .wr-card .wr-pair .wr-mood { order: -1; }
+  .western-race .wr-tiles--horses button { font-size: 12px; }
+  .wr-card--start .wr-choice { display: block; }
+  .wr-card--start .wr-label { width: auto; }
+  .wr-pick .wr-label { flex: none; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .western-race .wr-tiles button { min-height: 44px; }
+  .western-race .wr-tiles--horses button { font-size: 11px; }
 }

@@ -62,8 +62,10 @@ export interface Around {
   floor: number;
   /** 前をふさがれ、馬がいら立つ度合い 0..1 */
   fret: number;
+  /** 横から挟まれている度合い 0..1 */
+  press: number;
 }
-export const ALONE: Around = { footing: FIRM, draft: 0, lo: -Infinity, hi: Infinity, cap: Infinity, floor: 0, fret: 0 };
+export const ALONE: Around = { footing: FIRM, draft: 0, lo: -Infinity, hi: Infinity, cap: Infinity, floor: 0, fret: 0, press: 0 };
 
 export function gateIn(y = 0): RaceState {
   return {
@@ -114,11 +116,20 @@ function wanted(s: RaceState, rein: boolean, shift: number): number {
   const tired = 11.8 + 1.2 * s.drive;
   return s.spent ? tired : mix(tired, fresh, smooth(0, 14, s.stamina));
 }
+/** 砂とぬかるみの損は、路面を読む騎手ほど小さい */
+function feel(f: Footing, { slip }: Horse): Footing {
+  if (f.shift >= 0) return f;
+  return { ...f, shift: f.shift * slip, toll: 1 + (f.toll - 1) * slip, grip: 1 - (1 - f.grip) * slip };
+}
+/** 序盤と終盤の境。ここまでは馬群がかたまり、ここからは大通りの追い込みになる */
+const EARLY = 260;
+const HOME = LENGTH - 200;
 /** 前の馬の後ろで減らせる消耗の割合 */
 const SHELTER = 0.32;
 /** 1 秒に減る体力。負なら戻る */
 export function drain(v: number, rein: boolean, horse: Horse = RED_MESA, around: Around = ALONE): number {
-  const { footing, draft, fret } = around;
+  const { draft, fret } = around;
+  const footing = feel(around.footing, horse);
   if (rein && v < 13) return -3.2 * horse.settle;
   const over = Math.max(0, v - 13.2 - horse.top - footing.shift);
   return (0.5 + 0.043 * over ** 3) * horse.thirst * footing.toll * (1 - SHELTER * draft) + 1.1 * fret * horse.temper;
@@ -133,11 +144,14 @@ export function step(s: RaceState, hold: Hold, horse: Horse = RED_MESA, around: 
   const rein = hold.rein && going;
 
   // --- 速さ ---
-  const { footing } = around;
-  const gap = wanted(s, rein, horse.top + footing.shift) - run.v;
+  const footing = feel(around.footing, horse);
+  const nerve = around.press * (horse.flinch + (run.x < EARLY ? horse.shy : 0));
+  const surge = run.x > HOME ? horse.surge * s.drive : 0;
+  const quick = horse.kick * horse.launch;
+  const gap = wanted(s, rein, horse.top + footing.shift + surge - nerve) - run.v;
   const eager = (s.spurLeft > 0 ? 1.6 : 0.85) * horse.kick * footing.grip;
   const most = going ? 2.4 : 2.7;
-  const gain = !going && s.t - (s.finish ?? 0) > 1.2 ? (run.v > around.floor ? -most : 1.5) : clamp(gap * (run.v < 11 ? 3 * horse.kick : eager), -most, 3.5 * footing.grip * (run.v < 11 ? horse.kick : 1));
+  const gain = !going && s.t - (s.finish ?? 0) > 1.2 ? (run.v > around.floor ? -most : 1.5) : clamp(gap * (run.v < 11 ? 3 * quick : eager), -most, 3.5 * footing.grip * (run.v < 11 ? quick : 1));
   // 前がつかえたら、手綱を引かなくても馬が自分で速さを合わせる
   const target = Math.max(0, Math.min(run.v + gain * STEP, Math.max(around.cap, run.v - 4.4 * STEP)));
 
@@ -147,7 +161,7 @@ export function step(s: RaceState, hold: Hold, horse: Horse = RED_MESA, around: 
   const near = Math.max(0, Math.abs(soon) - (room - 1.1));
   const inward = -Math.sign(soon);
   const steer = going ? clamp(hold.steer, -1, 1) : 0;
-  let side = steer * 3.1 * smooth(2, 11, run.v);
+  let side = steer * 3.1 * horse.turn * smooth(2, 11, run.v);
   // 横の馬には当たる手前で寄るのをやめ、寄られたら離れる
   const [left, right] = [(around.lo - soon) * 2.4, (around.hi - soon) * 2.4];
   side = left > right ? clamp((left + right) / 2, -2.2, 2.2) : clamp(side, Math.min(left, 2.2), Math.max(right, -2.2));
@@ -159,7 +173,7 @@ export function step(s: RaceState, hold: Hold, horse: Horse = RED_MESA, around: 
   }
   const aim = Math.asin(clamp(side / Math.max(4, run.v), -0.26, 0.26));
   const sharp = 4.6 / Math.max(6, run.v);
-  const turn = run.v < 0.3 ? 0 : clamp((aim - run.heading) * 4.5, -sharp, sharp);
+  const turn = run.v < 0.3 ? 0 : clamp((aim - run.heading) * 4.5 * horse.turn, -sharp, sharp);
   const crowded = near > 0.75 && going;
 
   // --- 気分: 追った直後に首が伸びる ---

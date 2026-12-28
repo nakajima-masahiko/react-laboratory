@@ -1,37 +1,11 @@
-import { RIDERS } from '../riders';
 import { LENGTH } from '../race/course';
-import { EXTRAS, OWN_SILK } from '../cast';
 import { standings } from '../race/field';
 import type { Field } from '../race/field';
 import { STYLES } from '../race/horses';
 import { progress } from '../race/race';
 import type { RaceState } from '../race/race';
-import { GroundMap } from './GroundMap';
 import { adviceFor, clock } from './hints';
 import type { RaceControls } from './use-race';
-
-export function StartMenu({ ui, onLab }: { ui: RaceControls; onLab: () => void }) {
-  return (
-    <section className="wr-card wr-card--start" aria-label="レースの準備">
-      <p>レッドメサに乗り、8 頭で直線 800m を競う。{ui.best !== null && <> いちばん速い時計は <b>{clock(ui.best)} 秒</b>。</>}</p>
-      <div className="wr-choice" role="group" aria-label="騎手">
-        <span className="wr-label">騎手</span>
-        <div>
-          {RIDERS.map((r) => (
-            <button key={r.id} type="button" aria-pressed={r === ui.rider} onClick={() => ui.chooseRider(r)}>{r.name}<small>{r.note}</small></button>
-          ))}
-        </div>
-      </div>
-      <GroundMap ground={ui.field.ground} start={ui.race.run.y} />
-      <div className="wr-card__go">
-        <button type="button" className="wr-go" onClick={ui.start}>走る</button>
-        <button type="button" onClick={ui.practice}>1頭で練習</button>
-        <button type="button" onClick={onLab}>走りを観察</button>
-      </div>
-      <p className="wr-keys">キーボード: ← → 進路、スペース 追う、↓ 抑える、Shift 気合い、C 視点</p>
-    </section>
-  );
-}
 
 export function PauseMenu({ ui }: { ui: RaceControls }) {
   return (
@@ -57,11 +31,11 @@ function Order({ field }: { field: Field }) {
   return (
     <ol className="wr-order" data-testid="order">
       {standings(field).map((i) => {
-        const { horse, state } = field.entries[i];
+        const { horse, jockey, state } = field.entries[i];
         return (
           <li key={horse.id} data-own={i === 0}>
-            <i style={{ background: i === 0 ? OWN_SILK : EXTRAS[horse.id].silk }} />
-            <span>{horse.name}<small>{STYLES[horse.style]}</small></span>
+            <i style={{ background: horse.silk }} />
+            <span>{horse.name}<small>{jockey.name}・{STYLES[horse.style]}</small></span>
             <b>{state.finish === null ? `あと${Math.ceil(LENGTH - progress(state))}m` : state.finish === first ? clock(first) : `+${clock(state.finish - first)}`}</b>
           </li>
         );
@@ -90,7 +64,7 @@ export function ResultCard({ ui }: { ui: RaceControls }) {
       <p>{adviceFor(state, mode === 'field' ? place : null)}</p>
       <div className="wr-card__go">
         <button type="button" className="wr-go" onClick={ui.again}>もう一度走る</button>
-        <button type="button" onClick={ui.toMenu}>騎手を選ぶ</button>
+        <button type="button" onClick={ui.toMenu}>組を選び直す</button>
       </div>
     </section>
   );

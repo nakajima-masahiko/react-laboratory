@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { MAX_SPEED, frequency } from '../motion/gait';
 import type { Readout, ViewName } from '../render/scene';
+import { HORSES } from '../race/horses';
 import { RIDERS } from '../riders';
 import type { LabControls } from './use-lab';
 import { Footfall } from './Footfall';
@@ -22,6 +23,18 @@ function Choice<T,>({ label, items, value, onChoose }: { label: string; items: [
   );
 }
 
+/** 数の多い一覧は、場所を取らない選択欄にする */
+function Pick<T extends { id: string; name: string }>({ label, items, value, onChoose }: { label: string; items: readonly T[]; value: T; onChoose: (v: T) => void }) {
+  return (
+    <label className="wr-pick">
+      <span className="wr-label">{label}</span>
+      <select value={value.id} onChange={(e) => { const hit = items.find((i) => i.id === e.target.value); if (hit) onChoose(hit); }}>
+        {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function Drifts({ readout }: { readout: Readout }) {
   const { drift } = readout;
   const rows: [string, number][] = [['蹄と地面', drift.hoof], ['腰と鞍', drift.seat], ['足とあぶみ', drift.foot], ['手と手綱', drift.hand]];
@@ -37,7 +50,8 @@ export function Panel({ lab, box }: { lab: LabControls; box: RefObject<HTMLEleme
   return (
     <section className="wr-panel" ref={box} aria-label="観察の操作">
       <div className="wr-panel__main">
-        <Choice label="騎手" items={RIDERS.map((r) => [r, r.name])} value={lab.rider} onChoose={lab.chooseRider} />
+        <Pick label="騎手" items={RIDERS} value={lab.rider} onChoose={lab.chooseRider} />
+        <Pick label="馬" items={HORSES} value={lab.horse} onChoose={lab.chooseHorse} />
         <Choice label="視点" items={ANGLES} value={lab.angle} onChoose={lab.look} />
         <Choice label="時間" items={RATES} value={lab.rate} onChoose={lab.changeRate} />
         <div className="wr-choice" role="group" aria-label="コマ送り">

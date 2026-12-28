@@ -3,15 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBackGuard } from '../../../components/use-back-guard';
 import { readBest, saveBest } from '../race/best';
 import type { Mode } from '../race/best';
+import { readChoice, saveChoice } from '../race/choice';
 import { placeOf } from '../race/field';
 import type { Field } from '../race/field';
 import { stopped } from '../race/race';
+import type { Pair } from '../race/pair';
 import type { Act, RaceState } from '../race/race';
 import { Runner } from '../race/runner';
 import { mountRace } from '../render/race-scene';
 import type { Eye, FrameRate, RaceView } from '../render/race-scene';
-import { RIDERS } from '../riders';
-import type { Rider } from '../riders';
 import { HoofSound } from '../sound';
 
 export type Phase = 'menu' | 'race' | 'pause' | 'result';
@@ -26,9 +26,10 @@ const LINGER = 2.6;
 export function useRace() {
   const host = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const [runner] = useState(() => new Runner(RIDERS[0], newSeed()));
+  const card = useRef<HTMLElement>(null);
+  const [runner] = useState(() => new Runner(readChoice(), newSeed()));
   const [sound] = useState(() => new HoofSound());
-  const view = useRef<RaceView>({ mode: 'menu', eye: 'chase' });
+  const view = useRef<RaceView>({ mode: 'menu', eye: 'chase', coverBottom: 0, coverSide: 0 });
   const shown = useRef(false);
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState('');
@@ -36,7 +37,7 @@ export function useRace() {
   const [phase, setPhase] = useState<Phase>('menu');
   const [field, setField] = useState<Field>(() => runner.field);
   const [fps, setFps] = useState(60);
-  const [rider, setRider] = useState<Rider>(RIDERS[0]);
+  const [pair, setPair] = useState<Pair>(() => runner.pair);
   const [eye, setEye] = useState<Eye>('chase');
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(() => readBest('field'));
@@ -82,6 +83,22 @@ export function useRace() {
   }, [runner, sound, attempt]);
   useEffect(() => () => sound.dispose(), [sound]);
 
+  // 組を選ぶ札に隠れない所へ、馬を置く
+  useEffect(() => {
+    const [stage, box] = [host.current, card.current];
+    if (!stage || !box) return;
+    const measure = () => {
+      const [s, b] = [stage.getBoundingClientRect(), box.getBoundingClientRect()];
+      const wide = b.width > s.width * 0.75;
+      view.current.coverBottom = wide ? Math.min(0.7, Math.max(0, s.bottom - b.top) / s.height) : 0;
+      view.current.coverSide = wide ? 0 : Math.min(0.6, Math.max(0, s.right - b.left) / s.width);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [phase, status]);
+
   const go = useCallback((to: Phase) => {
     view.current.mode = to === 'result' ? 'race' : to;
     if (to !== 'race') runner.release();
@@ -107,6 +124,7 @@ export function useRace() {
     go('race');
   }, [sound, go]);
   const toMenu = useCallback(() => { runner.restart(newSeed()); setField(runner.field); go('menu'); }, [runner, go]);
+  const choose = useCallback((p: Pair) => { runner.choose(p); saveChoice(p); setPair(p); setField(runner.field); }, [runner]);
   const press = useCallback((a: Act) => { runner.act(a); setField(runner.field); }, [runner]);
   const steer = useCallback((v: number) => { runner.steer(v); }, [runner]);
   const rein = useCallback((v: boolean) => { runner.rein(v); }, [runner]);
@@ -156,12 +174,11 @@ export function useRace() {
   }, [phase, pause, resume, press, steer, rein, look]);
 
   const ui = {
-    status, error, phase, field, race: field.entries[0].state, fps, rider, eye, muted, best, result,
+    status, error, phase, field, race: field.entries[0].state, fps, pair, eye, muted, best, result,
     retry: () => { setStatus('loading'); setError(''); setAttempt((n) => n + 1); },
-    chooseRider: (r: Rider) => { runner.ride(r); setRider(r); },
     toggleSound: () => { sound.mute(!muted); setMuted(!muted); },
-    start, practice, again, pause, resume, toMenu, press, steer, rein, look,
+    choose, start, practice, again, pause, resume, toMenu, press, steer, rein, look,
   };
-  return { host, button, ui };
+  return { host, button, card, ui };
 }
 export type RaceControls = ReturnType<typeof useRace>['ui'];

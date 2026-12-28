@@ -8,9 +8,10 @@ const { ALONE, drain, gateIn, progress, step } = await load('race/race.ts');
 const { LENGTH, MARGIN, RUNOUT, halfWidth } = await load('race/course.ts');
 const { SOILS, centreOf, footingAt, layGround } = await load('race/ground.ts');
 const { HORSES, RED_MESA } = await load('race/horses.ts');
+const { pairOf } = await load('race/pair.ts');
 const { Runner, replay } = await load('race/runner.ts');
 const { toeOnGround, poseHorse, jointGap } = await load('motion/horse.ts');
-const { RIDERS } = await load('riders.ts');
+const PAIR = pairOf('clara', 'red-mesa');
 const still = { steer: 0, rein: false };
 
 test('左右に激しく寄せ続けても、馬どうしがすり抜けず、柵も越えず、道の続くうちに止まる', () => {
@@ -19,7 +20,7 @@ test('左右に激しく寄せ続けても、馬どうしがすり抜けず、�
   for (const seed of [...Array.from({ length: 20 }, (_, i) => i + 1), 2064, 2106, 2118, 2178, 2198]) {
     // 乱暴な乗り方: ずっと片側へ寄せる、大きく振る、急に抑える
     const policy = (s, _, i) => ({ push: seed % 3 > 0, spur: i % 900 === 0, rein: seed % 4 === 1 && i % 700 < 200, steer: seed % 2 ? Math.sign(Math.sin(i / (90 + seed * 9))) : seed % 4 ? 1 : -1 });
-    const end = race({ seed, player: RED_MESA, policy }, (f, i) => {
+    const end = race({ seed, player: PAIR, policy }, (f, i) => {
       if (i % 3) return;
       tight = Math.min(tight, closest(f));
       assert.ok(tight > 0, `体が重なった seed=${seed} t=${f.entries[0].state.t}`);
@@ -31,7 +32,7 @@ test('左右に激しく寄せ続けても、馬どうしがすり抜けず、�
 
 test('馬群の中でも、8 頭とも蹄が滑らず、関節が外れない', () => {
   const landed = HORSES.map(() => [null, null, null, null]);
-  race({ seed: 5, player: RED_MESA, policy: (s, way, i) => ({ push: true, steer: Math.sign(Math.sin(i / 200)) }) }, (f, i) => {
+  race({ seed: 5, player: PAIR, policy: (s, way, i) => ({ push: true, steer: Math.sign(Math.sin(i / 200)) }) }, (f, i) => {
     if (i % 4) return;
     f.entries.forEach(({ state: { run } }, k) => poseHorse(run).legs.forEach((leg, n) => {
       assert.ok(jointGap(leg, n) < 0.01);
@@ -44,11 +45,11 @@ test('馬群の中でも、8 頭とも蹄が滑らず、関節が外れない', 
 });
 
 test('種と操作の記録から、同じレースを再現できる', () => {
-  const runner = new Runner(RIDERS[0], 77);
+  const runner = new Runner(PAIR, 77);
   const script = { 500: () => runner.steer(0.7), 760: () => runner.act('push'), 900: () => runner.steer(-1), 1300: () => runner.rein(true), 1500: () => runner.rein(false), 2100: () => runner.act('spur') };
   for (let i = 0; i < 3000; i++) { script[i]?.(); runner.advance(1 / 120 + 1e-12); }
   assert.deepEqual(replay(runner.tape, 3000), runner.field);
-  assert.notDeepEqual(lineUp({ seed: 1, player: RED_MESA }).ground, lineUp({ seed: 2, player: RED_MESA }).ground);
+  assert.notDeepEqual(lineUp({ seed: 1, player: PAIR }).ground, lineUp({ seed: 2, player: PAIR }).ground);
 });
 
 test('路面: どのレースにも 3 種類があり、道からはみ出さず、重ならない', () => {
@@ -78,14 +79,14 @@ test('固い轍は速く、深い砂は消耗し、ぬかるみは加速が鈍�
 
 /** 2 頭だけを決まった所に置く */
 function pair(dx, dy, v = [16, 16]) {
-  const f = lineUp({ seed: 3, player: RED_MESA });
+  const f = lineUp({ seed: 3, player: PAIR });
   return { ...f, ground: [], entries: f.entries.slice(0, 2).map((e, i) => ({ ...e, mind: null, state: { ...e.state, t: 9, run: { ...e.state.run, x: 200 + i * dx, y: i * dy, v: v[i] } } })) };
 }
 
 test('前の馬の後ろは消耗が減り、追突しない。横がふさがると寄れない', () => {
   const [behind] = surround(pair(BODY + 2.5, 0));
   assert.ok(behind.draft > 0.8);
-  assert.ok(drain(16, false, RED_MESA, { ...behind, fret: 0 }) < drain(16, false) * 0.75);
+  assert.ok(drain(16, false, RED_MESA, { ...behind, fret: 0, press: 0 }) < drain(16, false) * 0.75);
   assert.equal(surround(pair(BODY + 2.5, 3))[0].draft, 0);
   assert.ok(surround(pair(BODY + 0.4, 0, [17, 12]))[0].cap < 13);
   assert.ok(surround(pair(0, 1.4))[0].hi <= 1.4 - ABREAST + 0.01);
@@ -105,7 +106,7 @@ test('相手は、プレイヤーと同じ決まりで走る。気合いは 3 �
     assert.ok(state.taps.just + state.taps.good > 10);
   }
   // 1 頭だけで並べると、相手も路面もない
-  const solo = lineUp({ seed: 9, player: RED_MESA, solo: true });
+  const solo = lineUp({ seed: 9, player: PAIR, solo: true });
   assert.equal(solo.entries.length, 1);
   assert.deepEqual(stepField(solo, still).entries[0].state, step(gateIn(), still));
 });
@@ -113,8 +114,8 @@ test('相手は、プレイヤーと同じ決まりで走る。気合いは 3 �
 test('腕しだいで着順が変わる: 何もしなければ最下位、配分してよけられれば上位', () => {
   let [idle, good] = [0, 0];
   for (let seed = 1; seed <= 10; seed++) {
-    idle += placeOf(race({ seed, player: RED_MESA }), 0) / 10;
-    good += placeOf(race({ seed, player: RED_MESA, policy: skilled }), 0) / 10;
+    idle += placeOf(race({ seed, player: PAIR }), 0) / 10;
+    good += placeOf(race({ seed, player: PAIR, policy: skilled }), 0) / 10;
   }
   assert.ok(idle > 7.5, `何もしない ${idle} 着`);
   assert.ok(good < 3.5, `うまい ${good} 着`);

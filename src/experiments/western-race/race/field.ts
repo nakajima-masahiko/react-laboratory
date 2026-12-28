@@ -10,6 +10,10 @@ import { FIRM, footingAt, layGround } from './ground';
 import type { Ground } from './ground';
 import { HORSES } from './horses';
 import type { Horse } from './horses';
+import { JOCKEYS, LOCALS } from './jockeys';
+import type { Jockey } from './jockeys';
+import { mounted } from './pair';
+import type { Pair } from './pair';
 import { dice } from './random';
 import { act, gateIn, progress, step, stopped } from './race';
 import type { Act, Around, Hold, RaceState } from './race';
@@ -22,29 +26,35 @@ export const ABREAST = 1.05;
 /** 風よけになる、前の馬までのすき間（m） */
 const WAKE = 8;
 
-/** mind がない馬は、人が乗る */
-export interface Entry { horse: Horse; state: RaceState; mind: Mind | null }
+/** horse は、その騎手が乗ったときの能力。mind がない馬は、人が乗る */
+export interface Entry { horse: Horse; jockey: Jockey; state: RaceState; mind: Mind | null }
 export interface Field { seed: number; ground: Ground; entries: readonly Entry[] }
 
 export interface FieldPlan {
   seed: number;
-  /** 人が乗る馬。null なら 8 頭とも自動で走る */
-  player: Horse | null;
+  /** 人が乗る組。null なら 8 頭とも自動で走る */
+  player: Pair | null;
   /** 1 頭だけで、ならした道を走る */
   solo?: boolean;
 }
+function shuffle<T>(all: T[], r: () => number): T[] {
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
+}
 /** 人が乗る馬は、いつも entries の先頭 */
 export function lineUp({ seed, player, solo = false }: FieldPlan): Field {
-  if (solo && player) return { seed, ground: [], entries: [{ horse: player, state: gateIn(), mind: null }] };
+  if (solo && player) return { seed, ground: [], entries: [{ horse: mounted(player.horse, player.jockey.skill), jockey: player.jockey, state: gateIn(), mind: null }] };
   const r = dice(seed);
-  const horses = player ? [player, ...HORSES.filter((h) => h !== player)] : [...HORSES];
-  const gates = horses.map((_, i) => i);
-  for (let i = gates.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [gates[i], gates[j]] = [gates[j], gates[i]];
-  }
+  const horses = player ? [player.horse, ...HORSES.filter((h) => h.id !== player.horse.id)] : [...HORSES];
+  const gates = shuffle(horses.map((_, i) => i), r);
+  // 残りの騎手を、残りの馬に割り当てる。組はレースごとに変わる
+  const rest = shuffle([...JOCKEYS, ...LOCALS].filter((j) => j.id !== player?.jockey.id), dice(seed ^ 0x2b7e15));
+  const jockeys = player ? [player.jockey, ...rest] : rest;
   const entries = horses.map((horse, i): Entry => ({
-    horse, state: gateIn((gates[i] - (horses.length - 1) / 2) * 2.3), mind: horse === player ? null : mindOf(Math.floor(r() * 2 ** 31)),
+    horse: mounted(horse, jockeys[i].skill), jockey: jockeys[i], state: gateIn((gates[i] - (horses.length - 1) / 2) * 2.3), mind: player && i === 0 ? null : mindOf(Math.floor(r() * 2 ** 31)),
   }));
   return { seed, ground: layGround(seed), entries };
 }
@@ -65,7 +75,7 @@ export function surround({ ground, entries }: Field): Around[] {
   const all = entries.map((e) => e.state);
   const n = all.length;
   const out = all.map((s): Around => ({
-    footing: ground.length ? footingAt(ground, s.run.x, s.run.y) : FIRM, draft: 0, lo: -Infinity, hi: Infinity, cap: Infinity, floor: 0, fret: 0,
+    footing: ground.length ? footingAt(ground, s.run.x, s.run.y) : FIRM, draft: 0, lo: -Infinity, hi: Infinity, cap: Infinity, floor: 0, fret: 0, press: 0,
   }));
   if (n === 1) return out;
   // --- 前の馬: 追突しない速さと、風よけ ---
@@ -107,6 +117,7 @@ export function surround({ ground, entries }: Field): Around[] {
     const a = out[i];
     let last = i;
     let slowest = all[i].run.v;
+    let [leftSide, rightSide] = [0, 0];
     for (let j = 0; j < n; j++) {
       if (j === i || !beside(all[i], all[j])) continue;
       const [me, other] = [all[i].run, all[j].run];
@@ -114,7 +125,10 @@ export function surround({ ground, entries }: Field): Around[] {
       else a.lo = Math.max(a.lo, drift(all[j]) + ABREAST);
       if (other.x < all[last].run.x) last = j;
       slowest = Math.min(slowest, other.v);
+      const tight = smooth(2.1, 1.3, Math.abs(other.y - me.y)) * smooth(BODY + 1, BODY - 0.5, Math.abs(other.x - me.x));
+      if (other.y > me.y) rightSide = Math.max(rightSide, tight); else leftSide = Math.max(leftSide, tight);
     }
+    a.press = 0.35 * Math.max(leftSide, rightSide) + 0.65 * Math.min(leftSide, rightSide);
     if (low[i] > high[i] && all[last].run.v > 8) out[last].cap = Math.min(out[last].cap, slowest - 1.6);
     else {
       a.lo = Math.max(a.lo, Math.min(low[i], all[i].run.y + 0.6));

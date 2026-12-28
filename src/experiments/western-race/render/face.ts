@@ -55,7 +55,10 @@ export function headParts(look: Look, coarse = 1): THREE.Group {
     const lash = front * smooth(0.0022, 0.001, Math.abs(v - 0.0068 + 9 * (ax - 0.031) ** 2)) * smooth(0.016, 0.02, ax) * smooth(0.048, 0.043, ax);
     const mo = look.moustache ? front * smooth(0.0065, 0.0035, Math.abs(v + 0.0515 + 0.12 * ax)) * smooth(0.028, 0.02, ax) : 0;
     const k = Math.max(brow * 0.85, lash * 0.9, mo * 0.9);
-    const deep = 1 - 0.6 * seam;
+    // 年を重ねた顔の、ほほの線と目じりの影
+    const crease = front * smooth(0.0035, 0.001, Math.abs(ax - 0.024 - 0.35 * (-0.034 - v))) * smooth(-0.03, -0.038, v) * smooth(-0.066, -0.056, v);
+    const hollow = front * Math.exp(-(((ax - 0.03) / 0.014) ** 2) - ((v + 0.0165) / 0.0045) ** 2);
+    const deep = (1 - 0.6 * seam) * (1 - (look.worn ?? 0) * (0.34 * crease + 0.2 * hollow));
     return [0, 1, 2].map((i) => mix(mix(skin[i] * (i ? 1 - 0.16 * warm : 1), lips[i], lip * 0.8), hair[i] * 0.7, k) * deep) as Vec3;
   };
   const face = new THREE.Mesh(rigid(polygonize(s.at, [-0.1, -0.06, -0.13], [0.1, 0.21, 0.13], 0.0036 * coarse, true), paint), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
@@ -117,9 +120,10 @@ export function headParts(look: Look, coarse = 1): THREE.Group {
 function hat(look: Look, around: number): THREE.Group {
   const g = new THREE.Group();
   const felt = new THREE.MeshStandardMaterial({ color: look.hat, roughness: 0.92, side: THREE.DoubleSide });
-  const tall = look.slender ? 0.1 : 0.115;
-  const brim = look.slender ? 0.172 : 0.168;
-  const profile: [number, number][] = [[0.0005, tall - 0.012], [0.045, tall - 0.006], [0.066, tall - 0.006], [0.077, tall - 0.022], [0.083, 0.05], [0.0885, 0.014], [0.092, 0.002], [0.1, 0], [0.125, 0.002], [0.15, 0.004], [brim, 0.007], [brim + 0.002, 0.004], [brim, 0.001], [0.13, -0.003], [0.093, -0.004]];
+  const tall = mix(0.115, 0.1, look.slender) * (look.crown ?? 1);
+  const brim = mix(0.168, 0.172, look.slender) * (look.brim ?? 1);
+  const curl = look.curl ?? 1;
+  const profile: [number, number][] = [[0.0005, tall - 0.012], [0.045, tall - 0.006], [0.066, tall - 0.006], [0.077, tall - 0.022], [0.083, 0.05], [0.0885, 0.014], [0.092, 0.002], [0.1, 0], [0.125, 0.002], [mix(0.125, brim, 0.55), 0.004], [brim, 0.007], [brim + 0.002, 0.004], [brim, 0.001], [0.13, -0.003], [0.093, -0.004]];
   const geo = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), around);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -127,7 +131,7 @@ function hat(look: Look, around: number): THREE.Group {
     const r = Math.hypot(x, z);
     const out = smooth(0.095, brim, r);
     const side = (x / (r || 1)) ** 2;
-    y += out * (0.036 * side - 0.016 * (1 - side));
+    y += out * (0.036 * curl * side - 0.016 * (1 - side));
     if (y > 0.03 && r < 0.09) {
       const h = smooth(0.03, tall, y);
       // 真ん中の折り目と、前のつまみ
@@ -143,6 +147,7 @@ function hat(look: Look, around: number): THREE.Group {
   band.scale.z = 1.1;
   band.position.y = 0.016;
   g.add(band);
+  g.name = 'hat';
   g.scale.setScalar(1.05);
   g.position.set(0, UP + 0.05, 0.008);
   g.rotation.x = -0.1;
