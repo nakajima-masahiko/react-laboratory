@@ -2,6 +2,9 @@ import type { StrokeId, Vec3 } from '../motion/types';
 import type { MotionSet } from './contact';
 import type { Side } from './score';
 
+/** 立つ位置がこの距離 (m) までずれていても、踏み込んで腕を伸ばせば届く。描画の踏み込みと同じ範囲で、超えたら空振り */
+export const REACH = 0.8;
+
 export type ShotType = 'drive' | 'slice' | 'drop' | 'lob';
 
 /** どこで・いつ・どの打ち方で打つか */
@@ -40,23 +43,31 @@ export interface Fighter {
   vx: number;
   vz: number;
   maxSpeed: number;
+  /** 加速と減速の鋭さ (m/s^2) */
+  agility: number;
   motions: MotionSet;
   twoHandedBackhand: boolean;
   plan: HitPlan | null;
   swing: Swing | null;
   /** この時刻までは相手の球に反応できない */
   reactAt: number;
+  /** 相手が打った時にいた場所。どれだけ走らされたかを測る */
+  from: { x: number; z: number };
 }
 
 export function createFighter(side: Side, motions: MotionSet): Fighter {
   const sign = side === 0 ? 1 : -1;
   return {
-    side, sign, x: 0, z: sign * 12.4, vx: 0, vz: 0, maxSpeed: 5.8, motions,
-    twoHandedBackhand: true, plan: null, swing: null, reactAt: 0,
+    side, sign, x: 0, z: sign * 12.4, vx: 0, vz: 0, maxSpeed: 5.8, agility: 16, motions,
+    twoHandedBackhand: true, plan: null, swing: null, reactAt: 0, from: { x: 0, z: 0 },
   };
 }
 
-const ACCEL = 16;
+/** 走らされて、どのくらい余裕がなくなったか。0 = 余裕、約 0.6 = 全力で走ってやっと届く */
+export function rushed(f: Fighter, x: number, z: number, at: number): number {
+  const run = Math.max(0, Math.hypot(x - f.from.x, z - f.from.z) - 0.3);
+  return Math.max(0, Math.min(1.1, run / (f.maxSpeed * Math.max(0.2, at - f.reactAt))) - 0.4);
+}
 
 /** 目標速度へ加速する */
 export function moveFighter(f: Fighter, wantX: number, wantZ: number, dt: number): void {
@@ -65,7 +76,7 @@ export function moveFighter(f: Fighter, wantX: number, wantZ: number, dt: number
   const dx = wantX * k - f.vx;
   const dz = wantZ * k - f.vz;
   const d = Math.hypot(dx, dz);
-  const step = Math.min(1, (ACCEL * dt) / (d || 1));
+  const step = Math.min(1, (f.agility * dt) / (d || 1));
   f.vx += dx * step;
   f.vz += dz * step;
   f.x += f.vx * dt;
@@ -84,7 +95,7 @@ export function runTo(f: Fighter, x: number, z: number, dt: number, within = 0):
     return;
   }
   // 止まれる速さに抑える。時間に余裕があるときは走りすぎない
-  const brake = Math.sqrt(2 * ACCEL * 0.7 * d);
+  const brake = Math.sqrt(2 * f.agility * 0.7 * d);
   const need = within > 0.05 ? (d / within) * 2.4 : f.maxSpeed;
   const speed = Math.min(f.maxSpeed, brake, Math.max(1.2, need));
   moveFighter(f, (dx / d) * speed, (dz / d) * speed, dt);

@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tennis } from './game/engine';
 import type { GameEvent, TennisInput } from './game/engine';
 import type { ShotType } from './game/fighter';
-import { STANDARD } from './forms';
+import { STANDARD, loadShowPath, saveShowPath } from './forms';
 import type { MotionSet } from './game/contact';
 import { mountScene } from './render/scene';
-import type { LabState, SceneOptions } from './render/scene';
+import type { LabState, SceneOptions, ViewState } from './render/scene';
 import { TennisSound } from './sound';
 
 export interface Feedback { id: number; text: string; tone: 'perfect' | 'good' | 'early' | 'late' | 'auto'; speed: number; offset?: number; shot?: ShotType }
@@ -19,7 +19,7 @@ function feedbackOf(e: Extract<GameEvent, { type: 'hit' }>, id: number): Feedbac
   if (e.auto === false) {
     // かんたん操作。押した瞬間のずれを、そのまま見せる
     const tone = e.quality > 0.92 ? 'perfect' : e.timing < 0 ? 'early' : 'late';
-    return { id, tone, speed: e.speed, offset: e.timing, shot: e.power !== undefined && e.shot !== 'serve' ? e.shot : undefined, text: { perfect: 'PERFECT', early: '早い', late: '遅い' }[tone] };
+    return { id, tone, speed: e.speed, offset: e.timing, shot: e.power !== undefined && e.shot !== 'serve' ? e.shot : undefined, text: { perfect: e.just ? 'ジャスト！' : 'PERFECT', early: '早い', late: '遅い' }[tone] };
   }
   if (e.auto) return { id, tone: 'auto', speed: e.speed, text: '自動で返球' };
   const tone = e.quality > 0.92 ? 'perfect' : e.quality > 0.68 ? 'good' : e.timing < 0 ? 'early' : 'late';
@@ -33,6 +33,7 @@ export function useTennis(playerSet: MotionSet) {
     active: false, motion: STANDARD.forehand, compare: null, time: -0.8, playing: true, speed: 0.35,
     skeleton: true, yaw: 2.6, pitch: 0.12, distance: 4.2,
   }));
+  const [view] = useState<ViewState>(() => ({ path: loadShowPath() }));
   const host = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const [fps, setFps] = useState(60);
@@ -78,14 +79,14 @@ export function useTennis(playerSet: MotionSet) {
     const raf = requestAnimationFrame(() => {
       try {
         handle = mountScene(
-          el, game, lab, options,
+          el, game, lab, options, view,
           (events) => {
             sound.play(events);
             for (const e of events) {
               if (e.type !== 'hit' || e.side !== 0) continue;
               setFeedback(feedbackOf(e, ++count));
               // 対応する端末（主に Android）だけ、手応えを振動で返す
-              if (e.auto === false) navigator.vibrate?.(e.quality > 0.92 ? 28 : 12);
+              if (e.auto === false) navigator.vibrate?.(e.just ? 36 : e.quality > 0.92 ? 24 : 12);
             }
           },
           (v) => {
@@ -105,7 +106,7 @@ export function useTennis(playerSet: MotionSet) {
       cancelAnimationFrame(raf);
       handle?.dispose();
     };
-  }, [game, lab, options, sound, attempt]);
+  }, [game, lab, options, view, sound, attempt]);
   useEffect(() => () => sound.dispose(), [sound]);
 
   useEffect(() => {
@@ -163,6 +164,12 @@ export function useTennis(playerSet: MotionSet) {
 
   return {
     game, lab, host, fps, feedback, error, audio, light, setLight,
+    showPath: view.path,
+    togglePath: useCallback(() => {
+      view.path = !view.path;
+      saveShowPath(view.path);
+      setTick((t) => t + 1);
+    }, [view]),
     refresh: useCallback(() => setTick((t) => t + 1), []),
     /** フォーム研究の表示を変える */
     editLab: useCallback((patch: Partial<LabState>) => {

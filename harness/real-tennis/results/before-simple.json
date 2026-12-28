@@ -1,0 +1,509 @@
+{
+ "version": 1,
+ "options": {
+  "mode": "simple",
+  "seeds": 16,
+  "jitter": 0.1,
+  "games": 2
+ },
+ "failures": [],
+ "results": {
+  "simple|easy|center|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 0.977,
+   "rally": {
+    "mean": 15.8,
+    "max": 42
+   },
+   "winnersPerMatch": [
+    0,
+    0
+   ],
+   "errorsPerMatch": [
+    0.19,
+    8
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.997,
+     "kmh": 118.5
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.925,
+     "in": 0.871,
+     "kmh": 79.6
+    },
+    "slice": {
+     "share": 0.075,
+     "in": 0.88,
+     "kmh": 61.9
+    }
+   },
+   "foeNetShare": 0.002,
+   "timing": {
+    "perfect": 0.995,
+    "meanAbsError": 0.13,
+    "auto": 0
+   },
+   "placement": {
+    "deep-centre": 0.949,
+    "mid-centre": 0.051
+   },
+   "secondsPerMatch": 261.9,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|easy|corners|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 1,
+   "rally": {
+    "mean": 7.43,
+    "max": 31
+   },
+   "winnersPerMatch": [
+    3.06,
+    0
+   ],
+   "errorsPerMatch": [
+    0,
+    4.94
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 1,
+     "kmh": 118.7
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.933,
+     "in": 0.806,
+     "kmh": 74.4
+    },
+    "lob": {
+     "share": 0.002,
+     "in": 1,
+     "kmh": 67.7
+    },
+    "slice": {
+     "share": 0.064,
+     "in": 0.926,
+     "kmh": 61.5
+    }
+   },
+   "foeNetShare": 0.002,
+   "timing": {
+    "perfect": 0.998,
+    "meanAbsError": 0.124,
+    "auto": 0
+   },
+   "placement": {
+    "deep-left": 0.498,
+    "deep-right": 0.475,
+    "mid-left": 0.012,
+    "mid-right": 0.015
+   },
+   "secondsPerMatch": 144.9,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|easy|idle|default": {
+   "matches": 16,
+   "winRate": 0.313,
+   "pointRate": 0.461,
+   "rally": {
+    "mean": 10.31,
+    "max": 29
+   },
+   "winnersPerMatch": [
+    0,
+    0
+   ],
+   "errorsPerMatch": [
+    9.88,
+    8.44
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.885,
+     "kmh": 104.1
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.911,
+     "in": 0.902,
+     "kmh": 79.7
+    },
+    "slice": {
+     "share": 0.089,
+     "in": 0.888,
+     "kmh": 62.3
+    }
+   },
+   "foeNetShare": 0.005,
+   "timing": {
+    "perfect": 0,
+    "meanAbsError": 0,
+    "auto": 1
+   },
+   "placement": {
+    "deep-centre": 0.619,
+    "deep-left": 0.009,
+    "deep-right": 0.011,
+    "mid-centre": 0.341,
+    "mid-left": 0.007,
+    "mid-right": 0.007,
+    "short-centre": 0.007
+   },
+   "secondsPerMatch": 462.5,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|easy|tactical|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 1,
+   "rally": {
+    "mean": 8.5,
+    "max": 24
+   },
+   "winnersPerMatch": [
+    2,
+    0
+   ],
+   "errorsPerMatch": [
+    0,
+    6
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 1,
+     "kmh": 118.5
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.935,
+     "in": 0.808,
+     "kmh": 75.2
+    },
+    "lob": {
+     "share": 0.002,
+     "in": 0,
+     "kmh": 75
+    },
+    "slice": {
+     "share": 0.063,
+     "in": 0.806,
+     "kmh": 60.9
+    }
+   },
+   "foeNetShare": 0,
+   "timing": {
+    "perfect": 0.998,
+    "meanAbsError": 0.127,
+    "auto": 0
+   },
+   "placement": {
+    "deep-left": 0.636,
+    "deep-right": 0.349,
+    "mid-left": 0.009,
+    "mid-right": 0.006
+   },
+   "secondsPerMatch": 159.6,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|hard|center|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 0.718,
+   "rally": {
+    "mean": 21.5,
+    "max": 52
+   },
+   "winnersPerMatch": [
+    0,
+    0
+   ],
+   "errorsPerMatch": [
+    3.63,
+    9.25
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.972,
+     "kmh": 118.5
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.921,
+     "in": 0.927,
+     "kmh": 119
+    },
+    "slice": {
+     "share": 0.079,
+     "in": 0.948,
+     "kmh": 81.3
+    }
+   },
+   "foeNetShare": 0,
+   "timing": {
+    "perfect": 0.998,
+    "meanAbsError": 0.12,
+    "auto": 0.001
+   },
+   "placement": {
+    "deep-centre": 0.839,
+    "deep-left": 0.001,
+    "deep-right": 0,
+    "mid-centre": 0.156,
+    "mid-left": 0,
+    "mid-right": 0.002,
+    "short-centre": 0
+   },
+   "secondsPerMatch": 455.7,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|hard|corners|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 0.757,
+   "rally": {
+    "mean": 21.02,
+    "max": 44
+   },
+   "winnersPerMatch": [
+    0.06,
+    0
+   ],
+   "errorsPerMatch": [
+    2.88,
+    8.88
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.975,
+     "kmh": 118.4
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.896,
+     "in": 0.925,
+     "kmh": 118.8
+    },
+    "slice": {
+     "share": 0.104,
+     "in": 0.917,
+     "kmh": 80.9
+    }
+   },
+   "foeNetShare": 0.001,
+   "timing": {
+    "perfect": 0.997,
+    "meanAbsError": 0.121,
+    "auto": 0.002
+   },
+   "placement": {
+    "deep-centre": 0.005,
+    "deep-left": 0.418,
+    "deep-right": 0.42,
+    "mid-centre": 0.002,
+    "mid-left": 0.074,
+    "mid-right": 0.079,
+    "short-left": 0.002,
+    "short-right": 0.001
+   },
+   "secondsPerMatch": 420.2,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|hard|idle|default": {
+   "matches": 16,
+   "winRate": 0,
+   "pointRate": 0.052,
+   "rally": {
+    "mean": 6.5,
+    "max": 23
+   },
+   "winnersPerMatch": [
+    0,
+    0
+   ],
+   "errorsPerMatch": [
+    8,
+    0.44
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.68,
+     "kmh": 101.4
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.907,
+     "in": 0.978,
+     "kmh": 118.4
+    },
+    "slice": {
+     "share": 0.093,
+     "in": 1,
+     "kmh": 81.9
+    }
+   },
+   "foeNetShare": 0,
+   "timing": {
+    "perfect": 0,
+    "meanAbsError": 0,
+    "auto": 1
+   },
+   "placement": {
+    "deep-centre": 0.401,
+    "deep-left": 0.077,
+    "deep-right": 0.04,
+    "mid-centre": 0.327,
+    "mid-left": 0.033,
+    "mid-right": 0.044,
+    "short-centre": 0.063,
+    "short-left": 0.011,
+    "short-right": 0.004
+   },
+   "secondsPerMatch": 128.4,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  },
+  "simple|hard|tactical|default": {
+   "matches": 16,
+   "winRate": 1,
+   "pointRate": 0.753,
+   "rally": {
+    "mean": 21.19,
+    "max": 41
+   },
+   "winnersPerMatch": [
+    0,
+    0
+   ],
+   "errorsPerMatch": [
+    3,
+    9.13
+   ],
+   "acesPerMatch": [
+    0,
+    0
+   ],
+   "shots": {
+    "drive": {
+     "share": 1,
+     "in": 0.975,
+     "kmh": 118.5
+    }
+   },
+   "foeShots": {
+    "drive": {
+     "share": 0.886,
+     "in": 0.919,
+     "kmh": 118.8
+    },
+    "slice": {
+     "share": 0.114,
+     "in": 0.957,
+     "kmh": 81.6
+    }
+   },
+   "foeNetShare": 0,
+   "timing": {
+    "perfect": 0.999,
+    "meanAbsError": 0.121,
+    "auto": 0
+   },
+   "placement": {
+    "deep-centre": 0.009,
+    "deep-left": 0.392,
+    "deep-right": 0.432,
+    "mid-centre": 0.006,
+    "mid-left": 0.081,
+    "mid-right": 0.08
+   },
+   "secondsPerMatch": 434.1,
+   "abnormal": {
+    "timeout": 0,
+    "stuck": 0,
+    "non-finite": 0,
+    "exception": 0
+   }
+  }
+ }
+}

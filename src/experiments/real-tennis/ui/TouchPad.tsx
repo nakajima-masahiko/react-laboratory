@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { ShotType } from '../game/fighter';
 import type { TennisInput } from '../game/engine';
@@ -15,6 +15,8 @@ const SHOTS: { id: ShotType; name: string }[] = [
 export function TouchPad({ onMove, onShot }: Props) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const active = useRef<number | null>(null);
+  // 倒したまま一時停止などで消えると、指を離した知らせが届かない
+  useEffect(() => () => onMove({ x: 0, y: 0 }), [onMove]);
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (active.current !== e.pointerId) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -38,6 +40,7 @@ export function TouchPad({ onMove, onShot }: Props) {
         role="application"
         aria-label="移動と狙いのスティック"
         onPointerDown={(e) => {
+          if (active.current !== null) return;
           active.current = e.pointerId;
           e.currentTarget.setPointerCapture(e.pointerId);
           move(e);

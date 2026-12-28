@@ -56,6 +56,43 @@ export function buildSet(chosen: Partial<Record<StrokeId, string>>, forms: FormE
   ) as MotionSet;
 }
 
+const CHOSEN = 'real-tennis:chosen-forms:v1';
+/** 種目ごとに、試合で使うと決めたフォーム。消えたフォームの id が残っていても buildSet が標準に戻す */
+export type ChosenForms = Partial<Record<StrokeId, string>>;
+export function loadChosen(): ChosenForms {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CHOSEN) ?? '{}');
+    if (typeof v !== 'object' || v === null) return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, id]) => (STROKES as string[]).includes(k) && typeof id === 'string'));
+  } catch {
+    return {};
+  }
+}
+export function saveChosen(chosen: ChosenForms): void {
+  try {
+    localStorage.setItem(CHOSEN, JSON.stringify(chosen));
+  } catch {
+    // 保存できなくても、この画面を開いている間は使える
+  }
+}
+
+const PATH = 'real-tennis:show-path';
+/** 球の軌道を表示するか。初めは表示する */
+export function loadShowPath(): boolean {
+  try {
+    return localStorage.getItem(PATH) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function saveShowPath(show: boolean): void {
+  try {
+    localStorage.setItem(PATH, show ? '1' : '0');
+  } catch {
+    // 保存できなくても、この画面を開いている間は切り替わる
+  }
+}
+
 const LEARNED = 'real-tennis:learned';
 /** その操作（タップだけ / ためて打ち分け）で一度でも遊び始めたか。最初の画面で「遊び方を体験」を目立たせるかどうかに使う */
 const learnedKey = (skill: boolean) => (skill ? `${LEARNED}:skill` : LEARNED);

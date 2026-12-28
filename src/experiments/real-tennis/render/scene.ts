@@ -35,17 +35,31 @@ export interface SceneOptions {
   reducedMotion: boolean;
 }
 
+/** 試合を止めずに切り替えられる表示。UI が書き、描画側が毎フレーム読む */
+export interface ViewState {
+  /** 球の後ろの尾と、打点までの道筋の点 */
+  path: boolean;
+}
+
 export interface SceneHandle {
   dispose: () => void;
 }
 
 const TRAIL = 22;
+/** 軌跡の 1 粒ごとの間隔（秒）。画面の更新が遅い端末でも、同じ長さに見せる */
+const TRAIL_GAP = 0.016;
+/** 打ち方が球筋の色で分かるようにする */
+const TRAIL_COLORS = { drive: '#f1ff7a', serve: '#f1ff7a', slice: '#8fe3ff', drop: '#ffffff', lob: '#ffc48a' } as const;
+const SPARKS = 12;
+/** 打った手応えの光が消えるまでの秒 */
+const FLASH = 0.26;
 
 export function mountScene(
   host: HTMLElement,
   game: Tennis,
   lab: LabState,
   options: SceneOptions,
+  view: ViewState,
   onEvents: (events: GameEvent[]) => void,
   onFrame: (fps: number) => void,
   onError: (message: string) => void,
@@ -91,7 +105,17 @@ export function mountScene(
   );
   trail.frustumCulled = false;
   scene.add(trail);
-  const history: THREE.Vector3[] = [];
+  const history: { p: THREE.Vector3; t: number }[] = [];
+
+  // --- 打った瞬間の手応え ---
+  const flashRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  const sparks = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), SPARKS);
+  sparks.frustumCulled = false;
+  flashRing.renderOrder = 4;
+  flashRing.visible = sparks.visible = false;
+  scene.add(flashRing, sparks);
+  /** hold の間は、ラケットの中心に球が当たった姿のまま止める */
+  const impact = { at: new THREE.Vector3(), time: 0, hold: 0, age: 9, force: 0 };
 
   // --- タイミングの輪 ---
   const ringMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, toneMapped: false, side: THREE.DoubleSide, depthTest: false });
@@ -159,7 +183,7 @@ export function mountScene(
     const m = f.motions.serve;
     const at = game.phase === 'serve' || (game.phase === 'paused' && game.serveAt < game.time - 5) ? game.time - timeAtIndex(m, 0) : game.serveAt;
     const busy = serving && !f.swing && game.time - at < m.followTime + 0.25;
-    const frame = rigs[i].update(f, game.time + game.lag, dt, game.phase, busy ? { at } : null);
+    const frame = rigs[i].update(f, i === 0 && impact.hold > 0 ? impact.time : game.time + game.lag, dt, game.phase, busy ? { at } : null);
     athletes[i].group.position.set(f.x, 0, f.z);
     athletes[i].group.rotation.y = f.sign > 0 ? 0 : Math.PI;
     athletes[i].update(frame);
@@ -229,12 +253,17 @@ export function mountScene(
       const serve = (game.phase === 'serve' || game.phase === 'toss') && game.server === 0;
       const back = serve ? 5.6 : 7.4;
       const net = Math.max(0, 1 - Math.abs(p.z) / 10);
-      wantEye.set(p.x * 0.72 + (serve ? 0.5 : 0), (serve ? 3.0 : 4.3) + (portrait ? 1.1 : 0) + net * 0.6, Math.min(21.4, p.z + back + (portrait ? 0.9 : 0)));
-      wantLook.set(p.x * 0.35, serve ? 1.35 : 0.75, -4.5 + (serve ? 1 : 0));
+      // 縦長の画面は横が狭いので、これから打つ点の方へ先に寄せて、輪と球を画面の中に入れる
+      const plan = portrait && game.simple && !game.letGo ? game.playerPlan : null;
+      const x = plan ? (p.x + plan.point[0]) / 2 : p.x;
+      wantEye.set(x * 0.72 + (serve ? 0.5 : 0), (serve ? 3.0 : 4.3) + (portrait ? 1.1 : 0) + net * 0.6, Math.min(21.4, p.z + back + (portrait ? 0.9 : 0)));
+      wantLook.set(x * (plan ? 0.5 : 0.35), serve ? 1.35 : 0.75, -4.5 + (serve ? 1 : 0));
     }
     const k = game.phase === 'title' ? 1 : 1 - Math.exp(-dt * 5.5);
     eye.lerp(wantEye, k);
     look.lerp(wantLook, k);
+    // 強く当たるほど、ほんの少しだけ寄る
+    if (!options.reducedMotion && impact.age < FLASH) fov -= 5 * impact.force * (1 - impact.age / FLASH);
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
     camera.position.copy(eye);
@@ -254,7 +283,7 @@ export function mountScene(
     const left = game.cueLeft;
     const plan = game.playerPlan;
     cue.visible = left !== null && plan !== null;
-    dots.visible = cue.visible && !game.tapped;
+    dots.visible = view.path && cue.visible && !game.tapped;
     if (left === null || !plan) return;
     cue.position.set(...plan.point);
     cue.quaternion.copy(camera.quaternion);
@@ -275,7 +304,7 @@ export function mountScene(
     closing.scale.setScalar(size * (1 + (3.2 * left) / CUE_SPAN));
     // 「いま！」の文字を打点のそばに出す
     V.copy(cue.position).project(camera);
-    around.style.setProperty('--cue-x', `${((V.x + 1) / 2) * host.clientWidth}px`);
+    around.style.setProperty('--cue-x', `${Math.max(58, Math.min(host.clientWidth - 58, ((V.x + 1) / 2) * host.clientWidth))}px`);
     around.style.setProperty('--cue-y', `${((1 - V.y) / 2) * host.clientHeight - px * 1.5}px`);
     around.style.setProperty('--cue-r', `${px}px`);
     if (dots.visible) {
@@ -346,24 +375,63 @@ export function mountScene(
 
   const drawBall = () => {
     ball.visible = game.ballLive;
-    trail.visible = game.ballLive && game.phase !== 'toss';
+    trail.visible = view.path && game.ballLive && game.phase !== 'toss';
     if (!game.ballLive) {
       history.length = 0;
       return;
     }
     // 刻みの間を補い、球が近づいてゆっくりになってもなめらかに動かす
     const lag = game.phase === 'rally' ? game.lag : 0;
-    ball.position.set(...game.ball.p).addScaledVector(V.set(...game.ball.v), lag);
+    if (impact.hold > 0) ball.position.copy(impact.at);
+    else ball.position.set(...game.ball.p).addScaledVector(V.set(...game.ball.v), lag);
     // 遠くの球が見えなくならないよう、離れるほどわずかに大きくする
     ball.scale.setScalar(1 + Math.max(0, camera.position.distanceTo(ball.position) - 8) * 0.045 + (game.simple ? 0.5 : 0));
-    history.unshift(ball.position.clone());
-    if (history.length > TRAIL) history.length = TRAIL;
+    history.unshift({ p: ball.position.clone(), t: clock });
+    while (history.length > 2 && clock - history[history.length - 2].t > TRAIL * TRAIL_GAP) history.pop();
+    let n = 0;
     for (let i = 0; i < TRAIL; i++) {
-      const p = history[Math.min(i, history.length - 1)];
+      const when = clock - i * TRAIL_GAP;
+      while (n < history.length - 2 && history[n + 1].t > when) n++;
+      const [a, b] = [history[n], history[Math.min(n + 1, history.length - 1)]];
+      const p = a.t > b.t ? V.copy(a.p).lerp(b.p, Math.max(0, Math.min(1, (a.t - when) / (a.t - b.t)))) : a.p;
       const s = BALL_RADIUS * 0.95 * (1 - i / TRAIL) * ball.scale.x;
       trail.setMatrixAt(i, M.makeScale(s, s, s).setPosition(p));
     }
     trail.instanceMatrix.needsUpdate = true;
+  };
+
+  const drawImpact = (dt: number) => {
+    impact.age += dt;
+    const k = impact.age / FLASH;
+    flashRing.visible = sparks.visible = k < 1;
+    if (k >= 1) return;
+    const spread = 1 - (1 - k) ** 3;
+    flashRing.position.copy(impact.at);
+    flashRing.quaternion.copy(camera.quaternion);
+    flashRing.scale.setScalar(0.12 + (0.25 + 0.4 * impact.force) * spread);
+    flashRing.material.opacity = sparks.material.opacity = 0.9 * (1 - k);
+    for (let i = 0; i < SPARKS; i++) {
+      // 打ち出す向きを軸に、円すい状に散らす
+      const a = (i / SPARKS) * Math.PI * 2 + impact.time;
+      const r = (0.3 + 0.5 * impact.force) * spread * (i % 2 ? 1 : 0.65);
+      const s = 0.018 * (1 - k) * (0.6 + impact.force);
+      M.makeScale(s, s, s).setPosition(impact.at.x + Math.cos(a) * r, impact.at.y + Math.sin(a) * r, impact.at.z - r * 0.6);
+      sparks.setMatrixAt(i, M);
+    }
+    sparks.instanceMatrix.needsUpdate = true;
+  };
+  const strikeEffect = (e: Extract<GameEvent, { type: 'hit' }>) => {
+    (trail.material as THREE.MeshBasicMaterial).color.set(TRAIL_COLORS[e.shot]);
+    history.length = 0;
+    if (e.side !== 0) return;
+    impact.force = Math.min(1, Math.max(0.15, (e.speed - 50) / 120) * (0.4 + 0.6 * e.quality) + (e.just ? 0.2 : 0));
+    impact.at.set(...e.at);
+    impact.time = e.shot === 'serve' ? game.serveAt : game.fighters[0].swing?.at ?? game.time;
+    impact.hold = 0.03 + 0.04 * impact.force;
+    impact.age = 0;
+    const color = e.just ? '#fff27a' : TRAIL_COLORS[e.shot];
+    flashRing.material.color.set(color);
+    sparks.material.color.set(color);
   };
 
   let raf = 0;
@@ -379,21 +447,27 @@ export function mountScene(
     clock += dt;
     if (real > 0) fps += (1 / real - fps) * 0.05;
     if (lab.active) {
-      ball.visible = trail.visible = ring.visible = core.visible = aim.visible = mark.visible = cue.visible = dots.visible = false;
+      flashRing.visible = sparks.visible = ball.visible = trail.visible = ring.visible = core.visible = aim.visible = mark.visible = cue.visible = dots.visible = false;
       drawLab(dt);
       athletes.forEach((a) => a.setSkeleton(lab.skeleton));
     } else {
       athletes.forEach((a) => a.setSkeleton(false));
       athletes[1].group.visible = true;
-      game.update(dt);
+      if (impact.hold > 0) impact.hold -= dt;
+      else game.update(dt);
       const events = game.events;
       if (events.length) {
         game.events = [];
         for (const e of events) {
           if (e.type === 'bounce') { mark.position.set(e.x, 0.012, e.z); markAge = 0; }
-          if (e.type === 'hit') rigs[e.side === 0 ? 1 : 0].splitStep();
+          if (e.type === 'hit') {
+            rigs[e.side === 0 ? 1 : 0].splitStep();
+            strikeEffect(e);
+            // 長いラリーでは客席が沸いていく
+            cheer = Math.max(cheer, Math.min(0.5, (e.rally - 7) * 0.05));
+          }
           if (e.type === 'beat') pulse = 1;
-          if (e.type === 'point') cheer = 1;
+          if (e.type === 'point') cheer = 0.4 + 0.8 * e.excite;
           if (e.type === 'over') cheer = 1.6;
         }
         onEvents(events);
@@ -402,6 +476,7 @@ export function mountScene(
       drawFighter(1, dt);
       drawCamera(dt);
       drawBall();
+      drawImpact(dt);
       drawGuides(dt);
     }
     cheer = Math.max(0, cheer - dt * 0.55);

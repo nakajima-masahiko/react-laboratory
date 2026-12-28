@@ -5,6 +5,7 @@
  * 打点の前後では、ラケットの中心が実際のボールに当たるように腕と膝をわずかに調整する。
  */
 import { contactOffset } from '../game/contact';
+import { REACH } from '../game/fighter';
 import type { Fighter } from '../game/fighter';
 import type { Phase } from '../game/engine';
 import { READY_RACKET, blendRacket, racketAt } from '../motion/racket';
@@ -76,6 +77,53 @@ function shiftBody(s: Skeleton, dy: number): Skeleton {
     if (!key.startsWith('ankle') && !key.startsWith('knee')) out[key] = [s[key][0], s[key][1] + dy, s[key][2]];
   }
   return out;
+}
+
+/** 伸びて打つ時も、腰はこの高さ (m) より下げない */
+const LOW_HIP = 0.62;
+/** 上体を傾ける限り（ラジアン） */
+const MAX_LEAN = 0.7;
+
+/** 上半身を、腰を中心に by の向きへ傾ける */
+function leanTrunk(s: Skeleton, by: Vec3, angle: number): Skeleton {
+  const dir = norm([by[0], 0, by[2]]);
+  const [c, n] = [Math.cos(angle), Math.sin(angle)];
+  const out = { ...s };
+  for (const key of Object.keys(s) as (keyof Skeleton)[]) {
+    if (/^(pelvis|hip|knee|ankle)/.test(key)) continue;
+    const r = sub(s[key], s.pelvis);
+    const along = dot(r, dir);
+    out[key] = add(add(s.pelvis, sub(r, add(scale(dir, along), [0, r[1], 0]))), add(scale(dir, along * c + r[1] * n), [0, r[1] * c - along * n, 0]));
+  }
+  return out;
+}
+
+/** 進む側の足を踏み出し、腰を寄せて落とす。もう一方の足は残す */
+function stepOut(s: Skeleton, by: Vec3, footL: Vec3, footR: Vec3): Skeleton {
+  const flat: Vec3 = [by[0], 0, by[2]];
+  const y = Math.min(0, Math.max(LOW_HIP - s.pelvis[1], Math.min(by[1], 0) - len(flat) * 0.15));
+  const out = { ...s };
+  for (const key of Object.keys(s) as (keyof Skeleton)[]) {
+    if (!key.startsWith('ankle') && !key.startsWith('knee')) out[key] = add(s[key], [by[0], y, by[2]]);
+  }
+  const ahead = (k: 'L' | 'R') => dot(s[`ankle${k}`], flat);
+  const lead = ahead('L') > ahead('R') ? 'L' : 'R';
+  const foot = (k: 'L' | 'R') => add(s[`ankle${k}`], scale(flat, k === lead ? 1.25 : 0.35));
+  return placeFoot(placeFoot(out, 'L', foot('L'), footL), 'R', foot('R'), footR);
+}
+
+/** 腕だけで届かない分を、上体の傾きと踏み込みで補う。wrist は手首を運びたい所 */
+function stretchTo(s: Skeleton, wrist: Vec3, footL: Vec3, footR: Vec3): Skeleton {
+  let out = s;
+  for (let i = 0; i < 3; i++) {
+    const short = sub(wrist, moveArm(out, 'R', wrist).wristR);
+    const far = len(short);
+    if (far < 0.02) break;
+    const by = scale(short, Math.min(1, REACH / far));
+    if (i === 0) out = leanTrunk(out, sub(wrist, s.pelvis), Math.min(MAX_LEAN, far * 0.9));
+    else out = stepOut(out, by, footL, footR);
+  }
+  return moveArm(out, 'R', wrist);
 }
 
 export class Rig {
@@ -200,9 +248,10 @@ export class Rig {
         const feet = [s.ankleL, s.ankleR] as const;
         s = shiftBody(s, body);
         s = placeFoot(placeFoot(s, 'L', feet[0], footL), 'R', feet[1], footR);
+        // 届く範囲までは球に合わせ、それより遠ければ無理をせず、はっきり空を切る
         const l = Math.hypot(need[0], need[2]);
-        const k = l > 0.45 ? 0.45 / l : 1;
-        s = moveArm(s, 'R', add(s.wristR, [need[0] * k * g, need[1] * g - body, need[2] * k * g]));
+        const k = l > REACH ? Math.max(0.45, REACH - (l - REACH) * 1.2) / l : 1;
+        s = stretchTo(s, add(s.wristR, [need[0] * k * g, need[1] * g - body, need[2] * k * g]), footL, footR);
       }
     }
     s = Rig.secondHand(s, racket, twoHands, along);

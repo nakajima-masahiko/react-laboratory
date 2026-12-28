@@ -32,6 +32,8 @@ export function planHit(
   now: number,
   shot: ShotType,
   mustBounce: boolean,
+  /** 早く打ちたい強さ。大きいほど、前に出て相手の時間を奪う */
+  hurry = 0.35,
 ): HitPlan | null {
   let best: HitPlan | null = null;
   let bestCost = Infinity;
@@ -58,7 +60,7 @@ export function planHit(
         Math.abs(y - o.y) * (stroke === 'smash' ? 0.8 : 1.6) +
         run * 0.28 +
         short * 12 +
-        left * 0.35 +
+        left * hurry +
         (groundSide(stroke) === 'fore' ? -0.12 : 0) +
         // 一度決めた打ち方を小刻みに変えない
         (f.plan && !sameSide(f.plan.stroke, stroke) ? 0.35 : 0);

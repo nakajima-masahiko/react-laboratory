@@ -90,7 +90,10 @@ export function Hud({ game, feedback, touch }: Props) {
           {game.lesson < 0 ? <>練習 <b>PERFECT {game.stats.perfect}</b></> : <>遊び方 <b>{Math.min(game.lesson + 1, game.lessons.length)} / {game.lessons.length}</b></>}
         </div>
       )}
-      {label && game.phase !== 'between' && <div className="rt-chance">{label}</div>}
+      <div className="rt-notes">
+        {label && game.phase !== 'between' && <div className={`rt-chance${point.k === 'match' ? ' is-match' : ''}`}>{label}</div>}
+        {game.mode === 'match' && game.rally >= 6 && <div className="rt-rally">ラリー <b>{game.rally}</b></div>}
+      </div>
       {game.phase === 'between' && game.call && (
         <div className={`rt-call is-${game.callTone}`} role="status">{game.call}</div>
       )}
