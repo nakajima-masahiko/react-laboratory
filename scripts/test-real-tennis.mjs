@@ -324,7 +324,7 @@ test('かんたん操作: 押した側へ飛ぶ', () => {
 
 test('打つ合図: 一定の速さで縮み、等間隔の拍が鳴り、押す瞬間は飛ばない', () => {
   const t = new Tennis(set, set, 4);
-  t.start({ mode: 'match', difficulty: 'easy', games: 2, assist: true, simple: true });
+  t.start({ mode: 'match', difficulty: 'easy', games: 6, assist: true, simple: true });
   let prev = null;
   let real = 0;
   let beats = [];
