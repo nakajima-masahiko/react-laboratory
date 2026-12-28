@@ -1,55 +1,527 @@
 .walk-aquarium {
-  --aq-ink: rgba(229, 246, 246, 0.92);
-  --aq-muted: rgba(207, 231, 232, 0.58);
-  --aq-faint: rgba(207, 231, 232, 0.3);
-  --aq-line: rgba(181, 224, 229, 0.24);
-  --aq-panel: rgba(3, 12, 17, 0.82);
-  --aq-accent: #76d9e8;
+  --aq-ink: #ecf5f2;
+  --aq-muted: #a9c0c8;
+  --aq-faint: #72909d;
+  --aq-line: #c6e3e329;
+  --aq-panel: #061a25;
+  --aq-glass: #061a25dc;
+  --aq-accent: #d7c394;
+  --aq-dark: #031018;
+  --aq-space: 24px;
+  --aq-edge: clamp(22px, 4.5vw, 76px);
   position: relative;
   width: 100vw;
-  height: min(82svh, 820px);
-  min-height: 620px;
   margin-left: calc(50% - 50vw);
+  height: min(900px, 88svh);
+  min-height: 700px;
+  overflow: hidden;
+  background: var(--aq-dark);
+  color: var(--aq-ink);
+  isolation: isolate;
+  font-family: var(--sans, sans-serif);
+}
+.walk-aquarium:focus {
+  outline: none;
+}
+.walk-aquarium button {
+  color: var(--aq-ink);
+  border: 1px solid var(--aq-line);
+  background: var(--aq-glass);
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 11px 17px;
+}
+.walk-aquarium button:hover {
+  border-color: var(--aq-accent);
+  color: var(--aq-accent);
+}
+.walk-aquarium button:focus-visible,
+.walk-aquarium summary:focus-visible {
+  outline: 2px solid var(--aq-accent);
+  outline-offset: 4px;
+}
+.aq-scene {
+  position: absolute;
+  inset: 0;
+}
+.aq-scene canvas {
+  display: block;
+  touch-action: none;
+}
+.aq-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--aq-glass), transparent 65%),
+    linear-gradient(
+      0deg,
+      var(--aq-dark),
+      transparent 28%,
+      transparent 80%,
+      var(--aq-glass)
+    );
+}
+.aq-header {
+  position: absolute;
+  top: 30px;
+  left: var(--aq-edge);
+  right: var(--aq-edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aq-space);
+}
+.aq-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.aq-mark {
+  font-size: 44px;
+  color: var(--aq-accent);
+  line-height: 1;
+}
+.aq-wordmark div {
+  display: grid;
+  gap: 5px;
+}
+.aq-wordmark div > span {
+  font-size: 15px;
+  letter-spacing: 0.23em;
+}
+.aq-wordmark small {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--aq-muted);
+}
+.aq-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--aq-space);
+}
+.aq-live {
+  color: var(--aq-accent);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+.aq-header-right button span {
+  margin-left: 20px;
+}
+.aq-welcome {
+  position: absolute;
+  top: 23%;
+  left: var(--aq-edge);
+  max-width: 560px;
+}
+.aq-eyebrow {
+  color: var(--aq-accent);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  margin: 0 0 20px;
+}
+.aq-welcome h2 {
+  margin: 0;
+  color: var(--aq-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: clamp(42px, 4.8vw, 72px);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+}
+.aq-welcome h2 em {
+  font-style: normal;
+  color: var(--aq-accent);
+}
+.aq-lead {
+  color: var(--aq-muted);
+  font-size: 12px;
+  line-height: 2.1;
+  margin: 22px 0;
+}
+.walk-aquarium .aq-primary {
+  min-width: 210px;
+  padding: 17px 23px;
+  background: var(--aq-accent);
+  color: var(--aq-dark);
+  border-color: var(--aq-accent);
+  text-align: left;
+}
+.aq-primary span {
+  float: right;
+}
+.aq-caption {
+  font-size: 9px;
+  color: var(--aq-muted);
+  letter-spacing: 0.08em;
+  margin-top: 14px;
+}
+.aq-cover-note {
+  position: absolute;
+  right: var(--aq-edge);
+  bottom: 155px;
+  display: grid;
+  gap: 9px;
+  border-left: 1px solid var(--aq-accent);
+  padding-left: 18px;
+}
+.aq-cover-note span {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--aq-accent);
+}
+.aq-cover-note strong {
+  font-family: "Yu Mincho", serif;
+  font-size: 22px;
+  font-weight: 400;
+}
+.aq-cover-note small {
+  color: var(--aq-muted);
+  font-size: 11px;
+}
+.aq-footer {
+  position: absolute;
+  bottom: 25px;
+  left: var(--aq-edge);
+  right: var(--aq-edge);
+  padding-top: 19px;
+  border-top: 1px solid var(--aq-line);
+  display: flex;
+  align-items: center;
+  gap: var(--aq-space);
+}
+.aq-footer-label,
+.aq-footer-end {
+  color: var(--aq-faint);
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.13em;
+}
+.aq-footer nav {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+.walk-aquarium .aq-footer button {
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  color: var(--aq-muted);
+}
+.aq-footer button span:first-child {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.aq-footer button span:last-child {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.walk-aquarium .aq-footer button[aria-current] {
+  color: var(--aq-accent);
+  box-shadow: inset 0 2px var(--aq-accent);
+}
+.aq-exhibit {
+  position: absolute;
+  left: var(--aq-edge);
+  bottom: 155px;
+  max-width: min(440px, 55%);
+}
+.aq-exhibit .aq-eyebrow span {
+  margin-left: 18px;
+}
+.aq-exhibit h2 {
+  font:
+    400 clamp(23px, 3vw, 38px) "Yu Mincho",
+    serif;
+  color: var(--aq-ink);
+  margin: 0 0 12px;
+}
+.aq-exhibit > p:not(.aq-eyebrow) {
+  font-size: 11px;
+  color: var(--aq-muted);
+}
+.walk-aquarium .aq-text-button {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--aq-line);
+  padding-left: 0;
+  color: var(--aq-accent);
+}
+.aq-description {
+  background: var(--aq-glass);
+  padding: 16px;
+  border-left: 1px solid var(--aq-accent);
+  margin-top: 12px;
+}
+.aq-description p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.aq-description small {
+  color: var(--aq-muted);
+  font-size: 10px;
+}
+.aq-controls {
+  position: absolute;
+  right: var(--aq-edge);
+  bottom: 155px;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 9px;
+}
+.aq-controls > span {
+  font-size: 9px;
+  color: var(--aq-muted);
+}
+.aq-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  gap: 5px;
+}
+.walk-aquarium .aq-pad button {
+  height: 40px;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  font-size: 19px;
+}
+.aq-notice {
+  position: absolute;
+  top: 95px;
+  right: var(--aq-edge);
+  max-width: 300px;
+  background: var(--aq-panel);
+  padding: 12px;
+  font-size: 12px;
+}
+.aq-guide {
+  position: absolute;
+  inset: 100px 0 0;
+  padding: 20px var(--aq-edge) 32px;
+  background: var(--aq-glass);
+  overflow-y: auto;
+  backdrop-filter: blur(16px);
+}
+.aq-guide-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.aq-guide-heading h2 {
+  margin: 0;
+  font:
+    400 clamp(22px, 3vw, 32px) "Yu Mincho",
+    serif;
+  color: var(--aq-ink);
+}
+.aq-guide-heading .aq-eyebrow {
+  margin-bottom: 10px;
+}
+.aq-guide-intro {
+  font-size: 12px;
+  color: var(--aq-muted);
+  margin: 18px 0 24px;
+}
+.aq-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.walk-aquarium .aq-guide-card {
+  position: relative;
+  text-align: left;
+  padding: 0;
   overflow: hidden;
   background: var(--aq-panel);
-  color: var(--aq-ink);
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
-  isolation: isolate;
 }
-.walk-aquarium canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-.walk-aquarium::after { position: absolute; z-index: 2; inset: 0; content: ''; pointer-events: none; box-shadow: inset 0 0 100px rgba(0, 5, 8, 0.58), inset 0 -70px 100px rgba(0, 4, 7, 0.4); }
-.walk-aquarium-brand { position: absolute; z-index: 5; top: 28px; left: clamp(24px, 5vw, 72px); pointer-events: none; }
-.walk-aquarium-brand small, .walk-aquarium-label small, .walk-aquarium-intro small, .walk-aquarium-footer { font-family: var(--sans); letter-spacing: 0.25em; }
-.walk-aquarium-brand small { color: var(--aq-faint); font-size: 8px; }
-.walk-aquarium-brand h2 { margin: 8px 0 0; color: var(--aq-ink); font-size: clamp(16px, 2vw, 23px); font-weight: 400; letter-spacing: 0.16em; }
-.walk-aquarium-intro { position: absolute; z-index: 10; inset: 0; display: grid; place-content: center; justify-items: center; padding: 32px; background: radial-gradient(circle at center, rgba(7, 29, 39, 0.78), rgba(2, 7, 10, 0.94)); text-align: center; }
-.walk-aquarium-intro small { color: var(--aq-accent); font-size: 9px; }
-.walk-aquarium-intro h3 { max-width: 680px; margin: 20px 0 10px; color: var(--aq-ink); font-size: clamp(24px, 4vw, 44px); font-weight: 400; letter-spacing: 0.12em; }
-.walk-aquarium-intro p { margin: 0 0 28px; color: var(--aq-muted); font-size: 13px; letter-spacing: 0.08em; }
-.walk-aquarium-intro button, .walk-aquarium-resume { border: 1px solid var(--aq-line); background: rgba(14, 61, 75, 0.42); color: var(--aq-ink); letter-spacing: 0.16em; }
-.walk-aquarium-intro span { margin-top: 18px; color: var(--aq-faint); font-family: var(--sans); font-size: 9px; letter-spacing: 0.07em; }
-.walk-aquarium-resume { position: absolute; z-index: 8; top: 30px; right: clamp(24px, 5vw, 72px); font-size: 11px; }
-.walk-aquarium-label { position: absolute; z-index: 5; bottom: 90px; left: clamp(24px, 6vw, 88px); display: flex; flex-direction: column; padding: 14px 18px; border-left: 1px solid var(--aq-line); background: linear-gradient(90deg, var(--aq-panel), transparent); pointer-events: none; }
-.walk-aquarium-label small { color: var(--aq-faint); font-size: 8px; }
-.walk-aquarium-label strong { margin-top: 6px; font-size: 18px; font-weight: 400; letter-spacing: 0.15em; }
-.walk-aquarium-reticle { position: absolute; z-index: 5; top: 50%; left: 50%; width: 4px; height: 4px; border: 1px solid var(--aq-muted); border-radius: 50%; opacity: 0.48; pointer-events: none; transform: translate(-50%, -50%); }
-.walk-aquarium-footer { position: absolute; z-index: 5; right: clamp(24px, 5vw, 72px); bottom: 30px; left: clamp(24px, 5vw, 72px); display: flex; justify-content: space-between; color: var(--aq-faint); font-size: 8px; pointer-events: none; }
-.walk-aquarium-loading { position: absolute; z-index: 12; inset: 0; display: grid; place-items: center; background: var(--aq-panel); color: var(--aq-muted); letter-spacing: 0.16em; }
-.walk-aquarium-touch { position: absolute; z-index: 7; right: 18px; bottom: 58px; display: none; gap: 8px; }
-.walk-aquarium-touch > div { display: flex; gap: 6px; }
-.walk-aquarium .walk-aquarium-touch-button { min-width: 58px; padding: 10px 12px; border-color: var(--aq-line); background: var(--aq-panel); color: var(--aq-muted); font-size: 10px; }
-@media (hover: none), (pointer: coarse) {
-  .walk-aquarium-touch { display: flex; flex-direction: column; }
-  .walk-aquarium-reticle { display: none; }
-  .walk-aquarium-intro span { display: none; }
-  .walk-aquarium-resume { display: none; }
-  .walk-aquarium-label { bottom: 72px; }
+.aq-guide-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  opacity: 0.8;
+}
+.aq-card-number {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  font-size: 18px;
+  color: var(--aq-ink);
+}
+.aq-guide-card div {
+  padding: 17px;
+}
+.aq-guide-card small {
+  display: block;
+  color: var(--aq-accent);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+.aq-guide-card strong {
+  display: block;
+  font:
+    400 19px "Yu Mincho",
+    serif;
+  margin-top: 8px;
+}
+.aq-guide-card p {
+  font-size: 11px;
+  color: var(--aq-muted);
+}
+.aq-guide-card div > span {
+  font-size: 9px;
+  color: var(--aq-faint);
+}
+.aq-disclaimer,
+.aq-guide details {
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--aq-muted);
+  margin-top: 20px;
+}
+.aq-guide summary {
+  cursor: pointer;
+}
+.walk-aquarium-loading {
+  position: absolute;
+  inset: 25% 10%;
+  display: grid;
+  place-content: center;
+  color: var(--aq-muted);
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  .aq-footer-label,
+  .aq-footer-end,
+  .aq-live {
+    display: none;
+  }
+  .aq-guide-grid {
+    gap: 10px;
+  }
 }
 @media (max-width: 680px) {
-  .walk-aquarium { height: 78svh; min-height: 560px; }
-  .walk-aquarium-brand { top: 20px; left: 20px; }
-  .walk-aquarium-footer { right: 20px; bottom: 20px; left: 20px; }
-  .walk-aquarium-footer span:first-child { display: none; }
-  .walk-aquarium-label { left: 20px; }
+  .walk-aquarium {
+    min-height: 740px;
+    height: 90svh;
+  }
+  .aq-header {
+    top: 22px;
+    gap: 12px;
+  }
+  .aq-wordmark div > span {
+    font-size: 11px;
+  }
+  .aq-wordmark small {
+    font-size: 8px;
+  }
+  .aq-mark {
+    font-size: 32px;
+  }
+  .aq-header-right button {
+    padding: 10px;
+    font-size: 10px;
+  }
+  .aq-header-right button span {
+    margin-left: 5px;
+  }
+  .aq-welcome {
+    top: 19%;
+  }
+  .aq-welcome h2 {
+    font-size: 43px;
+  }
+  .aq-lead {
+    font-size: 11px;
+  }
+  .aq-cover-note {
+    display: none;
+  }
+  .aq-shade {
+    background:
+      linear-gradient(90deg, var(--aq-glass), transparent),
+      linear-gradient(0deg, var(--aq-dark), transparent 70%);
+  }
+  .aq-footer {
+    bottom: 16px;
+    padding-top: 10px;
+  }
+  .aq-footer nav {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .walk-aquarium .aq-footer button {
+    padding: 7px 3px;
+    gap: 4px;
+  }
+  .aq-footer button span:last-child {
+    font-size: 9px;
+  }
+  .aq-exhibit {
+    bottom: 325px;
+    max-width: calc(100% - var(--aq-edge) * 2);
+  }
+  .aq-exhibit .aq-eyebrow {
+    font-size: 9px;
+    margin-bottom: 12px;
+  }
+  .aq-controls {
+    bottom: 146px;
+    gap: 6px;
+  }
+  .aq-controls > button {
+    font-size: 10px;
+    padding: 8px 10px;
+  }
+  .aq-controls > span {
+    display: none;
+  }
+  .aq-description {
+    max-height: 155px;
+    overflow-y: auto;
+  }
+  .aq-description p {
+    font-size: 12px;
+  }
+  .aq-guide {
+    inset-block-start: 85px;
+  }
+  .aq-guide-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .aq-guide-card img {
+    height: 90px;
+  }
+  .aq-guide-card div {
+    padding: 12px;
+  }
+  .aq-guide-card strong {
+    font-size: 15px;
+  }
+  .aq-guide-card p {
+    line-height: 1.7;
+  }
+  .aq-guide-heading button {
+    white-space: nowrap;
+    padding: 8px;
+  }
 }
-@media (prefers-reduced-motion: reduce) { .walk-aquarium * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .walk-aquarium * {
+    scroll-behavior: auto !important;
+  }
+}
+
+.walk-aquarium .aq-primary:hover {
+  color: var(--aq-dark);
+  filter: brightness(1.08);
+}

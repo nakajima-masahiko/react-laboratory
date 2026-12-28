@@ -1,77 +1,110 @@
-import { useEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
-import { MathUtils, Vector3 } from 'three';
-import { tanks } from './data';
-import { useAquariumControls, type MovementKey } from './control-store';
-
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { MathUtils, Vector3 } from "three";
+import { tanks } from "./data";
+import { useAquariumControls, type MovementKey } from "./control-store";
 const keyMap: Partial<Record<string, MovementKey>> = {
-  KeyW: 'forward', ArrowUp: 'forward', KeyS: 'backward', ArrowDown: 'backward',
-  KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight',
+  KeyW: "forward",
+  ArrowUp: "forward",
+  KeyS: "backward",
+  ArrowDown: "backward",
+  KeyA: "left",
+  KeyD: "right",
+  ArrowLeft: "turnLeft",
+  ArrowRight: "turnRight",
 };
-
 export function PlayerController() {
   const { camera, gl } = useThree();
-  const yaw = useRef(0);
+  const yaw = useRef(Math.PI / 2);
   const pitch = useRef(0);
+  const sequence = useRef(-1);
   const direction = useRef(new Vector3());
   const right = useRef(new Vector3());
-
   useEffect(() => {
-    camera.position.set(0, 1.65, 20);
-    camera.rotation.set(camera.rotation.x, camera.rotation.y, camera.rotation.z, 'YXZ');
-    const setKeyboard = (event: KeyboardEvent, pressed: boolean) => {
+    camera.rotation.set(0, Math.PI / 2, 0, "YXZ");
+    const keyboard = (event: KeyboardEvent, pressed: boolean) => {
       const control = keyMap[event.code];
       if (!control) return;
+      if (
+        pressed &&
+        (!useAquariumControls.getState().active ||
+          (event.target instanceof HTMLElement &&
+            event.target.closest("button, input, select, textarea, a")))
+      )
+        return;
       event.preventDefault();
       useAquariumControls.getState().setPressed(control, pressed);
     };
-    const onKeyDown = (event: KeyboardEvent) => setKeyboard(event, true);
-    const onKeyUp = (event: KeyboardEvent) => setKeyboard(event, false);
-    const onMouseMove = (event: MouseEvent) => {
+    const down = (e: KeyboardEvent) => keyboard(e, true);
+    const up = (e: KeyboardEvent) => keyboard(e, false);
+    const move = (e: MouseEvent) => {
       if (document.pointerLockElement !== gl.domElement) return;
-      yaw.current -= event.movementX * 0.0019;
-      pitch.current = MathUtils.clamp(pitch.current - event.movementY * 0.0017, -0.72, 0.72);
+      yaw.current -= e.movementX * 0.0019;
+      pitch.current = MathUtils.clamp(
+        pitch.current - e.movementY * 0.0017,
+        -0.7,
+        0.7,
+      );
     };
-    const requestLock = () => gl.domElement.requestPointerLock?.();
-    gl.domElement.addEventListener('click', requestLock);
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('keyup', onKeyUp);
-    document.addEventListener('mousemove', onMouseMove);
+    const reset = () => useAquariumControls.getState().reset();
+    document.addEventListener("keydown", down);
+    document.addEventListener("keyup", up);
+    document.addEventListener("mousemove", move);
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    document.addEventListener("pointerlockchange", reset);
     return () => {
-      gl.domElement.removeEventListener('click', requestLock);
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('keyup', onKeyUp);
-      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener("keydown", down);
+      document.removeEventListener("keyup", up);
+      document.removeEventListener("mousemove", move);
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+      document.removeEventListener("pointerlockchange", reset);
+      reset();
     };
   }, [camera, gl]);
-
   useFrame((_, delta) => {
-    const controls = useAquariumControls.getState();
+    const c = useAquariumControls.getState();
+    if (sequence.current !== c.visitSequence) {
+      const tank = tanks.find((t) => t.id === c.destination) ?? tanks[0];
+      camera.position.set(0, 2.1, tank.z + 1.4);
+      yaw.current = tank.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+      pitch.current = 0.03;
+      sequence.current = c.visitSequence;
+    }
     const dt = Math.min(delta, 0.05);
-    if (controls.pressed.turnLeft) yaw.current += dt * 1.35;
-    if (controls.pressed.turnRight) yaw.current -= dt * 1.35;
+    if (c.active) {
+      yaw.current +=
+        (Number(c.pressed.turnLeft) - Number(c.pressed.turnRight)) * dt * 1.1;
+      direction.current.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
+      right.current.set(Math.cos(yaw.current), 0, -Math.sin(yaw.current));
+      const forward = Number(c.pressed.forward) - Number(c.pressed.backward);
+      const sideways = Number(c.pressed.right) - Number(c.pressed.left);
+      const length = Math.max(1, Math.hypot(forward, sideways));
+      camera.position.addScaledVector(
+        direction.current,
+        (forward / length) * dt * 3.4,
+      );
+      camera.position.addScaledVector(
+        right.current,
+        (sideways / length) * dt * 3.4,
+      );
+      camera.position.set(
+        MathUtils.clamp(camera.position.x, -3.5, 3.5),
+        2.1,
+        MathUtils.clamp(camera.position.z, -24, 24),
+      );
+    }
     camera.rotation.set(pitch.current, yaw.current, 0);
-
-    direction.current.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
-    right.current.set(Math.cos(yaw.current), 0, -Math.sin(yaw.current));
-    const forward = Number(controls.pressed.forward) - Number(controls.pressed.backward);
-    const sideways = Number(controls.pressed.right) - Number(controls.pressed.left);
-    camera.position.addScaledVector(direction.current, forward * dt * 3.15);
-    camera.position.addScaledVector(right.current, sideways * dt * 2.35);
-    camera.position.set(
-      MathUtils.clamp(camera.position.x, -3.25, 3.25),
-      1.65,
-      MathUtils.clamp(camera.position.z, -20, 20),
-    );
-
-    const nearest = tanks.reduce<(typeof tanks)[number] | null>((best, tank) => {
-      if (Math.abs(camera.position.z - tank.z) > 5.3) return best;
-      if (camera.position.x * tank.side < -0.35) return best;
-      return !best || Math.abs(camera.position.z - tank.z) < Math.abs(camera.position.z - best.z) ? tank : best;
-    }, null);
-    if (controls.currentTank !== nearest?.id) controls.setCurrentTank(nearest?.id ?? null);
+    const facing = -Math.sin(yaw.current) < 0 ? -1 : 1;
+    const nearest = tanks
+      .filter((t) => t.side === facing)
+      .reduce((best, t) =>
+        Math.abs(camera.position.z - t.z) < Math.abs(camera.position.z - best.z)
+          ? t
+          : best,
+      );
+    if (c.currentTank !== nearest.id) c.setCurrentTank(nearest.id);
   });
-
   return null;
 }
-

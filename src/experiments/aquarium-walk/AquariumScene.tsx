@@ -1,94 +1,201 @@
-import { Suspense, useEffect, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
-import { BackSide, RepeatWrapping, SRGBColorSpace } from 'three';
-import { tanks, type TankDefinition } from './data';
-import { MarineLife } from './MarineLife';
-import { PlayerController } from './PlayerController';
-
+import { Suspense, useEffect, useMemo } from "react";
+import { Canvas } from "@react-three/fiber";
+import { useTexture } from "@react-three/drei";
+import { BackSide, SRGBColorSpace } from "three";
+import { palette, tanks, type TankDefinition } from "./data";
+import { MarineLife } from "./MarineLife";
+import { ExhibitLife } from "./ExhibitLife";
+import { PlayerController } from "./PlayerController";
+import { useAquariumControls } from "./control-store";
 function Tank({ tank }: { tank: TankDefinition }) {
-  const cachedBackdrop = useTexture(tank.texture);
+  const illuminated = useAquariumControls((s) => s.currentTank === tank.id);
+  const cached = useTexture(tank.texture);
   const backdrop = useMemo(() => {
-    const texture = cachedBackdrop.clone();
-    texture.colorSpace = SRGBColorSpace;
-    return texture;
-  }, [cachedBackdrop]);
+    const t = cached.clone();
+    t.colorSpace = SRGBColorSpace;
+    return t;
+  }, [cached]);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
-  const x = tank.side * 5.75;
-  const front = tank.side * 4.02;
-  const back = tank.side * 7.46;
+  const x = tank.side * 7;
+  const front = tank.side * 4.3;
   return (
     <group>
-      <mesh position={[back, 2.45, tank.z]} rotation={[0, tank.side === -1 ? Math.PI / 2 : -Math.PI / 2, 0]}>
-        <planeGeometry args={[10.2, 4.15]} />
-        <meshBasicMaterial map={backdrop} toneMapped={false} />
+      <mesh
+        position={[tank.side * 9.7, 3.15, tank.z]}
+        rotation={[0, (-tank.side * Math.PI) / 2, 0]}
+      >
+        <planeGeometry args={[14, 6]} />
+        <meshBasicMaterial
+          map={backdrop}
+          color={tank.id === "deep" ? tank.light : palette.white}
+        />
       </mesh>
-      <group position={[x, 0, tank.z]}><MarineLife theme={tank.id} /></group>
-      <mesh position={[x, 2.45, tank.z]}>
-        <boxGeometry args={[3.35, 4.15, 10.2]} />
-        <meshBasicMaterial color={tank.light} transparent opacity={0.035} side={BackSide} depthWrite={false} />
+      <mesh position={[x, 0.22, tank.z]}>
+        <boxGeometry args={[5.6, 0.4, 14]} />
+        <meshStandardMaterial
+          color={tank.id === "deep" ? palette.frame : palette.sand}
+          roughness={0.9}
+        />
       </mesh>
-      <mesh position={[front, 2.45, tank.z]} rotation={[0, tank.side === -1 ? Math.PI / 2 : -Math.PI / 2, 0]}>
-        <planeGeometry args={[10.2, 4.15]} />
-        <meshPhysicalMaterial color="#bcecff" transparent opacity={0.1} roughness={0.08} metalness={0.05} transmission={0.45} thickness={0.12} depthWrite={false} />
+      <group position={[x, 0, tank.z]}>
+        <MarineLife theme={tank.id} />
+        <ExhibitLife theme={tank.id} />
+      </group>
+      {tank.id !== "jelly" && (
+        <mesh position={[x, 3.2, tank.z]}>
+          <boxGeometry args={[5.5, 6, 14]} />
+          <meshBasicMaterial
+            color={tank.light}
+            opacity={0.035}
+            transparent
+            side={BackSide}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+      {tank.id === "jelly" &&
+        [-3.8, 0, 3.8].map((z) => (
+          <group key={z} position={[x, 0, tank.z + z]}>
+            <mesh position={[0, 2.7, 0]}>
+              <cylinderGeometry args={[1.65, 1.65, 4.9, 40, 1, true]} />
+              <meshBasicMaterial
+                color={tank.light}
+                transparent
+                opacity={0.06}
+                depthWrite={false}
+                side={2}
+              />
+            </mesh>
+            {[0.3, 5.15].map((y) => (
+              <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[1.65, 0.065, 8, 40]} />
+                <meshBasicMaterial color={tank.light} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      {[0.18, 6.18].map((y) => (
+        <mesh key={y} position={[front, y, tank.z]}>
+          <boxGeometry args={[0.4, 0.36, 14.5]} />
+          <meshStandardMaterial color={palette.frame} />
+        </mesh>
+      ))}
+      {[-7.1, 7.1].map((z) => (
+        <mesh key={z} position={[front, 3.2, tank.z + z]}>
+          <boxGeometry args={[0.45, 6.5, 0.35]} />
+          <meshStandardMaterial color={palette.frame} />
+        </mesh>
+      ))}
+      <mesh position={[front - tank.side * 0.22, 0.43, tank.z]}>
+        <boxGeometry args={[0.035, 0.025, 13.7]} />
+        <meshBasicMaterial color={tank.light} />
       </mesh>
-      <mesh position={[front, 0.28, tank.z]}><boxGeometry args={[0.28, 0.38, 10.7]} /><meshStandardMaterial color="#10181c" roughness={0.7} /></mesh>
-      <mesh position={[front, 4.62, tank.z]}><boxGeometry args={[0.28, 0.38, 10.7]} /><meshStandardMaterial color="#10181c" roughness={0.7} /></mesh>
-      {[-5.25, 5.25].map((edge) => <mesh key={edge} position={[front, 2.45, tank.z + edge]}><boxGeometry args={[0.28, 4.7, 0.34]} /><meshStandardMaterial color="#10181c" roughness={0.7} /></mesh>)}
-      <pointLight position={[tank.side * 3.55, 3.2, tank.z]} color={tank.light} intensity={8} distance={7.5} decay={2} />
+      {illuminated && (
+        <>
+          <pointLight
+            position={[x, 4.2, tank.z]}
+            color={tank.light}
+            intensity={38}
+            distance={12}
+            decay={2}
+          />
+          <pointLight
+            position={[tank.side * 3.7, 2, tank.z]}
+            color={tank.light}
+            intensity={7}
+            distance={8}
+            decay={2}
+          />
+        </>
+      )}
     </group>
   );
 }
-
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady]);
+  return null;
+}
 function Hall() {
-  const [floor, wall] = useTexture([
-    `${import.meta.env.BASE_URL}aquarium-walk/floor.webp`,
-    `${import.meta.env.BASE_URL}aquarium-walk/wall.webp`,
-  ]);
-  useEffect(() => {
-    [floor, wall].forEach((texture) => {
-      texture.wrapS = RepeatWrapping;
-      texture.wrapT = RepeatWrapping;
-      texture.colorSpace = SRGBColorSpace;
-    });
-    floor.repeat.set(3, 15);
-    wall.repeat.set(3, 10);
-  }, [floor, wall]);
   return (
     <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[8, 44]} />
-        <meshStandardMaterial map={floor} color="#9aa3a6" roughness={0.31} metalness={0.16} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[20, 52]} />
+        <meshStandardMaterial
+          color={palette.wall}
+          roughness={0.28}
+          metalness={0.35}
+        />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 5, 0]}>
-        <planeGeometry args={[15, 44]} />
-        <meshStandardMaterial map={wall} color="#596164" roughness={0.9} />
+      <mesh position={[0, 6.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[20, 52]} />
+        <meshStandardMaterial color={palette.night} />
       </mesh>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <mesh position={[side * 4.08, 4.83, 0]}><boxGeometry args={[0.25, 0.34, 44]} /><meshStandardMaterial map={wall} color="#62696c" roughness={0.88} /></mesh>
-          <mesh position={[side * 4.08, 0.12, 0]}><boxGeometry args={[0.25, 0.24, 44]} /><meshStandardMaterial map={wall} color="#62696c" roughness={0.88} /></mesh>
+      {[-26, 26].map((z) => (
+        <mesh key={z} position={[0, 3.3, z]}>
+          <boxGeometry args={[20, 6.6, 0.3]} />
+          <meshStandardMaterial color={palette.wall} />
+        </mesh>
+      ))}
+      {[-24, -8, 8, 24].map((z) => (
+        <group key={z}>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * 4.45, 3.3, z]}>
+              <boxGeometry args={[0.55, 6.6, 1.6]} />
+              <meshStandardMaterial color={palette.wall} />
+            </mesh>
+          ))}
+          <mesh position={[0, 6.3, z]}>
+            <boxGeometry args={[9, 0.25, 0.3]} />
+            <meshStandardMaterial color={palette.frame} />
+          </mesh>
+          <mesh position={[0, 6.12, z]}>
+            <boxGeometry args={[7.9, 0.025, 0.045]} />
+            <meshBasicMaterial color={palette.brass} />
+          </mesh>
         </group>
       ))}
-      <mesh position={[0, 2.5, -22]}><boxGeometry args={[8.3, 5, 0.3]} /><meshStandardMaterial map={wall} color="#343b3e" roughness={0.9} /></mesh>
-      <mesh position={[0, 2.5, 22]}><boxGeometry args={[8.3, 5, 0.3]} /><meshStandardMaterial map={wall} color="#343b3e" roughness={0.9} /></mesh>
-      {[-16, -8, 0, 8, 16].map((z) => <pointLight key={z} position={[0, 4.65, z]} color="#d5e3df" intensity={4} distance={5.5} decay={2} />)}
-      {tanks.map((tank) => <Tank key={tank.id} tank={tank} />)}
+      {[-3.8, 3.8].map((x) => (
+        <mesh key={x} position={[x, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.035, 49]} />
+          <meshBasicMaterial color={palette.brass} />
+        </mesh>
+      ))}
+      {Array.from({ length: 25 }, (_, i) => (
+        <mesh
+          key={i}
+          position={[0, 0.008, i * 2 - 24]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[8, 0.016]} />
+          <meshBasicMaterial color={palette.frame} />
+        </mesh>
+      ))}
+      {tanks.map((tank) => (
+        <Tank key={tank.id} tank={tank} />
+      ))}
     </>
   );
 }
-
-function LoadingScene() {
-  return <mesh position={[0, 1.7, -3]}><sphereGeometry args={[0.18, 16, 12]} /><meshBasicMaterial color="#6bd6e8" /></mesh>;
-}
-
-export default function AquariumScene() {
+export default function AquariumScene({ onReady }: { onReady: () => void }) {
   return (
-    <Canvas camera={{ position: [0, 1.65, 20], fov: 64, near: 0.08, far: 90 }} dpr={[1, 1.65]} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-      <color attach="background" args={['#04090c']} />
-      <fog attach="fog" args={['#071014', 18, 52]} />
-      <ambientLight color="#8db1b3" intensity={0.22} />
-      <Suspense fallback={<LoadingScene />}><Hall /></Suspense>
+    <Canvas
+      camera={{ position: [0, 2.1, 17.4], fov: 67, near: 0.1, far: 85 }}
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+      fallback={
+        <div className="walk-aquarium-loading">
+          3D表示にはWebGL対応のブラウザが必要です。館内案内から展示の解説をご覧いただけます。
+        </div>
+      }
+    >
+      <color attach="background" args={[palette.night]} />
+      <fog attach="fog" args={[palette.night, 22, 65]} />
+      <ambientLight color={palette.white} intensity={0.65} />
+      <hemisphereLight args={[palette.white, palette.night, 0.6]} />
+      <Suspense fallback={null}>
+        <Hall />
+        <Ready onReady={onReady} />
+      </Suspense>
       <PlayerController />
     </Canvas>
   );
