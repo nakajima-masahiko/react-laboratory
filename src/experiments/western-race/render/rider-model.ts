@@ -40,7 +40,8 @@ export class RiderModel {
   private readonly braid: Strands | null;
   private readonly head: THREE.Group;
 
-  constructor(rider: Rider) {
+  /** coarse は、ます目の倍率。2 より大きいと、離れて見る相手の騎手用の粗い形になる */
+  constructor(rider: Pick<Rider, 'build' | 'look'>, coarse = 1) {
     const { build: b, look } = rider;
     const run = settled(16);
     const horse = poseHorse({ ...run, g: GALLOP }, true);
@@ -52,7 +53,7 @@ export class RiderModel {
     const [k, slim] = [b.chest / 0.37, look.slender];
 
     const make = (s: Shape, color: string, cell: number, roughness = 0.88, paint?: Paint) => {
-      const surface = polygonize(s.at, ...s.box(), cell);
+      const surface = polygonize(s.at, ...s.box(), cell * coarse);
       const c = new THREE.Color(color);
       const shade: Paint = paint ?? ((x, y, z) => {
         // 布のしわの、ごく薄い濃淡
@@ -148,6 +149,11 @@ export class RiderModel {
       const q = (x: number, y: number, z: number) => place(f, [x * sd, y, z]);
       hands.rod(HAND(i), J.wrist[i], q(0.006, 0, 0.03), 0.025, 0.03, 0.02);
       hands.ball(HAND(i), q(0.012, 0, 0.012), [0.022, 0.04, 0.036], 0.015, f);
+      if (coarse > 2) {
+        hands.ball(HAND(i), q(0.0, 0.002, -0.008), [0.024, 0.046, 0.032], 0.015, f);
+        if (look.glove) hands.rod(HAND(i), J.wrist[i], mixV(J.wrist[i], J.elbow[i], 0.24), 0.034, 0.045, 0.012);
+        return;
+      }
       // 手綱を握り込む四本の指と、上から押さえる親指
       for (let n = 0; n < 4; n++) {
         const y = 0.027 - n * 0.0185;
@@ -159,7 +165,7 @@ export class RiderModel {
     });
     make(hands, look.glove ?? look.skin, 0.0046, look.glove ? 0.7 : 0.6);
 
-    this.head = headParts(look);
+    this.head = headParts(look, coarse);
     this.armature.fix(HEAD, this.head);
 
     // --- スカーフと三つ編み ---
@@ -187,6 +193,15 @@ export class RiderModel {
       m.colorWrite = !on;
       m.depthWrite = !on;
     });
+  }
+
+  /** 風になびく物 */
+  get streamers(): THREE.Object3D[] {
+    return this.braid ? [this.scarf.mesh, this.braid.mesh] : [this.scarf.mesh];
+  }
+  /** 骨だけを動かす。なびく物は動かさない */
+  settle(p: RiderPose): void {
+    this.armature.update(bonesOf(p));
   }
 
   /** wind は 0..1、beat は完歩の通し番号 */

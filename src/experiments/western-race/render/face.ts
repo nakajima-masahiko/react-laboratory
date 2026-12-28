@@ -40,7 +40,7 @@ function skull(look: Look): Shape {
   return s;
 }
 
-export function headParts(look: Look): THREE.Group {
+export function headParts(look: Look, coarse = 1): THREE.Group {
   const g = new THREE.Group();
   const s = skull(look);
   const [skin, lips, hair] = [lin(look.skin), lin(look.lips), lin(look.hair)];
@@ -58,13 +58,19 @@ export function headParts(look: Look): THREE.Group {
     const deep = 1 - 0.6 * seam;
     return [0, 1, 2].map((i) => mix(mix(skin[i] * (i ? 1 - 0.16 * warm : 1), lips[i], lip * 0.8), hair[i] * 0.7, k) * deep) as Vec3;
   };
-  const face = new THREE.Mesh(rigid(polygonize(s.at, [-0.1, -0.06, -0.13], [0.1, 0.21, 0.13], 0.0036, true), paint), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
+  const face = new THREE.Mesh(rigid(polygonize(s.at, [-0.1, -0.06, -0.13], [0.1, 0.21, 0.13], 0.0036 * coarse, true), paint), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
   g.add(face);
 
   const white = new THREE.MeshStandardMaterial({ color: '#e9e2d8', roughness: 0.25 });
   const iris = new THREE.MeshStandardMaterial({ color: look.iris, roughness: 0.15 });
   const black = new THREE.MeshStandardMaterial({ color: '#0b0807', roughness: 0.08 });
   for (const side of [-1, 1]) {
+    if (coarse > 2) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 6, 4), black);
+      dot.position.set(0.0315 * side, UP - 0.001, -0.0715);
+      g.add(dot);
+      continue;
+    }
     const eye = new THREE.Group();
     eye.add(new THREE.Mesh(new THREE.SphereGeometry(0.0118, 18, 12), white));
     for (const [r, m, d] of [[0.0058, iris, 0.0104], [0.0029, black, 0.0112]] as const) {
@@ -101,20 +107,20 @@ export function headParts(look: Look): THREE.Group {
     return [hair[0] * k, hair[1] * k, hair[2] * k];
   };
   const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-  g.add(new THREE.Mesh(rigid(polygonize(cap, [-0.1, -0.03, -0.12], [0.1, 0.22, 0.14], 0.005, true), strands), hairMat));
+  g.add(new THREE.Mesh(rigid(polygonize(cap, [-0.1, -0.03, -0.12], [0.1, 0.22, 0.14], 0.005 * coarse, true), strands), hairMat));
 
-  g.add(hat(look));
+  g.add(hat(look, coarse > 2 ? 18 : 72));
   return g;
 }
 
 /** つばの両わきが少し上がり、山の前がつまんである帽子 */
-function hat(look: Look): THREE.Group {
+function hat(look: Look, around: number): THREE.Group {
   const g = new THREE.Group();
   const felt = new THREE.MeshStandardMaterial({ color: look.hat, roughness: 0.92, side: THREE.DoubleSide });
   const tall = look.slender ? 0.1 : 0.115;
   const brim = look.slender ? 0.172 : 0.168;
   const profile: [number, number][] = [[0.0005, tall - 0.012], [0.045, tall - 0.006], [0.066, tall - 0.006], [0.077, tall - 0.022], [0.083, 0.05], [0.0885, 0.014], [0.092, 0.002], [0.1, 0], [0.125, 0.002], [0.15, 0.004], [brim, 0.007], [brim + 0.002, 0.004], [brim, 0.001], [0.13, -0.003], [0.093, -0.004]];
-  const geo = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 72);
+  const geo = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), around);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -133,7 +139,7 @@ function hat(look: Look): THREE.Group {
   }
   geo.computeVertexNormals();
   g.add(new THREE.Mesh(geo, felt));
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0868, 0.0905, 0.021, 48, 1, true), new THREE.MeshStandardMaterial({ color: look.band, roughness: 0.6, side: THREE.DoubleSide }));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0868, 0.0905, 0.021, Math.min(48, around), 1, true), new THREE.MeshStandardMaterial({ color: look.band, roughness: 0.6, side: THREE.DoubleSide }));
   band.scale.z = 1.1;
   band.position.y = 0.016;
   g.add(band);

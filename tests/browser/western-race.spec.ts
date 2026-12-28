@@ -24,11 +24,14 @@ for (const viewport of SIZES) {
     await page.goto(PAGE);
     const race = page.getByTestId('western-race');
     await expect(race).toHaveAttribute('data-status', 'ready');
+    await expect(page.getByTestId('ground-map')).toBeVisible();
     await page.getByRole('button', { name: 'イライジャ' }).click();
     await expect(page.getByRole('button', { name: 'イライジャ' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '走る', exact: true }).click();
     await expect(race).toHaveAttribute('data-phase', 'race');
     await expect(page.getByTestId('hint')).toContainText('光の輪', { timeout: 90_000 });
+
+    await expect(page.getByTestId('place')).toHaveText(/^[1-8] \/ 8位$/);
 
     // 操作の部品が画面に収まり、重ならない
     const boxes = await Promise.all([
@@ -82,14 +85,39 @@ for (const viewport of SIZES) {
   });
 }
 
-test('キーボードで 800m を走り切り、時計が残る', async ({ page }) => {
-  test.setTimeout(600_000);
+test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
+  test.setTimeout(900_000);
   await page.setViewportSize({ width: 480, height: 330 });
   const errors = watch(page);
   await page.goto(PAGE);
   const race = page.getByTestId('western-race');
   await expect(race).toHaveAttribute('data-status', 'ready');
   await page.getByRole('button', { name: '走る', exact: true }).click();
+  await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 800_000 });
+  await expect(page.getByTestId('rank')).toHaveText(/^[1-8] 着/);
+  const order = page.getByTestId('order').getByRole('listitem');
+  await expect(order).toHaveCount(8);
+  await expect(order.filter({ hasText: 'レッドメサ' })).toHaveAttribute('data-own', 'true');
+  const time = Number((await page.getByTestId('time').locator('b').textContent()) ?? 0);
+  expect(time).toBeGreaterThan(48);
+  expect(await page.evaluate(() => Number(localStorage.getItem('western-race:best-field')))).toBeCloseTo(time, 1);
+  // 練習の時計とは混ざらない
+  expect(await page.evaluate(() => localStorage.getItem('western-race:best'))).toBeNull();
+  await page.getByRole('button', { name: 'もう一度走る' }).click();
+  await expect(race).toHaveAttribute('data-phase', 'race');
+  await expect(page.getByTestId('left')).toHaveText('800');
+  expect(errors).toEqual([]);
+});
+
+test('1 頭の練習をキーボードで走り切り、時計が残る', async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.setViewportSize({ width: 480, height: 330 });
+  const errors = watch(page);
+  await page.goto(PAGE);
+  const race = page.getByTestId('western-race');
+  await expect(race).toHaveAttribute('data-status', 'ready');
+  await page.getByRole('button', { name: '1頭で練習' }).click();
+  await expect(page.getByTestId('place')).toHaveCount(0);
   await expect(page.getByTestId('hint')).toContainText('光の輪', { timeout: 90_000 });
   await page.keyboard.down('ArrowRight');
   await page.keyboard.press(' ');

@@ -4,13 +4,17 @@ import { frac, mix, place, at, smooth } from '../motion/vec';
 import type { Snapshot } from '../motion/lab';
 import { LENGTH, halfWidth } from '../race/course';
 import { beatAt, inRhythm, progress } from '../race/race';
+import type { Field } from '../race/field';
+import { surround } from '../race/field';
 import type { RaceState } from '../race/race';
+import { OWN_SILK } from '../cast';
 import type { Runner } from '../race/runner';
 import { RIDERS } from '../riders';
 import type { Rider } from '../riders';
 import { createCourse } from './course-view';
 import { createDesert } from './desert';
-import { HorseModel, RED_MESA } from './horse-model';
+import { Contacts, Rival, gather, unseen } from './herd';
+import { HorseModel, LITE, RACING, RED_MESA } from './horse-model';
 import { RiderModel } from './rider-model';
 import { Links, saddleUp } from './tackle';
 import { Viewport, pause } from './viewport';
@@ -26,7 +30,7 @@ export interface FrameRate { mean: number; worst: number }
 export interface RaceEvents {
   ready: () => void;
   /** 表示を直すための知らせ。毎秒 10 回ほど */
-  tell: (s: RaceState, fps: number, rate: FrameRate | null) => void;
+  tell: (field: Field, fps: number, rate: FrameRate | null) => void;
   /** 毎コマの、拍の輪の進み 0..1。刻んでいなければ null */
   beat: (u: number | null) => void;
   /** 毎コマの、蹄の音のもと */
@@ -55,11 +59,16 @@ class Meter {
 }
 
 export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on: RaceEvents): { dispose: () => void } {
-  const stage = new Viewport(host, '800mの直線コースを走る馬と騎手', on.error);
+  const stage = new Viewport(host, '800mの直線コースを走る 8 頭の馬と騎手', on.error);
   const { renderer, scene, camera, sun } = stage;
   // 夕日は行く手の右。馬の影が左後ろへ伸びる
   sun.position.set(8.2, 7, -7.4);
-  scene.fog = new THREE.Fog('#e3a67c', 60, 900);
+  const fog = new THREE.Fog('#e3a67c', 60, 900);
+  scene.fog = fog;
+  // 影は、並んで走る馬まで届くように広く取る
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -11, near: 1, far: 46 });
+  sun.position.multiplyScalar(1.7);
+  sun.shadow.normalBias = 0.03;
 
   const mount = new THREE.Group();
   const cam = { yaw: 0.62, far: 5.4, up: 1.7, look: 0, fov: 34, bob: 1.9, eye: view.eye as Eye };
@@ -76,7 +85,7 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     // yaw 0 が真正面、π が真後ろ
     const yaw = menu ? 0.72 : after > 0.7 ? Math.PI - 0.24 - 1.75 * smooth(0.7, 6, after) : Math.PI - 0.24;
     const far = (menu ? 6.6 : after > 0.7 ? mix(7.4, 6.4, smooth(0.7, 5, after)) : 7.1 + 0.7 * fast) * tall;
-    const up = menu ? 1.65 : after > 0.7 ? mix(2.75, 1.7, smooth(0.7, 5, after)) : 2.75;
+    const up = menu ? 1.65 : after > 0.7 ? mix(3, 2.2, smooth(0.7, 5, after)) : 3;
     const k = 1 - Math.exp(-dt * (menu || s.t < 0.4 ? 2.2 : 3.5));
     cam.yaw += (yaw - cam.yaw) * k;
     cam.far += (far - cam.far) * k;
@@ -112,22 +121,23 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     const desert = createDesert(false);
     const course = createCourse(desert.soil);
     scene.add(desert.group, course.group, mount);
-    course.update(runner.state.run.x, 0);
+    course.lay(runner.field.ground);
+    course.update(runner.state.run.x, runner.state.run.y);
     chase(runner.state, 9);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     await pause();
     if (stage.gone) return;
-    const horse = new HorseModel(RED_MESA, 0.0115);
+    const horse = new HorseModel(RED_MESA, RACING);
     await pause();
     if (stage.gone) return;
-    saddleUp(horse);
+    saddleUp(horse, 1.3, OWN_SILK);
     const links = new Links();
     const riders = new Map<Rider['id'], RiderModel>();
     const seat = (r: Rider): RiderModel => {
       const known = riders.get(r.id);
       if (known) return known;
-      const made = new RiderModel(r);
+      const made = new RiderModel(r, 1.25);
       riders.set(r.id, made);
       mount.add(made.armature.group);
       return made;
@@ -141,6 +151,28 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       await pause();
       if (stage.gone) return;
     }
+    // --- 相手の馬と、プレイヤーの影を落とす粗い形 ---
+    const mold = new HorseModel(RED_MESA, LITE);
+    const shades = new Map<Rider['id'], Rival>();
+    const nothing = unseen();
+    for (const r of RIDERS) {
+      const twin = new Rival('red-mesa', { silk: OWN_SILK, build: r.build, look: r.look }, mold, nothing);
+      shades.set(r.id, twin);
+      mount.add(twin.group);
+      await pause();
+      if (stage.gone) return;
+    }
+    mount.traverse((o) => { if (o instanceof THREE.Mesh && ![...shades.values()].some((t) => t.owns(o))) o.castShadow = false; });
+    const names = runner.field.entries.slice(1).map((e) => e.horse.id);
+    const herd = new Map((await gather(names, mold, pause, () => stage.gone)).map((h, i) => [names[i], h]));
+    if (stage.gone) return;
+    herd.forEach((h) => scene.add(h.group));
+    const contacts = new Contacts();
+    scene.add(contacts.mesh);
+    // 透かした姿も先に用意する
+    herd.forEach((h) => h.fade(true));
+    renderer.compile(scene, camera);
+    herd.forEach((h) => h.fade(false));
     // 見えていない建物も、先に一度だけ準備しておく
     course.group.children.forEach((c) => { c.visible = true; });
     renderer.compile(scene, camera);
@@ -149,6 +181,7 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     const meter = new Meter();
     let told = 0;
     let hidden = false;
+    let dusty = 0;
     stage.start((real, now) => {
       const dt = Math.min(real, 0.05);
       if (view.mode === 'race') runner.advance(dt);
@@ -166,19 +199,50 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       model.update(snap.rider, smooth(1, 14, run.v), run.phase);
       links.update(snap.horse, snap.rider);
       mount.rotation.y = -run.heading;
-      desert.update(run.x, run.y, run.t, run.prints);
+      shades.forEach((twin, id) => { twin.group.visible = id === runner.rider.id; });
+      shades.get(runner.rider.id)?.pose(run, snap.horse, snap.rider);
+      const { entries, ground } = runner.field;
+      desert.update(run.x, run.y, run.t, entries.map((e) => e.state.run.prints));
+      course.lay(ground);
       course.update(run.x, run.y);
       // 騎手目線は、走っている間だけ
       const own = view.eye === 'rider' && view.mode !== 'menu' && (s.finish === null || s.t - s.finish < 1);
       if (own !== hidden) { hidden = own; riders.forEach((m) => m.hideHead(own)); }
       if (own) eyes(snap, dt); else chase(s, dt);
+      // --- 相手の馬: 見える所にいるものだけを動かす ---
+      herd.forEach((h) => { h.group.visible = false; });
+      contacts.begin();
+      const chasing = !own && s.finish === null && view.mode !== 'menu';
+      for (const e of entries.slice(1)) {
+        const h = herd.get(e.horse.id);
+        const r = e.state.run;
+        const [ahead, aside] = [r.x - run.x, r.y - run.y];
+        if (!h || ahead > 130 || ahead < (chasing ? -15 : own ? -7 : -60)) continue;
+        h.group.visible = true;
+        h.group.position.set(aside, 0, -ahead);
+        h.group.rotation.y = -r.heading;
+        h.shadow(ahead > -9 && Math.hypot(ahead, aside) < 17);
+        // カメラとプレイヤーのあいだに入った馬は透かす
+        const { x: cx, z: cz } = camera.position;
+        const t = Math.max(0, (aside * cx - ahead * cz) / Math.max(1, cx * cx + cz * cz));
+        const far = t > 1 ? Math.hypot(aside - cx, -ahead - cz) - 1.2 : Math.hypot(aside - cx * t, -ahead - cz * t);
+        h.fade(!own && view.mode !== 'menu' && t > 0.15 && far < 1.25);
+        h.update(r);
+        contacts.add(aside, -ahead, r.heading, smooth(9, 17, Math.hypot(ahead, aside)));
+      }
+      contacts.end();
+      // 前の馬の後ろに入ると、砂ぼこりで行く手がかすむ
+      const veil = view.mode === 'race' && s.finish === null ? surround(runner.field)[0].draft : 0;
+      dusty += (veil - dusty) * (1 - Math.exp(-dt * 1.6));
+      fog.near = mix(60, 4, dusty);
+      fog.far = mix(900, 330, dusty);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
       on.beat(inRhythm(s) ? frac(beatAt(run)) : null);
       on.hooves(s);
       if (now - told > 95) {
         told = now;
-        on.tell(s, stage.fps, meter.read());
+        on.tell(runner.field, stage.fps, meter.read());
       }
     });
   };
