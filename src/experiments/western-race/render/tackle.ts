@@ -7,7 +7,7 @@ import type { RiderPose } from '../motion/rider';
 import { add, at, clamp, curve, mix, mixV, norm, place, scale, smooth, sub } from '../motion/vec';
 import type { Frame, Vec3 } from '../motion/vec';
 import { Strands, matrixOf, shadowed, strapAround, toBone } from './armature';
-import type { HorseModel } from './horse-model';
+import type { Coat, HorseModel } from './horse-model';
 import { Shape, polygonize, rigid, skinned } from './sculpt';
 import type { Field, Surface } from './sculpt';
 
@@ -18,8 +18,18 @@ const softMax = (a: number, b: number, k: number): number => {
   return Math.max(a, b) + (h * h * k) / 4;
 };
 
-/** 鞍を付ける。形は一度だけ作り、胴の骨に固定する */
-export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void {
+/** 同じ形の馬どうしで、起こした面を使い回す */
+const made = new WeakMap<Shape, Map<string, Surface>>();
+function shared(shape: Shape, key: string, make: () => Surface): Surface {
+  const all = made.get(shape) ?? new Map<string, Surface>();
+  made.set(shape, all);
+  const s = all.get(key) ?? make();
+  all.set(key, s);
+  return { position: s.position.slice(), normal: s.normal.slice(), index: s.index };
+}
+
+/** 鞍を付け、馬の毛色と体つきに合わせる。形は一度だけ作り、胴の骨に固定する */
+export function saddleUp(horse: HorseModel, coat: Coat, silk: string, coarse = 1): void {
   const { trunk, head } = horse.bind;
   const body = horse.shape.at;
   const base = trunk.o[1];
@@ -35,8 +45,9 @@ export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void 
     const d = body(x, y, z);
     return softMax(Math.max(d - thick, -0.012 - d), box, 0.016);
   };
-  const cloth = polygonize(pad(0.02, -0.42, 0.21, 1.1, 0.05), [-0.4, 1.02, -0.3], [0.4, 1.62, 0.5], 0.009 * coarse, true);
-  const weave = (_x: number, y: number, z: number): Vec3 => {
+  const cut = (name: string, field: Field, lo: Vec3, hi: Vec3, cell: number) => shared(horse.shape, `${name}${coarse}`, () => polygonize(field, lo, hi, cell * coarse, true));
+  const cloth = cut('cloth', pad(0.02, -0.42, 0.21, 1.1, 0.05), [-0.4, 1.02, -0.3], [0.4, 1.62, 0.5], 0.009);
+  const weave = (silk: string) => (_x: number, y: number, z: number): Vec3 => {
     const f = -z;
     const edge = Math.min(f + 0.42, 0.21 - f, y - 1.1);
     const c = new THREE.Color(edge < 0.028 ? '#e0c9a0' : edge < 0.066 ? '#2f3b4a' : silk);
@@ -44,18 +55,18 @@ export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void 
   };
   const fabric = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   // 敷物は背中の皮といっしょに動く
-  const blanket = skinned(cloth, horse.shape, () => 0.05, weave, (w, _x, _y, z) => {
+  const blanket = skinned(cloth, horse.shape, () => 0.05, undefined, (w, _x, _y, z) => {
     w.clear();
     const front = smooth(-0.36, -0.06, -z);
     w.set(0, Math.max(front, 0.55));
     w.set(1, 1 - Math.max(front, 0.55));
   });
-  horse.armature.skin(blanket, fabric);
+  horse.cover(blanket, fabric, weave);
 
   const tan = leather('#7a4523', 0.48);
   const darkTan = leather('#5c3118', 0.5);
-  const fixed = (s: Surface, m: THREE.Material) => horse.armature.fix(0, new THREE.Mesh(toBone(rigid(s), trunk), m));
-  fixed(polygonize(pad(0.034, -0.33, 0.14, 1.2, 0.09), [-0.4, 1.12, -0.24], [0.4, 1.62, 0.42], 0.0095 * coarse, true), tan);
+  const fixed = (s: Surface, m: THREE.Material) => horse.strap(new THREE.Mesh(toBone(rigid(s), trunk), m));
+  fixed(cut('skirt', pad(0.034, -0.33, 0.14, 1.2, 0.09), [-0.4, 1.12, -0.24], [0.4, 1.62, 0.42], 0.0095), tan);
 
   // --- 座る面、前橋、後橋 ---
   const seat = new Shape(true);
@@ -76,10 +87,13 @@ export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void 
   seat.rod(0, at(0.115, base + 0.33, 0.12), at(0.13, base + 0.4, 0.03), 0.034, 0.036, 0.04);
   seat.rod(0, at(0.13, base + 0.4), at(0.155, base + 0.475), 0.03, 0.016, 0.03);
   seat.ball(0, at(0.158, base + 0.487), [0.029, 0.011, 0.029], 0.008);
-  fixed(polygonize(seat.at, [-0.36, 1.2, -0.24], [0.36, 1.74, 0.36], 0.008 * coarse, true), tan);
+  fixed(cut('seat', seat.at, [-0.36, 1.2, -0.24], [0.36, 1.74, 0.36], 0.008), tan);
 
   // --- 腹帯と胸がい、頭絡 ---
-  const strap = (bone: number, frame: Frame, g: THREE.BufferGeometry, m = darkTan) => horse.armature.fix(bone, new THREE.Mesh(toBone(g, frame), m));
+  const strap = (bone: number, frame: Frame, g: THREE.BufferGeometry, m = darkTan) => {
+    const mesh = new THREE.Mesh(toBone(g, frame), m);
+    if (bone === 0) horse.strap(mesh); else horse.armature.fix(bone, mesh);
+  };
   strap(0, trunk, strapAround(body, at(0.1, 1.12), [1, 0, 0], [0, 1, 0], 0.036, 0.007, Math.PI - 0.2, 2 * Math.PI + 0.2));
   strap(0, trunk, strapAround(body, at(-0.2, 1.12), [1, 0, 0], [0, 1, 0], 0.022, 0.006, Math.PI - 0.2, 2 * Math.PI + 0.2));
   // 胸がいは肩の動きに押されるので、皮と同じ重みで動かす
@@ -109,6 +123,7 @@ export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void 
     ringMesh.position.set(...BIT(side));
     horse.armature.fix(HEAD_BONE, ringMesh);
   }
+  horse.fit(coat, silk);
 }
 
 /** 騎手とつながる動く馬具: あぶみ、あぶみ革、手綱 */

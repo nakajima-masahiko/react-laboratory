@@ -18,16 +18,18 @@ export interface Coat {
   points?: number;
   /** 尻の斑点、大きなまだら、銭形の柄 */
   pattern?: 'spots' | 'paint' | 'dapple';
+  /** 体つき。胴と首の厚み、たてがみと尾の長さの倍率。骨の長さは共通 */
+  girth?: number; mane?: number; tail?: number;
 }
 export const COATS: Record<string, Coat> = {
   'red-mesa': { body: '#8c4a2a', dark: '#5b2b18', hair: '#7a3b20', socks: 2, blaze: true },
-  dusty: { body: '#b98f58', dark: '#6d5233', hair: '#231a14', socks: 0, blaze: false, points: 1 },
-  starfall: { body: '#7a4a35', dark: '#46291f', hair: '#3a241b', socks: 0, blaze: true, pattern: 'spots' },
-  'paint-sky': { body: '#7d4527', dark: '#4c2917', hair: '#6b4a35', socks: 4, blaze: true, pattern: 'paint' },
-  coyote: { body: '#6e4023', dark: '#2f1c12', hair: '#17110d', socks: 0, blaze: false, points: 1 },
-  midnight: { body: '#262327', dark: '#121013', hair: '#0f0d0e', socks: 1, blaze: false },
-  honey: { body: '#c8924a', dark: '#94642f', hair: '#eadcbd', socks: 2, blaze: true },
-  ironside: { body: '#8d8a88', dark: '#4c4a4c', hair: '#c9c4bc', socks: 0, blaze: false, points: 0.6, pattern: 'dapple' },
+  dusty: { body: '#b98f58', dark: '#6d5233', hair: '#231a14', socks: 0, blaze: false, points: 1, girth: 1.045 },
+  starfall: { body: '#7a4a35', dark: '#46291f', hair: '#3a241b', socks: 0, blaze: true, pattern: 'spots', girth: 0.97, mane: 0.62, tail: 0.8 },
+  'paint-sky': { body: '#7d4527', dark: '#4c2917', hair: '#6b4a35', socks: 4, blaze: true, pattern: 'paint', girth: 1.02 },
+  coyote: { body: '#6e4023', dark: '#2f1c12', hair: '#17110d', socks: 0, blaze: false, points: 1, girth: 1.03, mane: 1.4, tail: 1.12 },
+  midnight: { body: '#262327', dark: '#121013', hair: '#0f0d0e', socks: 1, blaze: false, girth: 0.9, mane: 0.85 },
+  honey: { body: '#c8924a', dark: '#94642f', hair: '#eadcbd', socks: 2, blaze: true, mane: 1.2, tail: 1.08 },
+  ironside: { body: '#8d8a88', dark: '#4c4a4c', hair: '#c9c4bc', socks: 0, blaze: false, points: 0.6, pattern: 'dapple', girth: 1.03, mane: 1.3, tail: 1.1 },
 };
 export const RED_MESA = COATS['red-mesa'];
 
@@ -273,6 +275,15 @@ export const RACING: Detail = { ...FINE, cell: 0.014 };
 /** 相手の馬。離れて見るので、粗い形にする */
 export const LITE: Detail = { cell: 0.034, mane: 26, lock: 3, maneRows: 4, tail: 13, tailRows: 6, wide: 2.1, around: 3 };
 
+/** 胴と首の左右の厚みだけを変える。頭と脚の先はそのまま */
+const widened = (x: number, y: number, z: number, girth: number): number => {
+  const f = -z;
+  const barrel = smooth(-0.42, -0.28, f) * smooth(0.18, 0.06, f);
+  return x * (1 + (girth - 1) * smooth(0.95, 0.75, f) * Math.max(barrel, smooth(0.72, 1, y)));
+};
+/** 馬に合わせて作り直す面。base は元の形、paint は色の塗り方 */
+interface Piece { g: THREE.BufferGeometry; base: Float32Array; paint?: (coat: Coat, silk: string) => Paint }
+
 export class HorseModel {
   readonly armature: Armature;
   readonly bind: HorsePose;
@@ -281,17 +292,23 @@ export class HorseModel {
   readonly hair: Strands[];
   private readonly roots: { t: number; p: Vec3[]; k: number }[];
   private readonly detail: Detail;
+  private readonly pieces: Piece[] = [];
+  /** 胴の骨に固定した馬具 */
+  private readonly tack: THREE.Object3D[] = [];
+  private coat: Coat;
 
-  /** like を渡すと、その馬と同じ形を使い回し、毛色だけを変える */
+  /** like を渡すと、その馬と同じ形を使い回す。馬具を付けた後に fit で毛色と体つきを決める */
   constructor(coat: Coat, detail: Detail = FINE, like?: HorseModel) {
     this.detail = detail;
+    this.coat = coat;
     this.bind = bindHorse();
     this.shape = like?.shape ?? horseShape(this.bind);
     this.armature = new Armature(bonesOf(this.bind));
-    const paint = paintCoat(coat, this.bind);
     const skin = like?.body.material as THREE.Material | undefined ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52 });
-    this.body = this.armature.skin(like ? repaint(like.body.geometry, paint)
-      : skinned(polygonize(this.shape.at, [-0.46, -0.02, -1.95], [0.46, 2.12, 1.02], detail.cell, true), this.shape, SOFT, paint, weigh), skin);
+    this.body = this.armature.skin(like ? copied(like.body.geometry)
+      : skinned(polygonize(this.shape.at, [-0.46, -0.02, -1.95], [0.46, 2.12, 1.02], detail.cell, true), this.shape, SOFT, paintCoat(coat, this.bind), weigh), skin);
+
+    this.pieces.push({ g: this.body.geometry, base: baseOf(this.body.geometry), paint: (c) => paintCoat(c, this.bind) });
 
     // 目
     const eye = new THREE.MeshStandardMaterial({ color: '#120a07', roughness: 0.08 });
@@ -301,10 +318,8 @@ export class HorseModel {
       this.armature.fix(HEAD_BONE, ball);
     }
 
-    const base = linear(coat.hair);
     const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
-    const tint = (seed: number) => (s: number, t: number): Vec3 => scale(base, (0.62 + 0.55 * noise(s + seed)) * mix(0.8, 1.25, t));
-    this.hair = [new Strands(detail.mane, detail.maneRows, hairMat, tint(3), detail.around), new Strands(detail.tail, detail.tailRows, hairMat, tint(91), detail.around)];
+    this.hair = [new Strands(detail.mane, detail.maneRows, hairMat, tint(coat, 3), detail.around), new Strands(detail.tail, detail.tailRows, hairMat, tint(coat, 91), detail.around)];
     this.armature.group.add(...this.hair.map((h) => h.mesh));
     this.roots = this.maneRoots();
   }
@@ -313,7 +328,34 @@ export class HorseModel {
   wear(g: THREE.BufferGeometry, material: THREE.Material): void {
     const [p, n] = [g.attributes.position.array, g.attributes.normal.array];
     const surface = { position: new Float32Array(p), normal: new Float32Array(n), index: Uint32Array.from({ length: p.length / 3 }, (_, i) => i) };
-    this.armature.skin(skinned(surface, this.shape, SOFT, undefined, weigh), material);
+    this.cover(skinned(surface, this.shape, SOFT, undefined, weigh), material);
+  }
+  /** 体の厚みに合わせて形の変わる物を着せる */
+  cover(g: THREE.BufferGeometry, material: THREE.Material, paint?: (silk: string) => Paint): void {
+    this.pieces.push({ g, base: baseOf(g), paint: paint && ((_, silk) => paint(silk)) });
+    this.armature.skin(g, material);
+  }
+  /** 胴に固定する馬具を付ける */
+  strap(mesh: THREE.Mesh): void {
+    this.tack.push(mesh);
+    this.armature.fix(0, mesh);
+  }
+
+  /** 毛色、体つき、敷物の色を変える。骨も、つなぐ位置も変わらない */
+  fit(coat: Coat, silk: string): void {
+    this.coat = coat;
+    const girth = coat.girth ?? 1;
+    for (const { g, base, paint } of this.pieces) {
+      const n = base.length / 3;
+      const p = own(g, 'position', n);
+      for (let i = 0; i < n; i++) p.setXYZ(i, widened(base[i * 3], base[i * 3 + 1], base[i * 3 + 2], girth), base[i * 3 + 1], base[i * 3 + 2]);
+      if (!paint) continue;
+      const [q, c, shade] = [g.getAttribute('normal'), own(g, 'color', n), paint(coat, silk)];
+      for (let i = 0; i < n; i++) c.setXYZ(i, ...shade(base[i * 3], base[i * 3 + 1], base[i * 3 + 2], q.getX(i), q.getY(i), q.getZ(i)));
+    }
+    this.tack.forEach((m) => { m.scale.x = girth; });
+    this.hair[0].recolor(tint(coat, 3));
+    this.hair[1].recolor(tint(coat, 91));
   }
 
   /** 首すじの上の縁に、たてがみの根元を並べる。隣り合う首の骨 2 本から位置を決める */
@@ -357,7 +399,7 @@ export class HorseModel {
       const root = mixV(place(a, r.p[0]), place(b, r.p[1]), r.k);
       const up = lock ? turn(p.head, norm([0, 0.3, -1])) : a.z;
       const n = noise(i);
-      const length = lock ? 0.17 + 0.05 * n : (0.17 + 0.13 * noise(i + 50)) * mix(1, 0.95, wind) * smooth(-0.3, 0.5, r.t);
+      const length = lock ? 0.17 + 0.05 * n : (0.17 + 0.13 * noise(i + 50)) * (this.coat.mane ?? 1) * mix(1, 0.95, wind) * smooth(-0.3, 0.5, r.t);
       const wave = Math.sin(TAU * (s.phase - 0.22 - 0.05 * r.t));
       const line: Vec3[] = [root];
       const lie = lock ? (n - 0.5) * 0.9 : 0.5 + 0.5 * n;
@@ -382,7 +424,7 @@ export class HorseModel {
       const ring = (i / tails) * TAU * 3;
       const spread = 0.018 + 0.014 * m;
       const line: Vec3[] = [add(dock, [Math.cos(ring) * spread, Math.sin(ring) * spread, 0.0])];
-      const length = 0.62 + 0.24 * n;
+      const length = (0.62 + 0.24 * n) * (this.coat.tail ?? 1);
       for (let k = 1; k < tailRows; k++) {
         const t = k / (tailRows - 1);
         const ripple = beat * 0.34 * Math.sin(TAU * (s.phase - 0.12 - 0.55 * t) + (n - 0.5) * 0.9);
@@ -396,16 +438,25 @@ export class HorseModel {
     tail.commit();
   }
 }
-/** 形と骨の重みはそのまま、色だけを塗り直した写し */
-function repaint(from: THREE.BufferGeometry, paint: Paint): THREE.BufferGeometry {
+const tint = (coat: Coat, seed: number) => {
+  const base = linear(coat.hair);
+  return (s: number, t: number): Vec3 => scale(base, (0.62 + 0.55 * noise(s + seed)) * mix(0.8, 1.25, t));
+};
+const baseOf = (g: THREE.BufferGeometry) => Float32Array.from(g.getAttribute('position').array);
+/** 形と骨の重みを使い回す写し。位置と色は fit で自分のものを持つ */
+function copied(from: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(name, from.getAttribute(name));
   g.setIndex(from.getIndex());
-  const [p, n] = [from.getAttribute('position'), from.getAttribute('normal')];
-  const color = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) color.set(paint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)), i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(color, 3));
   return g;
+}
+/** 書き換えてよい、その面だけの頂点の値 */
+function own(g: THREE.BufferGeometry, name: 'position' | 'color', n: number): THREE.BufferAttribute {
+  const old = g.getAttribute(name) as THREE.BufferAttribute | undefined;
+  if (old && old.usage === THREE.DynamicDrawUsage) { old.needsUpdate = true; return old; }
+  const mine = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute(name, mine);
+  return mine;
 }
 const dirUp = (d: Vec3): Vec3 => (d[1] < 0 ? scale(d, -1) : d);
 export const noise = (i: number): number => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };

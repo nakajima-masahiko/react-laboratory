@@ -27,6 +27,12 @@ for (const viewport of SIZES) {
     await expect(page.getByTestId('ground-map')).toBeVisible();
     await page.getByRole('button', { name: 'イライジャ' }).click();
     await expect(page.getByRole('button', { name: 'イライジャ' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'コヨーテ' }).click();
+    await expect(page.getByRole('button', { name: 'コヨーテ' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('pair')).toContainText('コヨーテはかかり気味');
+    await page.getByRole('button', { name: 'クララ' }).click();
+    await expect(page.getByTestId('pair')).toContainText('コヨーテは落ち着いている');
+    await expect(page.getByRole('button', { name: '走る', exact: true })).toBeInViewport();
     await page.getByRole('button', { name: '走る', exact: true }).click();
     await expect(race).toHaveAttribute('data-phase', 'race');
     await expect(page.getByTestId('hint')).toContainText('光の輪', { timeout: 90_000 });
@@ -92,12 +98,19 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   await page.goto(PAGE);
   const race = page.getByTestId('western-race');
   await expect(race).toHaveAttribute('data-status', 'ready');
+  // 組を選んで開き直しても、選んだ組のまま
+  await page.getByRole('button', { name: 'マテオ' }).click();
+  await page.getByRole('button', { name: 'ミッドナイト' }).click();
+  await page.reload();
+  await expect(race).toHaveAttribute('data-status', 'ready');
+  await expect(page.getByRole('button', { name: 'マテオ' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'ミッドナイト' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '走る', exact: true }).click();
   await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 800_000 });
   await expect(page.getByTestId('rank')).toHaveText(/^[1-8] 着/);
   const order = page.getByTestId('order').getByRole('listitem');
   await expect(order).toHaveCount(8);
-  await expect(order.filter({ hasText: 'レッドメサ' })).toHaveAttribute('data-own', 'true');
+  await expect(order.filter({ hasText: /ミッドナイト.*マテオ/ })).toHaveAttribute('data-own', 'true');
   const time = Number((await page.getByTestId('time').locator('b').textContent()) ?? 0);
   expect(time).toBeGreaterThan(48);
   expect(await page.evaluate(() => Number(localStorage.getItem('western-race:best-field')))).toBeCloseTo(time, 1);
@@ -149,8 +162,9 @@ for (const viewport of SIZES) {
 
     const drift = page.getByLabel('ずれの測定').locator('[data-ok="true"]');
     await expect(drift).toHaveCount(4);
-    await page.getByRole('button', { name: 'イライジャ' }).click();
-    await expect(page.getByRole('button', { name: 'イライジャ' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('combobox', { name: '騎手' }).selectOption('サム');
+    await page.getByRole('combobox', { name: '馬' }).selectOption('ハニー');
+    await expect(page.getByRole('combobox', { name: '騎手' })).toHaveValue('sam');
     for (const name of ['正面', '斜め後ろ', '1/10', '骨格']) {
       await page.getByRole('button', { name, exact: true }).click();
       await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');

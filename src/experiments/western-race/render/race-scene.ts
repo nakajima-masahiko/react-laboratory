@@ -7,14 +7,13 @@ import { beatAt, inRhythm, progress } from '../race/race';
 import type { Field } from '../race/field';
 import { surround } from '../race/field';
 import type { RaceState } from '../race/race';
-import { OWN_SILK } from '../cast';
 import type { Runner } from '../race/runner';
-import { RIDERS } from '../riders';
-import type { Rider } from '../riders';
+import type { JockeyId } from '../race/jockeys';
+import { RIDERS, riderOf } from '../riders';
 import { createCourse } from './course-view';
 import { createDesert } from './desert';
-import { Contacts, Rival, gather, unseen } from './herd';
-import { HorseModel, LITE, RACING, RED_MESA } from './horse-model';
+import { Contacts, Herd } from './herd';
+import { COATS, HorseModel, LITE, RACING, RED_MESA } from './horse-model';
 import { RiderModel } from './rider-model';
 import { Links, saddleUp } from './tackle';
 import { Viewport, pause } from './viewport';
@@ -25,6 +24,9 @@ export interface RaceView {
   /** menu は走り出す前。馬を斜め前から見せる */
   mode: 'menu' | 'race' | 'pause';
   eye: Eye;
+  /** 組を選ぶ画面で、下と右の札に隠れる割合 */
+  coverBottom: number;
+  coverSide: number;
 }
 export interface FrameRate { mean: number; worst: number }
 export interface RaceEvents {
@@ -68,10 +70,10 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
   // 影は、並んで走る馬まで届くように広く取る
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -11, near: 1, far: 46 });
   sun.position.multiplyScalar(1.7);
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.normalBias = 0.055;
 
   const mount = new THREE.Group();
-  const cam = { yaw: 0.62, far: 5.4, up: 1.7, look: 0, fov: 34, bob: 1.9, eye: view.eye as Eye };
+  const cam = { yaw: 0.62, far: 5.4, up: 1.7, look: 0, fov: 34, bob: 1.9, side: 0, low: 0 };
   const P = new THREE.Vector3();
   const T = new THREE.Vector3();
 
@@ -80,7 +82,9 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     const { run } = s;
     const after = s.finish === null ? 0 : s.t - s.finish;
     const menu = view.mode === 'menu';
-    const tall = Math.max(1, 1.15 / camera.aspect);
+    // 札に隠れない広さに合わせて引く
+    const free = (camera.aspect * (1 - cam.side)) / (1 - cam.low);
+    const tall = Math.max(1, 1.15 / (menu ? free : camera.aspect)) / (menu ? 1 - cam.low : 1);
     const fast = smooth(9, 18, run.v);
     // yaw 0 が真正面、π が真後ろ
     const yaw = menu ? 0.72 : after > 0.7 ? Math.PI - 0.24 - 1.75 * smooth(0.7, 6, after) : Math.PI - 0.24;
@@ -91,6 +95,8 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     cam.far += (far - cam.far) * k;
     cam.up += (up - cam.up) * k;
     cam.fov += ((menu ? 36 : 44 + 8 * fast) - cam.fov) * k;
+    cam.side += ((menu ? view.coverSide : 0) - cam.side) * k;
+    cam.low += ((menu ? view.coverBottom : 0) - cam.low) * k;
     cam.look += (run.heading * 0.55 - cam.look) * k;
     const a = cam.yaw - cam.look;
     P.set(Math.sin(a) * cam.far, cam.up * mix(1, tall, 0.5), -Math.cos(a) * cam.far);
@@ -131,48 +137,53 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     const horse = new HorseModel(RED_MESA, RACING);
     await pause();
     if (stage.gone) return;
-    saddleUp(horse, 1.3, OWN_SILK);
+    let shown = runner.pair.horse;
+    saddleUp(horse, COATS[shown.id], shown.silk, 1.3);
     const links = new Links();
-    const riders = new Map<Rider['id'], RiderModel>();
-    const seat = (r: Rider): RiderModel => {
-      const known = riders.get(r.id);
-      if (known) return known;
-      const made = new RiderModel(r, 1.25);
-      riders.set(r.id, made);
+    mount.add(horse.armature.group, links.group);
+    // --- 選べる騎手: 今の 1 人だけを先に作り、残りは選んでいる間に少しずつ作る ---
+    const quiet = (o: THREE.Object3D) => o.traverse((m) => {
+      if (m instanceof THREE.Mesh) m.castShadow = false;
+      // 影を落とす粗い帽子と形がわずかに違うので、受けると薄いつばにまだらが出る
+      if (m.name === 'hat') m.traverse((h) => { h.receiveShadow = false; });
+    });
+    quiet(mount);
+    const riders = new Map<JockeyId, RiderModel>();
+    const seat = (id: JockeyId, later = false): RiderModel => {
+      const known = riders.get(id);
+      if (known) { if (!later) { known.complete(); quiet(known.armature.group); } return known; }
+      const made = new RiderModel(riderOf(id), 1.25, later);
+      quiet(made.armature.group);
+      made.armature.group.visible = false;
+      riders.set(id, made);
       mount.add(made.armature.group);
       return made;
     };
     await pause();
     if (stage.gone) return;
-    mount.add(horse.armature.group, links.group);
-    // 走り出してから止まらないように、2 人とも先に用意する
-    for (const r of RIDERS) {
-      seat(r);
-      await pause();
-      if (stage.gone) return;
-    }
-    // --- 相手の馬と、プレイヤーの影を落とす粗い形 ---
+    seat(runner.pair.jockey.id);
+    const waiting = RIDERS.map((r) => r.id).filter((id) => id !== runner.pair.jockey.id);
+    /** 残りの騎手の部品を 1 つだけ作る */
+    const prepare = () => {
+      const id = waiting[0];
+      if (!id) return;
+      const model = seat(id, true);
+      if (!model.work()) waiting.shift();
+      quiet(model.armature.group);
+    };
+    // --- 粗い形の馬と騎手。相手になるほか、プレイヤーの影も落とす ---
     const mold = new HorseModel(RED_MESA, LITE);
-    const shades = new Map<Rider['id'], Rival>();
-    const nothing = unseen();
-    for (const r of RIDERS) {
-      const twin = new Rival('red-mesa', { silk: OWN_SILK, build: r.build, look: r.look }, mold, nothing);
-      shades.set(r.id, twin);
-      mount.add(twin.group);
-      await pause();
-      if (stage.gone) return;
-    }
-    mount.traverse((o) => { if (o instanceof THREE.Mesh && ![...shades.values()].some((t) => t.owns(o))) o.castShadow = false; });
-    const names = runner.field.entries.slice(1).map((e) => e.horse.id);
-    const herd = new Map((await gather(names, mold, pause, () => stage.gone)).map((h, i) => [names[i], h]));
+    const herd = new Herd();
+    await herd.gather(mold, pause, () => stage.gone);
     if (stage.gone) return;
-    herd.forEach((h) => scene.add(h.group));
+    runner.field.entries.forEach((e) => herd.of(e));
+    scene.add(herd.group);
     const contacts = new Contacts();
     scene.add(contacts.mesh);
     // 透かした姿も先に用意する
-    herd.forEach((h) => h.fade(true));
+    herd.each((h) => h.dress('ghost'));
     renderer.compile(scene, camera);
-    herd.forEach((h) => h.fade(false));
+    herd.each((h) => h.dress('solid'));
     // 見えていない建物も、先に一度だけ準備しておく
     course.group.children.forEach((c) => { c.visible = true; });
     renderer.compile(scene, camera);
@@ -182,6 +193,8 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     let told = 0;
     let hidden = false;
     let dusty = 0;
+    let count = 0;
+    let current: { id: JockeyId; model: RiderModel } | null = null;
     stage.start((real, now) => {
       const dt = Math.min(real, 0.05);
       if (view.mode === 'race') runner.advance(dt);
@@ -193,14 +206,17 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       }
       const snap = runner.snapshot();
       const { state: run } = snap;
-      const model = seat(runner.rider);
+      const { pair } = runner;
+      if (pair.horse !== shown) { shown = pair.horse; horse.fit(COATS[shown.id], shown.silk); }
+      // 選ぶ画面の合間に、数コマおきに作り足す
+      if (view.mode === 'menu' && ++count % 4 === 0) prepare();
+      const model = current?.id === pair.jockey.id ? current.model : seat(pair.jockey.id);
+      current = { id: pair.jockey.id, model };
       riders.forEach((m) => { m.armature.group.visible = m === model; });
       horse.update(snap.horse, run);
       model.update(snap.rider, smooth(1, 14, run.v), run.phase);
       links.update(snap.horse, snap.rider);
       mount.rotation.y = -run.heading;
-      shades.forEach((twin, id) => { twin.group.visible = id === runner.rider.id; });
-      shades.get(runner.rider.id)?.pose(run, snap.horse, snap.rider);
       const { entries, ground } = runner.field;
       desert.update(run.x, run.y, run.t, entries.map((e) => e.state.run.prints));
       course.lay(ground);
@@ -210,14 +226,21 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       if (own !== hidden) { hidden = own; riders.forEach((m) => m.hideHead(own)); }
       if (own) eyes(snap, dt); else chase(s, dt);
       // --- 相手の馬: 見える所にいるものだけを動かす ---
-      herd.forEach((h) => { h.group.visible = false; });
+      herd.each((h) => { h.group.visible = false; });
+      const twin = herd.of(entries[0]);
+      twin.dress('shade');
+      twin.shadow(true);
+      twin.group.visible = true;
+      twin.group.position.set(0, 0, 0);
+      twin.group.rotation.y = -run.heading;
+      twin.pose(run, snap.horse, snap.rider);
       contacts.begin();
       const chasing = !own && s.finish === null && view.mode !== 'menu';
       for (const e of entries.slice(1)) {
-        const h = herd.get(e.horse.id);
         const r = e.state.run;
         const [ahead, aside] = [r.x - run.x, r.y - run.y];
-        if (!h || ahead > 130 || ahead < (chasing ? -15 : own ? -7 : -60)) continue;
+        if (ahead > 130 || ahead < (chasing ? -15 : own ? -7 : -60)) continue;
+        const h = herd.of(e);
         h.group.visible = true;
         h.group.position.set(aside, 0, -ahead);
         h.group.rotation.y = -r.heading;
@@ -226,7 +249,7 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
         const { x: cx, z: cz } = camera.position;
         const t = Math.max(0, (aside * cx - ahead * cz) / Math.max(1, cx * cx + cz * cz));
         const far = t > 1 ? Math.hypot(aside - cx, -ahead - cz) - 1.2 : Math.hypot(aside - cx * t, -ahead - cz * t);
-        h.fade(!own && view.mode !== 'menu' && t > 0.15 && far < 1.25);
+        h.dress(!own && view.mode !== 'menu' && t > 0.15 && far < 1.25 ? 'ghost' : 'solid');
         h.update(r);
         contacts.add(aside, -ahead, r.heading, smooth(9, 17, Math.hypot(ahead, aside)));
       }
@@ -236,6 +259,9 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       dusty += (veil - dusty) * (1 - Math.exp(-dt * 1.6));
       fog.near = mix(60, 4, dusty);
       fog.far = mix(900, 330, dusty);
+      // 選ぶ画面では、札に隠れない所の真ん中に馬を置く
+      const { clientWidth: w, clientHeight: h } = host;
+      if (cam.side + cam.low > 0.002 && !own) camera.setViewOffset(w, h, (w * cam.side) / 2, (h * cam.low) / 2, w, h); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
       on.beat(inRhythm(s) ? frac(beatAt(run)) : null);

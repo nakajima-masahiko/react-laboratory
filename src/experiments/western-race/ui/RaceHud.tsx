@@ -1,4 +1,3 @@
-import { EXTRAS, OWN_SILK } from '../cast';
 import { LENGTH, ZONES } from '../race/course';
 import { placeOf, wayOut } from '../race/field';
 import type { Field } from '../race/field';
@@ -28,8 +27,8 @@ export function RaceHud({ field }: { field: Field }) {
         </div>
         <div className="wr-line" role="img" aria-label={`残り ${left} m`}>
           {ZONES.map((z) => <span key={z.id} style={{ flexGrow: z.to - z.from }} data-now={gone >= z.from && gone < z.to}>{z.name}</span>)}
-          {field.entries.slice(1).map((e) => <em key={e.horse.id} style={{ left: along(progress(e.state)), background: EXTRAS[e.horse.id].silk }} />)}
-          <i style={{ left: along(gone), background: many ? OWN_SILK : undefined }} />
+          {field.entries.slice(1).map((e) => <em key={e.horse.id} style={{ left: along(progress(e.state)), background: e.horse.silk }} />)}
+          <i style={{ left: along(gone), background: many ? field.entries[0].horse.silk : undefined }} />
         </div>
         <div className="wr-power" data-low={low}>
           <span>体力</span>

@@ -87,6 +87,15 @@ export class Strands {
     this.mesh.frustumCulled = false;
   }
 
+  recolor(tint: (strand: number, row: number) => Vec3): void {
+    const color = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < color.count; i++) {
+      const r = Math.floor(i / this.around);
+      color.setXYZ(i, ...tint(Math.floor(r / this.rows), (r % this.rows) / (this.rows - 1)));
+    }
+    color.needsUpdate = true;
+  }
+
   /** wide は幅、thick は厚み。face は平たい面の向き */
   set(strand: number, line: Vec3[], face: Vec3, wide: (t: number) => number, thick: (t: number) => number): void {
     for (let r = 0; r < this.rows; r++) {

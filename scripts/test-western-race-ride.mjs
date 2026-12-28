@@ -120,15 +120,17 @@ for (const rider of RIDERS) {
 }
 
 test('曲がる間も姿勢が飛ばず、関節は無理のない範囲にある', () => {
-  for (const rider of RIDERS) for (const v of [9, 13, 17]) {
+  for (const v of [9, 13, 17]) {
     let s = settled(v);
     let past = [];
+    // 馬の走りは騎手によらないので、同じ瞬間に全員を乗せて測る
     for (let i = 0; i < 960 * 4; i++) {
       const wave = Math.sin(i / 300);
       s = advance(s, 1 / 960, v, { turn: 0.28 * wave, mood: Math.sin(i / 190) });
       const horse = poseHorse(s);
-      const { joints: j } = poseRider(rider.build, s, horse, poseHorse(s, true));
-      const now = [...horse.legs.flatMap((l) => l.joints), horse.head.o, j.crown, ...j.elbow, ...j.knee];
+      const calm = poseHorse(s, true);
+      const riders = RIDERS.map((r) => poseRider(r.build, s, horse, calm).joints);
+      const now = [...horse.legs.flatMap((l) => l.joints), horse.head.o, ...riders.flatMap((j) => [j.crown, ...j.elbow, ...j.knee])];
       if (past.length === 2) now.forEach((p, k) => {
         const jump = Math.hypot(...p.map((c, n) => 2 * past[1][k][n] - past[0][k][n] - c));
         assert.ok(jump < 0.02, `骨 ${k} が ${jump} m 飛んだ v=${v}`);
@@ -140,12 +142,12 @@ test('曲がる間も姿勢が飛ばず、関節は無理のない範囲にあ�
         assert.ok(l.toe[1] > -0.001);
         assert.ok(l.sling < 0.1, `肩のつり ${l.sling}`);
       });
-      for (const k of [0, 1]) {
+      riders.forEach((j, r) => [0, 1].forEach((k) => {
         const [a, b, c] = [j.shoulder[k], j.elbow[k], j.wrist[k]];
         const [p, q] = [a.map((x, n) => x - b[n]), c.map((x, n) => x - b[n])];
         const bend = 180 - (Math.acos(p.reduce((t, x, n) => t + x * q[n], 0) / Math.hypot(...p) / Math.hypot(...q)) * 180) / Math.PI;
-        assert.ok(bend > 12 && bend < 150, `肘 ${bend}`);
-      }
+        assert.ok(bend > 12 && bend < 150, `${RIDERS[r].name} 肘 ${bend}`);
+      }));
     }
   }
 });

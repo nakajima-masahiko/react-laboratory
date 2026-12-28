@@ -1,10 +1,11 @@
 import { gaitName } from '../motion/gait';
+import type { Pair } from '../race/pair';
 import { Panel } from './Panel';
 import { useLab } from './use-lab';
 
 /** 走りの観察。段階1で作った、横・正面・スロー・コマ送りで見る画面 */
-export default function LabScreen({ onExit }: { onExit: () => void }) {
-  const { host, panel, ui: lab } = useLab();
+export default function LabScreen({ pair, onExit }: { pair: Pair; onExit: () => void }) {
+  const { host, panel, ui: lab } = useLab(pair);
   const { readout, status } = lab;
   return (
     <main className="western-race" data-testid="western-race-lab" data-status={status}>

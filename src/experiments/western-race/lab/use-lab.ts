@@ -3,28 +3,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lab } from '../motion/lab';
 import { VIEWS, mountScene } from '../render/scene';
 import type { Readout, ViewName, ViewState } from '../render/scene';
-import { RIDERS } from '../riders';
+import type { Horse } from '../race/horses';
+import type { Pair } from '../race/pair';
+import { riderOf } from '../riders';
 import type { Rider } from '../riders';
 
 const START_SPEED = 16;
 
 export type Status = 'loading' | 'ready' | 'error';
 
-function initialView(playing: boolean): ViewState {
-  return { playing, rate: 1, skeleton: false, ...VIEWS.side, coverBottom: 0, coverSide: 0 };
+function initialView(playing: boolean, horse: Horse): ViewState {
+  return { playing, horse, rate: 1, skeleton: false, ...VIEWS.side, coverBottom: 0, coverSide: 0 };
 }
 
-export function useLab() {
+export function useLab(pair: Pair) {
   const host = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const [lab] = useState(() => new Lab(RIDERS[0], START_SPEED));
+  const [lab] = useState(() => new Lab(riderOf(pair.jockey.id), START_SPEED));
   const [startPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const view = useRef<ViewState>(initialView(startPlaying));
+  const view = useRef<ViewState>(initialView(startPlaying, pair.horse));
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [readout, setReadout] = useState<Readout | null>(null);
-  const [rider, setRider] = useState<Rider>(RIDERS[0]);
+  const [rider, setRider] = useState<Rider>(() => riderOf(pair.jockey.id));
+  const [horse, setHorse] = useState<Horse>(pair.horse);
   const [speed, setSpeed] = useState(START_SPEED);
   const [playing, setPlaying] = useState(startPlaying);
   const [rate, setRate] = useState(1);
@@ -104,9 +107,10 @@ export function useLab() {
 
   const play = useCallback((on: boolean) => { view.current.playing = on; setPlaying(on); }, []);
   const ui = {
-    status, error, readout, rider, speed, playing, rate, skeleton, angle,
+    status, error, readout, rider, horse, speed, playing, rate, skeleton, angle,
     retry: () => { setStatus('loading'); setError(''); setAttempt((n) => n + 1); },
     chooseRider: (r: Rider) => { lab.ride(r); setRider(r); },
+    chooseHorse: (h: Horse) => { view.current.horse = h; setHorse(h); },
     changeSpeed: (v: number) => { lab.aim(v); setSpeed(v); },
     togglePlay: () => play(!playing),
     changeRate: (r: number) => { view.current.rate = r; setRate(r); },

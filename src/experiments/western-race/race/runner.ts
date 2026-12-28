@@ -3,10 +3,11 @@ import { advance } from '../motion/gait';
 import { poseHorse } from '../motion/horse';
 import type { Snapshot } from '../motion/lab';
 import { poseRider } from '../motion/rider';
-import type { Rider } from '../riders';
+import { riderOf } from '../riders';
 import { actField, lineUp, stepField } from './field';
 import type { Field, FieldPlan } from './field';
-import { RED_MESA } from './horses';
+import { moodOf } from './pair';
+import type { Pair } from './pair';
 import { STEP } from './race';
 import type { Act, Hold, RaceState } from './race';
 
@@ -15,16 +16,17 @@ export type Input = { tick: number } & ({ act: Act } | { hold: Hold });
 export interface Tape { plan: FieldPlan; inputs: Input[] }
 
 export class Runner {
+  /** 人が乗る組 */
+  pair: Pair;
   field: Field;
-  rider: Rider;
   tape: Tape;
   private hold: Hold = { steer: 0, rein: false };
   private rest = 0;
   private tick = 0;
 
-  constructor(rider: Rider, seed: number) {
-    this.rider = rider;
-    this.tape = { plan: { seed, player: RED_MESA }, inputs: [] };
+  constructor(pair: Pair, seed: number) {
+    this.pair = pair;
+    this.tape = { plan: { seed, player: pair }, inputs: [] };
     this.field = lineUp(this.tape.plan);
   }
   /** 人が乗る馬の状態 */
@@ -33,7 +35,7 @@ export class Runner {
   }
   /** 新しいレースを用意する。solo なら 1 頭だけで走る */
   restart(seed: number, solo = false): void {
-    this.tape = { plan: { seed, player: RED_MESA, solo }, inputs: [] };
+    this.tape = { plan: { seed, player: this.pair, solo }, inputs: [] };
     this.field = lineUp(this.tape.plan);
     this.rest = 0;
     this.tick = 0;
@@ -42,8 +44,10 @@ export class Runner {
   release(): void {
     this.grip({ steer: 0, rein: false });
   }
-  ride(rider: Rider): void {
-    this.rider = rider;
+  /** 組を変えて、同じ種で並び直す。路面も自分の位置も変わらない */
+  choose(pair: Pair): void {
+    this.pair = pair;
+    this.restart(this.tape.plan.seed);
   }
   /** 進路。-1 が左いっぱい、1 が右いっぱい */
   steer(v: number): void {
@@ -62,9 +66,13 @@ export class Runner {
     this.tape.inputs.push({ tick: this.tick, act: a });
     this.field = actField(this.field, a);
   }
-  /** 号砲の前に、その場で待つ */
+  /** 号砲の前に、その場で待つ。かかり気味の馬は首を上げ下げする */
   wait(dt: number): void {
-    const entries = this.field.entries.map((e) => ({ ...e, state: { ...e.state, run: advance(e.state.run, dt, 0) } }));
+    const entries = this.field.entries.map((e) => {
+      const { run } = e.state;
+      const mood = Math.max(0, moodOf(e) - 1) * 0.5 * Math.sin(run.t * 3.1 + 1.7 * Math.sin(run.t * 0.9));
+      return { ...e, state: { ...e.state, run: advance(run, dt, 0, { turn: 0, mood }) } };
+    });
     this.field = { ...this.field, entries };
   }
   advance(dt: number): void {
@@ -78,7 +86,7 @@ export class Runner {
   snapshot(): Snapshot {
     const state = this.state.run;
     const horse = poseHorse(state);
-    return { state, horse, rider: poseRider(this.rider.build, state, horse, poseHorse(state, true)) };
+    return { state, horse, rider: poseRider(riderOf(this.pair.jockey.id).build, state, horse, poseHorse(state, true)) };
   }
 }
 

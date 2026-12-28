@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { strideLength } from '../motion/gait';
 import type { Drift, Lab } from '../motion/lab';
 import { smooth } from '../motion/vec';
-import { RIDERS } from '../riders';
+import type { Horse } from '../race/horses';
 import type { Rider } from '../riders';
 import { BonesView } from './bones-view';
 import { createDesert } from './desert';
-import { HorseModel, RED_MESA } from './horse-model';
+import { COATS, HorseModel, RED_MESA } from './horse-model';
 import { RiderModel } from './rider-model';
 import { Links, saddleUp } from './tackle';
 import { Viewport, pause } from './viewport';
@@ -18,6 +18,7 @@ export interface ViewState {
   /** 時間の速さ。1 が実際の速さ */
   rate: number;
   skeleton: boolean;
+  horse: Horse;
   yaw: number;
   pitch: number;
   zoom: number;
@@ -79,7 +80,8 @@ export function mountScene(
     const horse = new HorseModel(RED_MESA);
     await pause();
     if (stage.gone) return;
-    saddleUp(horse);
+    let shown = view.horse;
+    saddleUp(horse, COATS[shown.id], shown.silk);
     const links = new Links();
     const bones = new BonesView();
     const riders = new Map<Rider['id'], RiderModel>();
@@ -100,12 +102,12 @@ export function mountScene(
     on.ready();
 
     let told = 0;
-    let idle = 0;
     stage.start((real, now) => {
       if (view.playing) lab.advance(Math.min(real, 0.05) * view.rate);
       const snap = lab.snapshot();
       const { state } = snap;
       const model = mount(lab.rider);
+      if (view.horse !== shown) { shown = view.horse; horse.fit(COATS[shown.id], shown.silk); }
       riders.forEach((m) => { m.armature.group.visible = m === model; });
       horse.update(snap.horse, state);
       model.update(snap.rider, smooth(1, 14, state.v), state.phase);
@@ -124,8 +126,6 @@ export function mountScene(
         told = now;
         on.frame({ speed: state.v, gait: state.g, phase: state.phase, planted: snap.horse.legs.map((l) => l.planted), stride: strideLength(state.v), drift, fps: stage.fps });
       }
-      // もう 1 人の騎手は、走り始めてから用意しておく
-      if (++idle === 45) RIDERS.forEach((r) => { mount(r); });
     });
   };
   build().catch((e: unknown) => {
