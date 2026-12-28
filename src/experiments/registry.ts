@@ -9,6 +9,12 @@ export interface ExperimentEntry {
 
 export const experiments: ExperimentEntry[] = [
   {
+    id: 'western-race',
+    title: '西部直線競馬（仮）— 馬と騎手の走り',
+    description: '西部開拓時代の直線競馬ゲームの試作・段階1。骨格から作った馬の歩様と、鞍・あぶみ・手綱でつながる騎手の動きを、横・正面・スロー・コマ送りで観察できる',
+    component: lazy(() => import('./western-race')),
+  },
+  {
     id: 'real-tennis',
     title: 'REAL TENNIS — フォーム再現3Dテニス',
     description: '関節の可動域と筋肉の働きの考え方から手作りしたフォームで打つ3Dテニス。フォーム研究モード、自分の動画からのフォーム取り込み、PC・タッチ操作対応',
