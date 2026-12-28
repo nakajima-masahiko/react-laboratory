@@ -82,3 +82,10 @@ onChange={(range) => {
 ## MediaPipe Pose Landmarker（動画からのフォーム抽出）
 
 世界座標に残る遠近のゆがみ、`@mediapipe/tasks-vision` の wasm の配信方法などは [real-tennis の README](../src/experiments/real-tennis/README.md#動画の取り込みで分かっていること再調査しないために) にまとめている。
+
+## Three.js で骨つきの体と服を手続きで作る（西部直線競馬）
+
+動きと描画の分け方、蹄を滑らせない方法、走りの数値の出どころは [western-race の README](../src/experiments/western-race/README.md) にまとめている。
+
+- 解像度（`setPixelRatio` / `setSize`）を変えると描画済みの内容が消える。変更は次の描画の直前に行う。描画の後に変えると、その 1 コマが空白になる。
+- `onBeforeCompile` で足す `#include <...>` は、行の頭から 1 行で書かないと展開されない。
