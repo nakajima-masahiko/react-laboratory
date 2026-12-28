@@ -76,6 +76,23 @@ export function saveChosen(chosen: ChosenForms): void {
   }
 }
 
+const PATH = 'real-tennis:show-path';
+/** 球の軌道を表示するか。初めは表示する */
+export function loadShowPath(): boolean {
+  try {
+    return localStorage.getItem(PATH) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function saveShowPath(show: boolean): void {
+  try {
+    localStorage.setItem(PATH, show ? '1' : '0');
+  } catch {
+    // 保存できなくても、この画面を開いている間は切り替わる
+  }
+}
+
 const LEARNED = 'real-tennis:learned';
 /** その操作（タップだけ / ためて打ち分け）で一度でも遊び始めたか。最初の画面で「遊び方を体験」を目立たせるかどうかに使う */
 const learnedKey = (skill: boolean) => (skill ? `${LEARNED}:skill` : LEARNED);

@@ -20,7 +20,7 @@ export default function RealTennis() {
   const [chosen, setChosen] = useState(loadChosen);
   const forms = useMemo(() => [...standardForms(), ...custom], [custom]);
   const playerSet = useMemo(() => buildSet(chosen, forms), [chosen, forms]);
-  const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry } = useTennis(playerSet);
+  const { game, lab, host, fps, feedback, error, audio, light, setLight, showPath, togglePath, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry } = useTennis(playerSet);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [settings, setSettings] = useState<MatchSettings | null>(null);
@@ -68,6 +68,7 @@ export default function RealTennis() {
       <nav className="rt-bar" aria-label="ゲームの操作">
         <button type="button" aria-pressed={audio} onClick={toggleAudio}>音 {audio ? 'ON' : 'OFF'}</button>
         <button type="button" aria-pressed={light} onClick={() => setLight(!light)}>軽量</button>
+        <button type="button" aria-pressed={showPath} onClick={togglePath}>軌道 {showPath ? 'ON' : 'OFF'}</button>
         {playing && <button type="button" onClick={() => { game.pause(); refresh(); }}>一時停止</button>}
       </nav>
       {playing && <Hud game={game} feedback={feedback} touch={touch} />}

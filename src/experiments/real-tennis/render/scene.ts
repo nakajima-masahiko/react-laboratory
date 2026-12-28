@@ -35,6 +35,12 @@ export interface SceneOptions {
   reducedMotion: boolean;
 }
 
+/** 試合を止めずに切り替えられる表示。UI が書き、描画側が毎フレーム読む */
+export interface ViewState {
+  /** 球の後ろの尾と、打点までの道筋の点 */
+  path: boolean;
+}
+
 export interface SceneHandle {
   dispose: () => void;
 }
@@ -53,6 +59,7 @@ export function mountScene(
   game: Tennis,
   lab: LabState,
   options: SceneOptions,
+  view: ViewState,
   onEvents: (events: GameEvent[]) => void,
   onFrame: (fps: number) => void,
   onError: (message: string) => void,
@@ -276,7 +283,7 @@ export function mountScene(
     const left = game.cueLeft;
     const plan = game.playerPlan;
     cue.visible = left !== null && plan !== null;
-    dots.visible = cue.visible && !game.tapped;
+    dots.visible = view.path && cue.visible && !game.tapped;
     if (left === null || !plan) return;
     cue.position.set(...plan.point);
     cue.quaternion.copy(camera.quaternion);
@@ -368,7 +375,7 @@ export function mountScene(
 
   const drawBall = () => {
     ball.visible = game.ballLive;
-    trail.visible = game.ballLive && game.phase !== 'toss';
+    trail.visible = view.path && game.ballLive && game.phase !== 'toss';
     if (!game.ballLive) {
       history.length = 0;
       return;

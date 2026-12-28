@@ -443,6 +443,10 @@ html:has(.real-tennis) { overscroll-behavior: none; }
   .rt-hint { bottom: 12px; }
   .rt-hint.is-skill { left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 270px); transform: none; border-radius: 14px; white-space: normal; }
 }
+@media (max-width: 420px) {
+  .rt-bar { gap: 4px; }
+  .rt-bar button { padding: 0 9px; font-size: 13px; white-space: nowrap; }
+}
 @media (max-width: 360px), (max-height: 360px) {
   .rt-choice button { padding: 0 2px; font-size: 12px; letter-spacing: -0.03em; }
 }

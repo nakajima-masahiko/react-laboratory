@@ -211,3 +211,22 @@ test('相手のタイプを選んで試合を始め、一時停止をまたい�
   await expect(knob).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   await context.close();
 });
+
+test('球の軌道の表示を試合中に切り替えられ、読み直しても残る', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(PAGE);
+  await page.getByRole('button', { name: '試合をはじめる' }).click();
+  const path = page.getByRole('button', { name: /^軌道/ });
+  await expect(path).toHaveAttribute('aria-pressed', 'true');
+  for (const name of [/^音/, '軽量', /^軌道/, '一時停止']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await path.click();
+  await expect(path).toHaveAttribute('aria-pressed', 'false');
+  // 切り替えても試合は続いている
+  await expect(page.getByTestId('real-tennis')).toHaveAttribute('data-phase', /serve|toss|rally/);
+  await page.reload();
+  await expect(path).toHaveAttribute('aria-pressed', 'false');
+  await path.click();
+  await expect(path).toHaveAttribute('aria-pressed', 'true');
+});
