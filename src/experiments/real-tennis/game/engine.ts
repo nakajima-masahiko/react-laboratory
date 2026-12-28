@@ -93,7 +93,7 @@ export interface Stats {
   wonBy: Partial<Record<Finish, number>>;
 }
 /** 得点の決め手。どんな組み立てが効いたかを伝える */
-export type Finish = '逆を突いた' | 'ドロップが決まった' | 'ロブで抜いた' | 'パッシング' | '振り切った' | '走らせて崩した';
+export type Finish = '逆を突いた' | 'ドロップが決まった' | 'ロブで抜いた' | 'パッシング' | 'コースを突いた' | '走らせて崩した';
 
 /** 「遊び方を体験」の段階。freeze は押すまで球を止める。side は押してほしい側 */
 export interface LessonStep {
@@ -706,7 +706,7 @@ export class Tennis {
     const land = this.path.find((p) => p.bounces === 1)?.p[0] ?? 0;
     if (this.lastShot === 'drop') return 'ドロップが決まった';
     if (depth < 7) return this.lastShot === 'lob' ? 'ロブで抜いた' : 'パッシング';
-    return Math.abs(vx) > 1.2 && Math.sign(vx) !== Math.sign(land - x) ? '逆を突いた' : '振り切った';
+    return Math.abs(vx) > 1.2 && Math.sign(vx) !== Math.sign(land - x) ? '逆を突いた' : 'コースを突いた';
   }
 
   private endPoint(winner: Side, text: string, kind: 'winner' | 'error' | 'ace'): void {

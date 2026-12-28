@@ -31,7 +31,7 @@ function random(seed) {
  * @param spec mode: skill | simple | full、policy、difficulty、style、seed、
  *   jitter: 押す時機のばらつき（実時間の秒、標準偏差）、games
  */
-export function playMatch(game, { mode, policy, difficulty, style, seed, jitter = 0.1, games = 2, maxSeconds = 2400 }) {
+export function playMatch(game, { mode, policy, difficulty, style, seed, jitter = 0.1, games = 2, maxSeconds = 7200 }) {
   const t = new game.Tennis(game.set, game.set, seed * 7919 + 13);
   t.start({ mode: 'match', difficulty, games, assist: true, simple: mode === 'simple', skill: mode === 'skill', style });
   const { rnd, gauss } = random(seed);
