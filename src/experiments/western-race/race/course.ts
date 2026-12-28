@@ -18,7 +18,9 @@ export const ZONES: { id: Zone; name: string; from: number; to: number }[] = [
   { id: 'street', name: '大通り', from: TOWN, to: LENGTH },
 ];
 
-/** 道の中央から柵までの幅（m）。町の入口で狭まる */
-export const halfWidth = (x: number): number => 11 - 5.5 * smooth(GATE - 20, TOWN - 10, x);
+/** 町の門の所。ここがいちばん狭い */
+export const POSTS = TOWN - 8;
+/** 道の中央から柵までの幅（m）。町の門へ向けて狭まり、大通りで少し広がる */
+export const halfWidth = (x: number): number => 11 - 6.6 * smooth(GATE - 30, POSTS - 4, x) + 1.1 * smooth(POSTS + 3, POSTS + 22, x);
 /** 馬の胴の中心が、柵へ近づける限り */
 export const MARGIN = 0.9;

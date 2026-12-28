@@ -12,8 +12,24 @@ import { Armature, Strands } from './armature';
 import { Shape, polygonize, skinned } from './sculpt';
 import type { Paint } from './sculpt';
 
-export interface Coat { body: string; dark: string; hair: string; socks: number; blaze: boolean }
-export const RED_MESA: Coat = { body: '#8c4a2a', dark: '#5b2b18', hair: '#7a3b20', socks: 2, blaze: true };
+export interface Coat {
+  body: string; dark: string; hair: string; socks: number; blaze: boolean;
+  /** 脚の先と鼻先の黒み（鹿毛や河原毛）0..1 */
+  points?: number;
+  /** 尻の斑点、大きなまだら、銭形の柄 */
+  pattern?: 'spots' | 'paint' | 'dapple';
+}
+export const COATS: Record<string, Coat> = {
+  'red-mesa': { body: '#8c4a2a', dark: '#5b2b18', hair: '#7a3b20', socks: 2, blaze: true },
+  dusty: { body: '#b98f58', dark: '#6d5233', hair: '#231a14', socks: 0, blaze: false, points: 1 },
+  starfall: { body: '#7a4a35', dark: '#46291f', hair: '#3a241b', socks: 0, blaze: true, pattern: 'spots' },
+  'paint-sky': { body: '#7d4527', dark: '#4c2917', hair: '#6b4a35', socks: 4, blaze: true, pattern: 'paint' },
+  coyote: { body: '#6e4023', dark: '#2f1c12', hair: '#17110d', socks: 0, blaze: false, points: 1 },
+  midnight: { body: '#262327', dark: '#121013', hair: '#0f0d0e', socks: 1, blaze: false },
+  honey: { body: '#c8924a', dark: '#94642f', hair: '#eadcbd', socks: 2, blaze: true },
+  ironside: { body: '#8d8a88', dark: '#4c4a4c', hair: '#c9c4bc', socks: 0, blaze: false, points: 0.6, pattern: 'dapple' },
+};
+export const RED_MESA = COATS['red-mesa'];
 
 const linear = (hex: string): Vec3 => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
@@ -201,6 +217,7 @@ export const mottle = (x: number, y: number, z: number): number =>
 
 function paintCoat(coat: Coat, p: HorsePose): Paint {
   const [body, dark, hoof, white, nose] = [linear(coat.body), linear(coat.dark), linear('#3b332c'), linear('#e9dfd0'), linear('#4a2a20')];
+  const [black, points] = [linear('#15100d'), coat.points ?? 0];
   const h = p.head;
   return (x, y, z, _nx, ny) => {
     let c = mixV(body, dark, clamp(0.16 + 0.12 * mottle(x, y, z), 0, 1));
@@ -208,10 +225,24 @@ function paintCoat(coat: Coat, p: HorsePose): Paint {
     c = mixV(c, scale(body, 1.35), 0.35 * smooth(0.1, -0.9, ny) * smooth(0.6, 0.9, y));
     c = mixV(c, dark, 0.55 * smooth(0.62, 0.3, y));
     const f = -z;
+    if (coat.pattern === 'spots') {
+      // アパルーサ: 腰から尻が白く、その上に濃い斑点が散る
+      const rump = smooth(-0.12, -0.42, f + 0.09 * mottle(x * 2, y * 2, z * 2)) * smooth(0.82, 1.08, y);
+      const k = 13;
+      const cell = Math.sin(x * k + 1.7 * Math.sin(z * 5)) * Math.sin(y * k + 1.3 * Math.sin(x * 6)) * Math.sin(z * k + 1.5 * Math.sin(y * 5));
+      c = mixV(mixV(c, white, 0.92 * rump), dark, rump * smooth(0.3, 0.42, Math.abs(cell)));
+    } else if (coat.pattern === 'paint') {
+      const patch = Math.sin(z * 4.1 + 1.1 + 1.6 * Math.sin(y * 3.3)) + 0.8 * Math.sin(x * 5.2 + z * 2.2 + 2) + 0.7 * Math.sin(y * 4.7 + 0.6);
+      c = mixV(c, white, smooth(0.2, 0.3, patch) * smooth(1.05, 0.9, f));
+    } else if (coat.pattern === 'dapple') {
+      const ring = Math.sin(x * 26 + 2 * Math.sin(y * 9)) * Math.sin(y * 26 + 2 * Math.sin(z * 9)) * Math.sin(z * 26 + 2 * Math.sin(x * 9));
+      c = mixV(c, white, (0.18 + 0.4 * smooth(0.1, 0.5, Math.abs(ring))) * smooth(0.7, 1.1, y));
+    }
+    c = mixV(c, black, points * 0.85 * smooth(0.68, 0.42, y));
     if (f > 0.8) {
       const d = sub([x, y, z], h.o);
       const [u, w] = [-(d[0] * h.y[0] + d[1] * h.y[1] + d[2] * h.y[2]), -(d[0] * h.z[0] + d[1] * h.z[1] + d[2] * h.z[2])];
-      c = mixV(c, nose, 0.75 * smooth(0.48, 0.58, u));
+      c = mixV(c, points > 0 ? black : nose, 0.75 * smooth(0.48, 0.58, u));
       if (coat.blaze) {
         const wide = curve([[0.08, 0], [0.13, 0.024], [0.2, 0.03], [0.4, 0.017], [0.5, 0.022], [0.56, 0]], u, true);
         c = mixV(c, white, smooth(0.005, -0.005, Math.abs(x + 0.004 * Math.sin(u * 30)) - wide) * smooth(0.0, 0.03, w));
@@ -227,10 +258,20 @@ function paintCoat(coat: Coat, p: HorsePose): Paint {
   };
 }
 
-const MANE = 104;
-const TAIL = 46;
-const MANE_ROWS = 6;
-const TAIL_ROWS = 10;
+/** 形と毛の細かさ */
+export interface Detail {
+  /** 皮のます目（m） */
+  cell: number;
+  mane: number; lock: number; maneRows: number;
+  tail: number; tailRows: number;
+  /** 毛の束の太さの倍率と、束の断面の角の数 */
+  wide: number; around: number;
+}
+export const FINE: Detail = { cell: 0.0115, mane: 104, lock: 7, maneRows: 6, tail: 46, tailRows: 10, wide: 1, around: 5 };
+/** レース中の自分の馬。観察の画面より少し粗い */
+export const RACING: Detail = { ...FINE, cell: 0.014 };
+/** 相手の馬。離れて見るので、粗い形にする */
+export const LITE: Detail = { cell: 0.034, mane: 26, lock: 3, maneRows: 4, tail: 13, tailRows: 6, wide: 2.1, around: 3 };
 
 export class HorseModel {
   readonly armature: Armature;
@@ -239,19 +280,23 @@ export class HorseModel {
   readonly body: THREE.SkinnedMesh;
   readonly hair: Strands[];
   private readonly roots: { t: number; p: Vec3[]; k: number }[];
+  private readonly detail: Detail;
 
-  constructor(coat: Coat, cell: number) {
+  /** like を渡すと、その馬と同じ形を使い回し、毛色だけを変える */
+  constructor(coat: Coat, detail: Detail = FINE, like?: HorseModel) {
+    this.detail = detail;
     this.bind = bindHorse();
-    this.shape = horseShape(this.bind);
+    this.shape = like?.shape ?? horseShape(this.bind);
     this.armature = new Armature(bonesOf(this.bind));
-    const surface = polygonize(this.shape.at, [-0.46, -0.02, -1.95], [0.46, 2.12, 1.02], cell, true);
-    const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52 });
-    this.body = this.armature.skin(skinned(surface, this.shape, SOFT, paintCoat(coat, this.bind), weigh), skin);
+    const paint = paintCoat(coat, this.bind);
+    const skin = like?.body.material as THREE.Material | undefined ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52 });
+    this.body = this.armature.skin(like ? repaint(like.body.geometry, paint)
+      : skinned(polygonize(this.shape.at, [-0.46, -0.02, -1.95], [0.46, 2.12, 1.02], detail.cell, true), this.shape, SOFT, paint, weigh), skin);
 
     // 目
     const eye = new THREE.MeshStandardMaterial({ color: '#120a07', roughness: 0.08 });
     for (const side of [-1, 1]) {
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0205, 20, 14), eye);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0205, detail === FINE ? 20 : 7, detail === FINE ? 14 : 5), eye);
       ball.position.set(0.0655 * side, -0.18, -0.031);
       this.armature.fix(HEAD_BONE, ball);
     }
@@ -259,7 +304,7 @@ export class HorseModel {
     const base = linear(coat.hair);
     const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
     const tint = (seed: number) => (s: number, t: number): Vec3 => scale(base, (0.62 + 0.55 * noise(s + seed)) * mix(0.8, 1.25, t));
-    this.hair = [new Strands(MANE, MANE_ROWS, hairMat, tint(3)), new Strands(TAIL, TAIL_ROWS, hairMat, tint(91))];
+    this.hair = [new Strands(detail.mane, detail.maneRows, hairMat, tint(3), detail.around), new Strands(detail.tail, detail.tailRows, hairMat, tint(91), detail.around)];
     this.armature.group.add(...this.hair.map((h) => h.mesh));
     this.roots = this.maneRoots();
   }
@@ -274,11 +319,12 @@ export class HorseModel {
   /** 首すじの上の縁に、たてがみの根元を並べる。隣り合う首の骨 2 本から位置を決める */
   private maneRoots(): { t: number; p: Vec3[]; k: number }[] {
     const { neck, head } = this.bind;
+    const { mane, lock: fringe } = this.detail;
     const line = [neck[0].o, neck[1].o, neck[2].o, head.o];
-    return Array.from({ length: MANE }, (_, i) => {
-      // 最後の 7 本は前髪
-      const lock = i >= MANE - 7;
-      const t = lock ? 3 : 0.12 + 2.86 * (i / (MANE - 8));
+    return Array.from({ length: mane }, (_, i) => {
+      // 最後の何本かは前髪
+      const lock = i >= mane - fringe;
+      const t = lock ? 3 : 0.12 + 2.86 * (i / (mane - fringe - 1));
       const j = Math.min(2, Math.floor(t));
       const c = lock ? headAt(head, 0.06, 0) : mixV(line[j], line[j + 1], t - j);
       const up = lock ? scale(norm(add(head.z, scale(head.y, -0.75))), -1) : neck[j].z;
@@ -301,6 +347,7 @@ export class HorseModel {
     const wind = smooth(1, 15, s.v);
     const beat = smooth(0.3, 3, s.v);
     const [mane, tail] = this.hair;
+    const { maneRows, tail: tails, tailRows, wide } = this.detail;
     const side = p.trunk.x;
     const pitch = Math.atan2(-p.trunk.z[1], p.trunk.z[2]);
     this.roots.forEach((r, i) => {
@@ -314,40 +361,51 @@ export class HorseModel {
       const wave = Math.sin(TAU * (s.phase - 0.22 - 0.05 * r.t));
       const line: Vec3[] = [root];
       const lie = lock ? (n - 0.5) * 0.9 : 0.5 + 0.5 * n;
-      for (let k = 1; k < MANE_ROWS; k++) {
-        const t = k / (MANE_ROWS - 1);
+      for (let k = 1; k < maneRows; k++) {
+        const t = k / (maneRows - 1);
         const flick = beat * (0.35 * Math.sin(TAU * (s.phase - 0.25 - 0.3 * t - 0.06 * r.t) + n * 2.2) * t);
         // 立っているときは右へ垂れ、速いほど後ろへなびく
         const rest: Vec3 = lock ? add(turn(p.head, [0, -0.9, -0.25]), scale(side, lie * 0.5)) : add(add(scale(up, 0.55 - 1.5 * t), scale(side, 0.8 * lie + 0.25)), [0, -0.75 * t, 0]);
         const blown: Vec3 = add([0, 0.1 + 0.55 * noise(i + 77) * (1 - 0.6 * t) + 0.26 * wave * beat + flick, 1], add(scale(up, 0.35 * (1 - t)), scale(side, (lie - 0.55) * 0.7)));
         const d = norm(mixV(norm(rest), norm(blown), wind * (lock ? 0.8 : 0.9)));
-        line.push(add(line[k - 1], scale(d, length / (MANE_ROWS - 1))));
+        line.push(add(line[k - 1], scale(d, length / (maneRows - 1))));
       }
-      mane.set(i, line, lock ? up : norm(add(side, [0, 0.3, 0])), (t) => 0.019 * (1 - 0.9 * t * t), (t) => 0.008 * (1 - 0.7 * t));
+      mane.set(i, line, lock ? up : norm(add(side, [0, 0.3, 0])), (t) => 0.019 * wide * (1 - 0.9 * t * t), (t) => 0.008 * (1 - 0.7 * t));
     });
     mane.commit();
 
     const dock = place(p.pelvis, local(this.bind.pelvis, at(-0.885, 1.265)));
     const swish = 0.1 * Math.sin(s.t * 1.1) * (1 - beat);
     const lift = Math.sin(TAU * (s.phase - 0.12)) * beat;
-    for (let i = 0; i < TAIL; i++) {
+    for (let i = 0; i < tails; i++) {
       const [n, m] = [noise(i + 200), noise(i + 400)];
-      const ring = (i / TAIL) * TAU * 3;
+      const ring = (i / tails) * TAU * 3;
       const spread = 0.018 + 0.014 * m;
       const line: Vec3[] = [add(dock, [Math.cos(ring) * spread, Math.sin(ring) * spread, 0.0])];
       const length = 0.62 + 0.24 * n;
-      for (let k = 1; k < TAIL_ROWS; k++) {
-        const t = k / (TAIL_ROWS - 1);
+      for (let k = 1; k < tailRows; k++) {
+        const t = k / (tailRows - 1);
         const ripple = beat * 0.34 * Math.sin(TAU * (s.phase - 0.12 - 0.55 * t) + (n - 0.5) * 0.9);
         // 根元は尾の骨で持ち上がり、先ほど重さで垂れる
         const angle = mix(mix(1.0, 0.06, smooth(0, 0.35, t)), mix(1.75, 1.32, t), wind) + ripple * mix(0.35, 1, t) + lift * 0.1 * wind - pitch;
         const sway = swish * t + (Math.cos(ring) * 0.16 + (m - 0.5) * 0.12) * t + 0.07 * beat * Math.sin(Math.PI * s.phase * 2 - 2.5 * t);
-        line.push(add(line[k - 1], scale(norm([sway, -Math.cos(angle), Math.sin(angle)]), length / (TAIL_ROWS - 1))));
+        line.push(add(line[k - 1], scale(norm([sway, -Math.cos(angle), Math.sin(angle)]), length / (tailRows - 1))));
       }
-      tail.set(i, line, [Math.cos(ring), 0.2, Math.sin(ring)], (t) => 0.032 * Math.sin(Math.PI * (0.22 + 0.72 * t)) + 0.003, (t) => 0.014 * (1 - 0.7 * t));
+      tail.set(i, line, [Math.cos(ring), 0.2, Math.sin(ring)], (t) => wide * 0.032 * Math.sin(Math.PI * (0.22 + 0.72 * t)) + 0.003, (t) => 0.014 * (1 - 0.7 * t));
     }
     tail.commit();
   }
+}
+/** 形と骨の重みはそのまま、色だけを塗り直した写し */
+function repaint(from: THREE.BufferGeometry, paint: Paint): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(name, from.getAttribute(name));
+  g.setIndex(from.getIndex());
+  const [p, n] = [from.getAttribute('position'), from.getAttribute('normal')];
+  const color = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) color.set(paint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)), i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  return g;
 }
 const dirUp = (d: Vec3): Vec3 => (d[1] < 0 ? scale(d, -1) : d);
 export const noise = (i: number): number => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };

@@ -153,7 +153,8 @@ export function rock(seed: number): THREE.BufferGeometry {
 }
 
 /** 砂ぼこりの丸い粒。いつもカメラを向き、縁がやわらかく消える */
-const PUFFS = 120;
+const PUFFS = 520;
+const MARKS = 220;
 function dustMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
   const q = new THREE.PlaneGeometry(1, 1);
   const g = new THREE.InstancedBufferGeometry();
@@ -163,7 +164,7 @@ function dustMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMater
   g.setAttribute('fade', new THREE.InstancedBufferAttribute(new Float32Array(PUFFS), 1).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { tint: { value: new THREE.Color('#cf9163') } },
+    uniforms: { tint: { value: new THREE.Color('#e2ab7c') } },
     vertexShader: 'attribute vec4 spot; attribute float fade; varying vec2 at; varying float a; void main(){ at = position.xy * 2.; a = fade; vec4 v = viewMatrix * vec4(spot.xyz, 1.); v.xy += position.xy * spot.w; gl_Position = projectionMatrix * v; }',
     fragmentShader: 'uniform vec3 tint; varying vec2 at; varying float a; void main(){ float r = dot(at, at); if (r > 1.) discard; float s = (1. - r); gl_FragColor = vec4(tint * (.9 + .16 * at.y), a * s * s);\n#include <colorspace_fragment>\n}',
   });
@@ -174,8 +175,8 @@ function dustMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMater
 
 export interface Desert {
   group: THREE.Group;
-  /** 進んだ距離、右へ寄った距離、時刻、蹄の跡 */
-  update: (distance: number, aside: number, t: number, prints: readonly Print[]) => void;
+  /** 進んだ距離、右へ寄った距離、時刻、蹄の跡。跡は馬ごとに渡す */
+  update: (distance: number, aside: number, t: number, prints: readonly (readonly Print[])[]) => void;
   soil: THREE.Texture;
 }
 
@@ -247,38 +248,46 @@ export function createDesert(open = true): Desert {
   // --- 足跡と砂ぼこり ---
   const shoe = new THREE.RingGeometry(0.036, 0.06, 18, 1, -0.75, Math.PI + 1.5);
   shoe.rotateX(-Math.PI / 2);
-  const marks = new THREE.InstancedMesh(shoe, new THREE.MeshBasicMaterial({ color: '#5a2d1b', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 44);
+  const marks = new THREE.InstancedMesh(shoe, new THREE.MeshBasicMaterial({ color: '#5a2d1b', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), MARKS);
   marks.frustumCulled = false;
   group.add(marks);
   const dust = dustMesh();
+  // 道に重ねる薄い面（1〜5）より後に描く。先に描くと、道に塗りつぶされて見えなくなる
+  marks.renderOrder = 6;
+  dust.renderOrder = 7;
   group.add(dust);
   const spot = dust.geometry.attributes.spot as THREE.InstancedBufferAttribute;
   const fade = dust.geometry.attributes.fade as THREE.InstancedBufferAttribute;
 
-  const update = (distance: number, aside: number, t: number, prints: readonly Print[]) => {
+  const update = (distance: number, aside: number, t: number, prints: readonly (readonly Print[])[]) => {
     texture.offset.set((aside / TILE) % 1, (distance / TILE) % 1);
     moving.position.z = distance % LOOP;
     let n = 0;
-    prints.forEach((p, i) => {
+    let seen = 0;
+    prints.forEach((each, owner) => each.forEach((p) => {
+      // ほかの馬の跡は、見える所だけに描く
+      if (seen >= MARKS || (owner > 0 && (p.ground < distance - 10 || p.ground > distance + 45))) return;
       // 蹄先の位置から、蹄の中心へずらす
       const z = distance - p.ground;
-      marks.setMatrixAt(i, M.makeTranslation(p.side - aside, 0.004, z + 0.06));
+      marks.setMatrixAt(seen++, M.makeTranslation(p.side - aside, 0.004, z + 0.06));
       const age = t - p.t;
       const strong = smooth(2, 15, p.v);
-      const life = mix(0.7, 1.5, strong);
+      // 前を行く馬の砂ぼこりは、後ろの馬に見えるよう、大きく長く残す
+      const thick = owner > 0 && p.ground > distance + 1 ? 1 : 0;
+      const life = mix(0.7, 1.5, strong) * (1 + 0.35 * thick);
       if (strong <= 0 || age < 0 || age > life) return;
-      const seed = Math.round(p.ground * 1000) % 9973;
+      const seed = (Math.round(Math.abs(p.ground) * 1000) % 9973) + owner * 31;
       for (let k = 0; k < 7 && n < PUFFS; k++) {
         const [a, b, c] = [noise(seed + k * 7), noise(seed + k * 13 + 1), noise(seed + k * 19 + 2)];
         const u = age / life;
         const out = 1 - Math.exp(-age * 3.2);
         // 蹴られた砂は後ろへ飛び、すぐに止まって漂う
-        spot.setXYZW(n, p.side - aside + (a - 0.5) * 0.7 * out, 0.05 + (0.12 + 0.5 * b * strong) * out - 0.06 * age, z + 0.08 + (0.2 + 0.7 * c * strong) * out, (0.12 + 0.75 * out * (0.5 + b * 0.6)) * mix(0.5, 1, strong));
-        fade.setX(n, 0.36 * strong ** 0.6 * smooth(0, 0.05, age) * (1 - u) ** 1.5);
+        spot.setXYZW(n, p.side - aside + (a - 0.5) * 0.7 * out, 0.05 + (0.12 + 0.5 * b * strong) * out - 0.06 * age, z + 0.08 + (0.2 + 0.7 * c * strong) * out, (0.12 + 0.75 * out * (0.5 + b * 0.6)) * mix(0.5, 1, strong) * (1 + 0.5 * thick));
+        fade.setX(n, (0.42 + 0.2 * thick) * strong ** 0.6 * smooth(0, 0.05, age) * (1 - u) ** 1.5);
         n++;
       }
-    });
-    marks.count = prints.length;
+    }));
+    marks.count = seen;
     marks.instanceMatrix.needsUpdate = true;
     dust.geometry.instanceCount = n;
     spot.needsUpdate = true;

@@ -76,7 +76,7 @@ export function mountScene(
     renderer.render(scene, camera);
     await pause();
     if (stage.gone) return;
-    const horse = new HorseModel(RED_MESA, 0.0115);
+    const horse = new HorseModel(RED_MESA);
     await pause();
     if (stage.gone) return;
     saddleUp(horse);
@@ -110,7 +110,7 @@ export function mountScene(
       horse.update(snap.horse, state);
       model.update(snap.rider, smooth(1, 14, state.v), state.phase);
       links.update(snap.horse, snap.rider);
-      desert.update(state.x, state.y, state.t, state.prints);
+      desert.update(state.x, state.y, state.t, [state.prints]);
       if (ghost !== view.skeleton) {
         ghost = view.skeleton;
         [horse.armature.group, links.group, ...[...riders.values()].map((m) => m.armature.group)].forEach((g) => setGhost(g, ghost));

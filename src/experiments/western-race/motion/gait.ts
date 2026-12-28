@@ -126,12 +126,12 @@ export function toGround(s: Pick<RunState, 'x' | 'y' | 'heading'>, f: number, si
 const PRINTS = 44;
 const TICK = 1 / 240;
 
-/** コースの x の所に、四本の脚をそろえて立つ */
-export function standing(x = 0): RunState {
+/** コースの x、右へ y の所に、四本の脚をそろえて立つ */
+export function standing(x = 0, y = 0): RunState {
   return {
-    t: 0, x, y: 0, v: 0, heading: 0, lean: 0, mood: 0, g: WALK, phase: 0.1, prints: [],
+    t: 0, x, y, v: 0, heading: 0, lean: 0, mood: 0, g: WALK, phase: 0.1, prints: [],
     hooves: LEGS.map((_, i) => ({
-      planted: true, ground: x + (isFore(i) ? HOME.fore : HOME.hind), side: track(i, WALK), swing: 0, from: 0, fromSide: 0, lift: 1, since: 0, until: 0,
+      planted: true, ground: x + (isFore(i) ? HOME.fore : HOME.hind), side: y + track(i, WALK), swing: 0, from: 0, fromSide: 0, lift: 1, since: 0, until: 0,
     })),
   };
 }

@@ -130,6 +130,37 @@
   .wr-speed { flex-basis: 100%; }
 }
 
+/* --- 8 頭のレース --- */
+.wr-place b { color: var(--wr-accent); font-size: 28px; line-height: 1; }
+.wr-line em { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1px solid var(--wr-on-accent); border-radius: 50%; }
+.wr-map { margin: 0; }
+.wr-map svg { display: block; width: 100%; }
+.wr-map__road { fill: #a9714c; }
+.wr-map line { stroke: rgba(255, 243, 226, 0.5); stroke-dasharray: 7 7; stroke-width: 2; }
+.wr-map circle { fill: #c23b2c; stroke: var(--wr-ink); stroke-width: 3; }
+.wr-map [data-soil='rut'] { fill: #4a2415; background: #4a2415; }
+.wr-map [data-soil='sand'] { fill: #f5dc9f; background: #f5dc9f; }
+.wr-map [data-soil='mud'] { fill: #5a4a50; background: #5a4a50; }
+.wr-map figcaption { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }
+.wr-map figcaption span:first-child { color: #ff9c86; }
+.wr-map figcaption span:last-child { margin-left: auto; }
+.wr-map figcaption i { display: inline-block; width: 12px; height: 9px; margin-right: 4px; border: 1px solid var(--wr-line); border-radius: 2px; }
+.wr-open { position: absolute; top: 44%; color: var(--wr-accent); font-size: 62px; line-height: 1; text-shadow: 0 2px 10px rgba(40, 15, 5, 0.9); pointer-events: none; }
+.wr-open[data-side='left'] { left: 24%; }
+.wr-open[data-side='right'] { right: 24%; }
+.wr-goal { display: flex; gap: 6px 18px; align-items: baseline; justify-content: space-between; }
+.wr-goal .wr-rank { order: 2; white-space: nowrap; }
+.wr-rank b { color: var(--wr-accent); font-size: 42px; line-height: 1.1; }
+.wr-rank em { margin-left: 6px; color: var(--wr-accent); font-style: normal; font-weight: 700; }
+.wr-goal .wr-time em { display: block; margin: 0; }
+.wr-order { margin: 0 0 12px; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.wr-order li { display: flex; gap: 8px; align-items: center; padding: 2px 6px; border-radius: 6px; }
+.wr-order li[data-own='true'] { background: rgba(255, 180, 87, 0.24); font-weight: 700; }
+.wr-order i { flex: none; width: 11px; height: 11px; border: 1px solid var(--wr-on-accent); border-radius: 50%; }
+.wr-order span { flex: 1; }
+.wr-order small { margin-left: 8px; color: var(--wr-soft); font-size: 11px; font-weight: 400; }
+.wr-order b { font-weight: 500; }
+
 /* --- レース --- */
 .wr-tools {
   position: absolute;
@@ -192,6 +223,8 @@
   transform: translateX(-50%);
 }
 .wr-hint[data-big='true'] { font-size: 28px; }
+/* スタート前は、路面の地図に重ねない */
+.western-race .wr-hint[data-wait='true'] { top: 40%; }
 
 .wr-controls { position: absolute; inset: 0; pointer-events: none; }
 .wr-steer {
@@ -298,6 +331,7 @@
   .wr-card--result { right: 12px; }
 }
 @media (max-width: 480px) {
+  .wr-kmh { display: none; }
   .wr-steer { padding-left: 16px; }
   .wr-steer__bar, .wr-steer small { width: 150px; }
   .wr-steer__bar { height: 70px; padding: 0 10px; }
@@ -319,5 +353,12 @@
   .wr-hit { bottom: 168px; width: 120px; }
   .wr-card { bottom: 10px; padding: 10px 14px; }
   .wr-card p { margin-bottom: 7px; }
+  .wr-kmh, .wr-hud .wr-map figcaption { display: none; }
+  .wr-card__go { margin-top: 8px; }
+  .wr-card .wr-card__go button { min-height: 44px; }
+  .wr-order { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; font-size: 12px; white-space: nowrap; }
+  .wr-order li { gap: 5px; padding: 1px 3px; }
+  .wr-card--result .wr-card__go { position: sticky; bottom: -10px; padding: 6px 0; background: #3d221a; }
+  .wr-order small { display: none; }
   .wr-card--start { right: 12px; left: auto; width: min(390px, 48vw); transform: none; }
 }

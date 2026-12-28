@@ -5,8 +5,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAU } from '../motion/vec';
-import { GATE, LENGTH, RANCH, RUNOUT, TOWN, halfWidth } from '../race/course';
+import { GATE, LENGTH, POSTS, RANCH, RUNOUT, TOWN, halfWidth } from '../race/course';
+import type { Ground } from '../race/ground';
 import { TILE, random, rock, tuft } from './desert';
+import { GroundView } from './ground-view';
 import { Solids, planks } from './solids';
 import { buildTown, finishBanner, signTexture } from './town';
 
@@ -17,7 +19,12 @@ const CHUNK = 50;
 const FROM = -60;
 const TO = LENGTH + RUNOUT + 120;
 
-export interface CourseView { group: THREE.Group; update: (x: number, y: number) => void }
+export interface CourseView {
+  group: THREE.Group;
+  update: (x: number, y: number) => void;
+  /** レースごとの路面に差し替える */
+  lay: (ground: Ground) => void;
+}
 
 export function createCourse(soil: THREE.Texture): CourseView {
   const group = new THREE.Group();
@@ -42,7 +49,9 @@ export function createCourse(soil: THREE.Texture): CourseView {
   };
   const solid = (x: number, to = x) => part(x, to).s;
 
-  road(group, soil);
+  const ruts = road(group, soil);
+  const soils = new GroundView();
+  group.add(soils.group);
   fences(solid);
   ranch(solid);
   poles(solid);
@@ -61,15 +70,20 @@ export function createCourse(soil: THREE.Texture): CourseView {
     group.position.set(-y, 0, x);
     for (const c of chunks) c.item.visible = c.to > x - BEHIND && c.from < x + AHEAD;
   };
-  return { group, update };
+  // 1 頭で走るときの道には、景色としてのわだちだけがある
+  const lay = (ground: Ground) => {
+    soils.show(ground);
+    ruts.forEach((m) => { m.visible = ground.length === 0; });
+  };
+  return { group, update, lay };
 }
 
 /** 踏み固められた道、わだち、線、建物の影。すべて地面に重ねる薄い面 */
-function road(group: THREE.Group, soil: THREE.Texture): void {
+function road(group: THREE.Group, soil: THREE.Texture): THREE.Mesh[] {
   const map = soil.clone();
   map.offset.set(0, 0);
   map.repeat.set(1, 1);
-  const flat = (points: [number, number, number][][], color: THREE.Color, material: THREE.Material, order: number) => {
+  const flat = (points: [number, number, number][][], color: THREE.Color, material: THREE.Material, order: number): THREE.Mesh => {
     const [pos, col, uv, index]: number[][] = [[], [], [], []];
     const k = color;
     const wide = points[0].length;
@@ -93,10 +107,11 @@ function road(group: THREE.Group, soil: THREE.Texture): void {
     m.receiveShadow = material instanceof THREE.MeshStandardMaterial;
     m.frustumCulled = false;
     group.add(m);
+    return m;
   };
   const rows = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
   const dirt = new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.97 });
-  flat(rows(FROM, TO, 10).map((x) => {
+  flat(rows(FROM, TO, 5).map((x) => {
     const w = halfWidth(x);
     const fade = x < 0 ? Math.max(0, 1 + x / 60) : x > LENGTH + RUNOUT ? Math.max(0, 1 - (x - LENGTH - RUNOUT) / 120) : 1;
     return [[-w - 2.2, 0], [-w + 0.4, 0.85], [0, 0.95], [w - 0.4, 0.85], [w + 2.2, 0]].map(([s, a]): [number, number, number] => [s, x, a * fade]);
@@ -104,12 +119,13 @@ function road(group: THREE.Group, soil: THREE.Texture): void {
 
   const ink = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   // 馬車のわだち。少し蛇行する
+  const ruts: THREE.Mesh[] = [];
   for (const c of [-3.4, 1.2, 4.1]) for (const gauge of [-0.72, 0.72]) {
-    flat(rows(-20, TO - 20, 4).map((x) => {
+    ruts.push(flat(rows(-20, TO - 20, 4).map((x) => {
       const s = (c + 0.5 * Math.sin(x / 37 + c)) * (halfWidth(x) / 11 + 0.15) + gauge;
       const a = 0.2 + 0.1 * Math.sin(x / 13 + c * 3);
       return [[s - 0.13, x, 0], [s, x, a], [s + 0.13, x, 0]];
-    }), new THREE.Color('#6d3a24'), ink, 2);
+    }), new THREE.Color('#6d3a24'), ink, 2));
   }
   // スタートとゴールの白い線
   for (const x of [0, LENGTH]) {
@@ -122,6 +138,7 @@ function road(group: THREE.Group, soil: THREE.Texture): void {
     return [[1.9 + 0.5 * Math.sin(x * 0.7), x, 0], [3.0, x, 0.4 * a], [9, x, 0.46 * a]];
   }), new THREE.Color('#3a1a1c'), ink, 4);
   flat(rows(TOWN - 6, LENGTH + 105, 8).map((x) => [[-6.4, x, 0.4], [-5.5, x, 0]]), new THREE.Color('#3a1a1c'), ink, 4);
+  return ruts;
 }
 
 /** 荒野では布のついた杭、牧場から先は横木の柵 */
@@ -193,13 +210,14 @@ function ranch(solid: (x: number, to?: number) => Solids): void {
       if (k < 8) for (const h of [0.6, 1.2]) s.beam([X, h, -x], [X, h, -x - 3], 0.09, '#957350');
     }
   }
-  // 町の入口の門柱
-  const gate = solid(TOWN - 8);
+  // 町の入口の門柱。道がいちばん狭くなる所
+  const gate = solid(POSTS);
+  const wide = halfWidth(POSTS) + 0.55;
   for (const side of [-1, 1]) {
-    gate.box(side * 7, 0, -(TOWN - 8), 0.4, 6.6, 0.4, '#6f4c33');
-    gate.box(side * 7, 6.6, -(TOWN - 8), 0.6, 0.2, 0.6, '#a5352a');
+    gate.box(side * wide, 0, -POSTS, 0.4, 6.6, 0.4, '#6f4c33');
+    gate.box(side * wide, 6.6, -POSTS, 0.6, 0.2, 0.6, '#a5352a');
   }
-  gate.box(0, 6, -(TOWN - 8), 15, 0.34, 0.3, '#7c573b');
+  gate.box(0, 6, -POSTS, 2 * wide + 1, 0.34, 0.3, '#7c573b');
 }
 
 /** 道の右に続く電信柱。速さの目安になる */

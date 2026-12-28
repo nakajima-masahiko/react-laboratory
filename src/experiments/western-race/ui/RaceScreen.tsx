@@ -4,7 +4,7 @@ import { PauseMenu, ResultCard, StartMenu } from './Menus';
 import { RaceHud } from './RaceHud';
 import { useRace } from './use-race';
 
-/** 1 頭で 800m を走る画面 */
+/** 800m のレースの画面 */
 export function RaceScreen({ onLab }: { onLab: () => void }) {
   const { host, button, ui } = useRace();
   const { status, phase } = ui;
@@ -15,10 +15,10 @@ export function RaceScreen({ onLab }: { onLab: () => void }) {
       {phase === 'menu' && (
         <header className="wr-head">
           <Link to="/">← ホーム</Link>
-          <h2>西部直線競馬 <small>1頭で走る試作</small></h2>
+          <h2>西部直線競馬 <small>8頭で競う試作</small></h2>
         </header>
       )}
-      {riding && <RaceHud race={ui.race} />}
+      {riding && <RaceHud field={ui.field} />}
       {phase === 'race' && ui.race.finish === null && <Controls race={ui} push={button} />}
       <div className="wr-tools">
         {phase === 'race' && <button type="button" onClick={ui.pause} aria-label="一時停止">Ⅱ</button>}

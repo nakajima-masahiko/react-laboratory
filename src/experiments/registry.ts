@@ -10,8 +10,8 @@ export interface ExperimentEntry {
 export const experiments: ExperimentEntry[] = [
   {
     id: 'western-race',
-    title: '西部直線競馬（仮）— 1頭で800m',
-    description: '西部開拓時代の直線競馬ゲームの試作・段階2。荒野から町の大通りまでの800mを、馬の拍に合わせて追い、体力を配分して走る。骨格から作った走りを観察する画面つき。タッチ・キーボード対応',
+    title: '西部直線競馬（仮）— 8頭で800m',
+    description: '西部開拓時代の直線競馬ゲームの試作・段階3。荒野から町の大通りまでの800mを8頭で競う。路面と前の馬の後ろを使い、進路と体力の配分で勝負する。1頭での練習と、走りを観察する画面つき。タッチ・キーボード対応',
     component: lazy(() => import('./western-race')),
   },
   {

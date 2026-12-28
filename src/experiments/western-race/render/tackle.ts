@@ -19,7 +19,7 @@ const softMax = (a: number, b: number, k: number): number => {
 };
 
 /** 鞍を付ける。形は一度だけ作り、胴の骨に固定する */
-export function saddleUp(horse: HorseModel): void {
+export function saddleUp(horse: HorseModel, coarse = 1, silk = '#8f2f24'): void {
   const { trunk, head } = horse.bind;
   const body = horse.shape.at;
   const base = trunk.o[1];
@@ -35,11 +35,11 @@ export function saddleUp(horse: HorseModel): void {
     const d = body(x, y, z);
     return softMax(Math.max(d - thick, -0.012 - d), box, 0.016);
   };
-  const cloth = polygonize(pad(0.02, -0.42, 0.21, 1.1, 0.05), [-0.4, 1.02, -0.3], [0.4, 1.62, 0.5], 0.009, true);
+  const cloth = polygonize(pad(0.02, -0.42, 0.21, 1.1, 0.05), [-0.4, 1.02, -0.3], [0.4, 1.62, 0.5], 0.009 * coarse, true);
   const weave = (_x: number, y: number, z: number): Vec3 => {
     const f = -z;
     const edge = Math.min(f + 0.42, 0.21 - f, y - 1.1);
-    const c = new THREE.Color(edge < 0.028 ? '#e0c9a0' : edge < 0.066 ? '#2f3b4a' : '#8f2f24');
+    const c = new THREE.Color(edge < 0.028 ? '#e0c9a0' : edge < 0.066 ? '#2f3b4a' : silk);
     return [c.r, c.g, c.b];
   };
   const fabric = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
@@ -55,7 +55,7 @@ export function saddleUp(horse: HorseModel): void {
   const tan = leather('#7a4523', 0.48);
   const darkTan = leather('#5c3118', 0.5);
   const fixed = (s: Surface, m: THREE.Material) => horse.armature.fix(0, new THREE.Mesh(toBone(rigid(s), trunk), m));
-  fixed(polygonize(pad(0.034, -0.33, 0.14, 1.2, 0.09), [-0.4, 1.12, -0.24], [0.4, 1.62, 0.42], 0.0095, true), tan);
+  fixed(polygonize(pad(0.034, -0.33, 0.14, 1.2, 0.09), [-0.4, 1.12, -0.24], [0.4, 1.62, 0.42], 0.0095 * coarse, true), tan);
 
   // --- 座る面、前橋、後橋 ---
   const seat = new Shape(true);
@@ -76,7 +76,7 @@ export function saddleUp(horse: HorseModel): void {
   seat.rod(0, at(0.115, base + 0.33, 0.12), at(0.13, base + 0.4, 0.03), 0.034, 0.036, 0.04);
   seat.rod(0, at(0.13, base + 0.4), at(0.155, base + 0.475), 0.03, 0.016, 0.03);
   seat.ball(0, at(0.158, base + 0.487), [0.029, 0.011, 0.029], 0.008);
-  fixed(polygonize(seat.at, [-0.36, 1.2, -0.24], [0.36, 1.74, 0.36], 0.008, true), tan);
+  fixed(polygonize(seat.at, [-0.36, 1.2, -0.24], [0.36, 1.74, 0.36], 0.008 * coarse, true), tan);
 
   // --- 腹帯と胸がい、頭絡 ---
   const strap = (bone: number, frame: Frame, g: THREE.BufferGeometry, m = darkTan) => horse.armature.fix(bone, new THREE.Mesh(toBone(g, frame), m));
@@ -103,8 +103,8 @@ export function saddleUp(horse: HorseModel): void {
       for (let k = 0; k < 40; k++) r -= body(c[0] + r, c[1], c[2]) * 0.8;
       return new THREE.Vector3(...add(c, [side * (r + 0.004), 0, 0]));
     });
-    strap(HEAD_BONE, head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0055, 5));
-    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0038, 8, 22), new THREE.MeshStandardMaterial({ color: '#b9b2a4', metalness: 0.85, roughness: 0.32 }));
+    strap(HEAD_BONE, head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), coarse > 2 ? 7 : 24, 0.0055, coarse > 2 ? 3 : 5));
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0038, coarse > 2 ? 3 : 8, coarse > 2 ? 8 : 22), new THREE.MeshStandardMaterial({ color: '#b9b2a4', metalness: 0.85, roughness: 0.32 }));
     ringMesh.rotation.y = Math.PI / 2;
     ringMesh.position.set(...BIT(side));
     horse.armature.fix(HEAD_BONE, ringMesh);
