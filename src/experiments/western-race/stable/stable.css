@@ -1,0 +1,35 @@
+/* 厩舎。馬を広く見せるため、札は下の端に低く置く */
+[data-testid='western-race-stable'] { background: #24150e; }
+.wr-head p b { margin-left: 6px; color: var(--wr-accent); }
+.wr-tend {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: 50%;
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border: 1px solid var(--wr-line);
+  border-radius: 14px;
+  background: var(--wr-panel);
+  transform: translateX(-50%);
+}
+.wr-tend p { margin: 0; }
+.wr-sign { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; min-height: 26px; font-size: 16px; line-height: 1.6; }
+.wr-sign b { color: var(--wr-accent); }
+.wr-tend__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.wr-tend__row > div { display: flex; gap: 6px; }
+.wr-shine { display: flex; flex: 1 1 150px; flex-wrap: wrap; gap: 0 8px; justify-content: flex-end; font-size: 14px; }
+.wr-shine span { color: var(--wr-soft); }
+.wr-shine em { flex-basis: 100%; color: var(--wr-good); font-size: 12px; font-style: normal; text-align: right; }
+.wr-tend .wr-tend__how { margin-top: 6px; color: var(--wr-soft); font-size: 12px; }
+@media (max-width: 760px) {
+  .wr-sign { min-height: 46px; font-size: 14px; }
+  .wr-shine { justify-content: flex-start; }
+  .wr-shine em { text-align: left; }
+}
+@media (max-height: 520px) {
+  .wr-tend { bottom: calc(env(safe-area-inset-bottom) + 6px); padding: 5px 12px 7px; }
+  .wr-tend .wr-tend__how { display: none; }
+  .wr-sign { min-height: 22px; font-size: 13px; }
+  .wr-tend__row { margin-top: 3px; }
+}

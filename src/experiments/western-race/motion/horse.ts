@@ -6,7 +6,7 @@
  */
 import { CANTER, GALLOP, duty, frequency, fromBody, isFore, reach, sideOf, stanceAt, standing, toGround, track } from './gait';
 import type { Hoof, RunState } from './gait';
-import { D2R, TAU, at, boneFrame, clamp, curve, mix, pitched, place, smooth, dist } from './vec';
+import { D2R, TAU, add, at, boneFrame, clamp, curve, dist, mix, norm, pitched, place, scale, smooth, spun, turn } from './vec';
 import type { Curve, Frame, Vec3 } from './vec';
 
 export const BONE = {
@@ -42,6 +42,8 @@ export interface LegPose {
 export interface HorsePose {
   trunk: Frame; lumbar: Frame; pelvis: Frame;
   neck: Frame[]; head: Frame;
+  /** 頭の上で動く所。左の耳、右の耳、上くちびる、下くちびる */
+  face: Frame[];
   legs: LegPose[];
   /** はみの左右の端 */
   bit: [Vec3, Vec3];
@@ -257,21 +259,58 @@ function wave(w: Wave, s: RunState, times = 1): number {
   return mix(one(w[i]), one(w[i + 1]), k);
 }
 
+/** 耳の動き（ラジアン）。back は後ろへ伏せる、out は横へたれる、turn は耳の穴を外へ向ける */
+export interface EarSet { back: number; out: number; turn: number }
+/** 首から先の持ち方。rise と nose は度、ほかはラジアン */
+export interface Carriage {
+  /** 首の上がりと、鼻先の下がり */
+  rise: number; nose: number;
+  /** 右を向く角度と、頭をかしげる角度 */
+  yaw: number; tilt: number;
+  ears: readonly [left: EarSet, right: EarSet];
+  /** くちびるの動き 0..1。upper は上くちびるを伸ばす、lower は下くちびるをゆるめる */
+  upper: number; lower: number;
+}
+const STILL: EarSet = { back: 0, out: 0, turn: 0 };
+const PLAIN = { yaw: 0, tilt: 0, ears: [STILL, STILL], upper: 0, lower: 0 } as const;
+/** 頭の枠の中での、耳の根元と、耳の伸びる向き */
+const EAR = (side: number): Vec3 => [0.047 * side, 0.004, -0.055];
+const EAR_WAY: Vec3 = norm([0, 0.135, -0.105]);
+
+function earFrame(head: Frame, side: number, e: EarSet): Frame {
+  const axis = (v: Vec3): Vec3 => {
+    let r = spun(v, EAR_WAY, -side * e.turn);
+    r = spun(r, [1, 0, 0], e.back);
+    return turn(head, spun(r, [0, 0, 1], -side * e.out));
+  };
+  return { o: place(head, EAR(side)), x: axis([1, 0, 0]), y: axis([0, 1, 0]), z: axis([0, 0, 1]) };
+}
+
+type Front = Pick<HorsePose, 'neck' | 'head' | 'face' | 'bit'>;
 /** 頭と首だけを、胴の枠と角度から求める */
-function headAndNeck(trunk: Frame, rise: number, nose: number): { neck: Frame[]; head: Frame; bit: [Vec3, Vec3] } {
-  const x = trunk.x;
+function headAndNeck(trunk: Frame, rise: number, nose: number, c: Omit<Carriage, 'rise' | 'nose'> = PLAIN): Front {
+  const up: Vec3 = [0, -1, 0];
+  // 首は根元から少しずつ曲がり、頭でいちばん横を向く
+  const link = (from: Vec3, a: number, l: number, share: number): { end: Vec3; x: Vec3 } => {
+    const way = c.yaw * share;
+    return { end: add(from, scale(spun([0, Math.sin(a), -Math.cos(a)], up, way), l)), x: way === 0 ? trunk.x : spun(trunk.x, up, way) };
+  };
   let p = place(trunk, NECK);
   const neck: Frame[] = [];
   BONE.neck.forEach((l, i) => {
-    const a = (rise + [-9, 3, 5][i]) * D2R;
-    const q: Vec3 = [p[0], p[1] + Math.sin(a) * l, p[2] - Math.cos(a) * l];
-    neck.push(boneFrame(p, q, x));
-    p = q;
+    const { end, x } = link(p, (rise + [-9, 3, 5][i]) * D2R, l, [0.28, 0.58, 0.84][i]);
+    neck.push(boneFrame(p, end, x));
+    p = end;
   });
-  const a = -nose * D2R;
-  const head = boneFrame(p, [p[0], p[1] + Math.sin(a), p[2] - Math.cos(a)], x);
-  return { neck, head, bit: [place(head, BIT(-1)), place(head, BIT(1))] };
+  const { end, x } = link(p, -nose * D2R, 1, 1);
+  let head = boneFrame(p, end, x);
+  if (c.tilt !== 0) head = { o: head.o, x: spun(head.x, head.y, c.tilt), y: head.y, z: spun(head.z, head.y, c.tilt) };
+  const lip = (move: Vec3): Frame => ({ ...head, o: place(head, move) });
+  const face = [earFrame(head, -1, c.ears[0]), earFrame(head, 1, c.ears[1]), lip([0, -0.014 * c.upper, 0.004 * c.upper]), lip([0, -0.004 * c.lower, 0.013 * c.lower])];
+  return { neck, head, face, bit: [place(head, BIT(-1)), place(head, BIT(1))] };
 }
+/** 体はそのままで、首から先だけを持ちかえる */
+export const carry = (p: HorsePose, c: Carriage): HorsePose => ({ ...p, ...headAndNeck(p.trunk, c.rise, c.nose, c) });
 
 const RISE: Curve = [[1, 50], [2, 47], [3, 38], [4, 25]];
 const NOSE: Curve = [[1, 58], [2, 56], [3, 48], [4, 38]];
@@ -315,9 +354,11 @@ export function toeOnGround(s: RunState, leg: LegPose): Vec3 {
   return [spot.side, toe[1], -spot.ground];
 }
 
-/** 骨の束の並び。胴・腰・骨盤・首 3 本・頭、つづいて脚が LEGS の順 */
-export const bonesOf = (p: HorsePose): Frame[] => [p.trunk, p.lumbar, p.pelvis, ...p.neck, p.head, ...p.legs.flatMap((l) => l.bones)];
+/** 骨の束の並び。胴・腰・骨盤・首 3 本・頭、つづいて脚が LEGS の順、終わりに顔 */
+export const bonesOf = (p: HorsePose): Frame[] => [p.trunk, p.lumbar, p.pelvis, ...p.neck, p.head, ...p.legs.flatMap((l) => l.bones), ...p.face];
 export const HEAD_BONE = 6;
+/** 顔の最初の骨。左の耳、右の耳、上くちびる、下くちびると続く */
+export const FACE_BONE = 29;
 /** 形を作るときの基準の姿勢。立って、首を中ほどの高さに置く */
 export function bindHorse(): HorsePose {
   const p = poseHorse(standing(), true);

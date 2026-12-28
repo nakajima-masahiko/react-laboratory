@@ -17,6 +17,7 @@ import { Runner } from '../race/runner';
 import { mountRace } from '../render/race-scene';
 import type { Eye, FrameRate, RaceView } from '../render/race-scene';
 import { RaceSound } from '../sound';
+import { soil } from '../stable/store';
 import { lessonOf } from './advice';
 import type { Aim } from './advice';
 
@@ -35,7 +36,8 @@ const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 const LINGER = 2.6;
 const MOST = 8;
 
-export function useRace() {
+/** aim は前のレースからの目標。画面を離れても残るように、外で持つ */
+export function useRace(aim: Aim | null, setAim: (aim: Aim | null) => void) {
   const host = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -54,8 +56,7 @@ export function useRace() {
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(() => readBest('field'));
   const [result, setResult] = useState<Result | null>(null);
-  const [aim, setAim] = useState<Aim | null>(null);
-  const goal = useRef<Aim | null>(null);
+  const goal = useRef(aim);
   const digesting = useRef(0);
   const [shot, setShot] = useState<ShotId | null>(null);
 
@@ -83,7 +84,7 @@ export function useRace() {
       setAim(goal.current);
     };
     digesting.current = window.setTimeout(next);
-  }, [runner]);
+  }, [runner, setAim]);
   useEffect(() => () => clearTimeout(digesting.current), []);
 
   useEffect(() => {
@@ -103,6 +104,7 @@ export function useRace() {
       if (mode === 'field') setBest(top);
       setResult({ time: s.finish, best: top, record, rate, mode, place: placeOf(field, 0), before: goal.current });
       digest(field);
+      soil(runner.pair.horse.id);
       // 1 頭の練習には、着順の発表がない
       go(mode === 'field' ? 'judge' : 'result');
       if (mode === 'field') sound.tune(placeOf(field, 0) === 1);

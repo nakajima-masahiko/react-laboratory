@@ -74,7 +74,7 @@ export class Strands {
       if (tint) color.set(tint(s, r / (rows - 1)), i * 3);
       if (r === rows - 1) continue;
       const j = (s * rows + r) * around + ((a + 1) % around);
-      index.push(i, j, i + around, j, j + around, i + around);
+      index.push(i, i + around, j, j, i + around, j + around);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', this.pos);

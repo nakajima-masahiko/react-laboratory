@@ -50,6 +50,13 @@ export const local = (f: Frame, p: Vec3): Vec3 => {
   return [dot(d, f.x), dot(d, f.y), dot(d, f.z)];
 };
 
+/** 軸 axis（長さ 1）のまわりに回す */
+export const spun = (v: Vec3, axis: Vec3, angle: number): Vec3 => {
+  if (angle === 0) return v;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  return add(add(scale(v, c), scale(cross(axis, v), s)), scale(axis, dot(axis, v) * (1 - c)));
+};
+
 /** 鼻先が上がる向きの傾き pitch、右へ傾く roll（ラジアン） */
 export function pitched(o: Vec3, pitch: number, roll = 0): Frame {
   const [c, s, cr, sr] = [Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll)];

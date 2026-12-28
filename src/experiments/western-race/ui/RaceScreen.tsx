@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { Aim } from './advice';
 import { Controls } from './Controls';
 import { PauseMenu, ResultCard } from './Menus';
 import { RaceHud } from './RaceHud';
@@ -7,8 +8,8 @@ import { StartMenu } from './StartMenu';
 import { useRace } from './use-race';
 
 /** 800m のレースの画面 */
-export function RaceScreen({ onLab }: { onLab: () => void }) {
-  const { host, button, card, ui } = useRace();
+export function RaceScreen({ aim, onAim, onLab, onStable }: { aim: Aim | null; onAim: (aim: Aim | null) => void; onLab: () => void; onStable: () => void }) {
+  const { host, button, card, ui } = useRace(aim, onAim);
   const { status, phase } = ui;
   const riding = phase === 'race' || phase === 'pause';
   return (
@@ -28,7 +29,7 @@ export function RaceScreen({ onLab }: { onLab: () => void }) {
         <button type="button" onClick={ui.toggleSound} aria-pressed={!ui.muted} aria-label="音">{ui.muted ? '音なし' : '音あり'}</button>
         {status === 'ready' && <output className="wr-rate" aria-label="毎秒のコマ数">{Math.round(ui.fps)} fps</output>}
       </div>
-      {status === 'ready' && phase === 'menu' && <StartMenu ui={ui} card={card} onLab={onLab} />}
+      {status === 'ready' && phase === 'menu' && <StartMenu ui={ui} card={card} onLab={onLab} onStable={onStable} />}
       {phase === 'pause' && <PauseMenu ui={ui} />}
       {phase === 'judge' && <JudgeCall ui={ui} field={ui.field} />}
       {phase === 'replay' && <ReplayBar ui={ui} />}
