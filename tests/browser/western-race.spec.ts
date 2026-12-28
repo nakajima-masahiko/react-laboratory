@@ -162,9 +162,9 @@ for (const viewport of SIZES) {
 
     const drift = page.getByLabel('ずれの測定').locator('[data-ok="true"]');
     await expect(drift).toHaveCount(4);
-    await page.getByLabel('騎手').selectOption('サム');
-    await page.getByLabel('馬', { exact: true }).selectOption('ハニー');
-    await expect(page.getByLabel('騎手')).toHaveValue('sam');
+    await page.getByRole('combobox', { name: '騎手' }).selectOption('サム');
+    await page.getByRole('combobox', { name: '馬' }).selectOption('ハニー');
+    await expect(page.getByRole('combobox', { name: '騎手' })).toHaveValue('sam');
     for (const name of ['正面', '斜め後ろ', '1/10', '骨格']) {
       await page.getByRole('button', { name, exact: true }).click();
       await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');

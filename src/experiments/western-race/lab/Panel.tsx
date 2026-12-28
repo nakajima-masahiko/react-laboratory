@@ -28,7 +28,7 @@ function Pick<T extends { id: string; name: string }>({ label, items, value, onC
   return (
     <label className="wr-pick">
       <span className="wr-label">{label}</span>
-      <select value={value.id} onChange={(e) => { const hit = items.find((i) => i.id === e.target.value); if (hit) onChoose(hit); }}>
+      <select aria-label={label} value={value.id} onChange={(e) => { const hit = items.find((i) => i.id === e.target.value); if (hit) onChoose(hit); }}>
         {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
       </select>
     </label>
