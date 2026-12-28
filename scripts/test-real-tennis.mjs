@@ -7,13 +7,15 @@ const root = new URL('../src/experiments/real-tennis/', import.meta.url);
 const load = (path) => import(new URL(path, root).href);
 const { solveShot, predictPath } = await load('game/ball.ts');
 const { Tennis, IDEAL_LEAD, SIMPLE_LEAD, CUE_SPAN, CHARGE_TIME, recovery } = await load('game/engine.ts');
+const { REACH } = await load('game/fighter.ts');
+const { Rig } = await load('render/rig.ts');
 const { Habits, chooseShot } = await load('game/rival.ts');
 const { playMatch: playPolicy } = await import('../harness/real-tennis/play.mjs');
 const { Score } = await load('game/score.ts');
 const { contactOffset } = await load('game/contact.ts');
 const { inServiceBox } = await load('game/court.ts');
 const { handmadeSet, STROKES } = await load('motion/library.ts');
-const { poseAt, solveSkeleton, indexAtTime, timeAtIndex } = await load('motion/skeleton.ts');
+const { BODY, poseAt, solveSkeleton, indexAtTime, timeAtIndex } = await load('motion/skeleton.ts');
 const { jointsAt, musclesAt } = await load('motion/anatomy.ts');
 const { excess } = await load('motion/joints.ts');
 const { racketAt } = await load('motion/racket.ts');
@@ -587,4 +589,41 @@ test('駆け引き: 「つよい」相手には、同じ打ち方の繰り返し
       assert.ok(v < smart - 0.08, `${style} ${p}: ${v} / ${smart}`);
     }
   }
+});
+
+test('当たり: ラケットが球に届いている時だけ当たり、空振りした球は打ち直せない', () => {
+  let [hits, stretched, misses] = [0, 0, 0];
+  for (const style of ['power', 'counter']) for (let seed = 1; seed <= 6; seed++) {
+    const t = new Tennis(set, set, seed * 31);
+    t.start({ mode: 'match', difficulty: 'hard', games: 2, assist: true, skill: true, style });
+    const rigs = [new Rig(), new Rig()];
+    const missed = [false, false];
+    for (let i = 0; i < 120 * 900 && t.phase !== 'over'; i++) {
+      if (t.phase === 'serve' && t.server === 0) { t.hold('drive', { x: 0, y: 0 }); t.letFly(); }
+      const left = t.cueLeft;
+      if (left !== null && left < 0.5 && !t.charge && !t.tapped) t.hold(['drive', 'slice', 'drop'][(seed + t.rally) % 3], { x: 0.5, y: 0 });
+      if (t.charge && left !== null && left <= 0) { t.charge.power = 0.6; t.letFly(); }
+      t.tick();
+      rigs.forEach((r, k) => r.update(t.fighters[k], t.time, 1 / 120, t.phase, null));
+      for (const e of t.events) {
+        if (e.type === 'miss') { misses++; missed[e.side] = true; }
+        if (e.type !== 'hit') continue;
+        // 新しいサーブからは、別の球として数え直す
+        if (e.rally === 1) { missed.fill(false); continue; }
+        assert.ok(!missed[e.side], `空振りの後に当たった: ${style} ${seed}`);
+        missed[1 - e.side] = false;
+        const f = t.fighters[e.side];
+        const { s, racket } = rigs[e.side].update(f, f.swing.at, 1e-4, t.phase, null);
+        const c = s.handR.map((v, k) => v + racket.shaft[k] * BODY.racket);
+        const gap = Math.hypot(f.x + c[0] * f.sign - e.at[0], c[1] - e.at[1], f.z + c[2] * f.sign - e.at[2]);
+        assert.ok(gap < 0.35, `${style} ${seed} ${f.swing.stroke}: ラケットの中心と球が ${gap.toFixed(2)} m 離れている`);
+        hits++;
+        const off = Math.hypot(f.x - f.swing.x, f.z - f.swing.z);
+        assert.ok(off <= REACH + 0.05);
+        if (off > 0.45) stretched++;
+      }
+      t.events = [];
+    }
+  }
+  assert.ok(hits > 200 && stretched > 5 && misses > 5, `${hits} / ${stretched} / ${misses}`);
 });

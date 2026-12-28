@@ -5,7 +5,7 @@ import { STEP, predictPath, solveShot, spinVector, stepBall } from './ball';
 import type { BallState, PathPoint } from './ball';
 import type { MotionSet } from './contact';
 import { COURT, inServiceBox, inSingles } from './court';
-import { createFighter, moveFighter, runTo, rushed } from './fighter';
+import { REACH, createFighter, moveFighter, runTo, rushed } from './fighter';
 import type { Fighter, HitPlan, ShotType, Swing } from './fighter';
 import { Habits, STYLES, chooseShot } from './rival';
 import type { RivalStyle } from './rival';
@@ -608,7 +608,7 @@ export class Tennis {
       if (this.lesson >= 0 && this.tap && !this.tap.early) this.lesson++;
     }
     const miss = Math.hypot(f.x - s.x, f.z - s.z);
-    if (miss > (easy ? 1.3 : f.side === 1 ? 0.8 : 0.95)) {
+    if (miss > REACH) {
       this.events.push({ type: 'miss', side: f.side });
       return;
     }
@@ -815,7 +815,8 @@ export class Tennis {
     if (human && !tilted) this.aimHeld = false;
     const stick = human && tilted && !(this.assist && this.aimHeld);
     if (receiving) {
-      if (this.time < f.reactAt) {
+      // 空振りした球は、もう過ぎている。古い予定のまま振り直さない
+      if (f.swing?.done || this.time < f.reactAt) {
         moveFighter(f, 0, 0, STEP);
         return;
       }

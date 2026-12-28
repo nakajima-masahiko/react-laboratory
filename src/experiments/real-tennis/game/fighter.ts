@@ -2,6 +2,9 @@ import type { StrokeId, Vec3 } from '../motion/types';
 import type { MotionSet } from './contact';
 import type { Side } from './score';
 
+/** 立つ位置がこの距離 (m) までずれていても、踏み込んで腕を伸ばせば届く。描画の踏み込みと同じ範囲で、超えたら空振り */
+export const REACH = 0.8;
+
 export type ShotType = 'drive' | 'slice' | 'drop' | 'lob';
 
 /** どこで・いつ・どの打ち方で打つか */
