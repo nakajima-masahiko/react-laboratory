@@ -17,10 +17,10 @@ export function RaceScreen({ onLab }: { onLab: () => void }) {
       {phase === 'menu' && (
         <header className="wr-head">
           <Link to="/">← ホーム</Link>
-          <h2>西部直線競馬 <small>8頭で競う800m</small></h2>
+          <h2>Sunset Derby <small>サンセットダービー・8頭で競う800m</small></h2>
         </header>
       )}
-      {riding && <RaceHud field={ui.field} />}
+      {riding && <RaceHud field={ui.field} goal={ui.aim?.goal ?? null} />}
       {phase === 'race' && ui.race.finish === null && <Controls race={ui} push={button} />}
       <div className="wr-tools">
         {phase === 'race' && <button type="button" onClick={ui.pause} aria-label="一時停止">Ⅱ</button>}

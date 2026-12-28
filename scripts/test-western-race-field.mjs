@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階3）: 8 頭のレースの決まりの試験 */
+/** Sunset Derby（段階3）: 8 頭のレースの決まりの試験 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closest, load, race, skilled } from './western-race-field-kit.mjs';

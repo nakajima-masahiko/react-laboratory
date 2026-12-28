@@ -8,7 +8,7 @@ import { clock, hintFor } from './hints';
 const along = (x: number): string => `${(Math.min(LENGTH, Math.max(0, x)) / LENGTH) * 100}%`;
 
 /** 上の帯: 順位、時計、全頭がコースのどこにいるか、体力 */
-export function RaceHud({ field }: { field: Field }) {
+export function RaceHud({ field, goal }: { field: Field; /** 前のレースから持ち越した目標 */ goal: string | null }) {
   const race = field.entries[0].state;
   const many = field.entries.length > 1;
   const gone = Math.min(LENGTH, Math.max(0, progress(race)));
@@ -37,6 +37,7 @@ export function RaceHud({ field }: { field: Field }) {
           </div>
           <b>{Math.round(race.stamina)}</b>
         </div>
+        {goal && <p className="wr-aim" data-testid="aim"><b>目標</b>{goal}</p>}
         {many && race.t < 0 && <GroundMap ground={field.ground} start={race.run.y} />}
       </div>
       {hint && <p className="wr-hint" data-testid="hint" role="status" data-wait={many && race.t < 0} data-big={race.t < 1.3 || race.finish !== null}>{hint}</p>}

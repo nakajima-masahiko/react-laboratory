@@ -3,8 +3,8 @@ import { standings } from '../race/field';
 import type { Field } from '../race/field';
 import { STYLES } from '../race/horses';
 import { progress } from '../race/race';
-import type { RaceState } from '../race/race';
-import { adviceFor, clock } from './hints';
+import { ReviewPanel } from './ReviewPanel';
+import { clock } from './hints';
 import type { RaceControls } from './use-race';
 
 export function PauseMenu({ ui }: { ui: RaceControls }) {
@@ -19,11 +19,6 @@ export function PauseMenu({ ui }: { ui: RaceControls }) {
     </section>
   );
 }
-
-const rhythm = ({ taps }: RaceState): string => {
-  const all = Object.values(taps).reduce((a, b) => a + b, 0);
-  return all === 0 ? '–' : `${Math.round(((taps.just + taps.good) / all) * 100)}%`;
-};
 
 /** 着順。まだ走っている馬は、残りの距離を出す */
 function Order({ field }: { field: Field }) {
@@ -47,21 +42,22 @@ function Order({ field }: { field: Field }) {
 export function ResultCard({ ui }: { ui: RaceControls }) {
   const { result } = ui;
   if (!result) return null;
-  const { rate, state, mode, place } = result;
+  const { rate, mode, place, review, before } = result;
   return (
     <section className="wr-card wr-card--result" role="dialog" aria-label="結果">
       <div className="wr-goal">
         {mode === 'field' && <p className="wr-rank" data-testid="rank"><b>{place}</b> 着{place === 1 && <em>優勝！</em>}</p>}
         <p className="wr-time" data-testid="time"><b>{clock(result.time)}</b> 秒{result.record && <em>いちばん速い時計！</em>}</p>
       </div>
-      {mode === 'field' && <Order field={ui.field} />}
-      <dl>
-        <div><dt>いちばん速い時計</dt><dd>{clock(result.best)} 秒</dd></div>
-        <div><dt>拍が合った割合</dt><dd>{rhythm(state)}</dd></div>
-        <div><dt>残った体力</dt><dd>{Math.round(state.stamina)}%</dd></div>
-        {rate && <div data-testid="rate"><dt>画面の速さ</dt><dd>平均 {Math.round(rate.mean)}・最低 {Math.round(rate.worst)} fps</dd></div>}
-      </dl>
-      <p>{adviceFor(state, mode === 'field' ? place : null)}</p>
+      {review === undefined ? <p className="wr-review" role="status">走りをふり返っています…</p> : review && <ReviewPanel review={review} place={place} before={before} />}
+      <div className="wr-score">
+        {mode === 'field' && <Order field={ui.field} />}
+        <dl>
+          <div><dt>いちばん速い時計</dt><dd>{clock(result.best)} 秒</dd></div>
+          {review && <div><dt>この組の手本の時計</dt><dd>約 {review.ideal.toFixed(1)} 秒</dd></div>}
+          {rate && <div data-testid="rate"><dt>画面の速さ</dt><dd>平均 {Math.round(rate.mean)}・最低 {Math.round(rate.worst)} fps</dd></div>}
+        </dl>
+      </div>
       <div className="wr-card__go">
         <button type="button" className="wr-go" onClick={ui.again}>もう一度走る</button>
         <button type="button" onClick={ui.replay}>リプレイ</button>

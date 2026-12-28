@@ -87,7 +87,7 @@ for (const viewport of SIZES) {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
     await race.getByRole('link', { name: '← ホーム' }).click();
-    await expect(page.getByRole('heading', { name: /西部直線競馬/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Sunset Derby/ })).toBeVisible();
   });
 }
 
@@ -111,6 +111,11 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   await expect(page.getByTestId('judge')).toContainText('1着');
   await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 60_000 });
   await expect(page.getByTestId('rank')).toHaveText(/^[1-8] 着/);
+  // 一度も追わずに走ったので、次は追うように教える
+  await expect(page.getByTestId('lesson')).toHaveAttribute('data-lever', 'pace');
+  await expect(page.getByTestId('lesson')).toContainText('「追う」をもっと使う');
+  await expect(page.getByRole('list', { name: '操作ごとの採点' }).getByRole('listitem')).toHaveCount(4);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
   const order = page.getByTestId('order').getByRole('listitem');
   await expect(order).toHaveCount(8);
   await expect(order.filter({ hasText: /ミッドナイト.*マテオ/ })).toHaveAttribute('data-own', 'true');
@@ -134,6 +139,8 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   await page.getByRole('button', { name: 'もう一度走る' }).click();
   await expect(race).toHaveAttribute('data-phase', 'race');
   await expect(page.getByTestId('left')).toHaveText('800');
+  // 直すところが、次のレースの目標になる
+  await expect(page.getByTestId('aim')).toContainText('大通りでは毎回');
   expect(errors).toEqual([]);
 });
 

@@ -83,7 +83,7 @@ onChange={(range) => {
 
 世界座標に残る遠近のゆがみ、`@mediapipe/tasks-vision` の wasm の配信方法などは [real-tennis の README](../src/experiments/real-tennis/README.md#動画の取り込みで分かっていること再調査しないために) にまとめている。
 
-## Three.js で骨つきの体と服を手続きで作る（西部直線競馬）
+## Three.js で骨つきの体と服を手続きで作る（Sunset Derby）
 
 動きと描画の分け方、蹄を滑らせない方法、走りの数値の出どころは [western-race の README](../src/experiments/western-race/README.md) にまとめている。
 

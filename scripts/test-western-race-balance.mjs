@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階3・4）: 自動で多数のレースを回し、1 頭や 1 人だけが勝ち続けないことを確かめる */
+/** Sunset Derby（段階3・4）: 自動で多数のレースを回し、1 頭や 1 人だけが勝ち続けないことを確かめる */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closest, load, race } from './western-race-field-kit.mjs';

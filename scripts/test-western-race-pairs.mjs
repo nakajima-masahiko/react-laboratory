@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階4）: 騎手 6 人と馬 8 頭の、48 通りの組の試験 */
+/** Sunset Derby（段階4）: 騎手 6 人と馬 8 頭の、48 通りの組の試験 */
 import './ts-resolve.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

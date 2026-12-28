@@ -317,7 +317,7 @@
 .wr-card .wr-card__go button { min-height: 52px; }
 .wr-card .wr-keys { margin: 12px 0 0; color: var(--wr-soft); font-size: 12px; }
 @media (pointer: coarse) { .wr-keys { display: none; } }
-.wr-card--result { right: calc(env(safe-area-inset-right) + 24px); left: auto; width: min(390px, calc(100vw - 24px)); transform: none; }
+.wr-card--result { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 84px - env(safe-area-inset-top)); padding-bottom: 0; background: rgba(46, 24, 18, 0.92); }
 .wr-time b { font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .wr-time em { margin-left: 12px; color: var(--wr-accent); font-style: normal; font-weight: 700; }
 .wr-card dl { margin: 0 0 12px; }
@@ -328,7 +328,6 @@
 @media (max-width: 760px) {
   .wr-hud { top: calc(env(safe-area-inset-top) + 62px); width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
   .wr-hint { top: 200px; font-size: 15px; }
-  .wr-card--result { right: 12px; }
 }
 @media (max-width: 480px) {
   .wr-kmh { display: none; }
@@ -358,7 +357,6 @@
   .wr-card .wr-card__go button { min-height: 44px; }
   .wr-order { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; font-size: 12px; white-space: nowrap; }
   .wr-order li { gap: 5px; padding: 1px 3px; }
-  .wr-card--result .wr-card__go { position: sticky; bottom: -10px; padding: 6px 0; background: #3d221a; }
   .wr-order small { display: none; }
 }
 
@@ -464,4 +462,82 @@
   .wr-call ol { min-height: 112px; }
   .wr-call li { height: 28px; font-size: 14px; }
   .wr-call li small { font-size: 11px; }
+}
+
+/* --- 走りのふり返り --- */
+.wr-aim { margin: 0; font-size: 13px; line-height: 1.35; white-space: normal; }
+.wr-aim b { margin-right: 8px; padding: 1px 6px; border-radius: 4px; background: var(--wr-accent); color: var(--wr-on-accent); font-size: 11px; }
+.wr-lesson { margin-bottom: 12px; padding: 11px 14px; border-left: 4px solid var(--wr-accent); border-radius: 4px 10px 10px 4px; background: rgba(255, 180, 87, 0.14); }
+.wr-lesson[data-lever='none'] { border-color: var(--wr-good); }
+.wr-lesson > small { color: var(--wr-accent); font-weight: 700; }
+.wr-lesson h3 { margin: 0 0 5px; font-size: 21px; line-height: 1.3; }
+.wr-card .wr-lesson p { margin: 0 0 5px; font-size: 15px; line-height: 1.55; }
+.wr-lesson__next { margin-right: 8px; color: var(--wr-accent); }
+.wr-card .wr-lesson .wr-lesson__gain { margin: 0; }
+.wr-lesson__gain b { font-size: 19px; }
+.wr-card .wr-review__before { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 0 8px; font-size: 13px; }
+.wr-review__before b { color: var(--wr-soft); font-weight: 400; }
+.wr-review__before em { font-style: normal; font-weight: 700; }
+.wr-card .wr-review__note { margin: 6px 0 12px; color: var(--wr-soft); font-size: 11px; }
+.wr-chart { margin: 0 0 10px; }
+.wr-chart figcaption { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: flex-end; margin-bottom: 4px; font-size: 12px; }
+.wr-chart figcaption i { display: inline-block; width: 18px; height: 0; margin-right: 5px; border-top: 3px solid var(--wr-accent); vertical-align: middle; }
+.wr-chart figcaption i[data-key='model'] { border-top: 2px dashed var(--wr-ink); }
+.wr-chart figcaption i[data-key='spur'] { width: 0; border: 6px solid transparent; border-top: 0; border-bottom: 10px solid var(--wr-ink); }
+.wr-chart figcaption i[data-key='rein'] { border-top: 5px solid var(--wr-soft); }
+.wr-plot { position: relative; }
+.wr-plot > svg { display: block; overflow: visible; width: 100%; height: 118px; border-bottom: 1px solid var(--wr-line); background: rgba(255, 236, 210, 0.05); }
+.wr-plot svg svg { overflow: visible; }
+.wr-plot--beats { margin-top: 12px; }
+.wr-plot--beats > svg { height: 54px; }
+.wr-plot__name { position: absolute; top: 3px; left: 5px; color: var(--wr-soft); font-size: 11px; line-height: 1.2; pointer-events: none; }
+.wr-plot__name--low { top: auto; bottom: 3px; }
+.wr-plot__note { position: absolute; bottom: 9px; margin: 0 4px 0 12px; font-size: 12px; font-weight: 700; }
+.wr-plot__focus { fill: rgba(255, 180, 87, 0.13); }
+.wr-plot__rule { stroke: var(--wr-line); }
+.wr-plot polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.wr-plot__own { stroke: var(--wr-accent); stroke-width: 3; }
+.wr-plot__model { stroke: var(--wr-ink); stroke-dasharray: 6 5; stroke-width: 1.5; }
+.wr-plot__rein { fill: var(--wr-soft); }
+.wr-plot__spur { fill: var(--wr-ink); stroke: var(--wr-on-accent); stroke-width: 2; paint-order: stroke; }
+.wr-plot__out { fill: var(--wr-bad); stroke: var(--wr-on-accent); stroke-width: 2; }
+.wr-plot__band { fill: rgba(168, 224, 138, 0.16); }
+.wr-plot__hit { fill: var(--wr-good); stroke: var(--wr-on-accent); }
+.wr-plot__miss { fill: none; stroke: var(--wr-bad); stroke-linecap: round; stroke-width: 2.5; }
+.wr-zones { display: flex; margin: 5px 0 0; padding: 0; list-style: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wr-zones li { flex-basis: 0; min-width: 0; border-left: 1px solid var(--wr-line); text-align: center; }
+.wr-zones li:first-child { border: 0; }
+.wr-zones :is(b, span, small) { display: block; white-space: nowrap; }
+.wr-zones small { color: var(--wr-soft); font-size: 11px; }
+.wr-marks { margin: 0; padding: 0; list-style: none; }
+.wr-marks li { display: flex; gap: 10px; align-items: center; padding: 5px 8px; border-top: 1px solid var(--wr-line); }
+.wr-marks li[data-top='true'] { background: rgba(255, 180, 87, 0.14); }
+.wr-marks li > b { width: 22px; color: var(--wr-good); font-size: 20px; line-height: 1; text-align: center; }
+.wr-marks li[data-grade='near'] > b { color: var(--wr-ink); }
+.wr-marks li[data-grade='fix'] > b { color: var(--wr-bad); }
+.wr-marks li > span { flex: 1; font-weight: 600; }
+.wr-marks small { display: block; color: var(--wr-soft); font-size: 12px; font-weight: 400; }
+.wr-marks em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wr-card--result .wr-card__go { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px; padding: 8px 20px 14px; background: #3d221a; }
+/* 広い画面では、左にふり返り、右に着順を並べ、送らずに全部見せる */
+@media (min-width: 900px) and (min-height: 521px) {
+  .wr-card--result { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 24px; bottom: calc(env(safe-area-inset-bottom) + 14px); width: min(1040px, calc(100vw - 32px)); }
+  .wr-card--result .wr-review { grid-row: 1 / 4; grid-column: 1; }
+  .wr-card--result :is(.wr-goal, .wr-score, .wr-card__go) { grid-column: 2; }
+  .wr-card--result .wr-card__go { margin: 0; padding: 8px 0 16px; background: none; }
+}
+@media (max-width: 480px), (max-height: 520px) {
+  .wr-lesson h3 { font-size: 18px; }
+  .wr-card .wr-lesson p { font-size: 14px; }
+  .wr-plot__hit { r: 3px; }
+  .western-race .wr-card--result .wr-card__go button { flex: 1 1 60px; min-height: 48px; padding: 0 4px; font-size: 14px; }
+  .wr-zones { font-size: 11px; letter-spacing: -0.03em; }
+  .wr-zones small { font-size: 10px; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .western-race .wr-card--result { max-height: calc(100dvh - 20px); }
+  .wr-card--result .wr-card__go { margin: 0 -14px; padding: 6px 14px 8px; }
+  .wr-aim { font-size: 12px; }
+  .wr-card.wr-card--result { padding-bottom: 0; }
+  .western-race .wr-hint[data-wait='true'] { top: 50%; }
 }

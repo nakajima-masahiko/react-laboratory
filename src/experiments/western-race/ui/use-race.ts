@@ -8,17 +8,26 @@ import { allHome, placeOf } from '../race/field';
 import type { Field } from '../race/field';
 import { stopped } from '../race/race';
 import type { Pair } from '../race/pair';
-import type { Act, RaceState } from '../race/race';
+import type { Act } from '../race/race';
 import { Rerun } from '../race/rerun';
 import type { ShotId } from '../race/rerun';
+import { reviewing } from '../race/review';
+import type { Review } from '../race/review';
 import { Runner } from '../race/runner';
 import { mountRace } from '../render/race-scene';
 import type { Eye, FrameRate, RaceView } from '../render/race-scene';
 import { RaceSound } from '../sound';
+import { lessonOf } from './advice';
+import type { Aim } from './advice';
 
 export type Phase = 'menu' | 'race' | 'pause' | 'judge' | 'result' | 'replay';
 export type Status = 'loading' | 'ready' | 'error';
-export interface Result { time: number; best: number; record: boolean; rate: FrameRate | null; state: RaceState; mode: Mode; place: number }
+export interface Result { time: number; best: number; record: boolean; rate: FrameRate | null; mode: Mode; place: number;
+  /** 走りのふり返り。計算している間は undefined */
+  review?: Review | null;
+  /** このレースで目ざしていた、前のレースからの目標 */
+  before: Aim | null;
+}
 
 /** レースごとに変わる種 */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
@@ -45,6 +54,9 @@ export function useRace() {
   const [muted, setMuted] = useState(false);
   const [best, setBest] = useState(() => readBest('field'));
   const [result, setResult] = useState<Result | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
+  const goal = useRef<Aim | null>(null);
+  const digesting = useRef(0);
   const [shot, setShot] = useState<ShotId | null>(null);
 
   const go = useCallback((to: Phase) => {
@@ -57,6 +69,22 @@ export function useRace() {
   }, [runner, sound]);
   /** 結果の札へ。リプレイの後は、走り終えたレースの姿に戻す */
   const toResult = useCallback(() => { setField(runner.field); go('result'); }, [runner, go]);
+
+  /** 走りをふり返る。画面が止まらないよう、走らせ直しを 1 回ずつ間をあけて進める */
+  const digest = useCallback((field: Field) => {
+    const work = reviewing(runner.marks, runner.presses, field);
+    const next = () => {
+      const { done, value } = work.next();
+      if (!done) { digesting.current = window.setTimeout(next); return; }
+      const review = value ?? null;
+      setResult((r) => r && { ...r, review });
+      const lesson = review && lessonOf(review);
+      goal.current = lesson && review ? { lever: lesson.lever, goal: lesson.goal, gain: review.gain[lesson.lever] } : null;
+      setAim(goal.current);
+    };
+    digesting.current = window.setTimeout(next);
+  }, [runner]);
+  useEffect(() => () => clearTimeout(digesting.current), []);
 
   useEffect(() => {
     const element = host.current;
@@ -73,7 +101,8 @@ export function useRace() {
       if (record) saveBest(mode, s.finish);
       const top = record ? s.finish : old;
       if (mode === 'field') setBest(top);
-      setResult({ time: s.finish, best: top, record, rate, state: s, mode, place: placeOf(field, 0) });
+      setResult({ time: s.finish, best: top, record, rate, mode, place: placeOf(field, 0), before: goal.current });
+      digest(field);
       // 1 頭の練習には、着順の発表がない
       go(mode === 'field' ? 'judge' : 'result');
       if (mode === 'field') sound.tune(placeOf(field, 0) === 1);
@@ -99,7 +128,7 @@ export function useRace() {
       console.error(e);
       queueMicrotask(() => fail('3D 表示を開始できませんでした。WebGL に対応したブラウザでお試しください。'));
     }
-  }, [runner, sound, attempt, go, toResult]);
+  }, [runner, sound, attempt, go, toResult, digest]);
   useEffect(() => () => sound.dispose(), [sound]);
 
   // 組を選ぶ札に隠れない所へ、馬を置く
@@ -122,6 +151,7 @@ export function useRace() {
   /** 用意してある 8 頭のレースを始める。一度走った後なら、新しい路面で並び直す */
   const run = useCallback((mode: Mode, fresh: boolean) => {
     shown.current = false;
+    clearTimeout(digesting.current);
     if (fresh) runner.restart(newSeed(), mode === 'solo');
     sound.start();
     setField(runner.field);
@@ -199,7 +229,7 @@ export function useRace() {
   }, [phase, pause, resume, press, steer, rein, look]);
 
   const ui = {
-    status, error, phase, field, race: field.entries[0].state, fps, pair, eye, muted, best, result, shot,
+    status, error, phase, field, race: field.entries[0].state, fps, pair, eye, muted, best, result, aim, shot,
     retry: () => { setStatus('loading'); setError(''); setAttempt((n) => n + 1); },
     toggleSound: () => { sound.mute(!muted); setMuted(!muted); },
     choose, start, practice, again, pause, resume, toMenu, toResult, replay, nextShot, press, steer, rein, look,
