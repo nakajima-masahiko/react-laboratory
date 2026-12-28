@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GALLOP, settled } from '../motion/gait';
 import { poseHorse } from '../motion/horse';
 import { BALL, poseRider } from '../motion/rider';
-import type { RiderPose } from '../motion/rider';
+import type { Build, RiderPose } from '../motion/rider';
 import { add, at, mix, mixV, norm, place, scale, sub } from '../motion/vec';
 import type { Frame, Vec3 } from '../motion/vec';
 import type { Rider } from '../riders';
@@ -19,20 +19,27 @@ import type { Paint } from './sculpt';
 const BALLF = -BALL[2];
 
 /** 骨の並び */
-const PELVIS = 0;
+export const PELVIS = 0;
 const BELLY = 1;
 const CHEST = 2;
 const NECK = 3;
 const HEAD = 4;
 const ARM = (i: number) => 5 + i;
 const FORE = (i: number) => 7 + i;
-const HAND = (i: number) => 9 + i;
+export const HAND = (i: number) => 9 + i;
 const THIGH = (i: number) => 11 + i;
 const SHIN = (i: number) => 13 + i;
 const FOOT = (i: number) => 15 + i;
 const bonesOf = (p: RiderPose): Frame[] => [p.pelvis, p.belly, p.chest, p.neck, p.head, ...p.upperArm, ...p.foreArm, ...p.hand, ...p.thigh, ...p.shin, ...p.foot];
 
 const SOFT = (b: number): number => (b <= CHEST ? 0.05 : b === NECK || b === HEAD ? 0.02 : b < HAND(0) ? 0.018 : b < THIGH(0) ? 0.006 : b < FOOT(0) ? 0.022 : 0.012);
+
+/** 襲歩で走っているときの、真ん中の姿勢 */
+function riding(b: Build): RiderPose {
+  const run = settled(16);
+  const horse = poseHorse({ ...run, g: GALLOP }, true);
+  return poseRider(b, run, horse, horse);
+}
 
 export class RiderModel {
   readonly armature: Armature;
@@ -42,12 +49,9 @@ export class RiderModel {
   /** まだ作っていない部品。重いので、小分けに進められるようにする */
   private readonly rest: (() => void)[] = [];
 
-  /** coarse は、ます目の倍率。2 より大きいと、離れて見る相手の騎手用の粗い形になる。later なら部品は work で作る */
-  constructor(rider: Pick<Rider, 'build' | 'look'>, coarse = 1, later = false) {
+  /** coarse は、ます目の倍率。2 より大きいと、離れて見る相手の騎手用の粗い形になる。later なら部品は work で作る。p は形を起こす姿勢 */
+  constructor(rider: Pick<Rider, 'build' | 'look'>, coarse = 1, later = false, p = riding(rider.build)) {
     const { build: b, look } = rider;
-    const run = settled(16);
-    const horse = poseHorse({ ...run, g: GALLOP }, true);
-    const p = poseRider(b, run, horse, horse);
     this.armature = new Armature(bonesOf(p));
     const J = p.joints;
     const sw = b.shoulderWide;

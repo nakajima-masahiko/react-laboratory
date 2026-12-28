@@ -106,7 +106,10 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'マテオ' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'ミッドナイト' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '走る', exact: true }).click();
-  await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 800_000 });
+  // ゴールの後は、判定人が着順を告げてから結果へ移る
+  await expect(race).toHaveAttribute('data-phase', 'judge', { timeout: 800_000 });
+  await expect(page.getByTestId('judge')).toContainText('1着');
+  await expect(race).toHaveAttribute('data-phase', 'result', { timeout: 60_000 });
   await expect(page.getByTestId('rank')).toHaveText(/^[1-8] 着/);
   const order = page.getByTestId('order').getByRole('listitem');
   await expect(order).toHaveCount(8);
@@ -116,6 +119,18 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   expect(await page.evaluate(() => Number(localStorage.getItem('western-race:best-field')))).toBeCloseTo(time, 1);
   // 練習の時計とは混ざらない
   expect(await page.evaluate(() => localStorage.getItem('western-race:best'))).toBeNull();
+  // リプレイを場面ごとに送り、見終えても結果は変わらない
+  const placed = await page.getByTestId('order').textContent();
+  await page.getByRole('button', { name: 'リプレイ' }).click();
+  await expect(race).toHaveAttribute('data-phase', 'replay');
+  await expect(page.getByTestId('replay')).toContainText('号砲');
+  for (const title of ['牧場', '大通り', 'ゴール']) {
+    await page.getByRole('button', { name: '次の場面' }).click();
+    await expect(page.getByTestId('replay')).toContainText(title);
+  }
+  await page.getByRole('button', { name: '結果へ戻る' }).click();
+  await expect(race).toHaveAttribute('data-phase', 'result');
+  await expect(page.getByTestId('order')).toHaveText(placed ?? '');
   await page.getByRole('button', { name: 'もう一度走る' }).click();
   await expect(race).toHaveAttribute('data-phase', 'race');
   await expect(page.getByTestId('left')).toHaveText('800');

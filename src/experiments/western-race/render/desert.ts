@@ -152,20 +152,20 @@ export function rock(seed: number): THREE.BufferGeometry {
   return g;
 }
 
-/** 砂ぼこりの丸い粒。いつもカメラを向き、縁がやわらかく消える */
 const PUFFS = 520;
 const MARKS = 220;
-function dustMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
+/** 砂ぼこりや煙の丸い粒。いつもカメラを向き、縁がやわらかく消える。spot は中心と大きさ、fade は濃さ */
+export function puffMesh(most: number, tint: string): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
   const q = new THREE.PlaneGeometry(1, 1);
   const g = new THREE.InstancedBufferGeometry();
   g.setIndex(q.index);
   g.setAttribute('position', q.attributes.position);
-  g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('fade', new THREE.InstancedBufferAttribute(new Float32Array(PUFFS), 1).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('fade', new THREE.InstancedBufferAttribute(new Float32Array(most), 1).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { tint: { value: new THREE.Color('#e2ab7c') } },
-    vertexShader: 'attribute vec4 spot; attribute float fade; varying vec2 at; varying float a; void main(){ at = position.xy * 2.; a = fade; vec4 v = viewMatrix * vec4(spot.xyz, 1.); v.xy += position.xy * spot.w; gl_Position = projectionMatrix * v; }',
+    uniforms: { tint: { value: new THREE.Color(tint) } },
+    vertexShader: 'attribute vec4 spot; attribute float fade; varying vec2 at; varying float a; void main(){ at = position.xy * 2.; a = fade; vec4 v = modelViewMatrix * vec4(spot.xyz, 1.); v.xy += position.xy * spot.w; gl_Position = projectionMatrix * v; }',
     fragmentShader: 'uniform vec3 tint; varying vec2 at; varying float a; void main(){ float r = dot(at, at); if (r > 1.) discard; float s = (1. - r); gl_FragColor = vec4(tint * (.9 + .16 * at.y), a * s * s);\n#include <colorspace_fragment>\n}',
   });
   const mesh = new THREE.Mesh(g, m);
@@ -251,7 +251,7 @@ export function createDesert(open = true): Desert {
   const marks = new THREE.InstancedMesh(shoe, new THREE.MeshBasicMaterial({ color: '#5a2d1b', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), MARKS);
   marks.frustumCulled = false;
   group.add(marks);
-  const dust = dustMesh();
+  const dust = puffMesh(PUFFS, '#e2ab7c');
   // 道に重ねる薄い面（1〜5）より後に描く。先に描くと、道に塗りつぶされて見えなくなる
   marks.renderOrder = 6;
   dust.renderOrder = 7;

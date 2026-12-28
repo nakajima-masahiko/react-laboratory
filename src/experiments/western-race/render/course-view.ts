@@ -7,6 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAU } from '../motion/vec';
 import { GATE, LENGTH, POSTS, RANCH, RUNOUT, TOWN, halfWidth } from '../race/course';
 import type { Ground } from '../race/ground';
+import { createCrowd } from './crowd';
+import type { Crowd } from './crowd';
 import { TILE, random, rock, tuft } from './desert';
 import { GroundView } from './ground-view';
 import { Solids, planks } from './solids';
@@ -21,7 +23,9 @@ const TO = LENGTH + RUNOUT + 120;
 
 export interface CourseView {
   group: THREE.Group;
-  update: (x: number, y: number) => void;
+  /** 馬の位置と、描く範囲。range を渡さなければ、馬の少し後ろから行く手まで */
+  update: (x: number, y: number, range?: readonly [from: number, to: number]) => void;
+  crowd: Crowd;
   /** レースごとの路面に差し替える */
   lay: (ground: Ground) => void;
 }
@@ -66,16 +70,18 @@ export function createCourse(soil: THREE.Texture): CourseView {
   distanceBoards(put);
   plants(put);
 
-  const update = (x: number, y: number) => {
+  const crowd = createCrowd(put);
+
+  const update: CourseView['update'] = (x, y, [from, to] = [x - BEHIND, x + AHEAD]) => {
     group.position.set(-y, 0, x);
-    for (const c of chunks) c.item.visible = c.to > x - BEHIND && c.from < x + AHEAD;
+    for (const c of chunks) c.item.visible = c.to > from && c.from < to;
   };
   // 1 頭で走るときの道には、景色としてのわだちだけがある
   const lay = (ground: Ground) => {
     soils.show(ground);
     ruts.forEach((m) => { m.visible = ground.length === 0; });
   };
-  return { group, update, lay };
+  return { group, update, lay, crowd };
 }
 
 /** 踏み固められた道、わだち、線、建物の影。すべて地面に重ねる薄い面 */

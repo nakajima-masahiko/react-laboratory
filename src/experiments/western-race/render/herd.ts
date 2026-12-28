@@ -27,7 +27,7 @@ const RIDER = 3.2;
 const FOOT = 15;
 
 /** 骨に付いた部品をすべて、色つきの 1 枚の面にまとめる。毛のように毎コマ形の変わる物は入れない */
-function flatten(armature: Armature, skip: readonly THREE.Object3D[]): THREE.BufferGeometry {
+export function flatten(armature: Armature, skip: readonly THREE.Object3D[]): THREE.BufferGeometry {
   const [pos, nor, col, bone, weight, index]: number[][] = [[], [], [], [], [], []];
   const bones = armature.skeleton.bones;
   const P = new THREE.Vector3();
@@ -70,7 +70,7 @@ function flatten(armature: Armature, skip: readonly THREE.Object3D[]): THREE.Buf
   return g;
 }
 /** まとめた後に残る、ばらの部品を外す */
-function strip(armature: Armature, keep: readonly THREE.Object3D[]): void {
+export function strip(armature: Armature, keep: readonly THREE.Object3D[]): void {
   const old: THREE.Mesh[] = [];
   armature.group.traverse((o) => { if (o instanceof THREE.Mesh && !keep.includes(o)) old.push(o); });
   old.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); });

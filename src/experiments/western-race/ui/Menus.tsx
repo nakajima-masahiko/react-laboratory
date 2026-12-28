@@ -64,6 +64,7 @@ export function ResultCard({ ui }: { ui: RaceControls }) {
       <p>{adviceFor(state, mode === 'field' ? place : null)}</p>
       <div className="wr-card__go">
         <button type="button" className="wr-go" onClick={ui.again}>もう一度走る</button>
+        <button type="button" onClick={ui.replay}>リプレイ</button>
         <button type="button" onClick={ui.toMenu}>組を選び直す</button>
       </div>
     </section>
