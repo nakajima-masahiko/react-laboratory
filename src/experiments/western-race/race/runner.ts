@@ -8,16 +8,22 @@ import { actField, lineUp, stepField } from './field';
 import type { Field, FieldPlan } from './field';
 import { moodOf } from './pair';
 import type { Pair } from './pair';
-import { STEP } from './race';
-import type { Act, Hold, RaceState } from './race';
+import { STEP, beatAt, progress } from './race';
+import type { Act, Hit, Hold, RaceState } from './race';
 
 /** 操作の記録。tick 刻み目の直前に受け取ったもの。種と合わせると、同じレースを再現できる */
 export type Input = { tick: number } & ({ act: Act } | { hold: Hold });
 export interface Tape { plan: FieldPlan; inputs: Input[] }
 /** 途中の控え。field は tick 刻み目を進める直前の姿で、hold はそのとき押していた操作 */
 export interface Mark { tick: number; field: Field; hold: Hold }
+/** 効いた操作の覚え書き。ゴールの後のふり返り（review.ts）で使う。at は鼻先の位置 */
+export type Press = { at: number } & (
+  | { kind: 'push'; hit: Hit; error: number; /** 押したときの拍。整数ならぴったり */ beat: number }
+  | { kind: 'spur' }
+  | { kind: 'rein'; on: boolean }
+);
 /** 控えをとる間隔（刻み）。0.5 秒ごと */
-const EVERY = 60;
+export const EVERY = 60;
 
 export class Runner {
   /** 人が乗る組 */
@@ -26,6 +32,7 @@ export class Runner {
   tape: Tape;
   /** 控え。状態は書き換えないので、そのまま持っておける */
   marks: Mark[] = [];
+  presses: Press[] = [];
   private hold: Hold = { steer: 0, rein: false };
   private rest = 0;
   private tick = 0;
@@ -44,6 +51,7 @@ export class Runner {
     this.tape = { plan: { seed, player: this.pair, solo }, inputs: [] };
     this.field = lineUp(this.tape.plan);
     this.marks = [];
+    this.presses = [];
     this.rest = 0;
     this.tick = 0;
     this.hold = { steer: 0, rein: false };
@@ -66,12 +74,19 @@ export class Runner {
   }
   private grip(hold: Hold): void {
     if (hold.steer === this.hold.steer && hold.rein === this.hold.rein) return;
+    if (hold.rein !== this.hold.rein && this.state.finish === null) this.presses.push({ kind: 'rein', at: progress(this.state), on: hold.rein });
     this.hold = hold;
     this.tape.inputs.push({ tick: this.tick, hold });
   }
   act(a: Act): void {
     this.tape.inputs.push({ tick: this.tick, act: a });
+    const before = this.state;
     this.field = actField(this.field, a);
+    const after = this.state;
+    if (after === before) return;
+    const at = progress(before);
+    if (a === 'spur') this.presses.push({ kind: 'spur', at });
+    else if (after.tap) this.presses.push({ kind: 'push', at, hit: after.tap.hit, error: after.tap.error, beat: beatAt(before.run) });
   }
   /** 号砲の前に、その場で待つ。かかり気味の馬は首を上げ下げする */
   wait(dt: number): void {

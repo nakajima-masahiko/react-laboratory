@@ -10,7 +10,7 @@ export interface ExperimentEntry {
 export const experiments: ExperimentEntry[] = [
   {
     id: 'western-race',
-    title: '西部直線競馬（仮）— 8頭で競う800m',
+    title: 'Sunset Derby（サンセットダービー）— 8頭で競う800m',
     description: '西部開拓時代の直線競馬ゲーム。騎手6人と馬8頭から組を選び、荒野から見物人の並ぶ町の大通りまでの800mを8頭で競う。路面と前の馬の後ろを使い、進路と体力の配分で勝負する。号砲、判定人の発表、リプレイ、1頭での練習と、走りを観察する画面つき。タッチ・キーボード対応',
     component: lazy(() => import('./western-race')),
   },

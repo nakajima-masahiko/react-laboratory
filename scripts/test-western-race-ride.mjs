@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階2）: 1 頭で 800m を走る計算の試験 */
+/** Sunset Derby（段階2）: 1 頭で 800m を走る計算の試験 */
 import './ts-resolve.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -12,7 +12,7 @@ export default function LabScreen({ pair, onExit }: { pair: Pair; onExit: () => 
       <div className="wr-stage wr-stage--turn" ref={host} />
       <header className="wr-head">
         <button type="button" className="wr-link" onClick={onExit}>← レースへ戻る</button>
-        <h2>西部直線競馬 <small>走りの観察</small></h2>
+        <h2>Sunset Derby <small>走りの観察</small></h2>
         {readout && (
           <p data-testid="gait"><b>{gaitName(readout.speed, readout.gait)}</b> {readout.speed.toFixed(1)} m/s</p>
         )}

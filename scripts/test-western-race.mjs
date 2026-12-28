@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階1）の、描画に依存しない部分の試験。node の型除去で TypeScript を直接読む */
+/** Sunset Derby（段階1）の、描画に依存しない部分の試験。node の型除去で TypeScript を直接読む */
 import './ts-resolve.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

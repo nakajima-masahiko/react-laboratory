@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階5）: リプレイと、立っている人の姿勢の試験 */
+/** Sunset Derby（段階5）: リプレイと、立っている人の姿勢の試験 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './western-race-field-kit.mjs';

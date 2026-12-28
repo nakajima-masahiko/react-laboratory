@@ -1,4 +1,4 @@
-/** 西部直線競馬（段階4）: 人が配分して乗ったとき、どの騎手にも勝てる馬がいることを確かめる */
+/** Sunset Derby（段階4）: 人が配分して乗ったとき、どの騎手にも勝てる馬がいることを確かめる */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, race, skilled } from './western-race-field-kit.mjs';
