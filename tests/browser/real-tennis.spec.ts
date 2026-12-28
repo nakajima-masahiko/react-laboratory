@@ -185,3 +185,29 @@ test('動画でないファイルを選ぶと、理由を表示する', async ({
   await expect(page.getByRole('alert')).toContainText('再生できない形式');
   await expect(page.getByRole('button', { name: 'フォームを取り出す' })).toBeDisabled();
 });
+
+test('相手のタイプを選んで試合を始め、一時停止をまたいでスティックの倒しが残らない', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:4173/react-laboratory/${PAGE}`);
+  const rival = page.getByRole('group', { name: '相手のタイプ' });
+  await rival.getByRole('button', { name: '攻める' }).tap();
+  await expect(rival.getByRole('button', { name: '攻める' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '移動も自分で' }).tap();
+  await page.getByRole('button', { name: '試合をはじめる' }).tap();
+  const stick = page.getByRole('application', { name: '移動と狙いのスティック' });
+  const box = (await stick.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 44, y }] });
+  const knob = stick.locator('i');
+  await expect(knob).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  // 指を置いたまま一時停止し、その間に離す
+  await page.getByRole('button', { name: '一時停止' }).evaluate((e: HTMLElement) => e.click());
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.getByRole('button', { name: '続ける' }).tap();
+  await expect(stick).toBeVisible();
+  await expect(knob).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await context.close();
+});

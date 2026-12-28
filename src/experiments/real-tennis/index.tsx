@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { STANDARD, buildSet, standardForms, loadCustomForms, loadLearned, saveCustomForms, saveLearned } from './forms';
+import { STANDARD, buildSet, standardForms, loadCustomForms, loadChosen, loadLearned, saveChosen, saveCustomForms, saveLearned } from './forms';
 import type { FormEntry } from './forms';
-import type { StrokeId, StrokeMotion } from './motion/types';
+import type { StrokeMotion } from './motion/types';
 import { timeAtIndex } from './motion/skeleton';
 import { FormLab } from './ui/FormLab';
 import { Hud } from './ui/Hud';
@@ -17,7 +17,7 @@ import './styles.css';
 
 export default function RealTennis() {
   const [custom, setCustom] = useState<FormEntry[]>(loadCustomForms);
-  const [chosen, setChosen] = useState<Partial<Record<StrokeId, string>>>({});
+  const [chosen, setChosen] = useState(loadChosen);
   const forms = useMemo(() => [...standardForms(), ...custom], [custom]);
   const playerSet = useMemo(() => buildSet(chosen, forms), [chosen, forms]);
   const { game, lab, host, fps, feedback, error, audio, light, setLight, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry } = useTennis(playerSet);
@@ -83,11 +83,15 @@ export default function RealTennis() {
       {!lab.active && game.phase === 'over' && settings?.lesson && (
         <LessonDone skill={game.skill} onMatch={() => start({ ...settings, mode: 'match', lesson: false })} onAgain={() => start(settings)} onQuit={quit} />
       )}
-      {!lab.active && game.phase === 'over' && settings && !settings.lesson && <ResultScreen game={game} onAgain={() => start(settings)} onQuit={quit} />}
+      {!lab.active && game.phase === 'over' && settings && !settings.lesson && <ResultScreen game={game} full={!settings.simple && !settings.skill} onAgain={() => start(settings)} onQuit={quit} />}
       {lab.active && (
         <FormLab
           lab={lab} forms={forms} chosen={chosen} edit={editLab}
-          onChoose={(s, id) => setChosen({ ...chosen, [s]: id })}
+          onChoose={(s, id) => {
+            const next = { ...chosen, [s]: id };
+            setChosen(next);
+            saveChosen(next);
+          }}
           onDelete={(id) => {
             const next = custom.filter((f) => f.motion.id !== id);
             changeCustom(next);

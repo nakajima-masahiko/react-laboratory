@@ -32,7 +32,7 @@ export const STYLES: Record<RivalStyle, Traits> = {
   // 大柄。前に立って、早く重い球を打つ。踏み出しが鈍く、強打の後は戻りが遅い。左右に走らされることと、低い球が苦手
   power: { pace: 1.03, legs: 0.95, stand: 12, attack: 1.5, caution: 0.7, patience: 0.35, swing: 1, hurry: 1.5, wild: 1.05, agility: 11, spin: 1.2, shy: 0.6 },
   // 小柄で足が速い。球は軽いが、後ろで拾って粘る。前へ落とされることが苦手
-  counter: { pace: 0.92, legs: 1.07, stand: 13, attack: 1, caution: 1.7, patience: 1.1, swing: 0.35, hurry: 0.35, wild: 0.85, agility: 17, spin: 0.85, shy: 0.3 },
+  counter: { pace: 0.92, legs: 1.07, stand: 13, attack: 1, caution: 1.7, patience: 1.1, swing: 0.35, hurry: 0.35, wild: 0.76, agility: 17, spin: 0.85, shy: 0.3 },
 };
 
 /** 左右の狙い -1..1 と、打ち方と、振りの強さ */
@@ -74,10 +74,10 @@ export function chooseShot(view: RivalView, style: RivalStyle, noise: number, ra
         // 弾んだ後は外へ流れるので、少し先で打つことになる
         const run = Math.hypot(at * (angle ? 1.5 : 1.15) - (view.foe.x + view.foe.vx * 0.3), Math.max(0, shot === 'drop' ? view.foe.depth - depth - 1.6 : (view.foe.depth < 6.5 ? 0 : 0.4)));
         // ロブは、前に出ている人の頭上だけを抜ける
-        const over = shot === 'lob' ? (view.foe.depth < 6.5 ? 0.55 : -0.25) : 0;
+        const over = shot === 'lob' ? (view.foe.depth < 6.5 ? 0.95 : -0.25) : 0;
         const pass = shot !== 'lob' && view.foe.depth < 6.5 ? (Math.abs(at - view.foe.x) > 1.8 ? 0.25 : -0.35) : 0;
         const pressure = clamp(run / FOE_SPEED - time - 0.05, -0.8, 0.5) + over + pass;
-        const effort = view.strain * (shot === 'drive' ? 1 : 0.5) + 0.35 * power * power + (shot === 'drop' ? 0.12 : 0) + (angle ? 0.08 : 0);
+        const effort = view.strain * (shot === 'drive' ? 1 : shot === 'drop' ? 1.4 : 0.5) + 0.35 * power * power + (shot === 'drop' ? 0.12 : 0) + (angle ? 0.12 + Math.max(0, view.me.depth - 10.5) * 0.05 : 0);
         const risk = effort * (0.45 + 0.75 * Math.abs(x)) + (shot === 'drop' && view.me.depth > 12.5 ? 0.3 : 0);
         const rest = shot === 'lob' || shot === 'slice' ? Math.min(0.6, view.strain) * time * 0.35 : 0;
         const score = t.attack * pressure - t.caution * risk + t.patience * rest - (shot === 'drop' ? t.shy : 0) + (random() - 0.5) * noise;

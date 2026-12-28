@@ -46,6 +46,7 @@ export const POLICIES = {
     },
   },
   // 1 つの打ち方だけに頼る。どれかが飛び抜けて強ければ、駆け引きが要らないゲームになっている
+  onlyHard: { label: '空いた側へ全力の強打だけ', decide: (view) => ({ shot: 'drive', x: open(view) * 0.8, power: 1 }) },
   onlyDrop: { label: 'ドロップだけ', decide: (view) => ({ shot: 'drop', x: open(view) * 0.7, power: 0.5 }) },
   onlySlice: { label: 'スライスだけ', decide: (view) => ({ shot: 'slice', x: open(view) * 0.7, power: 0.5 }) },
   onlyLob: { label: 'ロブだけ', decide: (view) => ({ shot: 'lob', x: open(view) * 0.5, power: 0.5 }) },

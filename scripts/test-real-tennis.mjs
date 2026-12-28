@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 const root = new URL('../src/experiments/real-tennis/', import.meta.url);
 const load = (path) => import(new URL(path, root).href);
 const { solveShot, predictPath } = await load('game/ball.ts');
-const { Tennis, IDEAL_LEAD, SIMPLE_LEAD, CUE_SPAN } = await load('game/engine.ts');
+const { Tennis, IDEAL_LEAD, SIMPLE_LEAD, CUE_SPAN, CHARGE_TIME, recovery } = await load('game/engine.ts');
+const { Habits, chooseShot } = await load('game/rival.ts');
+const { playMatch: playPolicy } = await import('../harness/real-tennis/play.mjs');
 const { Score } = await load('game/score.ts');
 const { contactOffset } = await load('game/contact.ts');
 const { inServiceBox } = await load('game/court.ts');
@@ -500,4 +502,89 @@ test('サービスボックスの判定', () => {
   assert.equal(inServiceBox(2, -5, -1, -1), false);
   assert.equal(inServiceBox(-2, -6.6, -1, -1), false);
   assert.equal(inServiceBox(-2, 5, -1, -1), false);
+});
+
+test('入力の残り: 一時停止と試合の始めで、倒したままの狙いとためが消える', () => {
+  const t = new Tennis(set, set, 5);
+  t.input = { x: 1, y: 1 };
+  t.start({ mode: 'match', difficulty: 'easy', games: 2, assist: false, skill: true });
+  assert.deepEqual(t.input, { x: 0, y: 0 });
+  t.hold('drive', { x: 1, y: 0 });
+  t.input = { x: 1, y: 0 };
+  t.pause();
+  t.resume();
+  assert.equal(t.charge, null);
+  assert.deepEqual(t.input, { x: 0, y: 0 });
+});
+
+test('選んだフォームの保存: 読み直しても残り、壊れた記録と消えたフォームでは標準に戻る', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  try {
+    const { STANDARD, buildSet, loadChosen, saveChosen, standardForms } = await load('forms.ts');
+    const mine = { motion: { ...STANDARD.forehand, id: 'mine' }, name: '自分', source: 'custom' };
+    saveChosen({ forehand: 'mine' });
+    assert.deepEqual(loadChosen(), { forehand: 'mine' });
+    assert.equal(buildSet(loadChosen(), [...standardForms(), mine]).forehand.id, 'mine');
+    assert.equal(buildSet(loadChosen(), standardForms()).forehand, STANDARD.forehand);
+    for (const broken of ['{', 'null', '[1]', '{"forehand":3,"unknown":"a"}']) {
+      store.set('real-tennis:chosen-forms:v1', broken);
+      assert.deepEqual(loadChosen(), {});
+    }
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('相手の考え方: タイプで選び方が変わり、苦しければ守り、前に出た人は抜きにいく', () => {
+  const count = (style, view) => {
+    let seed = 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const list = Array.from({ length: 60 }, () => chooseShot(view, style, 0.25, rnd));
+    return { list, share: (f) => list.filter(f).length / list.length };
+  };
+  const calm = { foe: { x: 2.4, depth: 12.3, vx: 0 }, me: { x: 0, depth: 12 }, strain: 0 };
+  const hard = (c) => c.shot === 'drive' && c.power > 0.5;
+  assert.ok(count('power', calm).share(hard) > count('counter', calm).share(hard) + 0.3);
+  // 空いている側を狙う
+  for (const s of ['power', 'counter']) assert.ok(count(s, calm).share((c) => c.x < 0) > 0.8, s);
+  const late = { ...calm, strain: 1.2 };
+  assert.ok(count('counter', late).share((c) => c.shot === 'slice' || c.shot === 'lob') > 0.7);
+  const net = { ...calm, foe: { x: 0, depth: 3.2, vx: 0 } };
+  for (const s of ['power', 'counter']) assert.ok(count(s, net).share((c) => c.shot === 'lob' || Math.abs(c.x) >= 0.5) > 0.9, s);
+});
+
+test('配球の癖: 同じ所へ続けると読まれ、散らせば読まれない', () => {
+  const read = (list) => { const h = new Habits(); for (const [x, shot] of list) h.add(x, shot); return h.read(); };
+  const same = read(Array(5).fill([3, 'drive']));
+  assert.ok(same.lean > 0.9 && same.shot === 'drive');
+  assert.equal(read([[3, 'drive'], [-3, 'drive'], [3, 'slice'], [-3, 'drop']]).lean, 0);
+  assert.equal(read([[3, 'drive'], [-3, 'slice'], [3, 'drive'], [-3, 'drop']]).shot, null);
+  assert.ok(read(Array(5).fill([0, 'drop'])).front > 0.9);
+});
+
+test('強打の代償: ためて打つほど、次に走り出すまでが長い', () => {
+  assert.ok(recovery(1) > recovery(0) + 0.2);
+});
+
+test('駆け引き: 「つよい」相手には、同じ打ち方の繰り返しより、相手を見た打ち分けが勝つ', () => {
+  const game = { Tennis, IDEAL_LEAD, CHARGE_TIME, set };
+  const points = (policy, style) => {
+    let [won, lost] = [0, 0];
+    for (let seed = 1; seed <= 6; seed++) {
+      const m = playPolicy(game, { mode: 'skill', policy, style, difficulty: 'hard', seed });
+      assert.equal(m.end, 'over', `${policy} ${style} ${seed}`);
+      won += m.points[0];
+      lost += m.points[1];
+    }
+    return won / (won + lost);
+  };
+  for (const style of ['power', 'counter']) {
+    const smart = points('tactical', style);
+    assert.ok(smart > 0.55, `${style}: ${smart}`);
+    for (const p of ['center', 'power', 'onlyDrop', 'onlyLob']) {
+      const v = points(p, style);
+      assert.ok(v < smart - 0.08, `${style} ${p}: ${v} / ${smart}`);
+    }
+  }
 });

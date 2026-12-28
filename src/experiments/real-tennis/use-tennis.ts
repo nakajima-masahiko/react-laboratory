@@ -19,7 +19,7 @@ function feedbackOf(e: Extract<GameEvent, { type: 'hit' }>, id: number): Feedbac
   if (e.auto === false) {
     // かんたん操作。押した瞬間のずれを、そのまま見せる
     const tone = e.quality > 0.92 ? 'perfect' : e.timing < 0 ? 'early' : 'late';
-    return { id, tone, speed: e.speed, offset: e.timing, shot: e.power !== undefined && e.shot !== 'serve' ? e.shot : undefined, text: { perfect: 'PERFECT', early: '早い', late: '遅い' }[tone] };
+    return { id, tone, speed: e.speed, offset: e.timing, shot: e.power !== undefined && e.shot !== 'serve' ? e.shot : undefined, text: { perfect: e.just ? 'ジャスト！' : 'PERFECT', early: '早い', late: '遅い' }[tone] };
   }
   if (e.auto) return { id, tone: 'auto', speed: e.speed, text: '自動で返球' };
   const tone = e.quality > 0.92 ? 'perfect' : e.quality > 0.68 ? 'good' : e.timing < 0 ? 'early' : 'late';
@@ -85,7 +85,7 @@ export function useTennis(playerSet: MotionSet) {
               if (e.type !== 'hit' || e.side !== 0) continue;
               setFeedback(feedbackOf(e, ++count));
               // 対応する端末（主に Android）だけ、手応えを振動で返す
-              if (e.auto === false) navigator.vibrate?.(e.quality > 0.92 ? 28 : 12);
+              if (e.auto === false) navigator.vibrate?.(e.just ? 36 : e.quality > 0.92 ? 24 : 12);
             }
           },
           (v) => {

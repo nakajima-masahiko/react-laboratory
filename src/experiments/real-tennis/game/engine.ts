@@ -29,14 +29,16 @@ export type GameEvent =
       /** 打点。描画と音で、当たった場所と手応えを見せる */
       at: Vec3;
       /** ぴったりの時機だった */
-      just?: boolean }
+      just?: boolean;
+      /** 何本目の打球か */
+      rally: number }
   | { type: 'bounce'; x: number; z: number; speed: number }
   /** かんたん操作の合図の拍。left = 0 が打つ瞬間 */
   | { type: 'beat'; left: number }
   | { type: 'net' }
   | { type: 'miss'; side: Side }
   | { type: 'call'; text: string; tone: 'good' | 'bad' | 'plain' }
-  | { type: 'point'; side: Side }
+  | { type: 'point'; side: Side; /** 会場が沸く度合い 0..1 */ excite: number }
   | { type: 'over'; winner: Side };
 
 interface Level {
@@ -57,7 +59,7 @@ interface Level {
 const LEVELS: Record<Difficulty, Level> = {
   easy: { speed: 4.1, react: 0.4, quality: 0.5, spread: 0.24, power: 0.76, aim: 0.25, serve: 0.72, simple: [0.55, 1.15], hold: 0.25, legs: 6.4, reflex: 0.12, doubt: 1.6, read: 0.2 },
   normal: { speed: 4.6, react: 0.3, quality: 0.78, spread: 0.17, power: 0.9, aim: 0.55, serve: 0.86, simple: [0.85, 1.9], hold: 0.3, legs: 6, reflex: 0.16, doubt: 0.7, read: 0.6 },
-  hard: { speed: 5.3, react: 0.2, quality: 0.92, spread: 0.1, power: 1.04, aim: 0.8, serve: 0.98, simple: [1, 2.4], hold: 0.36, legs: 5.5, reflex: 0.2, doubt: 0.25, read: 1 },
+  hard: { speed: 5.3, react: 0.2, quality: 0.92, spread: 0.1, power: 1.04, aim: 0.8, serve: 0.98, simple: [1, 2.4], hold: 0.36, legs: 5.5, reflex: 0.2, doubt: 0.4, read: 1 },
 };
 
 /** インパクトのこの秒数前に押すとちょうどよい */
@@ -129,7 +131,7 @@ export const CHARGE_ENOUGH = 0.6;
 const CHARGE_SPEED = 0.8;
 
 /** 打った後、次へ走り出せるまでの秒 */
-export const recovery = (power: number): number => 0.3 + 0.3 * power * power;
+export const recovery = (power: number): number => 0.3 + 0.36 * power * power;
 
 /** 打ち方ごとの、ネットから落下点までの距離。ためるほど、ドロップは短く、ロブは深くなる */
 export function shotDepth(shot: ShotType, power: number): number {
@@ -523,7 +525,7 @@ export class Tennis {
       this.stats.topServe = Math.max(this.stats.topServe, kmh);
       if (s.quality > 0.92) this.stats.perfect++;
     }
-    this.events.push({ type: 'hit', side, speed: kmh, shot: 'serve', quality: s.quality, timing: s.timing, at });
+    this.events.push({ type: 'hit', side, speed: kmh, shot: 'serve', quality: s.quality, timing: s.timing, at, rally: 1 });
   }
 
   /** 相手の打球の最初のバウンドが、コート（サーブならサービスボックス）に入るか */
@@ -626,7 +628,7 @@ export class Tennis {
     // 振りの小さいスライスとロブは、苦しい体勢でも崩れにくい
     const compact = s.shot === 'slice' || s.shot === 'lob' ? 0.6 : 1;
     // 強く振るほど、同じ狙いでもばらつく。ぴったりの時機でも 0 にはならない
-    const effort = (s.shot === 'drive' ? 0.1 : 0.2) + 0.3 * power * power;
+    const effort = (s.shot === 'drive' ? 0.1 : 0.2) + 0.36 * power * power;
     const error = (easy ? lv.simple[s.auto ? 1 : 0] * (1 + 1.2 * power * (1 - s.quality)) * (s.shot === 'drop' ? 0.7 : 1) : ai ? 1 : 0.8) * (1 - 0.1 * just) * ((1 - s.quality) * 1.15 + strain * compact + effort +
       // ラリーが長引くほど疲れて乱れる
       Math.min(0.6, this.rally * 0.02)) * (ai ? STYLES[this.style].wild : 1);
@@ -693,7 +695,7 @@ export class Tennis {
       if (s.quality > 0.92) this.stats.perfect++;
     }
     this.stats.longestRally = Math.max(this.stats.longestRally, this.rally);
-    this.events.push({ type: 'hit', side: f.side, speed: kmh, shot: s.shot, quality: s.quality, timing: s.timing, auto: s.auto, power: this.skill ? s.power : undefined, at, just: just > 0.6 });
+    this.events.push({ type: 'hit', side: f.side, speed: kmh, shot: s.shot, quality: s.quality, timing: s.timing, auto: s.auto, power: this.skill ? s.power : undefined, at, just: just > 0.6, rally: this.rally });
   }
 
   /** この得点が、どんな組み立てで取れたか。相手がただ外しただけなら null */
@@ -722,7 +724,7 @@ export class Tennis {
     }
     this.setCall(text, winner === 0 ? 'good' : 'bad');
     if (this.mode === 'practice') return;
-    this.events.push({ type: 'point', side: winner });
+    this.events.push({ type: 'point', side: winner, excite: Math.min(1, 0.3 + this.rally * 0.04 + (kind === 'error' && !finish ? 0 : 0.3)) });
     const e = this.score.win(winner);
     if (e.match !== undefined) {
       this.wait = 2.8;
@@ -779,7 +781,7 @@ export class Tennis {
       from, target: { x, z: 8.3 + this.random() * 1.6 },
       speed: { easy: 19, normal: 23, hard: 28 }[this.difficulty], topspin: 170, clearance: 0.6,
     }));
-    this.events.push({ type: 'hit', side: 1, speed: 70, shot: 'drive', quality: 0.8, timing: 0, at: from });
+    this.events.push({ type: 'hit', side: 1, speed: 70, shot: 'drive', quality: 0.8, timing: 0, at: from, rally: 1 });
   }
 
   private home(f: Fighter): [number, number] {

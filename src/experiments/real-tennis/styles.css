@@ -91,6 +91,9 @@ html:has(.real-tennis) { overscroll-behavior: none; }
 .rt-choice > span { color: var(--rt-muted); font-size: 12px; }
 .rt-choice > div { display: flex; gap: 6px; }
 .rt-choice button { flex: 1 1 0; min-width: 0; padding: 0 6px; white-space: nowrap; font-size: 13px; }
+.rt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rt-title .rt-rival { margin-top: -8px; font-size: 12px; }
+.real-tennis .rt-tip { color: var(--rt-ball); }
 .rt-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rt-actions button { padding: 0 6px; font-size: 13px; }
 .rt-title .rt-actions { grid-template-columns: repeat(6, 1fr); }
@@ -116,16 +119,19 @@ html:has(.real-tennis) { overscroll-behavior: none; }
 .rt-score .rt-point { min-width: 42px; background: var(--rt-white); color: var(--rt-ink); }
 .rt-serve { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; }
 .rt-serve.is-on { background: var(--rt-ball); }
-.rt-chance {
+.rt-notes {
   position: absolute;
   top: calc(max(10px, env(safe-area-inset-top)) + 126px);
   left: max(12px, env(safe-area-inset-left));
-  padding: 3px 10px;
-  border-radius: 6px;
-  background: var(--rt-orange);
-  color: var(--rt-ink);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
   font-weight: 700;
 }
+.rt-chance { padding: 3px 10px; border-radius: 6px; background: var(--rt-orange); color: var(--rt-ink); }
+.rt-chance.is-match { background: var(--rt-ball); }
+.rt-rally { padding: 3px 10px; border-radius: 6px; background: var(--rt-panel); font-variant-numeric: tabular-nums; }
+.rt-rally b { color: var(--rt-ball); }
 .rt-call {
   position: absolute;
   top: 24%;
@@ -401,7 +407,7 @@ html:has(.real-tennis) { overscroll-behavior: none; }
   /* 右上のボタンと並べても重ならない幅があれば、得点を一番上に置く */
   .rt-score,
   .rt-practice { top: max(10px, env(safe-area-inset-top)); }
-  .rt-chance { top: calc(max(10px, env(safe-area-inset-top)) + 74px); }
+  .rt-notes { top: calc(max(10px, env(safe-area-inset-top)) + 74px); }
 }
 @media (max-width: 640px) and (orientation: portrait) {
   .rt-title { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 4vw; transform: none; max-height: calc(100% - 76px); gap: 10px; padding: 16px; }
@@ -423,7 +429,9 @@ html:has(.real-tennis) { overscroll-behavior: none; }
   .rt-title { width: min(560px, 62vw); max-height: calc(100% - 70px); top: calc(50% + 26px); gap: 8px; padding: 12px 16px; }
   .rt-title h1 { font-size: 22px; }
   .rt-title p { display: none; }
-  .rt-choice { grid-template-columns: 78px 1fr; align-items: center; }
+  .rt-choice { grid-template-columns: 78px minmax(0, 1fr); align-items: center; }
+  .rt-pair { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 8px; }
+  .rt-pair .rt-choice + .rt-choice { grid-template-columns: 38px minmax(0, 1fr); font-size: 12px; }
   .rt-title .rt-actions .is-wide { min-height: 44px; }
   .rt-lab-panel { width: 270px; max-height: calc(100% - 132px); padding: 10px; }
   .rt-chips { flex-wrap: nowrap; overflow-x: auto; }
@@ -434,6 +442,9 @@ html:has(.real-tennis) { overscroll-behavior: none; }
   .rt-timeline input { flex-basis: 60px; min-width: 60px; }
   .rt-hint { bottom: 12px; }
   .rt-hint.is-skill { left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 270px); transform: none; border-radius: 14px; white-space: normal; }
+}
+@media (max-width: 360px), (max-height: 360px) {
+  .rt-choice button { padding: 0 2px; font-size: 12px; letter-spacing: -0.03em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rt-feedback { animation-timing-function: step-end; }
