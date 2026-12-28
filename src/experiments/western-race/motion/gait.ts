@@ -74,7 +74,7 @@ export function stanceAt(leg: number, v: number, g: number, rel: number): number
 
 export interface Hoof {
   planted: boolean;
-  /** 着いている間の蹄先の、地面の上の位置 */
+  /** 着いている間の蹄先の、地面の上の位置（コースに沿った向きと、右への位置） */
   ground: number;
   side: number;
   /** 浮いている間の進み 0..1 と、離れたときの体から見た位置 */
@@ -92,9 +92,15 @@ export interface Print { leg: number; ground: number; side: number; t: number; v
 
 export interface RunState {
   t: number;
-  /** 進んだ距離と速さ */
+  /** コースに沿って進んだ距離、右へ寄った距離、速さ */
   x: number;
+  y: number;
   v: number;
+  /** 体の向き（ラジアン。右が正）と、曲がるときの体の傾き */
+  heading: number;
+  lean: number;
+  /** 気分。1 は追われて首を伸ばし、-1 は抑えられて首を上げる */
+  mood: number;
   /** 歩様の番号と、完歩の通し番号（小数部が 1 完歩の中の時機） */
   g: number;
   phase: number;
@@ -102,25 +108,48 @@ export interface RunState {
   prints: readonly Print[];
 }
 
+/** 手綱と体での合図。turn は向きを変える速さ（ラジアン毎秒） */
+export interface Aids { turn: number; mood: number }
+const LOOSE: Aids = { turn: 0, mood: 0 };
+
+/** 地面の上の位置を、馬の体から見た前後と左右に直す */
+export function fromBody(s: Pick<RunState, 'x' | 'y' | 'heading'>, ground: number, side: number): { f: number; side: number } {
+  const [dx, dy, c, n] = [ground - s.x, side - s.y, Math.cos(s.heading), Math.sin(s.heading)];
+  return { f: dx * c + dy * n, side: dy * c - dx * n };
+}
+/** 馬の体から見た位置を、地面の上の位置に直す */
+export function toGround(s: Pick<RunState, 'x' | 'y' | 'heading'>, f: number, side: number): { ground: number; side: number } {
+  const [c, n] = [Math.cos(s.heading), Math.sin(s.heading)];
+  return { ground: s.x + f * c - side * n, side: s.y + f * n + side * c };
+}
+
 const PRINTS = 44;
 const TICK = 1 / 240;
 
-export function standing(): RunState {
+/** コースの x の所に、四本の脚をそろえて立つ */
+export function standing(x = 0): RunState {
   return {
-    t: 0, x: 0, v: 0, g: WALK, phase: 0.1, prints: [],
+    t: 0, x, y: 0, v: 0, heading: 0, lean: 0, mood: 0, g: WALK, phase: 0.1, prints: [],
     hooves: LEGS.map((_, i) => ({
-      planted: true, ground: isFore(i) ? HOME.fore : HOME.hind, side: track(i, WALK), swing: 0, from: 0, fromSide: 0, lift: 1, since: 0, until: 0,
+      planted: true, ground: x + (isFore(i) ? HOME.fore : HOME.hind), side: track(i, WALK), swing: 0, from: 0, fromSide: 0, lift: 1, since: 0, until: 0,
     })),
   };
 }
 
-function tick(s: RunState, dt: number, target: number): RunState {
+function tick(s: RunState, dt: number, target: number, aids: Aids): RunState {
   const v = s.v + clamp(target - s.v, -4.5 * dt, 3.6 * dt);
-  const x = s.x + ((s.v + v) / 2) * dt;
+  // 体はいつも向いている方へ進む。横へすべらないので、脚は体の下でまっすぐ動く
+  const heading = s.heading + aids.turn * dt;
+  const [go, way] = [((s.v + v) / 2) * dt, (s.heading + heading) / 2];
+  const x = s.x + go * Math.cos(way);
+  const y = s.y + go * Math.sin(way);
+  const body = { x, y, heading };
+  const lean = s.lean + (Math.atan((aids.turn * v) / 9.8) * 0.2 - s.lean) * Math.min(1, dt * 6);
+  const mood = s.mood + (clamp(aids.mood, -1, 1) - s.mood) * Math.min(1, dt * 7);
   const g = s.g + clamp(gaitFor(v) - s.g, -1.5 * dt, 1.5 * dt);
   const t = s.t + dt;
   // 止まったら、四本の脚をそろえ終えるまで足踏みする
-  const home = (h: Hoof, i: number) => h.planted && Math.abs(h.ground - x - (isFore(i) ? HOME.fore : HOME.hind)) < 0.03;
+  const home = (h: Hoof, i: number) => h.planted && Math.abs(fromBody(body, h.ground, h.side).f - (isFore(i) ? HOME.fore : HOME.hind)) < 0.03;
   const halt = v < 0.01 && target === 0;
   const rest = halt && s.hooves.every(home);
   const phase = s.phase + (rest ? 0 : frequency(v) * dt);
@@ -129,29 +158,29 @@ function tick(s: RunState, dt: number, target: number): RunState {
     const now = phase - touch(i, g);
     if (h.planted) {
       // 体が蹄を追い越し、離れる所まで来たら離す。止まりぎわの足踏みでは、拍で離す
-      const behind = h.ground - x;
+      const { f: behind, side: beside } = fromBody(body, h.ground, h.side);
       const lift = stanceAt(i, v, g, behind);
       const due = v < 0.5 ? !(halt && home(h, i)) && frac(now) >= duty(i, v) : lift >= 1;
-      if (due) return { ...h, planted: false, swing: 0, from: behind, fromSide: h.side, lift, since: now, until: Math.ceil(now + 0.25) };
+      if (due) return { ...h, planted: false, swing: 0, from: behind, fromSide: beside, lift, since: now, until: Math.ceil(now + 0.25) };
       return h;
     }
     if (now >= h.until) {
       // 計算の刻みの途中で着いた分を戻す
       const on = reach(i, v, g).on - (v * (now - h.until)) / frequency(v);
-      const side = track(i, g);
-      prints = [...prints.slice(1 - PRINTS), { leg: i, ground: x + on, side, t, v }];
-      return { ...h, planted: true, ground: x + on, side };
+      const spot = toGround(body, on, track(i, g));
+      prints = [...prints.slice(1 - PRINTS), { leg: i, ...spot, t, v }];
+      return { ...h, planted: true, ...spot };
     }
     return { ...h, swing: clamp((now - h.since) / (h.until - h.since), h.swing, 1) };
   });
-  return { t, x, v, g, phase, hooves, prints };
+  return { t, x, y, v, heading, lean, mood, g, phase, hooves, prints };
 }
 
 /** dt 秒だけ進める。元の状態は書き換えないので、並べて取っておけば巻き戻せる */
-export function advance(s: RunState, dt: number, target: number): RunState {
+export function advance(s: RunState, dt: number, target: number, aids: Aids = LOOSE): RunState {
   const n = Math.max(1, Math.ceil(dt / TICK - 1e-6));
   let out = s;
-  for (let i = 0; i < n; i++) out = tick(out, dt / n, clamp(target, 0, MAX_SPEED));
+  for (let i = 0; i < n; i++) out = tick(out, dt / n, clamp(target, 0, MAX_SPEED), aids);
   return out;
 }
 

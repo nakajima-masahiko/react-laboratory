@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { MAX_SPEED, frequency } from '../motion/gait';
 import type { Readout, ViewName } from '../render/scene';
 import { RIDERS } from '../riders';
-import type { LabControls } from '../use-lab';
+import type { LabControls } from './use-lab';
 import { Footfall } from './Footfall';
 
 const ANGLES: [ViewName, string][] = [['side', '横'], ['front', '正面'], ['rear', '斜め後ろ']];

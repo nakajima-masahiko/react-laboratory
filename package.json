@@ -19,7 +19,7 @@
     "test:kart-rush": "node --test scripts/test-kart-rush.mjs",
     "test:shiro-yado": "node --test scripts/test-shiro-yado-guide.mjs scripts/test-shiro-yado-concierge.mjs scripts/test-shiro-yado-inner.mjs scripts/test-shiro-yado-booking.mjs",
     "test:browser:shiro-yado": "playwright test tests/browser/shiro-yado*.spec.ts",
-    "test:western-race": "node --test scripts/test-western-race.mjs",
+    "test:western-race": "node --test scripts/test-western-race.mjs scripts/test-western-race-ride.mjs",
     "test:real-tennis": "node --test scripts/test-real-tennis.mjs",
     "test:white-descent": "node --test scripts/test-white-descent.mjs",
     "test:browser:white-descent": "playwright test -c playwright.white-descent.config.ts",

@@ -11,7 +11,7 @@ import { SkillPad } from './ui/SkillPad';
 import { TapZone } from './ui/TapZone';
 import { TouchPad } from './ui/TouchPad';
 import { VideoImport } from './ui/VideoImport';
-import { useBackGuard } from './use-back-guard';
+import { useBackGuard } from '../../components/use-back-guard';
 import { useTennis } from './use-tennis';
 import './styles.css';
 
