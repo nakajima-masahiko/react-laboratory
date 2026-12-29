@@ -1,8 +1,8 @@
 /** 選べる選手の見た目。能力には影響しない。選んだ内容はこの端末の中だけに保存する */
 import type { RivalStyle } from './game/rival';
 
-/** origin = はじめからある手作りの顔。a〜g = faces.bin の並び順 */
-export const FACE_IDS = ['origin', 'a', 'b', 'c', 'd', 'e', 'f', 'g'] as const;
+/** origin = はじめからある手作りの顔。a〜k = faces.bin の並び順 */
+export const FACE_IDS = ['origin', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'] as const;
 export type FaceId = (typeof FACE_IDS)[number];
 export const BUILD_IDS = ['standard', 'large', 'slim', 'small'] as const;
 export type BuildId = (typeof BUILD_IDS)[number];
@@ -18,23 +18,31 @@ export const BUILDS: Record<BuildId, Build> = {
   small: { height: 0.95, arm: 0.88, leg: 0.96, chest: 0.9, waist: 0.88, hip: 0.98, neck: 0.9 },
 };
 
+export type HairStyle = 'swept' | 'straight' | 'curly' | 'afro' | 'buzz' | 'bald' | 'tail' | 'bun' | 'puff' | 'bob' | 'long';
 export interface Features {
-  skin: string; hair: string;
+  skin: string; hair: string; iris: string;
+  style: HairStyle;
+  /** 額の生え際を上げ下げする量 (m)。正 = 額が広い、負 = 前髪 */
+  hairline: number;
   /** 無精ひげの濃さ 0..1 */
   stubble: number;
-  style: 'short' | 'crop' | 'tail' | 'bun';
-  /** 頭の上の髪の厚み 0..1 */
-  bulk: number;
+  beard: 'none' | 'mustache' | 'goatee' | 'full';
+  /** 眉の太さの倍率 */
+  brow: number;
   headband: boolean;
 }
 export const FEATURES: Record<Exclude<FaceId, 'origin'>, Features> = {
-  a: { skin: '#d9a27c', hair: '#4a2f1d', stubble: 0.4, style: 'short', bulk: 0.9, headband: false },
-  b: { skin: '#8a5a3f', hair: '#15100e', stubble: 0.5, style: 'crop', bulk: 0.1, headband: true },
-  c: { skin: '#d6a47d', hair: '#17120f', stubble: 0.1, style: 'short', bulk: 1, headband: false },
-  d: { skin: '#b98058', hair: '#2a1c14', stubble: 0.8, style: 'short', bulk: 0.6, headband: true },
-  e: { skin: '#dfae8d', hair: '#8a5a32', stubble: 0, style: 'tail', bulk: 0.4, headband: false },
-  f: { skin: '#94634a', hair: '#17110e', stubble: 0, style: 'bun', bulk: 0.2, headband: true },
-  g: { skin: '#dcaa84', hair: '#1c1513', stubble: 0, style: 'tail', bulk: 0.4, headband: true },
+  a: { skin: '#e6b594', hair: '#c79a55', iris: '#5b86a8', style: 'swept', hairline: 0, stubble: 0.15, beard: 'none', brow: 1.05, headband: false },
+  b: { skin: '#6b4330', hair: '#14100e', iris: '#2c1a11', style: 'afro', hairline: 0, stubble: 0.3, beard: 'goatee', brow: 1.2, headband: true },
+  c: { skin: '#dcab84', hair: '#14110f', iris: '#33211a', style: 'straight', hairline: -0.014, stubble: 0, beard: 'none', brow: 1, headband: false },
+  d: { skin: '#c08a62', hair: '#1d1411', iris: '#4a2f1c', style: 'swept', hairline: 0.004, stubble: 0.5, beard: 'full', brow: 1.5, headband: false },
+  e: { skin: '#efc3a6', hair: '#a8481f', iris: '#5f8a5c', style: 'tail', hairline: 0, stubble: 0, beard: 'none', brow: 0.75, headband: false },
+  f: { skin: '#81523a', hair: '#17110e', iris: '#2f1c13', style: 'puff', hairline: 0, stubble: 0, beard: 'none', brow: 0.9, headband: true },
+  g: { skin: '#e3b48f', hair: '#1a1413', iris: '#33211a', style: 'bob', hairline: -0.012, stubble: 0, beard: 'none', brow: 0.8, headband: false },
+  h: { skin: '#c9946c', hair: '#3a2217', iris: '#6b4a26', style: 'long', hairline: 0, stubble: 0, beard: 'none', brow: 1, headband: true },
+  i: { skin: '#dba386', hair: '#a9a6a1', iris: '#7391a3', style: 'swept', hairline: 0.011, stubble: 0.1, beard: 'mustache', brow: 1.2, headband: false },
+  j: { skin: '#503022', hair: '#100d0c', iris: '#23150e', style: 'bald', hairline: 0, stubble: 0.5, beard: 'none', brow: 1.1, headband: false },
+  k: { skin: '#a06f4c', hair: '#120e0d', iris: '#38220f', style: 'curly', hairline: 0, stubble: 0.7, beard: 'none', brow: 1.4, headband: false },
 };
 
 const RIVALS: Record<RivalStyle, { build: BuildId; faces: [FaceId, FaceId] }> = {

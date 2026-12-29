@@ -89,10 +89,11 @@
 
 ## 選手の顔と体格
 
-最初の画面の「選手を選ぶ」で、顔 8 種類（はじめからある手作りの顔と A〜G）と体格 4 種類を組み合わせる。見た目だけが変わり、能力と判定は同じ。選択はこの端末に残る。一覧は `players.ts`。
+最初の画面の「選手を選ぶ」で、顔 12 種類（はじめからある手作りの顔と A〜K）と体格 4 種類を組み合わせる。見た目だけが変わり、能力と判定は同じ。選択はこの端末に残る。一覧は `players.ts`。
 
-- **顔 A〜G の形**は [GNM Head](https://github.com/google/GNM)（Apache License 2.0）から合成した。`render/faces/faces.bin`（約 300KB、画面を開いた後に読み込む）。出所と変更点は `render/faces/NOTICE.md`、作り直しは `harness/real-tennis/build-faces.py`。読み込めない時は手作りの顔で遊べる
-- **髪・眉・肌の色・ヘッドバンド**は GNM に含まれないので手作り（`render/gnm-head.ts`）
+- **顔 A〜K の形**は [GNM Head](https://github.com/google/GNM)（Apache License 2.0）から合成した。`render/faces/faces.bin`（約 400KB、画面を開いた後に読み込む）。出所と変更点は `render/faces/NOTICE.md`、作り直しは `harness/real-tennis/build-faces.py`。読み込めない時は手作りの顔で遊べる
+- **顔立ちの差。** GNM の標本をそのまま使うと、どれも平均に近い似た顔になる。`build-faces.py` で、平均からの離れ方（`GROUP`・`PERSON`）を引き伸ばし、まぶたの開きも変えている。髪型・髪と目の色・ひげ・眉でも一人ずつ変える
+- **髪・ひげ・眉・目と肌の色・ヘッドバンド**は GNM に含まれないので手作り（`render/gnm-head.ts`）
 - **体格**は手作りの体の太さと背丈を変える。GNM Body は使わない（服のない体の形だけで、公開直後の先行版のため）
 - **背丈と打点。** 背丈は描画で全身に掛け、`Rig.height` で試合の座標を割って合わせる。届くかどうかの判定は背丈によらない。サーブの打点とトスの手も合わせる
 
@@ -108,7 +109,7 @@ GNM について分かっていること（再調査しないために）: モ�
 - `game/` — 物理・得点・AI（`rival.ts`）・進行。1/120 秒の固定刻み。DOM に依存しない
 - `render/` — three.js。`rig.ts` が全身の姿勢を作り、`athlete.ts` が関節位置から体の表面を毎フレーム張る
   - `head.ts` 頭と顔。頭蓋・頬骨・下顎・鼻などの塊を溶け合わせて一枚の面にする。比率は人体の一般的な目安で、実在の人物には似せない
-  - `gnm-head.ts`・`faces/` 選べる顔 A〜G
+  - `gnm-head.ts`・`faces/` 選べる顔 A〜K
 - `video/analyze.ts` — ブラウザ内での動画解析（MediaPipe）。動画は送信しない
 - `ui/`・`use-tennis.ts` — React 側。試合の状態は `Tennis` が持ち、React は約 10Hz で読む
 
