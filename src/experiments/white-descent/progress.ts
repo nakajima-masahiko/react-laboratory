@@ -1,6 +1,6 @@
 import { cups, type CupId } from "./cups";
 import { courses, type Course, type CourseId } from "./courses";
-import { earned, stampOrder, wearOrder, wears, type StampId, type WearId } from "./goals";
+import { earned, shownStamps, stampOrder, wearOrder, wears, type StampId, type WearId } from "./goals";
 import { loadBest, loadSights } from "./records";
 import { conditions, weatherOrder } from "./weather";
 import { paced, paceOrder } from "./pace";
@@ -54,7 +54,7 @@ export function loadStamps(): StampBook {
   ) as StampBook;
 }
 export const countStamps = (book: StampBook) => Object.values(book).reduce((n, list) => n + list.length, 0);
-export const allStamps = courses.length * stampOrder.length;
+export const allStamps = (book: StampBook, crystals: boolean) => Object.values(book).reduce((n, have) => n + shownStamps(crystals, have).length, 0);
 /** Keeps the stamps of a course and tells which of them are new. */
 export function addStamps(before: StampBook, id: CourseId, more: readonly StampId[]): StampId[] {
   const fresh = more.filter((s) => !before[id].includes(s));
@@ -75,15 +75,16 @@ export function addDay(day: string): boolean {
   return true;
 }
 
-// The best score for highlights, apart for each condition and pace.
-const showKey = (c: Course) => `${c.id}${c.edition ? `.${c.edition}` : ""}.${c.weather ?? "clear"}.${c.pace ?? "standard"}`;
-export function loadShow(c: Course): number {
-  const v = table(SHOW)[showKey(c)];
+// The best score for highlights, apart for each condition and pace, and for
+// runs without crystals, which have less to score with.
+const showKey = (c: Course, crystals: boolean) => `${crystals ? "" : "plain."}${c.id}${c.edition ? `.${c.edition}` : ""}.${c.weather ?? "clear"}.${c.pace ?? "standard"}`;
+export function loadShow(c: Course, crystals: boolean): number {
+  const v = table(SHOW)[showKey(c, crystals)];
   return typeof v === "number" && v >= 0 && v < 1e7 ? v : 0;
 }
-export function recordShow(score: number, c: Course): boolean {
-  if (score <= loadShow(c)) return false;
-  write(SHOW, { ...table(SHOW), [showKey(c)]: score });
+export function recordShow(score: number, c: Course, crystals: boolean): boolean {
+  if (score <= loadShow(c, crystals)) return false;
+  write(SHOW, { ...table(SHOW), [showKey(c, crystals)]: score });
   return true;
 }
 

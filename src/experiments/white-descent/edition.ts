@@ -22,6 +22,8 @@ export type Edition = {
   ghost?: boolean;
   // The colour of the jacket and the skis.
   wear?: string;
+  // Whether there are snow crystals to pick up.
+  crystals?: boolean;
 };
 
 export const initialEdition: Edition = {

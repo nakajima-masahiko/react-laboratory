@@ -20,7 +20,8 @@ const WON = 0.42;
 const sway = (c: Crystal) => (c.last ? 0 : 0.8 * Math.sin((c.step * Math.PI) / 2));
 
 export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | null, night: boolean) {
-  const crystals = show?.crystals ?? [];
+  // The list is the same for a whole course; empty while the setting is off.
+  let crystals = show?.crystals ?? [];
   const gems = crystalModel(scene, 40, night);
   const blue = new T.Color(p.cerulean),
     amber = new T.Color(p.amber),
@@ -79,6 +80,7 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
   return {
     /** Returns how hard the skier has just come down (m/s), or 0. */
     update(dt: number, low: boolean, share: number) {
+      crystals = show?.crystals ?? [];
       const riding = race.phase === "skiing" || race.phase === "paused";
       let hard = 0;
       const feet = { x: race.x, y: race.y + 0.1, z: race.z },
@@ -137,7 +139,7 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
           gems.add(dummy, c.last, c.string, i);
         }
         // One just picked up spins away to the counter.
-        won = won.filter((w) => (w.left -= Math.min(dt, 0.1)) > 0);
+        won = won.filter((w) => crystals[w.i] && (w.left -= Math.min(dt, 0.1)) > 0);
         for (const w of won) {
           const k = 1 - w.left / WON,
             c = crystals[w.i];

@@ -71,6 +71,8 @@ export type Saved = {
   map: boolean;
   // The pause card's map in 3D.
   solidMap: boolean;
+  // The snow crystals to pick up on the way: a game of its own beside the race.
+  crystals: boolean;
 };
 export const defaults: Saved = {
   cross: true,
@@ -93,6 +95,7 @@ export const defaults: Saved = {
   ghost: false,
   map: true,
   solidMap: true,
+  crystals: false,
 };
 
 function read(key: string): unknown {
@@ -167,6 +170,7 @@ export function loadSettings(): Saved {
     ghost: pick(v.ghost, [true, false], defaults.ghost),
     map: pick(v.map, [true, false], defaults.map),
     solidMap: pick(v.solidMap, [true, false], defaults.solidMap),
+    crystals: pick(v.crystals, [true, false], defaults.crystals),
   };
 }
 export function saveSettings(s: Saved) {

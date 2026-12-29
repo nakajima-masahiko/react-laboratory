@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import { loadCore } from "./load-core.mjs";
 const core = loadCore();
 const { courses, Descent, RivalRun, Field, Highlights, crystalsOf, conditions, paced } = core;
-const { earned, nextGoal, crystalGoal, stampOrder, wearOrder, wears, nextWear, GATE_PENALTY } = core;
+const { earned, nextGoal, crystalGoal, stampOrder, wearOrder, wears, nextWear, shownStamps, GATE_PENALTY } = core;
 const { dailyOf, dayBefore, dayOf, meets, isDaily, aimText, streak, medal, northRidge, KEEP } = core;
 
 /** A run along the line of the AI skier Fox, watched. */
-const watched = (c, each) => {
+const watched = (c, each, gather = true) => {
   const run = new RivalRun("fox", c, 147), show = new Highlights(run.race);
   show.on = true;
+  show.gather = gather;
   run.race.onStep = () => {
     show.follow();
     each?.(run.race, show);
@@ -193,6 +194,31 @@ test("every colour of ski wear can be earned", () => {
   assert.ok(wears[wearOrder.at(-1)].needs <= all);
   assert.equal(nextWear(all), null);
   assert.equal(nextWear(0).needs, wears[wearOrder[1]].needs);
+});
+
+test("without crystals: none to see, hear or score, the run the same, and everything else can be won", () => {
+  const c = northRidge, rings = [];
+  const on = watched(c), off = watched(c, (_, show) => rings.push(...show.chimes.splice(0)), false);
+  assert.equal(off.show.crystals.length, 0);
+  assert.equal(off.show.taken.size, 0);
+  assert.ok(on.show.taken.size > 0);
+  assert.ok(off.show.score > 0 && off.show.score < on.show.score);
+  assert.ok(!rings.some((r) => /crystal|string/.test(typeof r === "string" ? r : r.kind ?? "")), JSON.stringify(rings.slice(0, 5)));
+  for (const k of ["time", "x", "z", "speed"]) assert.equal(off.r[k], on.r[k]);
+  // The stamp shows only once earned, and no colour of wear needs it.
+  assert.ok(!shownStamps(false).includes("crystals"));
+  assert.deepEqual(shownStamps(false, ["crystals"]), stampOrder);
+  assert.deepEqual(shownStamps(true), stampOrder);
+  assert.ok(wears[wearOrder.at(-1)].needs <= courses.length * shownStamps(false).length);
+  // The run of the day never asks for them, and is otherwise the same.
+  const ids = courses.map((c) => c.id), aims = new Set();
+  for (let i = 0, date = "2026-12-29"; i < 120; i++, date = dayBefore(date)) {
+    const a = dailyOf(date, ids), b = dailyOf(date, ids, false);
+    assert.deepEqual({ ...a, aim: 0 }, { ...b, aim: 0 });
+    if (a.aim !== "crystals") assert.equal(a.aim, b.aim);
+    aims.add(b.aim);
+  }
+  assert.deepEqual([...aims].sort(), ["bronze", "clean", "gates"]);
 });
 
 test("the run of the day: the same all day, every course in turn, always possible", () => {

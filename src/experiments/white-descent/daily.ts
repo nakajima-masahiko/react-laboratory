@@ -20,9 +20,12 @@ export const dayBefore = (date: string) => new Date(Date.parse(`${date}T12:00:00
 
 const weathers: Weather[] = ["clear", "snowfall", "dusk", "clear", "night"];
 const aims: Aim[] = ["gates", "clean", "crystals", "bronze"];
+// In the place of the crystals while they are off.
+const instead: Aim[] = ["clean", "bronze", "gates"];
 /** What a date brings. All courses come round before one returns. */
-export function dailyOf(date: string, ids: readonly CourseId[]): Daily {
+export function dailyOf(date: string, ids: readonly CourseId[], crystals = true): Daily {
   const day = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86400000),
+    aim = aims[(day + Math.floor(day / ids.length)) % aims.length],
     // A step that shares no factor with the number of courses visits them all.
     step = [7, 5, 3, 11, 13, 1].find((s) => ids.length % s !== 0) ?? 1;
   return {
@@ -30,7 +33,7 @@ export function dailyOf(date: string, ids: readonly CourseId[]): Daily {
     course: ids[(((day * step) % ids.length) + ids.length) % ids.length],
     weather: weathers[day % weathers.length],
     pace: day % 7 === 6 ? "fast" : "standard",
-    aim: aims[(day + Math.floor(day / ids.length)) % aims.length],
+    aim: aim === "crystals" && !crystals ? instead[Math.floor(day / 4) % instead.length] : aim,
   };
 }
 export function aimText(d: Daily): string {

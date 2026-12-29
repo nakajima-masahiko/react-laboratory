@@ -8,7 +8,7 @@ import { ParkScenery, RideSign } from "./SecretPark";
 import { CupList } from "./Cups";
 import type { CupId } from "./cups";
 import { DailyCard, StampBook, StampRow } from "./Goals";
-import { countStamps, loadCups, loadStamps } from "./progress";
+import { loadCups, loadStamps } from "./progress";
 import type { WearId } from "./goals";
 import { WorldScenery } from "./WorldTour";
 
@@ -99,6 +99,7 @@ export function CourseMap({
   current,
   weather: before,
   pace: paceBefore,
+  crystals,
   wear,
   onWear,
   onPick,
@@ -108,6 +109,7 @@ export function CourseMap({
   current: CourseId;
   weather: Weather;
   pace: Pace;
+  crystals: boolean;
   wear: WearId;
   onWear: (id: WearId) => void;
   onPick: (id: CourseId, weather: Weather, pace: Pace) => void;
@@ -173,7 +175,7 @@ export function CourseMap({
             {best ? `自己ベスト ${best.score.toFixed(2)} 秒` : "記録なし"} · 発見{" "}
             {c.sights.filter((s) => found.includes(s.id)).length}/{c.sights.length}
           </em>
-          <StampRow have={book[c.id]} />
+          <StampRow have={book[c.id]} crystals={crystals} />
         </button>
       </li>
     );
@@ -229,12 +231,13 @@ export function CourseMap({
           <p role="status">{paces[pace].note}。記録は天候と速さごとに残ります。</p>
         </div>
         <DailyCard
+          crystals={crystals}
           onPick={(id, w, p) =>
             id === current && w === before && p === paceBefore ? onClose() : onPick(id, w, p)
           }
         />
         <CupList won={loadCups()} onEnter={onCup} />
-        <StampBook count={countStamps(book)} wear={wear} onWear={onWear} />
+        <StampBook book={book} crystals={crystals} wear={wear} onWear={onWear} />
         <ul className="wd-map-list">{open.map(card)}</ul>
         <section className="wd-secret" aria-labelledby="wd-world-title">
           <svg viewBox="0 0 400 240" aria-hidden="true" className="wd-park-art">

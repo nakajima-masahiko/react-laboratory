@@ -209,6 +209,8 @@ function CourseGame({
   const [miniMap, setMiniMap] = useState(saved.map);
   // The pause card's map, in 3D or flat.
   const [solidMap, setSolidMap] = useState(saved.solidMap);
+  // The snow crystals to pick up: off unless asked for.
+  const [crystals, setCrystals] = useState(saved.crystals);
   const [rivalsOpen, setRivalsOpen] = useState(false);
   const [replaysOpen, setReplaysOpen] = useState(listed);
   // The analysis of a finished race; closed again by the next run.
@@ -242,8 +244,9 @@ function CourseGame({
       form: cup ? formOf(cup) : undefined,
       ghost: cup ? false : ghost,
       wear: wears[wear].colour,
+      crystals,
     }),
-    [cross, sky, music, camera, sfx, quality, layout, along, ghost, wear, cup],
+    [cross, sky, music, camera, sfx, quality, layout, along, ghost, wear, cup, crystals],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -365,6 +368,7 @@ function CourseGame({
       ghost,
       map: miniMap,
       solidMap,
+      crystals,
     });
   }, [
     cross,
@@ -387,6 +391,7 @@ function CourseGame({
     ghost,
     miniMap,
     solidMap,
+    crystals,
     cup,
     saved,
   ]);
@@ -650,7 +655,7 @@ function CourseGame({
         </div>
       )}
       {playing && free && <FreeNews view={free} time={clock} pace={rate} cross={cross} />}
-      {playing && mode !== "lesson" && <Collected show={show} time={clock} pace={rate} />}
+      {playing && mode !== "lesson" && crystals && <Collected show={show} time={clock} pace={rate} />}
       {playing && mode !== "lesson" && <Cheer show={show} time={clock} pace={rate} />}
       {playing && race && course.gate > 0 && clock - course.split < 1.6 && (
         <div
@@ -783,7 +788,7 @@ function CourseGame({
                   <b>{company(along, ghost)}</b>
                 </button>
                 </div>
-                <Today key={`${layout.id}/${weather}/${pace}`} course={layout} press={card} onPick={onCourse} />
+                <Today key={`${layout.id}/${weather}/${pace}/${crystals}`} course={layout} crystals={crystals} press={card} onPick={onCourse} />
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
                     <button
@@ -871,6 +876,15 @@ function CourseGame({
                       onChange={(e) => setMiniMap(e.target.checked)}
                     />
                     地図
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label="結晶を集める"
+                      checked={crystals}
+                      onChange={(e) => setCrystals(e.target.checked)}
+                    />
+                    結晶
                   </label>
                   <label>
                     感度
@@ -1113,6 +1127,7 @@ function CourseGame({
           current={layout.id}
           weather={weather}
           pace={pace}
+          crystals={crystals}
           wear={wear}
           onWear={(id) => {
             saveWear(id);

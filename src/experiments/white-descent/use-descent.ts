@@ -217,6 +217,10 @@ export function useDescent(
     show.on = true;
     return show;
   });
+  const gather = edition?.crystals ?? false;
+  useEffect(() => {
+    if (highlights) highlights.gather = gather;
+  }, [highlights, gather]);
   const [showView, setShowView] = useState<ShowView>(noShow);
   // What a replay needs beyond the ghost's tape (#154), and whether the
   // last run could not be kept.
@@ -342,18 +346,18 @@ export function useDescent(
           crystals = highlights.taken.size;
         const all = kind === "race" ? earned(run, race.course, crystals) : [];
         if (race.course.sights.length && race.course.sights.every((s) => free?.found.has(s.id))) all.push("sights");
-        const today = dailyOf(dayOf(new Date()), courses.map((c) => c.id));
+        const today = dailyOf(dayOf(new Date()), courses.map((c) => c.id), highlights.gather);
         const done = kind === "race" && meets(today, race.course, run, crystals);
         if (done) addDay(today.date);
         reward = {
           score: highlights.score,
-          record: kind === "race" && recordShow(highlights.score, race.course) && highlights.score > 0,
+          record: kind === "race" && recordShow(highlights.score, race.course, crystals > 0) && highlights.score > 0,
           chain: highlights.best,
           crystals,
           all: highlights.crystals.length,
           had: countStamps(book),
           stamps: addStamps(book, id, all),
-          goal: kind === "race" ? nextGoal(run, race.course, [...book[id], ...all], crystals, chase(ranking)) : null,
+          goal: kind === "race" ? nextGoal(run, race.course, [...book[id], ...all, ...(highlights.gather ? [] : (["crystals"] as const))], crystals, chase(ranking)) : null,
           daily: kind === "race" && isDaily(today, race.course) ? { done, days: streak(loadDays(), today.date) } : null,
         };
       }
