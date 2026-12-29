@@ -3538,3 +3538,66 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   await expect(pill).toContainText("クマが横切る！");
   expect(errors).toEqual([]);
 });
+
+test("the fun of a run: the run of the day, crystals and highlights on the way, stamps on the map", async ({ browser }, info) => {
+  test.setTimeout(150_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: info.project.use.baseURL });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  // The run of the day: picked on the map, asked for on the title.
+  const open = page.getByTestId("wd-course-open");
+  await open.tap();
+  await expect(page.getByTestId("wd-book-count")).toHaveText("0");
+  const daily = page.getByTestId("wd-daily");
+  const box = (await daily.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const name = (await daily.locator("b").textContent())!;
+  await daily.tap();
+  await expect(open).toContainText(name);
+  await expect(page.getByTestId("wd-today-aim")).toBeVisible();
+  // Down NORTH RIDGE through every gate and the crystals between them.
+  await open.tap();
+  await page.getByTestId("wd-weather-clear").tap();
+  await page.getByTestId("wd-pace-standard").tap();
+  await page.getByTestId("wd-course-north-ridge").tap();
+  await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
+  await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  const { crystalsOf } = await import("../../src/experiments/white-descent/crystals");
+  const line = crystalsOf("north-ridge").map((c): [number, number] => [c.x, c.z]);
+  const ride = (until: number) =>
+    page.evaluate(
+      ({ line, until }) => {
+        const api = window.__WHITE_DESCENT__!;
+        api.clock("manual");
+        for (let i = 0; i < 24000 && api.snapshot().phase === "skiing" && api.snapshot().z < until; i++) {
+          const s = api.snapshot();
+          const [x, z] = line.find((p) => p[1] > s.z + 4) ?? [0, s.z + 40];
+          const err = Math.atan2(x - s.x, Math.max(14, z - s.z)) - s.heading;
+          api.setInput({ steer: Math.max(-1, Math.min(1, err * 4)), tuck: true, brake: false });
+          api.stepTicks(1);
+        }
+        api.setInput({ steer: 0, tuck: false, brake: false });
+        return api.snapshot().z;
+      },
+      { line, until },
+    );
+  await ride(gates[0].z + 2);
+  await expect(page.getByTestId("wd-cheer")).toBeVisible();
+  await ride(1e9);
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-result-show")).toContainText(/[1-9][\d,]* 点/);
+  await expect(page.getByTestId("wd-goal")).toBeVisible();
+  // The retry is still there to press at once.
+  await expect(page.getByRole("button", { name: /リトライ/ })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: `${artifactRoot}/highlights-result.png` });
+  // The stamps stay with the course, also after a reload.
+  await page.reload();
+  await open.tap();
+  await expect(page.getByTestId("wd-book-count")).not.toHaveText("0");
+  await expect(page.getByTestId("wd-course-north-ridge").locator('.wd-marks [data-done="true"]')).not.toHaveCount(0);
+  expect(errors).toEqual([]);
+  await context.close();
+});

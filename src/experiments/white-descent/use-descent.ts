@@ -19,7 +19,7 @@ import { saveRun } from "./replay-store";
 import { SkiSession, smallResize, type Interruption, type TouchAction } from "./session";
 import { mountDescent } from "./scene";
 import { Field, type Placing, type Ranked } from "./field";
-import { forecast } from "./rivals";
+import { forecast, rivals } from "./rivals";
 import { FreeRide, type FreeView } from "./free-ride";
 import type { Tape } from "./ghost";
 import { Highlights, type Moment } from "./highlights";
@@ -76,6 +76,11 @@ export type Reward = {
   goal: string | null;
   // The run of the day: done now or not, and for how many days in a row.
   daily: { done: boolean; days: number } | null;
+};
+// The slowest rival still ahead, or Falcon while there is no one along.
+const chase = (ranking: Ranked[]) => {
+  const me = ranking.findIndex((r) => r.id === "you");
+  return me < 0 ? rivals.falcon.name : me > 0 ? ranking[me - 1].name : null;
 };
 const noShow: ShowView = { last: null, chain: 0 };
 export function useDescent(
@@ -154,7 +159,7 @@ export function useDescent(
     setCount(0);
   }, []);
   const enable = useCallback(
-    (music = edition?.music ?? 0) => {
+    (music = edition?.music ?? 0, then?: () => void) => {
       const level = full ? (edition?.effects ?? 0) : 0;
       const sound = effects(variant).sound || level > 0;
       if (!sound && !music && !audio.current) return;
@@ -162,7 +167,10 @@ export function useDescent(
         audio.current ??= skiAudio(sound, full, level, Boolean(full && edition?.course?.pipe));
         audio.current.effects(level);
         void audio.current.resume(music).then(
-          () => setAudioFailed(false),
+          () => {
+            setAudioFailed(false);
+            then?.();
+          },
           () => setAudioFailed(true),
         );
       } catch {
@@ -343,7 +351,7 @@ export function useDescent(
           all: highlights.crystals.length,
           had: countStamps(book),
           stamps: addStamps(book, id, all),
-          goal: kind === "race" ? nextGoal(run, race.course, [...book[id], ...all], crystals) : null,
+          goal: kind === "race" ? nextGoal(run, race.course, [...book[id], ...all], crystals, chase(ranking)) : null,
           daily: kind === "race" && isDaily(today, race.course) ? { done, days: streak(loadDays(), today.date) } : null,
         };
       }
@@ -426,15 +434,19 @@ export function useDescent(
   const begin = useCallback(() => {
     if (!full || session.manualClock) return start();
     if (counting.current) return;
-    if (!muted) enable();
+    if (!muted) enable(undefined, () => audio.current?.count(3));
     session.dispatch("reset");
     lineUp();
     freshLesson();
     let n = 3;
     setCount(n);
     counting.current = setInterval(() => {
-      if (--n > 0) return setCount(n);
+      if (--n > 0) {
+        audio.current?.count(n);
+        return setCount(n);
+      }
       stopCount();
+      audio.current?.count(0);
       onStart?.();
       session.dispatch("start");
       sync();
@@ -516,6 +528,7 @@ export function useDescent(
                   if (race.phase !== "skiing") return;
                   audio.current?.update(race, session.input.brake);
                   if (heard?.length) audio.current?.chime(heard);
+                  if (highlights) audio.current?.flow(highlights.alive ? highlights.chain : 0);
                 },
               }
             : {},

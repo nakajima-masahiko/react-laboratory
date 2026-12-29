@@ -34,7 +34,7 @@ export function earned(run: Done, course: Pick<Course, "id" | "medals">, crystal
 
 const medalNames: Record<Medal, string> = { gold: "金メダル", silver: "銀メダル", bronze: "銅メダル" };
 /** The next thing worth trying on this course, the nearest one first. */
-export function nextGoal(run: Done, course: Pick<Course, "id" | "medals">, have: readonly StampId[], crystals: number): string {
+export function nextGoal(run: Done, course: Pick<Course, "id" | "medals">, have: readonly StampId[], crystals: number, rival: string | null = null): string {
   const now = medal(run.score, course.medals),
     // From gold down; the one above the medal just won.
     above = course.medals[(now ? course.medals.findIndex(([m]) => m === now) : course.medals.length) - 1];
@@ -51,6 +51,7 @@ export function nextGoal(run: Done, course: Pick<Course, "id" | "medals">, have:
   if (above) return `${medalNames[above[0]]}は ${above[1].toFixed(0)} 秒。前傾で速く`;
   if (!have.includes("crystals")) return `結晶を${crystalGoal(course.id)}個集めよう（今回 ${crystals}個）`;
   if (!have.includes("sights")) return "フリーライドで「？」を3か所見つけよう";
+  if (rival) return `${rival} と競走して勝とう`;
   return "自己ベストをさらに縮めよう";
 }
 

@@ -33,6 +33,7 @@ import {
   type RunMode,
 } from "./trial";
 import { RunAnalysis } from "./RunAnalysis";
+import { Today } from "./Goals";
 import { RunResult } from "./RunResult";
 import { HushFireworks } from "./HushFireworks";
 import { medal } from "./trial";
@@ -744,6 +745,7 @@ function CourseGame({
                   <b>{company(along, ghost)}</b>
                 </button>
                 </div>
+                <Today key={`${layout.id}/${weather}/${pace}`} course={layout} press={card} onPick={onCourse} />
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
                     <button

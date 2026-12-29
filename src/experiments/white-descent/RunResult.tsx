@@ -54,7 +54,8 @@ export function RunResult({
         {(tricks?.improved || (reward && reward.stamps.length > 0)) && (
           <div className="wd-badges">
             {tricks?.improved && <strong className="wd-record">最高得点を更新</strong>}
-            <News reward={reward} />
+            {ranking[0]?.id === "you" && <strong className="wd-record">{ranking.length}人中 1位！</strong>}
+        <News reward={reward} />
           </div>
         )}
         <dl>

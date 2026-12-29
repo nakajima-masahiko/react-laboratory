@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { courseById, courses, type CourseId } from "./courses";
-import { aimText, dailyOf, dayOf, streak } from "./daily";
+import { useState, type MouseEvent } from "react";
+import { courseById, courses, type Course, type CourseId } from "./courses";
+import { aimText, dailyOf, dayOf, isDaily, streak } from "./daily";
 import { nextWear, stampOrder, stamps, wearOrder, wears, type StampId, type WearId } from "./goals";
 import { paces, type Pace } from "./pace";
 import { allStamps, loadDays } from "./progress";
@@ -27,10 +27,39 @@ export function DailyCard({ onPick }: { onPick: (id: CourseId, weather: Weather,
   );
 }
 
+/**
+ * The run of the day on the title: what it asks for once it is picked, and
+ * before that a way to it where the screen has the room.
+ */
+export function Today({
+  course,
+  press,
+  onPick,
+}: {
+  course: Course;
+  press: (act: () => void) => (e: MouseEvent<HTMLButtonElement>) => void;
+  onPick: (id: CourseId, weather: Weather, pace: Pace) => void;
+}) {
+  const [day] = useState(() => dailyOf(dayOf(new Date()), courses.map((c) => c.id)));
+  const [done] = useState(() => loadDays().includes(day.date));
+  if (isDaily(day, course))
+    return (
+      <p className="wd-today" data-testid="wd-today-aim">
+        <b>今日の一本</b> {done ? "達成しました。また明日。" : aimText(day)}
+      </p>
+    );
+  if (done) return null;
+  return (
+    <button className="wd-today" data-testid="wd-today" onClick={press(() => onPick(day.course, day.weather, day.pace))}>
+      <b>今日の一本</b> {courseById(day.course).name} ›
+    </button>
+  );
+}
+
 /** The stamps of one course, earned or still open. */
 export function StampRow({ have }: { have: readonly StampId[] }) {
   return (
-    <span className="wd-stamps" role="img" aria-label={`スタンプ ${have.length}/${stampOrder.length}`}>
+    <span className="wd-marks" role="img" aria-label={`スタンプ ${have.length}/${stampOrder.length}`}>
       {stampOrder.map((s) => (
         <i key={s} data-done={have.includes(s)} title={`${stamps[s].name}: ${stamps[s].how}`}>
           {stamps[s].mark}

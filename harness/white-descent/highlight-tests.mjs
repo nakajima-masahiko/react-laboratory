@@ -224,3 +224,27 @@ test("days in a row, over the end of a month and of a year", () => {
   assert.equal(streak(["2026-12-31"], "2027-01-01"), 1);
   assert.equal(streak(["2026-12-30"], "2027-01-01"), 0);
 });
+
+test("the layer that joins the music fits it: as long, in time, never too loud", () => {
+  const { drive, driveAt, sunward } = core;
+  const a = sunward(), b = drive();
+  assert.equal(b.length, a.length);
+  let most = 0, power = 0, seam = 0;
+  for (let i = 0; i < b.length; i++) {
+    assert.ok(Number.isFinite(b[i]));
+    most = Math.max(most, Math.abs(a[i] + b[i]));
+    power += b[i] ** 2;
+    seam = Math.max(seam, Math.abs(b[i] - b[(i + b.length - 1) % b.length]));
+  }
+  // Played at no more than 0.18 of this.
+  assert.ok(most < 2.2, `${most}`);
+  assert.ok(Math.sqrt(power / b.length) > 0.01);
+  assert.ok(seam < 0.4, `${seam}`);
+  assert.deepEqual([driveAt(0), driveAt(1), driveAt(6), driveAt(40)], [0, 0, 1, 1]);
+});
+
+test("a rival is named as the goal once nothing else is left", () => {
+  const c = northRidge, run = { score: c.medals[0][1] - 1, missed: 0, falls: 0 };
+  assert.equal(nextGoal(run, c, stampOrder, 0, "Falcon"), "Falcon と競走して勝とう");
+  assert.match(nextGoal(run, c, [], 0, "Falcon"), /結晶/);
+});

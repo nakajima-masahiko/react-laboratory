@@ -2982,6 +2982,35 @@
   color: var(--wd-ink);
   text-align: left;
 }
+.white-descent .wd-today {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wd-ink);
+  font-size: 13px;
+  text-align: left;
+}
+.white-descent button.wd-today {
+  min-height: 44px;
+}
+.wd-today b {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+}
+/* Only where the start button keeps its place. */
+@media (min-height: 800px) and (max-width: 600px), (min-height: 1000px) {
+  .white-descent .wd-today {
+    display: flex;
+  }
+}
+@media (min-height: 640px) and (max-width: 600px) {
+  .white-descent p.wd-today {
+    display: flex;
+  }
+}
 .wd-daily small {
   color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
   font-size: 11px;
@@ -3040,13 +3069,13 @@
 .wd-wears button:disabled i {
   opacity: 0.35;
 }
-.wd-map-list .wd-stamps {
+.wd-map-list .wd-marks {
   display: flex;
   gap: 4px;
   opacity: 1;
   margin-top: 4px;
 }
-.wd-map-list .wd-stamps i {
+.wd-map-list .wd-marks i {
   display: grid;
   place-items: center;
   width: 19px;
@@ -3058,7 +3087,7 @@
   font-style: normal;
   line-height: 1;
 }
-.wd-map-list .wd-stamps i[data-done="true"] {
+.wd-map-list .wd-marks i[data-done="true"] {
   border-color: var(--wd-coral);
   background: var(--wd-coral);
   color: var(--wd-white);
@@ -3119,6 +3148,9 @@
     bottom: 0;
     z-index: 1;
   }
+  .white-descent[data-phase="finished"] .wd-card .wd-secondary {
+    background: var(--wd-white);
+  }
   /* All three side by side, on narrow screens as well. */
   .white-descent[data-phase="finished"] .wd-card .wd-primary {
     display: inline-flex;
@@ -3141,6 +3173,17 @@
 @media (max-height: 600px) and (orientation: portrait) {
   .white-descent[data-phase="finished"] .wd-card > p,
   .white-descent[data-phase="finished"] .wd-card .wd-result-note {
+    display: none;
+  }
+}
+/* Laptops of 900 px: a shorter title keeps the start button on the screen. */
+@media (min-width: 900px) and (min-height: 861px) and (max-height: 999px) {
+  .white-descent[data-phase="ready"] .wd-card h1 {
+    font-size: 64px;
+    margin: 12px 0 14px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="ready"] .wd-card h1 br {
     display: none;
   }
 }

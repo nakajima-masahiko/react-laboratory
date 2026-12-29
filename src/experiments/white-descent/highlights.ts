@@ -20,13 +20,15 @@ export type Moment = {
 /** What to sound, in order: the kind and how far up its scale. */
 export type Chime = { kind: "crystal" | "string" | "gate" | "miss" | "close" | "great" | "passed"; step: number };
 
-export const POINTS = { gate: 100, crystal: 10, string: 100, close: 150, leap: 200, air: 150, dodge: 150, overtake: 200 };
+export const POINTS = { gate: 100, crystal: 10, string: 100, speed: 100, close: 150, leap: 200, air: 150, dodge: 150, overtake: 200 };
 /** Real seconds in which the next one has to follow. */
 export const KEEP = 7;
 /** A chain multiplies up to this. */
 export const MOST = 5;
 /** Metres between the skier and a trunk or a rock that count as close. */
 export const CLOSE = 1.6;
+/** Speeds worth a word, each once a run (km/h). */
+export const MARKS = [100, 120, 140, 160];
 const BRAVE = 11;
 const BIG = 1.35;
 
@@ -118,6 +120,12 @@ export class Highlights {
     this.pick();
     this.pass();
     this.overtake(others);
+    const fast = r.speed * r.pace * 3.6,
+      mark = MARKS.findLast((v) => fast >= v);
+    if (mark && this.once(`speed ${mark}`)) {
+      this.add(POINTS.speed, `時速 ${mark} km 突破`);
+      this.chimes.push({ kind: "great", step: 0 });
+    }
     if (!r.fallRemaining && r.z > from) {
       this.flight();
       this.brush(from);

@@ -1,4 +1,5 @@
 import { sunward, sampleRate } from "./music";
+import { drive, driveAt } from "./drive-music";
 import { lanternHop, layerAt } from "./festival-music";
 import { bellRinger } from "./bell-tone";
 import { mateAt, wayAt } from "./company";
@@ -237,6 +238,11 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
   let track: AudioBufferSourceNode | undefined;
   // The festival has a score of its own, in layers that join in on the way.
   const layers: { node: AudioBufferSourceNode; gain: GainNode }[] = [];
+  // What joins in with the usual score as the highlights add up.
+  const lift = context.createGain();
+  lift.gain.value = 0;
+  let beat: AudioBufferSourceNode | undefined;
+  let joining: ReturnType<typeof setTimeout> | undefined;
   let parting: ReturnType<typeof setTimeout> | undefined;
   function playMusic() {
     if (track || layers.length) return;
@@ -265,7 +271,20 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
     track.buffer = score;
     track.loop = true;
     track.connect(music).connect(context.destination);
-    track.start();
+    const at = context.currentTime + 0.05;
+    track.start(at);
+    if (!full) return;
+    // Made a moment later, in the countdown, so that the tap itself stays quick.
+    joining = setTimeout(() => {
+      const extra = context.createBuffer(1, samples.length, sampleRate);
+      extra.getChannelData(0).set(drive());
+      beat = context.createBufferSource();
+      beat.buffer = extra;
+      beat.loop = true;
+      beat.connect(lift).connect(music);
+      const from = Math.max(at, context.currentTime + 0.05);
+      beat.start(from, (from - at) % extra.duration);
+    }, 250);
   }
   const fade = (param: AudioParam, value: number) =>
     param.setTargetAtTime(value, context.currentTime, 0.045);
@@ -346,6 +365,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
       void (hidden ? context.suspend() : context.resume()).catch(() => {});
     },
     resume(volume = 0) {
+      lift.gain.cancelScheduledValues(context.currentTime);
+      lift.gain.value = 0;
       clearTimeout(parting);
       parting = undefined;
       played = false;
@@ -376,6 +397,15 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
     },
     effects(level: number) {
       if (full) fade(bus.gain, level);
+    },
+    // Three, two, one, and off.
+    count(left: number) {
+      if (!full || !enabled || context.state !== "running") return;
+      sing(1, left ? [[0, 440, 0.06, 0.14]] : [[0, 880, 0.075, 0.42]]);
+    },
+    // How many highlights there are in a row now.
+    flow(chain: number) {
+      if (beat && enabled && context.state === "running") lift.gain.setTargetAtTime(driveAt(chain), context.currentTime, chain ? 0.35 : 0.8);
     },
     // What has just been worth a note (highlights.ts), in the key of the music.
     chime(list: readonly Chime[]) {
@@ -541,6 +571,8 @@ export function skiAudio(effectsEnabled = true, full = false, volume = 1, festiv
         for (const { node } of voices) node.stop();
       }
       track?.stop();
+      clearTimeout(joining);
+      beat?.stop();
       for (const { node } of layers) node.stop();
       void context.close().catch(() => {});
     },
