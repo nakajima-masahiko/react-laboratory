@@ -73,12 +73,13 @@ export const rivalOrder = Object.keys(rivals) as RivalId[];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** The hands of one rival for one run: what it presses, from what it sees. */
-export function rivalPolicy(course: Course, me: Rival, form = 1): (r: Descent) => Input {
+export function rivalPolicy(course: Course, me: Rival, form: Shape = 1): (r: Descent) => Input {
   const route = course.routes?.[me.line] ?? [];
   const points = [
     ...course.gates.map((g) => ({ x: g.x, z: g.z, gate: true })),
     ...route.map((p) => ({ ...p, gate: false })),
   ].sort((a, b) => a.z - b.z);
+  const [first, then] = typeof form === "number" ? [form, form] : form;
   let at = 0;
   // Obstacles from the top down; those already passed are never looked at
   // again, and the look ahead stops where the eye does.
@@ -130,7 +131,8 @@ export function rivalPolicy(course: Course, me: Rival, form = 1): (r: Descent) =
       Math.atan2(x - r.x, Math.max(14, z - r.z)) - r.heading;
     // Speed for the turn ahead: how much the way bends at the next point,
     // over the distance left to do it in.
-    let limit = Math.min(1, me.pace * form) * course.cap.tuck;
+    const now = first + (then - first) * clamp(r.z / course.length, 0, 1);
+    let limit = Math.min(1, me.pace * now) * course.cap.tuck;
     if (next) {
       const bend = Math.abs(
         Math.atan2(next.x - goal.x, next.z - goal.z) -
@@ -148,8 +150,9 @@ export function rivalPolicy(course: Course, me: Rival, form = 1): (r: Descent) =
   };
 }
 
-/** A good or a bad day for each: a share of the usual pace. */
-export type Form = Partial<Record<RivalId, number>>;
+/** A share of the usual pace: all the way, or from the start to the finish. */
+export type Shape = number | readonly [number, number];
+export type Form = Partial<Record<RivalId, Shape>>;
 export type Finish = { time: number; missed: number; score: number };
 /** One rival on the course, from the start line to the finish. */
 export class RivalRun {
@@ -159,8 +162,8 @@ export class RivalRun {
   private policy: (r: Descent) => Input;
   private course: Course;
   // How good a day it has: a share of its usual pace (cups.ts).
-  private form: number;
-  constructor(id: RivalId, course: Course, seed: number, form = 1) {
+  private form: Shape;
+  constructor(id: RivalId, course: Course, seed: number, form: Shape = 1) {
     this.id = id;
     this.form = form;
     this.course = course;
@@ -202,7 +205,7 @@ export class RivalRun {
 
 const known = new Map<string, Finish | null>();
 /** How a rival's run ends on this course: the very run it will ski. */
-export function forecast(id: RivalId, course: Course, seed: number, form = 1) {
+export function forecast(id: RivalId, course: Course, seed: number, form: Shape = 1) {
   const key = [id, course.id, course.weather, course.pace, seed, form].join();
   if (!known.has(key)) {
     const run = new RivalRun(id, course, seed, form);
