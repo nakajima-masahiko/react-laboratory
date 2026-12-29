@@ -250,6 +250,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     // 開く前に選んだ設定は消えない
     await expect(page.getByRole('button', { name: 'つよい' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: '選手を選ぶ' })).toContainText('顔 E・大柄');
+    // 「戻る」はページを離れずに、選ぶ画面だけを閉じる
+    await page.getByRole('button', { name: '選手を選ぶ' }).click();
+    await expect(picker).toBeVisible();
+    await page.goBack();
+    await expect(picker).toBeHidden();
+    await expect(page.getByRole('button', { name: '試合をはじめる' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('button', { name: '選手を選ぶ' })).toContainText('顔 E・大柄');
     await page.getByRole('button', { name: '試合をはじめる' }).click();

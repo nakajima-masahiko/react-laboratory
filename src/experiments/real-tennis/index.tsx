@@ -56,8 +56,8 @@ export default function RealTennis() {
     openLab(true, motion);
   };
   const playing = !lab.active && !['title', 'over'].includes(game.phase);
-  // 「戻る」は、試合中なら一時停止、一時停止中と結果の画面ならタイトルへ
-  useBackGuard(playing && game.phase !== 'paused', game.phase === 'title' && !picking, () => {
+  // 「戻る」は、試合中なら一時停止、一時停止中と結果の画面、選手を選ぶ画面ならタイトルへ
+  useBackGuard((playing && game.phase !== 'paused') || picking, game.phase === 'title' && !picking, () => {
     if (picking) setPicking(false);
     else if (game.phase === 'paused' || game.phase === 'over') game.toTitle();
     else game.pause();
