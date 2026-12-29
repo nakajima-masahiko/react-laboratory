@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "railway:verify": "node scripts/verify-railway.mjs",
     "predev": "node scripts/sync-candle-core.mjs && node scripts/build-candle-core.mjs",
     "prebuild": "node scripts/sync-candle-core.mjs && node scripts/build-candle-core.mjs",
     "build:candle-core": "node scripts/build-candle-core.mjs",

@@ -8,6 +8,7 @@ export interface ExperimentEntry {
 }
 
 export const experiments: ExperimentEntry[] = [
+  {id:"railway-world",title:"RAILWAY WORLD ── 汐見線の朝",description:"海沿いの複線で普通と快速を追い、15分の遅れを運行整理で比べる3D鉄道シミュレーター",component:lazy(()=>import("./railway-world"))},
   {
     id: 'western-race',
     title: 'Sunset Derby（サンセットダービー）— 8頭で競う800m',
