@@ -4,6 +4,7 @@ import { clamp, smooth } from '../motion/vec';
 import type { Vec3 } from '../motion/vec';
 import { mottle, widened } from '../render/horse-model';
 import type { HorseModel } from '../render/horse-model';
+import type { Shape } from './condition';
 
 /** 指の当たった所 */
 export interface Hit {
@@ -16,6 +17,8 @@ export interface Hit {
 const NOISE = /* glsl */ `
 varying float vGroom;
 varying vec3 vBind;
+uniform float uFlesh;
+uniform float uDull;
 float hideHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float hideNoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -29,6 +32,9 @@ export class Hide {
   /** 頂点ごとの、体に占める重み。蹄と、ブラシの届きにくい所は数えない */
   private readonly weight: Float32Array;
   private readonly breath = { value: 0 };
+  /** 体つき（やせ -1 から太り 1）と、体調による毛のくすみ 0..1 */
+  private readonly flesh = { value: 0 };
+  private readonly dull = { value: 0 };
   private readonly feeler: THREE.BufferGeometry;
   private readonly raw: Float32Array;
   private readonly bind: Float32Array;
@@ -52,13 +58,19 @@ export class Hide {
   private paint(m: THREE.MeshStandardMaterial): void {
     m.envMapIntensity = 0.55;
     m.onBeforeCompile = (s) => {
-      s.uniforms.uBreath = this.breath;
+      Object.assign(s.uniforms, { uBreath: this.breath, uFlesh: this.flesh, uDull: this.dull });
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float groom;\nvarying float vGroom;\nvarying vec3 vBind;\nuniform float uBreath;')
+        .replace('#include <common>', '#include <common>\nattribute float groom;\nvarying float vGroom;\nvarying vec3 vBind;\nuniform float uBreath;\nuniform float uFlesh;')
         // 息をすると、あばらが横へふくらむ
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vGroom = groom; vBind = position;
-          transformed.x += sign(position.x) * abs(normal.x) * uBreath * smoothstep(.62, .2, abs(position.z - .12)) * smoothstep(.72, .95, position.y);`);
+          transformed.x += sign(position.x) * abs(normal.x) * uBreath * smoothstep(.62, .2, abs(position.z - .12)) * smoothstep(.72, .95, position.y);
+          // 太ると腹が下がって丸くなり、やせると後ろ脚の前が巻き上がる
+          float trunk = smoothstep(-.42, -.2, position.z) * smoothstep(.68, .38, position.z);
+          float under = smoothstep(1.16, .84, position.y) * smoothstep(.7, .78, position.y) * smoothstep(.34, .24, abs(position.x));
+          float rear = mix(1., 1. + 1.1 * smoothstep(.0, .42, position.z), step(uFlesh, 0.));
+          transformed.y -= uFlesh * (uFlesh > 0. ? .165 : .055) * trunk * under * rear;
+          transformed.x += position.x * uFlesh * (uFlesh > 0. ? .32 : .1) * trunk * smoothstep(1.42, 1.1, position.y) * smoothstep(.72, .84, position.y);`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>\n${NOISE}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -67,13 +79,18 @@ export class Hide {
           vec3 lie = mix(vec3(vBind.x * 210., (vBind.y + vBind.z * .3) * 210., (vBind.z - vBind.y * .3) * 17.), vec3(vBind.x * 210., vBind.y * 17., vBind.z * 210.), low);
           float hair = hideNoise(lie);
           float dust = (1. - vGroom) * (.35 + .65 * hideNoise(vBind * 11.)) * (.75 + .5 * hideNoise(lie * .6 + 9.));
+          // あばら。やせるほど、胴の横に影の筋が浮く
+          float ribs = smoothstep(.12, .85, -uFlesh) * smoothstep(-.2, -.06, vBind.z) * smoothstep(.4, .24, vBind.z) * smoothstep(.9, 1., vBind.y) * smoothstep(1.34, 1.2, vBind.y);
+          float bow = (vBind.z + .2 * (vBind.y - 1.1)) * 88.;
+          diffuseColor.rgb *= 1. - ribs * (.12 + .16 * hideNoise(vBind * 9.)) * smoothstep(-.1, .9, sin(bow));
           float gray = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gray) * .92 + .02, .34 * uDull);
           diffuseColor.rgb = mix(vec3(gray), diffuseColor.rgb, .88 + .14 * vGroom) * (.86 + .26 * hair);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(.5, .39, .28), .38), dust * smoothstep(.0, .5, vBind.y));`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor = clamp(mix(.95, .34, vGroom) + .2 * (hair - .5), .2, 1.);`)
+          roughnessFactor = clamp(mix(.95, .34, vGroom) + .3 * uDull + .2 * (hair - .5), .2, 1.);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          normal = normalize(normal + .13 * (vec3(hair, hideNoise(lie + 31.), .5) - .5));`);
+          normal = normalize(normal + .13 * (vec3(hair, hideNoise(lie + 31.), .5) - .5) + ribs * .24 * cos(bow) * (viewMatrix * vec4(0., 0., 1., 0.)).xyz);`);
     };
     m.needsUpdate = true;
   }
@@ -86,6 +103,11 @@ export class Hide {
     // ほこりは、まだらに残る
     for (let i = 0; i < p.count; i++) groom.setX(i, clamp(shine + 0.9 * shine * (1 - shine) * mottle(p.getX(i) * 0.8, p.getY(i) * 0.8, p.getZ(i) * 0.8), 0, 1));
     groom.needsUpdate = true;
+  }
+  /** 体調を、毛づやと体つきに映す */
+  condition({ spirit, flesh }: Shape): void {
+    this.flesh.value = flesh;
+    this.dull.value = clamp(0.9 * Math.max(0, -flesh) + 0.4 * Math.max(0, -spirit), 0, 1);
   }
   set inhale(v: number) { this.breath.value = v; }
   /** 馬が動いた。次に触れたときに、皮の置き場所を計算し直す */

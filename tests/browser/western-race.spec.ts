@@ -101,10 +101,13 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   // 組を選んで開き直しても、選んだ組のまま
   await page.getByRole('button', { name: 'マテオ' }).click();
   await page.getByRole('button', { name: 'ミッドナイト' }).click();
+  // 調整を終えた馬で走る
+  await page.evaluate(() => localStorage.setItem('western-race:camp', JSON.stringify({ midnight: { spirit: 0, flesh: 0, day: 3 }, honey: { spirit: 0.5, flesh: 0, day: 1 } })));
   await page.reload();
   await expect(race).toHaveAttribute('data-status', 'ready');
   await expect(page.getByRole('button', { name: 'マテオ' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'ミッドナイト' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('camp-note')).toContainText('最高の仕上がり');
   await page.getByRole('button', { name: '走る', exact: true }).click();
   // ゴールの後は、判定人が着順を告げてから結果へ移る
   await expect(race).toHaveAttribute('data-phase', 'judge', { timeout: 800_000 });
@@ -122,6 +125,9 @@ test('8 頭で走り切ると、着順と時計が残る', async ({ page }) => {
   const time = Number((await page.getByTestId('time').locator('b').textContent()) ?? 0);
   expect(time).toBeGreaterThan(48);
   expect(await page.evaluate(() => Number(localStorage.getItem('western-race:best-field')))).toBeCloseTo(time, 1);
+  // 調整の効き目を伝え、使い終える。ほかの馬の調整は残る
+  await expect(page.getByTestId('camp-result')).toContainText('最高の仕上がり');
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('western-race:camp') ?? '{}') as object))).toEqual(['honey']);
   // 練習の時計とは混ざらない
   expect(await page.evaluate(() => localStorage.getItem('western-race:best'))).toBeNull();
   // リプレイを場面ごとに送り、見終えても結果は変わらない
@@ -249,5 +255,69 @@ test('厩舎で馬にさわり、手入れの具合を残してレースへ戻�
   await page.getByRole('button', { name: '← レースへ戻る' }).click();
   await expect(page.getByTestId('western-race')).toHaveAttribute('data-status', 'ready');
   await expect(page.getByRole('button', { name: 'ハニー' })).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('体調を見て 3 日の過ごし方を選び、仕上がりをレースへ持って行ける', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const errors = watch(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('western-race:camp')) localStorage.setItem('western-race:camp', JSON.stringify({ honey: { spirit: -0.6, flesh: -0.6, day: 0 } }));
+  });
+  await page.goto(PAGE);
+  const race = page.getByTestId('western-race');
+  await expect(race).toHaveAttribute('data-status', 'ready');
+  await page.getByRole('button', { name: 'ダスティ' }).click();
+  await expect(page.getByTestId('camp-note')).toHaveCount(0);
+  await page.getByRole('button', { name: '厩舎へ' }).click();
+  await expect(page.getByTestId('western-race-stable')).toHaveAttribute('data-status', 'ready');
+  await page.getByRole('button', { name: '体調と調整' }).click();
+  await page.getByRole('button', { name: '次の馬' }).click();
+  await page.getByRole('button', { name: '前の馬' }).click();
+  await expect(page.getByRole('heading', { name: /ダスティ/ })).toBeVisible();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '次の馬' }).click();
+  await expect(page.getByRole('heading', { name: /ハニー/ })).toBeVisible();
+  const camp = page.getByTestId('camp');
+  await expect(camp).toContainText('あと3日');
+  await expect(camp).toContainText('あばらが浮く');
+
+  // どの画面の大きさでも、部品が収まる
+  for (const viewport of SIZES) {
+    await page.setViewportSize(viewport);
+    for (const name of ['休ませる', '麦を多め', '歩かせて見る', 'この日を過ごす']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 480, height: 640 });
+  await page.getByText('見方', { exact: true }).click();
+  await expect(page.getByText('休ませる。')).toBeVisible();
+  await page.getByText('見方', { exact: true }).click();
+
+  // 歩き方は、歩かせて初めて分かる
+  await expect(camp).toContainText('歩かせると分かる');
+  await page.getByRole('button', { name: '歩かせて見る' }).click();
+  await expect(camp).toContainText('足取りが重い');
+  await page.getByRole('button', { name: '馬房へ戻す' }).click();
+  await expect(page.getByRole('button', { name: '歩かせて見る' })).toBeVisible();
+
+  // 疲れてやせた馬を、休ませて食べさせる。最後の日は軽く走らせる
+  await page.getByRole('button', { name: '麦を多め' }).click();
+  for (const [day, work] of [[1, '休ませる'], [2, '軽い運動']] as const) {
+    await page.getByRole('button', { name: work }).click();
+    await page.getByRole('button', { name: 'この日を過ごす' }).click();
+    await expect(camp).toHaveAttribute('data-busy', 'true');
+    await expect(page.getByRole('button', { name: '次の馬' })).toBeDisabled();
+    await page.getByRole('button', { name: 'とばす' }).click();
+    await expect(camp).toHaveAttribute('data-day', String(day));
+  }
+  // とばさなくても、ひとりでに次の日になる
+  await page.getByRole('button', { name: 'いつもの量' }).click();
+  await page.getByRole('button', { name: '休ませる' }).click();
+  await page.getByRole('button', { name: 'この日を過ごす' }).click();
+  await expect(camp).toContainText('レースの日');
+  await expect(page.getByTestId('verdict')).toContainText('仕上がり');
+  await page.getByRole('button', { name: 'この馬でレースへ' }).click();
+  await expect(race).toHaveAttribute('data-status', 'ready');
+  await expect(page.getByRole('button', { name: 'ハニー' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('camp-note')).toContainText('仕上がり');
   expect(errors).toEqual([]);
 });

@@ -22,14 +22,51 @@
 .wr-shine span { color: var(--wr-soft); }
 .wr-shine em { flex-basis: 100%; color: var(--wr-good); font-size: 12px; font-style: normal; text-align: right; }
 .wr-tend .wr-tend__how { margin-top: 6px; color: var(--wr-soft); font-size: 12px; }
+.wr-veil { position: absolute; inset: 0; background: #120906; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.wr-veil[data-on='true'] { opacity: 1; }
+.wr-turn { display: flex; gap: 6px; margin-bottom: 6px; }
+.western-race .wr-turn button { flex: 1; min-height: 44px; }
+.western-race button:disabled { opacity: 0.4; cursor: default; }
+
+/* --- 体調と調整 --- */
+.wr-camp__head { position: relative; display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 44px; }
+.wr-camp__head p { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.wr-camp__head b { color: var(--wr-accent); font-size: 17px; }
+.wr-guide summary { display: grid; place-items: center; min-width: 56px; min-height: 44px; border: 1px solid var(--wr-line); border-radius: 9px; list-style: none; cursor: pointer; }
+.wr-guide summary::-webkit-details-marker { display: none; }
+.wr-guide ul { position: absolute; right: 0; bottom: 50px; z-index: 1; box-sizing: border-box; width: min(420px, 100%); margin: 0; padding: 12px 16px; border: 1px solid var(--wr-line); border-radius: 12px; background: #3d221a; list-style: none; }
+.wr-guide li + li { margin-top: 7px; }
+.wr-guide li b { display: block; }
+.wr-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; margin: 4px 0 8px; }
+.wr-signs div { display: flex; gap: 8px; }
+.wr-signs dt { flex: none; width: 3.2em; color: var(--wr-soft); white-space: nowrap; }
+.wr-signs dd { margin: 0; }
+.wr-camp__go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wr-plan { display: grid; flex: 1 1 320px; grid-template-columns: 3.2em repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.wr-plan span { color: var(--wr-soft); font-size: 12px; }
+.western-race .wr-plan button { min-width: 0; padding: 0 2px; }
+.western-race .wr-camp__go .wr-go { min-height: 48px; font-size: 17px; }
+.wr-verdict { flex: 1 1 260px; line-height: 1.5; }
+.wr-verdict b { display: block; color: var(--wr-accent); font-size: 18px; }
 @media (max-width: 760px) {
   .wr-sign { min-height: 46px; font-size: 14px; }
   .wr-shine { justify-content: flex-start; }
   .wr-shine em { text-align: left; }
+  .wr-signs { grid-template-columns: 1fr; font-size: 13px; }
 }
 @media (max-height: 520px) {
   .wr-tend { bottom: calc(env(safe-area-inset-bottom) + 6px); padding: 5px 12px 7px; }
   .wr-tend .wr-tend__how { display: none; }
   .wr-sign { min-height: 22px; font-size: 13px; }
   .wr-tend__row { margin-top: 3px; }
+  .wr-turn { margin-bottom: 3px; }
+  .wr-camp__head p, .wr-signs { font-size: 12px; }
+  .wr-signs { gap: 0 10px; margin: 0 0 4px; }
+  .wr-camp__go { gap: 5px; }
+  .western-race .wr-camp__go .wr-go { min-height: 44px; font-size: 15px; }
+  .wr-tend[data-mode='watch'] { top: calc(env(safe-area-inset-top) + 58px); right: calc(env(safe-area-inset-right) + 8px); left: auto; width: min(400px, 48vw); overflow-y: auto; transform: none; }
+  .wr-camp__head { min-height: 0; }
+  .wr-camp__go .wr-plan { flex-basis: 100%; }
+  .wr-tend[data-mode='watch'] .wr-signs dt { width: 3.2em; }
+  .wr-tend[data-mode='watch'] .wr-signs { grid-template-columns: 1fr; line-height: 1.35; }
 }

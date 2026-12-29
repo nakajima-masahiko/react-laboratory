@@ -1,4 +1,6 @@
+import { saveChoice } from '../race/choice';
 import type { Pair } from '../race/pair';
+import { CampPanel } from './CampPanel';
 import { shineWord } from './mind';
 import type { Tool } from './mind';
 import { natureOf } from './nature';
@@ -16,9 +18,12 @@ export default function StableScreen({ pair, onExit }: { pair: Pair; onExit: () 
   const { host, top, bottom, ui } = useStable(pair.horse);
   const { horse, report, status } = ui;
   const nature = natureOf(horse.id);
+  const { camp, mode } = ui;
+  const race = () => { saveChoice({ ...pair, horse }); onExit(); };
   return (
     <main className="western-race" data-testid="western-race-stable" data-status={status} onPointerDown={ui.wake}>
       <div className="wr-stage" ref={host} />
+      <div className="wr-veil" data-on={camp.veil} />
       <header className="wr-head" ref={top}>
         <button type="button" className="wr-link" onClick={onExit}>← レースへ戻る</button>
         <h2>{horse.name} <small>{horse.breed}</small></h2>
@@ -26,11 +31,17 @@ export default function StableScreen({ pair, onExit }: { pair: Pair; onExit: () 
       </header>
       <div className="wr-tools">
         <button type="button" onClick={ui.toggleSound} aria-pressed={!ui.muted} aria-label="音">{ui.muted ? '音なし' : '音あり'}</button>
-        <button type="button" onClick={() => ui.visit(1)} aria-label="次の馬">›</button>
-        <button type="button" onClick={() => ui.visit(-1)} aria-label="前の馬">‹</button>
+        <button type="button" onClick={() => ui.visit(1)} disabled={camp.doing !== null} aria-label="次の馬">›</button>
+        <button type="button" onClick={() => ui.visit(-1)} disabled={camp.doing !== null} aria-label="前の馬">‹</button>
         {status === 'ready' && report && <output className="wr-rate" aria-label="毎秒のコマ数">{Math.round(report.fps)} fps</output>}
       </div>
-      <section className="wr-tend" ref={bottom} aria-label="馬と触れ合う">
+      <section className="wr-tend" data-mode={mode} ref={bottom} aria-label="馬と過ごす">
+        <div className="wr-turn" role="group" aria-label="すること">
+          <button type="button" aria-pressed={mode === 'care'} disabled={camp.doing !== null} onClick={() => ui.turn('care')}>手入れ</button>
+          <button type="button" aria-pressed={mode === 'watch'} onClick={() => ui.turn('watch')}>体調と調整</button>
+        </div>
+        {mode === 'watch' && <CampPanel camp={camp} onRace={race} />}
+        {mode === 'care' && <>
         <p className="wr-sign" role="status" data-testid="sign" data-sign={report?.sign.id}>
           {report && <><span>{report.sign.seen}</span><b>{report.sign.means}</b></>}
         </p>
@@ -48,6 +59,7 @@ export default function StableScreen({ pair, onExit }: { pair: Pair; onExit: () 
           )}
         </div>
         <p className="wr-tend__how">馬の上で指を動かすとさわれます。馬のいない所を動かすと、まわりを歩けます。</p>
+        </>}
       </section>
       {status === 'loading' && <p className="wr-wait" role="status">馬のところへ向かっています…</p>}
       {status === 'error' && (

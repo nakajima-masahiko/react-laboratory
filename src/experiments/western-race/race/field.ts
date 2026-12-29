@@ -12,7 +12,7 @@ import { HORSES } from './horses';
 import type { Horse } from './horses';
 import { JOCKEYS, LOCALS } from './jockeys';
 import type { Jockey } from './jockeys';
-import { mounted } from './pair';
+import { mounted, tuned } from './pair';
 import type { Pair } from './pair';
 import { dice } from './random';
 import { act, gateIn, progress, step, stopped } from './race';
@@ -36,6 +36,8 @@ export interface FieldPlan {
   player: Pair | null;
   /** 1 頭だけで、ならした道を走る */
   solo?: boolean;
+  /** 人が乗る馬の、調整の仕上がり 0..1 */
+  form?: number;
 }
 function shuffle<T>(all: T[], r: () => number): T[] {
   for (let i = all.length - 1; i > 0; i--) {
@@ -45,7 +47,7 @@ function shuffle<T>(all: T[], r: () => number): T[] {
   return all;
 }
 /** 人が乗る馬は、いつも entries の先頭 */
-export function lineUp({ seed, player, solo = false }: FieldPlan): Field {
+export function lineUp({ seed, player, solo = false, form = 0 }: FieldPlan): Field {
   if (solo && player) return { seed, ground: [], entries: [{ horse: mounted(player.horse, player.jockey.skill), jockey: player.jockey, state: gateIn(), mind: null }] };
   const r = dice(seed);
   const horses = player ? [player.horse, ...HORSES.filter((h) => h.id !== player.horse.id)] : [...HORSES];
@@ -54,7 +56,7 @@ export function lineUp({ seed, player, solo = false }: FieldPlan): Field {
   const rest = shuffle([...JOCKEYS, ...LOCALS].filter((j) => j.id !== player?.jockey.id), dice(seed ^ 0x2b7e15));
   const jockeys = player ? [player.jockey, ...rest] : rest;
   const entries = horses.map((horse, i): Entry => ({
-    horse: mounted(horse, jockeys[i].skill), jockey: jockeys[i], state: gateIn((gates[i] - (horses.length - 1) / 2) * 2.3), mind: player && i === 0 ? null : mindOf(Math.floor(r() * 2 ** 31)),
+    horse: tuned(mounted(horse, jockeys[i].skill), player && i === 0 ? form : 0), jockey: jockeys[i], state: gateIn((gates[i] - (horses.length - 1) / 2) * 2.3), mind: player && i === 0 ? null : mindOf(Math.floor(r() * 2 ** 31)),
   }));
   return { seed, ground: layGround(seed), entries };
 }
