@@ -64,6 +64,7 @@ const files = [
   "highlights",
   "goals",
   "daily",
+  "cups",
   "free-ride",
   // What the maps of a run draw.
   "ride-map",
@@ -200,6 +201,7 @@ export function loadCore(mutation, { flat = false } = {}) {
       ...require(join(dir, "highlights.js")),
       ...require(join(dir, "goals.js")),
       ...require(join(dir, "daily.js")),
+      ...require(join(dir, "cups.js")),
       ...require(join(dir, "free-ride.js")),
       ...require(join(dir, "ride-map.js")),
       ...require(join(dir, "overview-pins.js")),

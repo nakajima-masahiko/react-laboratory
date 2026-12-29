@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Best } from "./records";
 import { GATE_PENALTY, medal, type Medal } from "./trial";
 import type { Ranked } from "./field";
@@ -26,6 +27,7 @@ export function RunResult({
   found = [],
   bells = null,
   reward = null,
+  cup,
 }: {
   run: Best;
   best: Best | null;
@@ -41,6 +43,8 @@ export function RunResult({
   bells?: { rung: number; all: number } | null;
   // Highlights, crystals, new stamps and the next goal.
   reward?: Reward | null;
+  // The table of the cup it was a race of, in the place of the next goal.
+  cup?: ReactNode;
 }) {
   const played = bells && bells.rung > 0 && (
     <p className="wd-result-note" data-testid="wd-result-bells">
@@ -54,8 +58,7 @@ export function RunResult({
         {(tricks?.improved || (reward && reward.stamps.length > 0)) && (
           <div className="wd-badges">
             {tricks?.improved && <strong className="wd-record">最高得点を更新</strong>}
-            {ranking[0]?.id === "you" && <strong className="wd-record">{ranking.length}人中 1位！</strong>}
-        <News reward={reward} />
+            <News reward={reward} />
           </div>
         )}
         <dl>
@@ -119,9 +122,11 @@ export function RunResult({
           </strong>
         )}
         {improved && <strong className="wd-record">自己ベスト更新</strong>}
+        {ranking[0]?.id === "you" && <strong className="wd-record">{ranking.length}人中 1位！</strong>}
         <News reward={reward} />
       </div>
-      {ranking.length > 0 && (
+      {cup}
+      {!cup && ranking.length > 0 && (
         <ol className="wd-ranking" aria-label="順位" data-testid="wd-ranking">
           {ranking.map((r) => (
             <li key={r.id} data-you={r.id === "you"}>
@@ -182,7 +187,7 @@ export function RunResult({
         {reward && ` · 結晶 ${reward.crystals}/${reward.all}`}
         {reward && reward.chain > 1 && ` · 最高 ${reward.chain} 連続`}
       </p>
-      {reward?.goal && (
+      {!cup && reward?.goal && (
         <p className="wd-goal" data-testid="wd-goal">
           <small>次の目標</small> {reward.goal}
         </p>

@@ -248,3 +248,44 @@ test("a rival is named as the goal once nothing else is left", () => {
   assert.equal(nextGoal(run, c, stampOrder, 0, "Falcon"), "Falcon と競走して勝とう");
   assert.match(nextGoal(run, c, [], 0, "Falcon"), /結晶/);
 });
+
+test("a grand prix: real courses, points by place, and the last race settles a tie", () => {
+  const { cups, cupById, startCup, standings, totalsOf, placeOf, lastRace, trophy, cupPoints } = core;
+  const known = courses.map((c) => c.id);
+  for (const c of cups) {
+    assert.ok(c.courses.length >= 3);
+    assert.equal(new Set(c.courses).size, c.courses.length);
+    for (const id of c.courses) assert.ok(known.includes(id), id);
+  }
+  const order = (...ids) => ids.map((id, i) => ({ id, name: id, score: 60 + i }));
+  let run = startCup("open");
+  const first = standings(run.totals, order("falcon", "you", "fox", "swan"));
+  assert.deepEqual(first.map((s) => [s.id, s.points, s.won]), [["falcon", 10, 10], ["you", 7, 7], ["fox", 5, 5], ["swan", 3, 3]]);
+  // The cup itself is left as it was, so a race can be tried again.
+  assert.equal(run.totals.you, 0);
+  run = { ...run, at: 1, totals: totalsOf(first) };
+  assert.equal(lastRace(run), false);
+  const second = standings(run.totals, order("you", "falcon", "fox", "swan"));
+  assert.equal(second[0].points, second[1].points);
+  assert.equal(second[0].id, "you");
+  assert.equal(placeOf(second), 1);
+  assert.equal(lastRace({ ...run, at: cupById("open").courses.length - 1 }), true);
+  assert.deepEqual([1, 2, 3, 4].map(trophy), ["金", "銀", "銅", null]);
+  assert.equal(cupPoints.length, 4);
+});
+
+test("each race of a cup has a star that leads the other two, and all come down", () => {
+  const { cups, formOf, forecast, rivalOrder } = core;
+  for (const cup of cups) {
+    assert.equal(cup.stars.length, cup.courses.length);
+    assert.ok(new Set(cup.stars).size > 1);
+    cup.courses.forEach((id, at) => {
+      const form = formOf({ id: cup.id, at }), course = courses.find((c) => c.id === id);
+      const list = rivalOrder.map((r) => [r, forecast(r, course, 147, form[r])?.score ?? Infinity]).sort((a, b) => a[1] - b[1]);
+      assert.ok(list.every((r) => r[1] < 240), `${id} ${list}`);
+      assert.equal(list[0][0], cup.stars[at], `${id} ${list}`);
+    });
+  }
+  // Without a form a rival skis as it always has.
+  assert.equal(forecast("fox", northRidge, 147).score, forecast("fox", northRidge, 147, 1).score);
+});

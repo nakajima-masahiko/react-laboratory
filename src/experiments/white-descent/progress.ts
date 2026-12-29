@@ -1,3 +1,4 @@
+import { cups, type CupId } from "./cups";
 import { courses, type Course, type CourseId } from "./courses";
 import { earned, stampOrder, wearOrder, wears, type StampId, type WearId } from "./goals";
 import { loadBest, loadSights } from "./records";
@@ -9,6 +10,7 @@ import { paced, paceOrder } from "./pace";
 const STAMPS = "white-descent.stamps.v1";
 const DAYS = "white-descent.daily.v1";
 const SHOW = "white-descent.highlights.v1";
+const CUPS = "white-descent.cups.v1";
 const WEAR = "white-descent.wear.v1";
 
 function read(key: string): unknown {
@@ -83,6 +85,17 @@ export function recordShow(score: number, c: Course): boolean {
   if (score <= loadShow(c)) return false;
   write(SHOW, { ...table(SHOW), [showKey(c)]: score });
   return true;
+}
+
+/** The best place in each cup. */
+export type CupBook = Partial<Record<CupId, number>>;
+export function loadCups(): CupBook {
+  const v = table(CUPS);
+  return Object.fromEntries(cups.map((c) => [c.id, v[c.id]]).filter(([, p]) => p === 1 || p === 2 || p === 3 || p === 4));
+}
+export function recordCup(id: CupId, place: number) {
+  const before = loadCups()[id];
+  if (!before || place < before) write(CUPS, { ...table(CUPS), [id]: place });
 }
 
 /** The colour worn: the one chosen, as long as the stamps for it are there. */

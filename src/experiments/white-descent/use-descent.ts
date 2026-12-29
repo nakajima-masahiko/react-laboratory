@@ -236,22 +236,24 @@ export function useDescent(
   const [freeView, setFreeView] = useState<FreeView | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const others = edition?.rivals,
-    haunted = edition?.ghost;
+    haunted = edition?.ghost,
+    form = edition?.form;
   const lineUp = useCallback(() => {
     const along = modeRef.current !== "lesson";
     field?.select(
       along ? (others ?? []) : [],
       along && haunted ? loadGhost(race.course) : null,
+      form,
     );
-  }, [field, others, haunted, race]);
+  }, [field, others, haunted, form, race]);
   useEffect(() => {
     lineUp();
     // Their finishing times, before the run rather than at its end.
     const warm = (others ?? []).map((id, i) =>
-      setTimeout(() => forecast(id, race.course, race.seed), 300 + i * 100),
+      setTimeout(() => forecast(id, race.course, race.seed, form?.[id]), 300 + i * 100),
     );
     return () => warm.forEach(clearTimeout);
-  }, [lineUp, others, race]);
+  }, [lineUp, others, form, race]);
   const [probe] = useState(() => new PerfProbe());
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(race.snapshot());

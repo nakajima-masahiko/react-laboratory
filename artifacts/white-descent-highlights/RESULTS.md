@@ -19,18 +19,25 @@
 | スタンプ | 1コース6個、全部で102個。完走、全ゲート、転倒なし、金メダル、結晶80%、発見3か所。これまでの自己ベストと発見からも付く |
 | ウェア | スタンプ 6 / 18 / 36 / 60 / 90 個で色が増える。リプレイと動画にも出る |
 | 今日の一本 | 日付から端末の中で決まるコース・天候・速さ・目標。何日続いたかも数える |
+| グランプリ | 4つのカップ（3〜5コース）を、AIスキーヤー3人と順位の点（10・7・5・3）で競う。リトライは何度でもでき、次へ進むときの滑りが残る。最後の総合順位でトロフィー |
 | 次の目標 | 完走画面に、いちばん近い目標を1つだけ出す |
 
 ## 変えていないもの
 
 - 物理、タイム、メダル、リプレイとゴーストの形式、既存の保存。`highlights.ts` は滑りを見るだけで `Descent` に触れない（ありとなしで同じ走りになることを試験で確認）。
-- 新しい保存は `white-descent.stamps.v1`、`.daily.v1`、`.highlights.v1`、`.wear.v1` だけ。
+- 新しい保存は `white-descent.stamps.v1`、`.daily.v1`、`.highlights.v1`、`.wear.v1`、`.cups.v1` だけ。
 
 ## 仕組み
 
 - 結晶の場所は `crystal-places.ts`。`node harness/white-descent/bake-crystals.mjs` がAIスキーヤー Fox の線から作る。**コースの地形、ゲート、障害物を変えたら作り直す。**
 - 判定は `highlights.ts`、目標とスタンプは `goals.ts`、今日の一本は `daily.ts`、保存は `progress.ts`、絵は `glitter-scene.ts`（描画3回）、打楽器は `drive-music.ts`。
-- 試験は `harness/white-descent/highlight-tests.mjs` と、ブラウザ試験の「the fun of a run」。
+- 試験は `harness/white-descent/highlight-tests.mjs` と、ブラウザ試験の「the fun of a run」「a grand prix」。
+
+## グランプリの相手の強さ
+
+いつもの速さだと、どのコースも Falcon、Fox、Swan の順に着き、勝負にならない。カップではコースごとに得意な1人（`cups.ts` の `stars`）が速く、残りは少し遅い。1位の点が3人に分かれるので、安定して2位に入れば優勝を狙える。全14戦で得意な1人が3人の先頭になることを試験で確かめる。例（seed 147、秒、ペナルティ込み）: NORTH RIDGE は Fox 79.6・Swan 92.4、WHITE FOREST は Falcon 84.3・Fox 92.2・Swan 103.3。カップの外の3人の走りは変わらない。
+
+カップの間は、保存した設定（コース、天候、速さ、相手、モード）を書き換えない。途中の成績は保存しない。ページを閉じると、そのカップは最初からになる。
 
 ## 確かめていないこと
 

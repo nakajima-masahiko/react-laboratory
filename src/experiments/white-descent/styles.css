@@ -3187,3 +3187,128 @@
     display: none;
   }
 }
+/* The grand prix. */
+.wd-cups {
+  margin: 10px 0 14px;
+}
+.wd-cups h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.wd-cups h3 small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.wd-cups > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+}
+.white-descent .wd-cups button {
+  display: grid;
+  gap: 2px;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  border-radius: 6px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  text-align: left;
+}
+.wd-cups b {
+  font-size: 14px;
+}
+.wd-cups small,
+.wd-cups span {
+  font-size: 11px;
+}
+.wd-cups span[data-place] {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+  font-weight: 700;
+}
+.wd-cup {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  border-left: 4px solid var(--wd-coral);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--wd-white) 82%, transparent);
+  color: var(--wd-ink);
+}
+.white-descent .wd-cup p {
+  margin: 0;
+  font-size: 13px;
+}
+.wd-cup p b {
+  font-size: 16px;
+}
+.wd-cup ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.wd-cup li {
+  opacity: 0.6;
+}
+.wd-cup li[data-done="true"]::before {
+  content: "✓ ";
+}
+.wd-cup li[aria-current] {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+  font-weight: 700;
+  opacity: 1;
+}
+.wd-cup > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.white-descent .wd-cup button {
+  flex: none;
+  min-width: 72px;
+  min-height: 44px;
+  margin: 0;
+}
+.wd-cup-table {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--wd-coral);
+  background: color-mix(in srgb, var(--wd-white) 60%, transparent);
+}
+.white-descent .wd-cup-table p {
+  margin: 0;
+  font-size: 13px;
+}
+.wd-cup-table .wd-ranking {
+  margin-top: 2px;
+}
+.wd-cup-table strong {
+  margin-left: 8px;
+}
+@media (max-height: 500px) {
+  .wd-cup {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    margin: 0;
+    padding: 4px 10px;
+  }
+  .wd-cup ol,
+  .white-descent[data-cup][data-phase="ready"] .wd-help,
+  .white-descent[data-cup][data-phase="finished"] .wd-chip,
+  .white-descent[data-cup][data-phase="finished"] .wd-analyse {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .white-descent[data-cup][data-phase="ready"] .wd-keys,
+  .white-descent[data-cup][data-phase="finished"] .wd-hud,
+  .white-descent[data-cup][data-phase="finished"] .wd-chip {
+    display: none;
+  }
+}

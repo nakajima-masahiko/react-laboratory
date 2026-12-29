@@ -4,11 +4,11 @@ import { useDescent } from "./use-descent";
 import { courseById, type Course, type CourseId } from "./courses";
 import { CourseMap } from "./CourseMap";
 import { RivalPicker } from "./RivalPicker";
-import { rivals as cast, type RivalId } from "./rivals";
+import { rivals as cast, rivalOrder, type RivalId } from "./rivals";
 import type { FreeView } from "./free-ride";
 import type { ShowView } from "./use-descent";
 import { wears, type WearId } from "./goals";
-import { countStamps, loadStamps, loadWear, saveWear } from "./progress";
+import { countStamps, loadStamps, loadWear, recordCup, saveWear } from "./progress";
 import { conditions, weathers, type Weather } from "./weather";
 import { weatherSky } from "./weather-scene";
 import { paced, paces, rateOf, type Pace } from "./pace";
@@ -33,6 +33,8 @@ import {
   type RunMode,
 } from "./trial";
 import { RunAnalysis } from "./RunAnalysis";
+import { CupStrip, CupTable } from "./Cups";
+import { cupById, formOf, lastRace, placeOf, standings, startCup, totalsOf, type CupId, type CupRun, type Totals } from "./cups";
 import { Today } from "./Goals";
 import { RunResult } from "./RunResult";
 import { HushFireworks } from "./HushFireworks";
@@ -104,12 +106,24 @@ function FullCourse() {
   // is ever drawn. Closing it goes back to the list it was picked from.
   const [replay, setReplay] = useState<SavedRun | null>(null);
   const [listed, setListed] = useState(false);
+  // A grand prix under way (cups.ts). It leaves the saved settings alone.
+  const [cup, setCup] = useState<CupRun | null>(null);
   const closeReplay = useCallback(() => setReplay(null), []);
   if (replay) return <ReplayPlayer saved={replay} onClose={closeReplay} />;
   return (
     <CourseGame
-      key={`${id}.${weather}.${pace}`}
-      course={paced(conditions(courseById(id), weather), pace)}
+      key={cup ? `${cup.id}/${cup.at}` : `${id}.${weather}.${pace}`}
+      course={cup ? courseById(cupById(cup.id).courses[cup.at]) : paced(conditions(courseById(id), weather), pace)}
+      cup={cup}
+      onCup={(id) => {
+        setListed(false);
+        setCup(startCup(id));
+      }}
+      onNext={(totals) => setCup((c) => c && { ...c, at: c.at + 1, totals })}
+      onQuit={() => {
+        setPicked(true);
+        setCup(null);
+      }}
       picked={picked}
       listed={listed}
       onReplay={(run) => {
@@ -135,6 +149,10 @@ function CourseGame({
   course: layout,
   picked,
   listed,
+  cup,
+  onCup,
+  onNext,
+  onQuit,
   onCourse,
   onReplay,
 }: {
@@ -142,6 +160,10 @@ function CourseGame({
   picked: boolean;
   // Opens with the list of saved runs, coming back from one.
   listed: boolean;
+  cup: CupRun | null;
+  onCup: (id: CupId) => void;
+  onNext: (totals: Totals) => void;
+  onQuit: () => void;
   onReplay: (run: SavedRun) => void;
   onCourse: (id: CourseId, weather: Weather, pace: Pace) => void;
 }) {
@@ -158,7 +180,7 @@ function CourseGame({
   const [quality, setQuality] = useState<Quality>(saved.quality);
   // The title's mode (#151): a scored race, a Free Ride or the lesson.
   // Only race and Free Ride are remembered between visits.
-  const [pick, setPick] = useState<RunMode>(saved.mode);
+  const [pick, setPick] = useState<RunMode>(cup ? "race" : saved.mode);
   const [padSize, setPadSize] = useState<PadSize>(saved.padSize);
   const [padSide, setPadSide] = useState<PadSide>(saved.padSide);
   const [padZone, setPadZone] = useState<PadZone>(saved.padZone);
@@ -215,11 +237,12 @@ function CourseGame({
       effects: sfx,
       quality,
       course: layout,
-      rivals: along,
-      ghost,
+      rivals: cup ? rivalOrder : along,
+      form: cup ? formOf(cup) : undefined,
+      ghost: cup ? false : ghost,
       wear: wears[wear].colour,
     }),
-    [cross, sky, music, camera, sfx, quality, layout, along, ghost, wear],
+    [cross, sky, music, camera, sfx, quality, layout, along, ghost, wear, cup],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -277,6 +300,13 @@ function CourseGame({
   const playing = view.phase === "skiing";
   const race = mode === "race";
   const finished = view.phase === "finished";
+  // The table of the cup with this race in it, and the trophy at its end.
+  const table = cup && finished && result.ranking.length > 0 ? standings(cup.totals, result.ranking) : null;
+  const trophyFor = cup && table && lastRace(cup) ? cup.id : null,
+    trophyPlace = table ? placeOf(table) : 0;
+  useEffect(() => {
+    if (trophyFor) recordCup(trophyFor, trophyPlace);
+  }, [trophyFor, trophyPlace]);
   const toTitle = () => {
     home();
     choose(pick);
@@ -310,7 +340,7 @@ function CourseGame({
       sensitivity: saved.sensitivity,
       lowMotion: saved.lowMotion,
     });
-    choose(saved.mode);
+    choose(cup ? "race" : saved.mode);
     // Once, on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -325,13 +355,11 @@ function CourseGame({
       assistance,
       sensitivity,
       lowMotion,
-      mode: pick === "free" ? "free" : "race",
+      mode: cup ? saved.mode : pick === "free" ? "free" : "race",
       padSize,
       padSide,
       padZone,
-      course: layout.id,
-      weather,
-      pace,
+      ...(cup ? { course: saved.course, weather: saved.weather, pace: saved.pace } : { course: layout.id, weather, pace }),
       rivals: along,
       ghost,
       map: miniMap,
@@ -358,6 +386,8 @@ function CourseGame({
     ghost,
     miniMap,
     solidMap,
+    cup,
+    saved,
   ]);
   return (
     <main
@@ -368,6 +398,7 @@ function CourseGame({
       data-course={layout.id}
       data-weather={weather}
       data-pace={pace}
+      data-cup={cup ? cup.id : undefined}
       data-map={playing && miniMap}
       data-party={finished && Boolean(layout.pipe)}
       data-hand={padSide}
@@ -651,7 +682,9 @@ function CourseGame({
                   : "AN ALPINE ESCAPE / 02"}
             </span>
             <h1 id="wd-title">
-              {view.phase === "finished" ? (
+              {trophyFor && trophyPlace === 1 ? (
+                "表彰台の、いちばん上。"
+              ) : view.phase === "finished" ? (
                 <>
                   その一本を、
                   <br />
@@ -715,12 +748,15 @@ function CourseGame({
                 ranking={result.ranking}
                 bells={result.bells}
                 reward={result.reward}
+                cup={cup && table && <CupTable run={cup} table={table} />}
                 tricks={result.mode === "free" ? result.tricks : undefined}
                 found={free?.found}
               />
             )}
+            {cup && view.phase === "ready" && <CupStrip run={cup} press={card} onQuit={onQuit} />}
             {view.phase === "ready" && (
               <>
+                {!cup && <>
                 <div className="wd-picks">
                 <button
                   ref={coursePick}
@@ -764,6 +800,7 @@ function CourseGame({
                     </button>
                   ))}
                 </div>
+                </>}
                 <div className="wd-stats">
                   <span>
                     <b>{layout.stats.km}</b> KM
@@ -1012,24 +1049,39 @@ function CourseGame({
                   >
                     レースに挑戦 <span aria-hidden="true">↗</span>
                   </button>
+                ) : cup && table ? (
+                  <button
+                    className="wd-primary"
+                    data-testid="wd-cup-next"
+                    onClick={card(() => (lastRace(cup) ? onQuit() : onNext(totalsOf(table))))}
+                  >
+                    {lastRace(cup) ? "グランプリを終える" : "次のコースへ"} <span aria-hidden="true">↗</span>
+                  </button>
                 ) : (
                   <button className="wd-primary" onClick={card(begin)}>
                     リトライ <span aria-hidden="true">↗</span>
                   </button>
                 )}
                 <div className="wd-actions">
+                  {cup && (
+                    <button className="wd-secondary" onClick={card(begin)}>
+                      リトライ
+                    </button>
+                  )}
                   {result.tape && (
                     <button
-                      className="wd-secondary"
+                      className="wd-secondary wd-analyse"
                       aria-haspopup="dialog"
                       onClick={card(() => setAnalysed(result.tape))}
                     >
                       滑りを分析
                     </button>
                   )}
-                  <button className="wd-secondary" onClick={card(toTitle)}>
-                    タイトルへ
-                  </button>
+                  {!cup && (
+                    <button className="wd-secondary" onClick={card(toTitle)}>
+                      タイトルへ
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
@@ -1065,6 +1117,7 @@ function CourseGame({
             setWear(id);
           }}
           onPick={onCourse}
+          onCup={onCup}
           onClose={() => setMapOpen(false)}
         />
       )}

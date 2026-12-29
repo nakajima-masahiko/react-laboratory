@@ -5,8 +5,10 @@ import { conditions, weatherOrder, weathers, type Weather } from "./weather";
 import { paced, paceOrder, paces, type Pace } from "./pace";
 import { rides, stops } from "./secret-park";
 import { ParkScenery, RideSign } from "./SecretPark";
+import { CupList } from "./Cups";
+import type { CupId } from "./cups";
 import { DailyCard, StampBook, StampRow } from "./Goals";
-import { countStamps, loadStamps } from "./progress";
+import { countStamps, loadCups, loadStamps } from "./progress";
 import type { WearId } from "./goals";
 import { WorldScenery } from "./WorldTour";
 
@@ -100,6 +102,7 @@ export function CourseMap({
   wear,
   onWear,
   onPick,
+  onCup,
   onClose,
 }: {
   current: CourseId;
@@ -108,6 +111,7 @@ export function CourseMap({
   wear: WearId;
   onWear: (id: WearId) => void;
   onPick: (id: CourseId, weather: Weather, pace: Pace) => void;
+  onCup: (id: CupId) => void;
   onClose: () => void;
 }) {
   const first = useRef<HTMLButtonElement>(null);
@@ -229,6 +233,7 @@ export function CourseMap({
             id === current && w === before && p === paceBefore ? onClose() : onPick(id, w, p)
           }
         />
+        <CupList won={loadCups()} onEnter={onCup} />
         <StampBook count={countStamps(book)} wear={wear} onWear={onWear} />
         <ul className="wd-map-list">{open.map(card)}</ul>
         <section className="wd-secret" aria-labelledby="wd-world-title">
