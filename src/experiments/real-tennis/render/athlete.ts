@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../motion/types';
 import { add, cross, dot, lerp, mid, norm, scale, sub } from '../motion/vec';
-import { headGroup } from './head';
+import type { Build } from '../players';
 import type { HeadKit } from './head';
 import type { RigFrame } from './rig';
 
@@ -251,7 +251,11 @@ export class Athlete {
   private readonly lines: THREE.LineSegments;
   private readonly joints: THREE.InstancedMesh;
 
-  constructor(kit: Kit) {
+  private readonly build: Build;
+
+  constructor(kit: Kit, build: Build, head: THREE.Group) {
+    this.build = build;
+    this.group.scale.setScalar(build.height);
     const mat = (color: string, roughness: number, side: THREE.Side = THREE.FrontSide) => new THREE.MeshStandardMaterial({ color, roughness, side });
     const skin = mat(kit.skin, 0.6);
     const shirt = mat(kit.shirt, 0.82, THREE.DoubleSide);
@@ -267,7 +271,7 @@ export class Athlete {
     this.socks = pair(5, mat('#f4f4f4', 0.9));
     this.wrist = new Tube(4, mat(kit.band, 0.9));
     this.palms = pair(3, skin);
-    this.head = headGroup(kit);
+    this.head = head;
     this.racket = racketGroup(kit);
     this.hands = [hand(kit), hand(kit)];
     this.shoes = [shoe(kit), shoe(kit)];
@@ -300,20 +304,42 @@ export class Athlete {
     });
   }
 
+  /** 組み込んだ頭も含めて、GPU の資源を手放す */
+  dispose(): void {
+    this.group.removeFromParent();
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+      if (o instanceof THREE.InstancedMesh) o.dispose();
+    });
+  }
+
   private limb(tube: Tube, a: Vec3, b: Vec3, c: Vec3, profile: Profile, front: Vec3, from = 0, to = 1, grow = 0): void {
+    const girth = profile === ARM || profile === SLEEVE ? this.build.arm : this.build.leg;
     const last = tube.ringCount - 1;
     for (let i = 0; i <= last; i++) {
       const t = from + ((to - from) * i) / last;
       const { p, d } = limbPoint(a, b, c, t);
       const f = norm(sub(front, scale(d, dot(front, d))));
       const u = cross(f, d);
-      const [r, bulge] = profileAt(profile, t);
+      const [thin, bulge] = profileAt(profile, t);
+      const r = thin * girth;
       // 付け根は丸く閉じる
       const cap = i === 0 && from === 0;
       const taper = cap ? 0.03 : 1;
       tube.ring(i, add(p, cap ? scale(d, -0.5 * r) : scale(f, -bulge)), scale(u, (r + grow) * taper), scale(f, (r + grow) * taper));
     }
     tube.commit();
+  }
+
+  /** 胴体の太さの倍率。骨盤 0 → 首 1 に沿って、腰・腹・胸・首をつなぐ */
+  private girthAt(t: number): number {
+    const { hip, waist, chest, neck } = this.build;
+    const ease = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const low = hip + (waist - hip) * ease(0.05, 0.3);
+    const high = low + (chest - low) * ease(0.3, 0.65);
+    return high + (neck - high) * ease(0.93, 1.05);
   }
 
   update({ s, footL, footR, gaze, racket }: RigFrame): void {
@@ -337,7 +363,8 @@ export class Athlete {
         // 断面の並びを腕・脚と同じ向き（下から上）にそろえる
         const fw = forwardOf(x);
         const c = add(add(s.pelvis, scale(spine, v[0])), scale(fw, v[3]));
-        tube.ring(i, c, scale(x, v[1]), scale(fw, v[2]), 0.82);
+        const w = this.girthAt(v[0]);
+        tube.ring(i, c, scale(x, v[1] * w), scale(fw, v[2] * w), 0.82);
       }
       tube.commit();
     };
@@ -358,7 +385,7 @@ export class Athlete {
       const x = norm(lerp(x0, x1, k));
       const fw = norm(lerp(forwardOf(x0), gz, k));
       const flare = (1 - k) ** 3;
-      this.neck.ring(i, lerp(root, base, k), scale(x, 0.05 + 0.03 * flare), scale(norm(sub(fw, scale(x, dot(fw, x)))), 0.051 + 0.013 * flare));
+      this.neck.ring(i, lerp(root, base, k), scale(x, (0.05 + 0.03 * flare) * this.build.neck), scale(norm(sub(fw, scale(x, dot(fw, x)))), (0.051 + 0.013 * flare) * this.build.neck));
     }
     this.neck.commit();
     face(this.head, skull, gz, headUp);

@@ -1,7 +1,7 @@
 # REAL TENNIS — 体の仕組みから作った3Dテニス
 
 `#/experiments/real-tennis`。関節の可動域と筋肉の働きの考え方から手作りしたフォームで打つ 3D テニス。
-選手の計測データ、動画、テニスの動作を測った論文の値は使っていない。
+選手の計測データ、動画、テニスの動作を測った論文の値は使っていない。顔の形だけは、外部の統計モデル（GNM Head）から作っている。
 
 ## 操作
 
@@ -80,12 +80,23 @@
 | 粘る | 小柄で踏み出しが鋭い | 軽い | 後ろ | 左右に振った後のドロップ |
 | 攻める | 大柄で踏み出しが鈍い。強打の後の戻りが遅い | 速く、よく回って重い | 前 | 左右の揺さぶり |
 
-体格は動きと球にだけ反映し、見た目の大きさは変えていない。
+見た目の体格もタイプに合わせる（「攻める」は大柄、「粘る」は小柄）。見た目は能力に影響しない。
 
 ### 打った手応え
 
 - 当たった瞬間に 0.03〜0.07 秒だけ、ラケットの中心に球がある姿で止める。押す合図の間には入らないので、拍はずれない
 - 光の輪と粒、音、球筋の色を、打ち方と強さで変える。画面の寄りは「視差効果を減らす」設定では行わない
+
+## 選手の顔と体格
+
+最初の画面の「選手を選ぶ」で、顔 8 種類（はじめからある手作りの顔と A〜G）と体格 4 種類を組み合わせる。見た目だけが変わり、能力と判定は同じ。選択はこの端末に残る。一覧は `players.ts`。
+
+- **顔 A〜G の形**は [GNM Head](https://github.com/google/GNM)（Apache License 2.0）から合成した。`render/faces/faces.bin`（約 300KB、画面を開いた後に読み込む）。出所と変更点は `render/faces/NOTICE.md`、作り直しは `harness/real-tennis/build-faces.py`。読み込めない時は手作りの顔で遊べる
+- **髪・眉・肌の色・ヘッドバンド**は GNM に含まれないので手作り（`render/gnm-head.ts`）
+- **体格**は手作りの体の太さと背丈を変える。GNM Body は使わない（服のない体の形だけで、公開直後の先行版のため）
+- **背丈と打点。** 背丈は描画で全身に掛け、`Rig.height` で試合の座標を割って合わせる。届くかどうかの判定は背丈によらない。サーブの打点とトスの手も合わせる
+
+GNM について分かっていること（再調査しないために）: モデルは Hugging Face と Kaggle で配布される。Head v3.0 は GNM のリポジトリの過去のコミット（`ca7ed5b` の 1 つ前）にもある。単位は m で、顔は +z を向く。髪・服・肌の色は含まれない。
 
 ## 構成
 
@@ -97,6 +108,7 @@
 - `game/` — 物理・得点・AI（`rival.ts`）・進行。1/120 秒の固定刻み。DOM に依存しない
 - `render/` — three.js。`rig.ts` が全身の姿勢を作り、`athlete.ts` が関節位置から体の表面を毎フレーム張る
   - `head.ts` 頭と顔。頭蓋・頬骨・下顎・鼻などの塊を溶け合わせて一枚の面にする。比率は人体の一般的な目安で、実在の人物には似せない
+  - `gnm-head.ts`・`faces/` 選べる顔 A〜G
 - `video/analyze.ts` — ブラウザ内での動画解析（MediaPipe）。動画は送信しない
 - `ui/`・`use-tennis.ts` — React 側。試合の状態は `Tennis` が持ち、React は約 10Hz で読む
 
@@ -151,4 +163,4 @@
 - `node harness/real-tennis/simulate.mjs --styles power,counter --difficulties hard --out 結果.json` — 戦術別の自動対戦。人と同じ「押す・離す・倒す」だけで操作し、時機のばらつき（既定は標準偏差 0.1 秒）も入れる。方策は `harness/real-tennis/policies.mjs`
 - `node harness/real-tennis/simulate.mjs --compare 前.json 後.json` — 2 つの結果を表にする。駆け引きを入れる前後の結果は `harness/real-tennis/results/`
 - 数値を変えたら「つよい」で、同じ打ち方の繰り返し（`center`・`power`・`only*`）が `tactical` を上回らないことを確かめる。`idle` はサーブだけ打ち、返球を自動に任せる
-- `npx playwright test tests/browser/real-tennis.spec.ts` — 6 種類の画面サイズ、練習、タッチ、取り込みの失敗
+- `npx playwright test tests/browser/real-tennis.spec.ts` — 6 種類の画面サイズ、練習、タッチ、取り込みの失敗、選手の選択

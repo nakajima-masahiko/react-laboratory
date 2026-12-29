@@ -85,7 +85,7 @@ html:has(.real-tennis) { overscroll-behavior: none; }
   border-radius: 18px;
   background: var(--rt-panel);
 }
-.rt-title h1 { font-size: 34px; font-weight: 800; line-height: 1.1; }
+.rt-title h1 { font-size: clamp(22px, 7vw, 32px); font-weight: 800; line-height: 1.1; }
 .rt-title p { color: var(--rt-muted); }
 .rt-choice { display: grid; gap: 4px; }
 .rt-choice > span { color: var(--rt-muted); font-size: 12px; }
@@ -99,6 +99,15 @@ html:has(.real-tennis) { overscroll-behavior: none; }
 .rt-title .rt-actions { grid-template-columns: repeat(6, 1fr); }
 .rt-title .rt-actions button { grid-column: span 2; }
 .rt-title .rt-actions .is-wide { grid-column: span 3; min-height: 52px; font-size: 15px; }
+
+.rt-title[hidden] { display: none; }
+.rt-title header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.real-tennis .rt-pick { display: grid; flex: none; padding: 2px 12px; font-size: 13px; line-height: 1.35; }
+.rt-pick small { color: var(--rt-muted); font-size: 11px; font-weight: 400; }
+.rt-picker { width: min(340px, 92vw); }
+.rt-choice > .rt-faces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rt-credit { color: var(--rt-muted); font-size: 11px; user-select: text; -webkit-user-select: text; }
+.rt-credit a { color: inherit; text-decoration: underline; }
 
 /* --- 試合中 --- */
 .rt-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -428,6 +437,7 @@ html:has(.real-tennis) { overscroll-behavior: none; }
 @media (max-height: 480px) {
   .rt-title { width: min(560px, 62vw); max-height: calc(100% - 70px); top: calc(50% + 26px); gap: 8px; padding: 12px 16px; }
   .rt-title h1 { font-size: 22px; }
+  .real-tennis .rt-pick { min-height: 34px; padding: 0 10px; font-size: 12px; line-height: 1.25; }
   .rt-title p { display: none; }
   .rt-choice { grid-template-columns: 78px minmax(0, 1fr); align-items: center; }
   .rt-pair { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 8px; }
@@ -446,6 +456,9 @@ html:has(.real-tennis) { overscroll-behavior: none; }
 @media (max-width: 420px) {
   .rt-bar { gap: 4px; }
   .rt-bar button { padding: 0 9px; font-size: 13px; white-space: nowrap; }
+}
+@media (max-height: 360px) {
+  .rt-title { gap: 5px; padding: 8px 16px; }
 }
 @media (max-width: 360px), (max-height: 360px) {
   .rt-choice button { padding: 0 2px; font-size: 12px; letter-spacing: -0.03em; }

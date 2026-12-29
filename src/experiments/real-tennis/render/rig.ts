@@ -7,6 +7,7 @@
 import { contactOffset } from '../game/contact';
 import { REACH } from '../game/fighter';
 import type { Fighter } from '../game/fighter';
+import { tossStart } from '../game/toss';
 import type { Phase } from '../game/engine';
 import { READY_RACKET, blendRacket, racketAt } from '../motion/racket';
 import type { RacketPose } from '../motion/racket';
@@ -131,6 +132,8 @@ export class Rig {
   private stride = 0;
   private yaw = 0;
   private hop = 1;
+  /** 背丈の倍率。描画で全身に掛けるので、ここでは試合の座標を割って、骨格の大きさにそろえる */
+  height = 1;
 
   /** 相手が打った瞬間の小さなジャンプ */
   splitStep(): void {
@@ -152,6 +155,15 @@ export class Rig {
     const wrist = add(grip, sub(s.wristL, s.handL));
     const moved = moveArm(s, 'L', lerp(s.wristL, wrist, w));
     return moved;
+  }
+
+  /** トスで離すまで、左手を試合の球の位置に合わせる */
+  private holdBall(s: Skeleton, f: Fighter, t: number): Skeleton {
+    const { release, hold } = tossStart(f, t);
+    const w = 1 - smooth(release, release + 0.2, t);
+    if (w <= 0) return s;
+    const hand: Vec3 = [((hold[0] - f.x) * f.sign) / this.height, (hold[1] - 0.05) / this.height, ((hold[2] - f.z) * f.sign) / this.height];
+    return moveArm(s, 'L', add(s.wristL, scale(sub(hand, s.handL), w)));
   }
 
   update(f: Fighter, time: number, dt: number, phase: Phase, serve: { at: number } | null): RigFrame {
@@ -205,7 +217,7 @@ export class Rig {
     this.stride += (speed - this.stride) * Math.min(1, dt * 10);
     const reach = Math.min(0.42, 0.1 + this.stride * 0.062);
     // 接地している足が滑らない歩調
-    this.gait += (dt * Math.PI * this.stride) / (2 * reach);
+    this.gait += (dt * Math.PI * this.stride) / (2 * reach * this.height);
     const run = smooth(0.35, 1.4, this.stride);
     if (run > 0.01) {
       const dir: Vec3 = speed > 0.05 ? [vx / speed, 0, vz / speed] : [0, 0, -1];
@@ -234,27 +246,29 @@ export class Rig {
     if (hop > 0.001) for (const key of Object.keys(s) as (keyof Skeleton)[]) s[key] = [s[key][0], s[key][1] + hop, s[key][2]];
 
     // --- 打点合わせ ---
-    if (motion && target && weight > 0.2) {
+    // サーブの打点は標準の背丈で決まるので、背丈が違うときだけ合わせる
+    const point = serve ? (this.height === 1 || !motion ? null : ((o) => [f.x + o[0] * f.sign, o[1], f.z + o[2] * f.sign])(contactOffset(motion))) : target?.point;
+    if (motion && point && weight > 0.2) {
       const g = t < 0 ? smooth(-0.24, 0, t) : 1 - smooth(0.02, 0.3, t);
       if (g > 0) {
         const o = contactOffset(motion);
-        const need: Vec3 = [
-          (target.point[0] - f.x) * f.sign - o[0],
-          target.point[1] - o[1],
-          (target.point[2] - f.z) * f.sign - o[2],
-        ];
+        const side = (point[0] - f.x) * f.sign;
+        const ahead = (point[2] - f.z) * f.sign;
+        const need: Vec3 = [side / this.height - o[0], point[1] / this.height - o[1], ahead / this.height - o[2]];
         // 高さの差の半分は膝の曲げ伸ばしで吸収する
         const body = Math.max(-0.3, Math.min(0.12, need[1] * 0.5)) * g;
         const feet = [s.ankleL, s.ankleR] as const;
         s = shiftBody(s, body);
         s = placeFoot(placeFoot(s, 'L', feet[0], footL), 'R', feet[1], footR);
         // 届く範囲までは球に合わせ、それより遠ければ無理をせず、はっきり空を切る
-        const l = Math.hypot(need[0], need[2]);
+        // 届くかどうかは試合の判定と同じく、背丈によらず決める
+        const l = Math.hypot(side - o[0], ahead - o[2]);
         const k = l > REACH ? Math.max(0.45, REACH - (l - REACH) * 1.2) / l : 1;
         s = stretchTo(s, add(s.wristR, [need[0] * k * g, need[1] * g - body, need[2] * k * g]), footL, footR);
       }
     }
     s = Rig.secondHand(s, racket, twoHands, along);
+    if (serve && this.height !== 1) s = this.holdBall(s, f, t);
     return { s, footL, footR, gaze: pose.dirs.gaze, racket };
   }
 }

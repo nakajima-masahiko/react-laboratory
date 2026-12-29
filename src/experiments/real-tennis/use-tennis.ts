@@ -4,6 +4,8 @@ import type { GameEvent, TennisInput } from './game/engine';
 import type { ShotType } from './game/fighter';
 import { STANDARD, loadShowPath, saveShowPath } from './forms';
 import type { MotionSet } from './game/contact';
+import { loadLook, saveLook } from './players';
+import type { Look } from './players';
 import { mountScene } from './render/scene';
 import type { LabState, SceneOptions, ViewState } from './render/scene';
 import { TennisSound } from './sound';
@@ -33,12 +35,13 @@ export function useTennis(playerSet: MotionSet) {
     active: false, motion: STANDARD.forehand, compare: null, time: -0.8, playing: true, speed: 0.35,
     skeleton: true, yaw: 2.6, pitch: 0.12, distance: 4.2,
   }));
-  const [view] = useState<ViewState>(() => ({ path: loadShowPath() }));
+  const [view] = useState<ViewState>(() => ({ path: loadShowPath(), look: loadLook(), picking: false }));
   const host = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const [fps, setFps] = useState(60);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [error, setError] = useState('');
+  const [faces, setFaces] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [audio, setAudio] = useState(false);
   const [light, setLight] = useState(() => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
@@ -97,6 +100,7 @@ export function useTennis(playerSet: MotionSet) {
             game.pause();
             setError(message);
           },
+          setFaces,
         );
       } catch (e) {
         setError(`3D 描画を開始できませんでした。${e instanceof Error ? e.message : ''}`);
@@ -168,6 +172,18 @@ export function useTennis(playerSet: MotionSet) {
     togglePath: useCallback(() => {
       view.path = !view.path;
       saveShowPath(view.path);
+      setTick((t) => t + 1);
+    }, [view]),
+    look: view.look,
+    faces,
+    picking: view.picking,
+    changeLook: useCallback((look: Look) => {
+      view.look = look;
+      saveLook(look);
+      setTick((t) => t + 1);
+    }, [view]),
+    setPicking: useCallback((on: boolean) => {
+      view.picking = on;
       setTick((t) => t + 1);
     }, [view]),
     refresh: useCallback(() => setTick((t) => t + 1), []),
