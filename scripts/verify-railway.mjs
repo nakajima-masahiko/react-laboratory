@@ -88,6 +88,9 @@ try {
     const overtaker = r.trains.find((t) => t.s.id === local.waitFor);
     const cleared = overtaker.begin + overtaker.frames.findIndex((f) => f.x - 80 >= 4150);
     assert(!r.signals[cleared - 1] && r.signals[cleared]);
+    const stopped = r.trains.find((t) => t.s.id === local.id);
+    assert(stopped.frames[cleared - stopped.begin].door);
+    assert(!stopped.frames[cleared - stopped.begin + 1].door);
   }
   const renumbered = timetable.map((s) => ({
     ...s,

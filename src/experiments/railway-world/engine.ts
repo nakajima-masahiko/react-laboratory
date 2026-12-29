@@ -115,7 +115,9 @@ export function simulate(services = timetable, delay = 0, release = false, check
         else if (time < t.ready)
           reason =
             time >= t.ready - 3
-              ? '扉閉・発車準備'
+              ? time === t.ready - 3
+                ? '閉扉中'
+                : '扉閉・発車準備'
               : index === 0 && time < s.start
                 ? '所定発車時刻まで'
                 : index === 0
@@ -141,7 +143,7 @@ export function simulate(services = timetable, delay = 0, release = false, check
       const brake = Math.floor((Math.sqrt(1 + 8 * distance) - 1) / 2);
       const speed = Math.min(t.v + 1, s.fast ? 30 : 22, brake);
       if (!speed && !stopped && x !== target) reason = '先行列車が次区間を使用中・最後尾の退出待ち';
-      t.frames.push({ x, v: speed, reason, door: stopped && (!!waiting || time < t.ready - 3), next });
+      t.frames.push({ x, v: speed, reason, door: stopped && (!!waiting || time < t.ready - 2), next });
       t.v = speed;
       t.x += speed;
       if (speed && next >= 0 && t.x === position(s, next * 2000)) {

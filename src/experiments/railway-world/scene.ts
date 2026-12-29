@@ -28,10 +28,20 @@ const metal = 0x425267,
 function batch() {
   const dummy = new T.Object3D();
   const items: { m: T.Matrix4; c: number }[] = [];
-  function box(x: number, y: number, z: number, a: number, b: number, d: number, c: number, angle = 0) {
+  function box(
+    x: number,
+    y: number,
+    z: number,
+    a: number,
+    b: number,
+    d: number,
+    c: number,
+    angle = 0,
+    pitch = 0,
+  ) {
     dummy.position.set(x, y, z);
     dummy.scale.set(a, b, d);
-    dummy.rotation.y = angle;
+    dummy.rotation.set(0, angle, pitch, 'YXZ');
     dummy.updateMatrix();
     items.push({ m: dummy.matrix.clone(), c });
   }
@@ -116,6 +126,7 @@ function terrain(start: number) {
             2.7,
             [0x588252, 0x8aab5c, 0x3f765a][j],
             j * 0.65,
+            (j - 1) * 0.48,
           );
       }
     }
@@ -132,16 +143,20 @@ function terrain(start: number) {
         const edge = z + side * 6.5;
         box(x, 6.7, edge, 5.3, 0.42, 0.4, 0xbd4532, ang);
         box(x, 3.1, edge, 0.33, 7, 0.4, 0xb53729);
-        for (let n = 0; n < 12; n++)
-          box(
-            x + n * 0.416,
-            x % 10 ? n * 0.55 : 6.6 - n * 0.55,
-            edge - 0.06 * n,
-            0.55,
-            0.72,
-            0.26,
-            0xb13d2e,
-          );
+        const rise = x % 10 ? 6.6 : -6.6;
+        const offset = coast(x + 5) - z;
+        const span = Math.hypot(5, offset);
+        box(
+          x + 2.5,
+          3.3,
+          edge + offset / 2,
+          Math.hypot(span, rise),
+          0.3,
+          0.28,
+          0xb13d2e,
+          -Math.atan2(offset, 5),
+          Math.atan2(rise, span),
+        );
       }
     }
     box(x, -0.76, z, 5.2, 1, 13, river ? 0x913a31 : 0x888d93, ang);

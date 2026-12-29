@@ -17,6 +17,7 @@ export function status(t: Train, time: number) {
   const f = frame(t, time);
   if (!f) return time < t.begin ? '入線前 ' + clock(t.s.start) + ' 発' : '留置線へ退出済み';
   return (
-    (f.door ? '開扉 ・ ' : '') + (f.reason || (f.next < 0 ? '留置線へ' : f.v > 0 ? '走行中' : '停車中'))
+    (f.door && f.reason !== '閉扉中' ? '開扉 ・ ' : '') +
+    (f.reason || (f.next < 0 ? '留置線へ' : f.v > 0 ? '走行中' : '停車中'))
   );
 }
