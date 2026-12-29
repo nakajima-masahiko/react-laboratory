@@ -1,10 +1,12 @@
 import * as T from "three";
 import type { Descent } from "./engine";
+import type { Crystal } from "./crystals";
 import type { Highlights } from "./highlights";
+import { crystalModel, flakeGeometry } from "./crystal-model";
 import { alpine as p } from "./palette";
 
-// What makes the snow feel alive under the skis, in three draw calls: the
-// crystals to pick up, one pool of flying snow and sparks, and drift that lies
+// What makes the snow feel alive under the skis, in a few draw calls: the
+// crystals to pick up (crystal-model.ts), one pool of flying snow and sparks, and drift that lies
 // still in the air so that the speed can be seen on the blankest slope.
 // Everything runs on the run's own clock, so a pause freezes it.
 const SPARKS = 150;
@@ -12,21 +14,20 @@ const DRIFT = 84;
 const AHEAD = 64;
 const WIDE = 30;
 const SEEN = 130;
+// Seconds a crystal just picked up is still seen.
+const WON = 0.42;
+// Left and right of its place, so that those behind show past the first.
+const sway = (c: Crystal) => (c.last ? 0 : 0.8 * Math.sin((c.step * Math.PI) / 2));
 
 export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | null, night: boolean) {
   const crystals = show?.crystals ?? [];
-  const gem = new T.OctahedronGeometry(0.34);
-  const shine = new T.MeshLambertMaterial({ color: p.white, emissive: p.white, emissiveIntensity: night ? 0.3 : 0.12, flatShading: true });
-  const gems = new T.InstancedMesh(gem, shine, Math.max(1, crystals.length));
+  const gems = crystalModel(scene, 40, night);
   const blue = new T.Color(p.cerulean),
     amber = new T.Color(p.amber),
     pale = new T.Color(p.white),
+    ice = blue.clone().lerp(pale, 0.25),
     puff = new T.Color(p.haze).lerp(pale, 0.45);
-  // Warm light over the last of each string, blue over the others.
-  crystals.forEach((c, i) => gems.setColorAt(i, c.last ? amber : blue));
-  gems.frustumCulled = false;
-  gems.count = 0;
-  const flake = new T.OctahedronGeometry(0.11);
+  const flake = flakeGeometry(0.12);
   const dust = new T.MeshBasicMaterial({ color: p.white });
   const cloud = new T.InstancedMesh(flake, dust, SPARKS);
   cloud.setColorAt(0, pale);
@@ -37,7 +38,7 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
   const drift = new T.InstancedMesh(thread, breath, DRIFT);
   drift.frustumCulled = false;
   drift.count = 0;
-  for (const m of [gems, cloud, drift]) {
+  for (const m of [cloud, drift]) {
     m.visible = false;
     scene.add(m);
   }
@@ -65,9 +66,11 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
     missed = 0,
     close = 0;
   const taken = new Set<number>();
+  let won: { i: number; left: number }[] = [];
   /** Back to how it is at the start line. */
   const clear = () => {
     sparks = [];
+    won = [];
     grounded = true;
     fallen = false;
     height = sink = gate = missed = close = 0;
@@ -99,8 +102,9 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
           if (taken.has(i)) continue;
           taken.add(i);
           const c = crystals[i];
+          if (!low && c && Math.abs(c.z - race.z) < 8) won.push({ i, left: WON });
           if (!low && c && Math.abs(c.z - race.z) < 8)
-            throwUp(c.last ? 14 : 6, { x: c.x, y: race.y + 1, z: race.z + 0.6 }, 2.2, 2.6, race.speed * 0.85, 0.8, c.last ? amber : blue, 0.55);
+            throwUp(c.last ? 26 : 12, { x: c.x, y: race.y + 1, z: race.z + 0.6 }, 2.4, 2.8, race.speed * 0.85, 0.42, c.last ? amber : ice, 0.55);
         }
         if (race.gate !== gate) {
           const g = race.course.gates[race.gate - 1];
@@ -115,26 +119,36 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
         if (show.counts.close > close && !low) throwUp(Math.round(18 * share), { ...feet, y: feet.y + 1.6 }, 2.4, 0.8, on, 0.9, pale, 0.8);
         close = show.counts.close;
       }
-      // The crystals near ahead, turning slowly.
-      let n = 0;
-      if (show?.on && race.phase !== "finished")
+      // The crystals near ahead, swaying so that their facets play in the light.
+      gems.begin(low ? 0 : race.time);
+      if (show?.on && race.phase !== "finished") {
         for (let i = 0; i < crystals.length; i++) {
           const c = crystals[i];
           if (c.z < race.z - 5 || c.z > race.z + SEEN || show.taken.has(i)) continue;
-          const far = Math.min(1, (race.z + SEEN - c.z) / 25);
-          dummy.position.set(c.x, race.rim(c.x, c.z) + c.up + 1 + (low ? 0 : 0.09 * Math.sin(race.time * 3 + i)), c.z);
-          dummy.rotation.set(0, low ? 0.6 : race.time * 2.2 + i * 0.7, 0);
-          dummy.scale.set(far, far * 1.35, far).multiplyScalar(c.last ? 1.3 : 1);
+          // Small in the distance, where they stand close together, it opens
+          // on the way up to it.
+          const near = Math.max(0, Math.min(1, (40 - (c.z - race.z)) / 31)),
+            far = Math.min(1, (race.z + SEEN - c.z) / 25) * (0.36 + 0.64 * near * near * (3 - 2 * near)),
+            t = low ? 0 : race.time;
+          dummy.position.set(c.x + sway(c), race.rim(c.x, c.z) + c.up + 1.05 + 0.08 * Math.sin(t * 2.6 + i), c.z);
+          dummy.rotation.set(0.12 * Math.sin(t * 1.7 + i), 0.62 * Math.sin(t * 1.9 + i * 0.55), t * 0.5 + i * 0.35);
+          dummy.scale.setScalar(far * (c.last ? 0.95 : 0.72));
           dummy.updateMatrix();
-          gems.setMatrixAt(n, dummy.matrix);
-          gems.setColorAt(n++, c.last ? amber : blue);
+          gems.add(dummy, c.last, c.string, i);
         }
-      gems.count = n;
-      gems.visible = n > 0;
-      if (n) {
-        gems.instanceMatrix.needsUpdate = true;
-        gems.instanceColor!.needsUpdate = true;
+        // One just picked up spins away to the counter.
+        won = won.filter((w) => (w.left -= Math.min(dt, 0.1)) > 0);
+        for (const w of won) {
+          const k = 1 - w.left / WON,
+            c = crystals[w.i];
+          dummy.position.set(c.x + sway(c) - 2.6 * k * k, race.y + 1.4 + 4.6 * k, race.z + 1.5 + 4 * k);
+          dummy.rotation.set(0, k * 9, k * 2);
+          dummy.scale.setScalar((c.last ? 0.95 : 0.72) * (k < 0.2 ? 1 + k : 1.2 * (1 - (k - 0.2) / 0.8)));
+          dummy.updateMatrix();
+          gems.add(dummy, c.last, c.string, w.i, 1);
+        }
       }
+      gems.end();
       // What flies, falls and melts away.
       const step = Math.min(dt, 0.1);
       sparks = sparks.filter((s) => (s.left -= step) > 0);
@@ -187,7 +201,7 @@ export function glitterScene(scene: T.Scene, race: Descent, show: Highlights | n
     },
     clear,
     dispose() {
-      for (const o of [gem, flake, thread, shine, dust, breath, gems, cloud, drift]) o.dispose();
+      for (const o of [flake, thread, dust, breath, gems, cloud, drift]) o.dispose();
     },
   };
 }

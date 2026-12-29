@@ -35,6 +35,7 @@ import {
 import { RunAnalysis } from "./RunAnalysis";
 import { CupStrip, CupTable } from "./Cups";
 import { cupById, formOf, lastRace, placeOf, standings, startCup, totalsOf, type CupId, type CupRun, type Totals } from "./cups";
+import { Flake } from "./Flake";
 import { Today } from "./Goals";
 import { RunResult } from "./RunResult";
 import { HushFireworks } from "./HushFireworks";
@@ -649,6 +650,7 @@ function CourseGame({
         </div>
       )}
       {playing && free && <FreeNews view={free} time={clock} pace={rate} cross={cross} />}
+      {playing && mode !== "lesson" && <Collected show={show} time={clock} pace={rate} />}
       {playing && mode !== "lesson" && <Cheer show={show} time={clock} pace={rate} />}
       {playing && race && course.gate > 0 && clock - course.split < 1.6 && (
         <div
@@ -1285,6 +1287,16 @@ function FreeNews({
   return null;
 }
 
+// The six crystals of a string are the six arms of one star of ice.
+function Collected({ show: { found, taken }, time, pace }: { show: ShowView; time: number; pace: number }) {
+  if (!found || time - found.at / pace > 2.4) return null;
+  return (
+    <div key={found.string} className="wd-found" data-whole={found.got >= 6} data-testid="wd-found" role="img" aria-label={`結晶 ${found.got}/6`}>
+      <Flake arms={found.got} />
+      <b>{taken}</b>
+    </div>
+  );
+}
 // A moment worth a cheer (highlights.ts), for a second and a half.
 function Cheer({ show: { last }, time, pace }: { show: ShowView; time: number; pace: number }) {
   if (!last || time - last.at / pace > 1.5) return null;

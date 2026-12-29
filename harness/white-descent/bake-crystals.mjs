@@ -6,7 +6,7 @@ import { writeFileSync } from "node:fs";
 import { loadCore } from "./load-core.mjs";
 const { courses, RivalRun } = loadCore();
 // Metres between two crystals, how many to a string, and about how far apart strings are.
-const GAP = 6, MANY = 6, EVERY = 75, FIRST = 22;
+const GAP = 9, MANY = 6, EVERY = 95, FIRST = 22;
 const out = {};
 for (const c of courses) {
   const run = new RivalRun("fox", c, 147), r = run.race, path = [];
@@ -23,9 +23,9 @@ for (const c of courses) {
   // Between gates far apart lie more, over a leap if there is one near.
   const long = GAP * (MANY - 1);
   const strings = [];
-  const lay = (from) =>
+  const lay = (from, gap = GAP) =>
     strings.push(Array.from({ length: MANY }, (_, i) => {
-      const p = at(from + i * GAP);
+      const p = at(from + i * gap);
       return [p.x, p.z, p.up].map((v) => Math.round(v * 10) / 10);
     }));
   let end = 35;
@@ -44,7 +44,9 @@ for (const c of courses) {
       if (from > end + 14 && from + long < into - 14) lay(from), (end = from + long);
       else if (z > end + 14 && z + long < into - 14) lay(z), (end = z + long);
     }
-    if (g < c.length - 20) lay(into), (end = g);
+    // Closer together where the first gate stands right below the start.
+    const start = Math.max(into, FIRST);
+    if (g < c.length - 20) lay(start, (g - start) / (MANY - 1)), (end = g);
   }
   out[c.id] = strings;
 }

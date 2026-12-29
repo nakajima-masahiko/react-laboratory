@@ -62,7 +62,7 @@ declare global {
   }
 }
 /** The highlights as the screen shows them. */
-export type ShowView = { last: Moment | null; chain: number };
+export type ShowView = { last: Moment | null; chain: number; found: Highlights["found"]; taken: number };
 /** What a finished run brought beyond its time. */
 export type Reward = {
   score: number;
@@ -82,7 +82,7 @@ const chase = (ranking: Ranked[]) => {
   const me = ranking.findIndex((r) => r.id === "you");
   return me < 0 ? rivals.falcon.name : me > 0 ? ranking[me - 1].name : null;
 };
-const noShow: ShowView = { last: null, chain: 0 };
+const noShow: ShowView = { last: null, chain: 0, found: null, taken: 0 };
 export function useDescent(
   variant?: Variant,
   onStart?: () => void,
@@ -379,9 +379,9 @@ export function useDescent(
       setResult({ reward, bells: race.snapshot().bells ?? null, tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
     }
     if (highlights) {
-      const { last } = highlights,
+      const { last, found } = highlights,
         chain = highlights.alive ? highlights.chain : 0;
-      setShowView((was) => (was.last === last && was.chain === chain ? was : { last, chain }));
+      setShowView((was) => (was.last === last && was.chain === chain && was.found === found ? was : { last, chain, found, taken: highlights.taken.size }));
     }
     setFreeView(free?.on ? free.view() : null);
     if (field)

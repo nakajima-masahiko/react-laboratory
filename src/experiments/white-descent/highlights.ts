@@ -44,6 +44,8 @@ export class Highlights {
   last: Moment | null = null;
   // Crystals picked up, by their place in the list.
   readonly taken = new Set<number>();
+  // The string being collected: how many of its crystals, and since when.
+  found: { string: number; got: number; at: number } | null = null;
   chimes: Chime[] = [];
   // How often each kind has happened, for the result card.
   counts = { close: 0, leap: 0, dodge: 0, overtake: 0 };
@@ -69,7 +71,7 @@ export class Highlights {
   }
   reset() {
     this.score = this.chain = this.best = 0;
-    this.last = null;
+    this.last = this.found = null;
     this.taken.clear();
     this.chimes = [];
     this.counts = { close: 0, leap: 0, dodge: 0, overtake: 0 };
@@ -146,6 +148,7 @@ export class Highlights {
       this.score += POINTS.crystal;
       const got = (this.strings.get(c.string) ?? 0) + 1;
       this.strings.set(c.string, got);
+      this.found = { string: c.string, got, at: r.time };
       this.chimes.push({ kind: "crystal", step: got - 1 });
       if (!c.last || got <= c.step) continue;
       this.add(POINTS.string, "結晶をそろえた");

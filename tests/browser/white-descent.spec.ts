@@ -3586,6 +3586,10 @@ test("the fun of a run: the run of the day, crystals and highlights on the way, 
     );
   await ride(gates[0].z + 2);
   await expect(page.getByTestId("wd-cheer")).toBeVisible();
+  // The string into the gate is whole: all six arms of the star are lit.
+  const star = page.getByTestId("wd-found");
+  await expect(star).toHaveAttribute("data-whole", "true");
+  await expect(star.locator('[data-lit="true"]')).toHaveCount(6);
   await ride(1e9);
   await expect(game(page)).toHaveAttribute("data-phase", "finished");
   await expect(page.getByTestId("wd-result-show")).toContainText(/[1-9][\d,]* 点/);
