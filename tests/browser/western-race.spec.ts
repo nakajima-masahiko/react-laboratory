@@ -209,3 +209,45 @@ for (const viewport of SIZES) {
     await expect(page.getByTestId('western-race')).toHaveAttribute('data-phase', 'menu');
   });
 }
+
+test('厩舎で馬にさわり、手入れの具合を残してレースへ戻れる', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const errors = watch(page);
+  await page.goto(PAGE);
+  await expect(page.getByTestId('western-race')).toHaveAttribute('data-status', 'ready');
+  await page.getByRole('button', { name: 'ハニー' }).click();
+  await page.getByRole('button', { name: '厩舎へ' }).click();
+  const stable = page.getByTestId('western-race-stable');
+  await expect(stable).toHaveAttribute('data-status', 'ready');
+  await expect(page.getByRole('heading', { name: /ハニー/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ブラシ' })).toHaveAttribute('aria-pressed', 'true');
+  // 胴の上でブラシを動かすと、馬がさわられたしぐさをする
+  const [x, y] = [560, 380];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(async () => {
+    for (const dx of [-60, -30, 0, 30, 60, 30, 0, -30]) await page.mouse.move(x + dx, y);
+    await expect(page.getByTestId('sign')).toHaveAttribute('data-sign', /^(wait|soft|calm)$/, { timeout: 100 });
+  }).toPass({ timeout: 40_000 });
+  await page.mouse.up();
+  const care = () => page.evaluate(() => (JSON.parse(localStorage.getItem('western-race:care') ?? '{}') as Record<string, { shine: number; trust: number }>).honey);
+  expect((await care()).trust).toBeGreaterThan(0);
+
+  // どの画面の大きさでも、操作の部品が収まる
+  for (const viewport of SIZES) {
+    await page.setViewportSize(viewport);
+    for (const name of ['手でなでる', '呼ぶ', '顔のそばへ', '次の馬']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  }
+  await page.getByRole('button', { name: '手でなでる' }).click();
+  await page.getByRole('button', { name: '呼ぶ' }).click();
+  await page.getByRole('button', { name: '顔のそばへ' }).click();
+  await expect(page.getByRole('button', { name: '全身を見る' })).toBeVisible();
+  // 隣の馬を見に行っても、選んだ組は変わらない
+  await page.getByRole('button', { name: '次の馬' }).click();
+  await expect(page.getByRole('heading', { name: /アイアンサイド/ })).toBeVisible();
+  await page.getByRole('button', { name: '← レースへ戻る' }).click();
+  await expect(page.getByTestId('western-race')).toHaveAttribute('data-status', 'ready');
+  await expect(page.getByRole('button', { name: 'ハニー' })).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});

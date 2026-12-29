@@ -43,7 +43,7 @@ function PairNote({ pair }: { pair: Pair }) {
   );
 }
 
-export function StartMenu({ ui, card, onLab }: { ui: RaceControls; card: RefObject<HTMLElement | null>; onLab: () => void }) {
+export function StartMenu({ ui, card, onLab, onStable }: { ui: RaceControls; card: RefObject<HTMLElement | null>; onLab: () => void; onStable: () => void }) {
   const { pair } = ui;
   return (
     <section className="wr-card wr-card--start" ref={card} aria-label="レースの準備">
@@ -73,6 +73,7 @@ export function StartMenu({ ui, card, onLab }: { ui: RaceControls; card: RefObje
       <div className="wr-card__go">
         <button type="button" className="wr-go" onClick={ui.start}>走る</button>
         <button type="button" onClick={ui.practice}>1頭で練習</button>
+        <button type="button" onClick={onStable}>厩舎へ</button>
         <button type="button" onClick={onLab}>走りを観察</button>
       </div>
     </section>

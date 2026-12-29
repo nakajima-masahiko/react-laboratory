@@ -11,6 +11,7 @@ import type { RaceState } from '../race/race';
 import type { Runner } from '../race/runner';
 import type { JockeyId } from '../race/jockeys';
 import { RIDERS, riderOf } from '../riders';
+import { readCare } from '../stable/store';
 import { CameraWork } from './camera-work';
 import { createCourse } from './course-view';
 import { createDesert } from './desert';
@@ -100,6 +101,8 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
     if (stage.gone) return;
     let shown = runner.pair.horse;
     saddleUp(horse, COATS[shown.id], shown.silk, 1.3);
+    // 厩舎で手入れした馬は、レースでも毛がつやめく
+    horse.gloss(readCare(shown.id).shine);
     const links = new Links();
     mount.add(horse.armature.group, links.group);
     // --- 選べる騎手: 今の 1 人だけを先に作り、残りは選んでいる間に少しずつ作る ---
@@ -190,7 +193,7 @@ export function mountRace(host: HTMLElement, runner: Runner, view: RaceView, on:
       const snap = source.snapshot();
       const { state: run } = snap;
       const { pair } = runner;
-      if (pair.horse !== shown) { shown = pair.horse; horse.fit(COATS[shown.id], shown.silk); }
+      if (pair.horse !== shown) { shown = pair.horse; horse.fit(COATS[shown.id], shown.silk); horse.gloss(readCare(shown.id).shine); }
       // 選ぶ画面の合間に、数コマおきに作り足す。すぐ走り出したときも、判定人だけは作り終える
       if (mode === 'menu') { if (++count % 4 === 0) prepare(); } else if (!judge.man.ready && ++count % 12 === 0) judge.man.work();
       const model = current?.id === pair.jockey.id ? current.model : seat(pair.jockey.id);
