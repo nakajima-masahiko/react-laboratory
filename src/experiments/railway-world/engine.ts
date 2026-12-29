@@ -16,28 +16,39 @@ export function stops(s:Service){
 export const position=(s:Service,x:number)=>s.up?10000-x:x
 export type Frame={x:number,v:number,reason:string,door:boolean,next:number}
 export type Event={time:number,id:string,kind:string,station:number}
-export function simulate(services=pair,delay=0,release=false){
+function initial(services:Service[],delay:number){
  const trains=services.map(s=>({s,route:stops(s),index:0,x:0,v:0,ready:s.start+(services.some(t=>t.waitFor===s.id)?delay:0),frames:[] as Frame[],begin:Math.max(0,s.start-25)}))
  const events:Event[]=[]
+ const signals:boolean[]=[]
  const locks:Record<string,string>[]=[]
- let time=0
- for(;time<5400;time++){
+ const time=0
+ return {trains,events,locks,signals,time,delay}
+}
+export type Run=ReturnType<typeof initial>
+export const decision=274
+export function simulate(services=timetable,delay=0,release=false,checkpoint?:Run,end=5400){
+ const state=checkpoint?structuredClone(checkpoint):initial(services,delay)
+ const {trains,events,locks,signals}=state
+ let time=state.time
+ for(;time<end;time++){
  const active=trains.filter(t=>time>=t.begin&&t.x<10800)
  const used:Record<string,string>={}
  for(const t of active)for(const b of occupied(t.s,t.x))used[b]=t.s.id
+ const held=active.some(t=>t.s.waitFor&&(!release||time<decision)&&trains.some(k=>k.s.id===t.s.waitFor&&k.x<4150+length))
+ signals.push(!held&&!used.D4050)
  locks.push(used)
  for(const t of active){
  const {s,x,route,index}=t
  const station=route[index]??-1
  const target=station<0?11000:position(s,station*2000)
  const lead=trains.find(k=>k.s.id===s.waitFor)
- const waiting=station===2&&lead&&!release&&lead.x<4150+length
+ const waiting=station===2&&lead&&held
  const stopped=x===target&&t.v===0
  let reason=''
  if(stopped){
  if(waiting)t.ready=Math.max(t.ready,time+4)
  if(waiting)reason='快速の通過待ち・最後尾が合流を抜けるまで'
- else if(time<t.ready)reason=index===0&&time<s.start?'所定発車時刻まで':index===0?'始発抑止・所定＋'+delay+'秒まで':'乗降中・25秒停車'
+ else if(time<t.ready)reason=time>=t.ready-3?'扉閉・発車準備':index===0&&time<s.start?'所定発車時刻まで':index===0?'始発抑止・所定＋'+delay+'秒まで':'乗降中・25秒停車'
  else {
  events.push({time,id:s.id,kind:'発',station})
  t.index++
@@ -67,8 +78,12 @@ export function simulate(services=pair,delay=0,release=false){
  }
  if(trains.every(t=>t.x>=10800))break
  }
- return {trains,events,locks,time}
+ return {trains,events,locks,signals,time,delay}
 }
-export type Run=ReturnType<typeof simulate>
+
 export type Train=Run['trains'][number]
 export function frame(t:Train,time:number):Frame|undefined{return t.frames[Math.floor(time)-t.begin]}
+
+export const timetable:Service[]=[...pair,
+ ...[1059,1570,2060,2640,3220].map((start,i)=>({start,id:String(103+i*2),fast:i===1||i===3,up:false})),
+ ...[64,520,1000,1510,2020,2600,3200].map((start,i)=>({start,id:String(102+i*2),fast:i%2===1,up:true}))]
