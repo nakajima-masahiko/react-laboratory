@@ -1,3 +1,5 @@
+import {morning,type Quality,levels} from './morning'
+import {town} from './coast'
 import * as T from 'three';
 import { frame, position, type Run, type Service } from './engine.ts';
 
@@ -104,16 +106,17 @@ function doors(sign: number, side: number) {
   }
   return mesh();
 }
-function terrain(start: number) {
+function terrain(start: number,quality:number) {
   const { box, mesh } = batch();
   for (let x = start; x < start + 200; x += 5) {
     const z = coast(x),
       ang = -Math.atan((coast(x + 2.5) - coast(x - 2.5)) / 5);
+    const district=Math.abs(x-4000)<=950;
     const river = x > 5400 && x < 5650;
     if (!river) {
-      box(x, -5.8, z - 95, 6, 7, 225, 0x93a477);
+      box(x, -5.8, z - 285, 6, 7, 605, 0x93a477);
       box(x, -3.6, z + 17, 6, 3.8, 1.5, 0x84796e);
-      if (x % 20 === 0 && Math.abs(x - 1900) > 12) {
+      if (!district && x % 20 === 0 && Math.abs(x - 1900) > 12) {
         const height = 3 + Math.sin(x) * 1.3;
         box(x, 0, z - 19, 0.35, 4, 0.35, 0x634535);
         for (let j = 0; j < 3; j++)
@@ -173,7 +176,7 @@ function terrain(start: number) {
           metal,
         );
       box(x, 7.46, z - 4.6, 0.24, 0.25, 21, metal);
-      if (!river) {
+      if(district)town(box,x,z,quality);else if (!river) {
         const h = (x < 900 ? 36 : x > 7500 ? 7 : 10) + 4 * Math.cos(x * 0.3);
         for (let i = 1; i < 5; i++) {
           const a = z - 16 - i * 24,
@@ -186,13 +189,44 @@ function terrain(start: number) {
         }
       }
     }
-    for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3] : [])]) {
+    if(district){
+box(x,.08,z+5.22,5.03,.36,.34,0xb6afa4,ang)
+if(x%25===0){
+for(const side of [-1,1]){
+ const end=z+(side===1?5.8:(x>=3775&&x<=4175?-15:-5.8))
+ for(const d of [-.36,.36])box(x+d,3.6,end,.09,8,.11,metal)
+ for(let i=0;i<9;i++)box(x,i*.81+.34,end,1.05,.06,.08,metal,0,i%2?.83:-.83)
+}
+for(const d of [-.47,.47])box(x,7.46+d,z-4.6,.12,.1,21,metal)
+for(let j=0;j<20;j++)box(x,7.46,z-14.6+j,1.38,.073,.11,metal,Math.PI/2,j%2?.74:-.74)
+}
+}
+for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3] : [])]) {
       const p = (u: number) => track(u, lane === 1, lane === 2, lane === 3);
       const mid = (p(x) + p(x + 5)) / 2,
         angle = -Math.atan((p(x + 5) - p(x)) / 5);
-      box(x + 2.5, -0.25, mid, 5.19, 0.32, 3.6, 0x625956, angle);
-      for (let j = 0; j < 5; j++) box(x + j, -0.08, p(x + j), 0.24, 0.14, 2.6, 0x393635, angle);
-      for (const d of [-0.75, 0.75]) box(x + 2.5, 0.02, mid + d, 5.22, 0.1, 0.095, 0xbec4c4, angle);
+      box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
+      const fine=district&&Math.abs(x-4000)<=(quality>1?180:95)
+      const ties=fine?8:5
+      for(let j=0;j<ties;j++){
+      const u=x+j*5/ties
+      box(u,-.156,p(u),.23,.15,2.64,0x584f47,angle)
+      if(fine&&quality>0)for(const d of [-.87,-.63,.63,.87])box(u,-.042,p(u)+d,.15,.077,.097,metal,angle)
+      }
+      for(const d of [-.75,.75]){
+      box(x+2.5,-.017,mid+d,5.12,.114,.065,0x783f29,angle)
+      box(x+2.5,.047,mid+d,5.12,.047,.085,0xd3d3d1,angle)
+      if(fine)box(x+2.5,-.066,mid+d,5.12,.03,.159,0x674638,angle)
+      }
+      if(district){
+      const sag=.63+.46*Math.cos((x+2.5)*2*Math.PI/25)
+      box(x+2.5,5.38+sag,mid,5.16,.028,.028,metal,angle,-.11*Math.sin((x+2.5)*2*Math.PI/25))
+      box(x+2.5,5.38+sag/2,mid,.019,sag,.019,metal)
+      if(x%25===0){
+      box(x,6,p(x),.058,2.1,.058,metal)
+      for(let k=0;k<5;k++)box(x,6.55+k*.092,p(x),.21,.05,.21,ivory)
+      }
+      }
       box(x + 2.5, 5.38, mid, 5.2, 0.036, 0.036, metal, angle);
     }
     if (x % 2000 === 0 && x >= 0 && x <= 10000) {
@@ -221,46 +255,17 @@ function terrain(start: number) {
   }
   return mesh();
 }
-export function createScene(canvas: HTMLCanvasElement) {
+export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
   const context = canvas.getContext('webgl2', { antialias: true });
   if (!context) throw new Error('WebGL 2 が必要です');
   const renderer = new T.WebGLRenderer({ canvas, context });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.BasicShadowMap;
-  const world = new T.Scene(),
-    camera = new T.PerspectiveCamera(53, 1, 0.08, 1900);
-  world.background = new T.Color(0xffdfbf);
-  world.fog = new T.FogExp2(0xffe4cc, 0.0038);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(1400, 48, 32),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      vertexShader:
-        'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 v;void main(){vec3 n=normalize(v);float d=distance(n,normalize(vec3(1.,.135,.32)));
-vec3 c=mix(vec3(1.,.82,.66),vec3(.23,.62,.85),smoothstep(-.06,.52,n.y));
-gl_FragColor=vec4(c+vec3(1.,.74,.36)*(.05/(d+.025)+1.-smoothstep(.034,.036,d)),1.);}`,
-    }),
-  );
-  const sun = new T.DirectionalLight(0xffdfab, 3);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(512, 512);
-  Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 50, bottom: -50, far: 300 });
-  sun.shadow.normalBias = 0.035;
-  world.add(sky, sun, sun.target, new T.HemisphereLight(0xfff4ea, 0xb7c7db, 1.7));
-  const ocean = new T.Mesh(
-    new T.PlaneGeometry(3000, 3000),
-    new T.ShaderMaterial({
-      vertexShader:
-        'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-      fragmentShader: `varying vec3 p; void main(){vec3 n=normalize(p-cameraPosition);
-float w=fract(sin(dot(floor(p.xz*vec2(.45,4.)),vec2(31.5,78.3)))*4567.);
-vec3 c=mix(vec3(.15,.55,.66),vec3(1.,.84,.68),exp(28.*n.y));
-gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.96,w)*.19,1.);}`,
-    }),
-  );
-  ocean.rotation.x = -Math.PI / 2;
-  world.add(ocean);
+  const quality=setting==='Auto'?(canvas.clientWidth<750?1:2):levels.indexOf(setting)-1
+  renderer.shadowMap.enabled=quality>0
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=.96
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.08,1900)
+  const dawn=morning(world,quality)
   // Station enamel sign and departure signal share the same platform datum.
   const sign = document.createElement('canvas');
   sign.width = 768;
@@ -305,16 +310,6 @@ gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.9
     world.add(blade);
     return blade;
   });
-  const hills = new T.Group();
-  const mountain = new T.ConeGeometry(1, 1, 9);
-  const distant = new T.MeshStandardMaterial({ color: 0x58817f, flatShading: true });
-  for (let i = 0; i < 48; i++) {
-    const peak = new T.Mesh(mountain, distant);
-    peak.position.set(i * 245 - 600, -8, -230 + Math.cos(i) * 55);
-    peak.scale.set(220, 100 + 95 * Math.sin(i) ** 2, 160);
-    hills.add(peak);
-  }
-  world.add(hills);
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const fleet = new Map<string, T.Group[]>();
   function dispose(m: ReturnType<typeof terrain>) {
@@ -342,10 +337,10 @@ gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.9
       camera.position.set(x, 2.65, z);
       camera.lookAt(x + dir * 65, 2.2, rail(t.s, x + dir * 65));
     } else if (mode === 1 && f) {
-      camera.position.set(x + dir * 22, 7, z + 17);
+      camera.position.set(x + dir * 24, 6.7, z - 13);
       camera.lookAt(x - dir * 17, 1.7, rail(t.s, x - dir * 17));
     } else if (mode === 3) {
-      camera.position.set(x - 60, 100, z + 115);
+      camera.position.set(x - 104, 76, z - 76);
       camera.lookAt(x - 30, 0, z);
     } else {
       camera.position.set(x - 91, 2.69, z - 7.1);
@@ -360,14 +355,11 @@ gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.9
       }
     for (let k = base - 400; k <= base + 400; k += 200)
       if (!tiles.has(k)) {
-        const m = terrain(k);
+        const m = terrain(k,quality);
         tiles.set(k, m);
         world.add(m);
       }
-    sun.position.set(x + 95, 42, z + 33);
-    sun.target.position.set(x, 0, z);
-    sky.position.copy(camera.position);
-    ocean.position.set(x, -5, 0);
+    dawn.update(x,z,time,camera)
     for (const tr of run.trains) {
       const a = frame(tr, time),
         s = tr.s;
@@ -411,7 +403,7 @@ gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.9
       });
     }
     // Limit fill cost during playback on slow GPUs, keep full resolution when paused.
-    const scale = playing && slowFrames >= 5 ? 0.66 : 1;
+    const scale = playing ? (setting==='Auto'&&slowFrames>=5?.64:[.58,.8,1,1.2][quality]) : 1;
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     const now = performance.now();
@@ -436,7 +428,7 @@ gl_FragColor=vec4(c+pow(max(0.,dot(n.xz,normalize(vec2(1.,.32)))),45.)*w+step(.9
         }
       });
       map.dispose();
-      sun.shadow.dispose();
+      dawn.env.dispose();world.traverse(o=>{if(o instanceof T.DirectionalLight)o.shadow.dispose()});
       renderer.dispose();
     },
   };
