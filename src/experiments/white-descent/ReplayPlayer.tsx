@@ -12,6 +12,7 @@ import { behind, turn, zoom } from "./orbit";
 import { paced, paces } from "./pace";
 import { ReplayFilm } from "./ReplayFilm";
 import { alpine } from "./palette";
+import { currentWear } from "./progress";
 import { loadSettings } from "./records";
 import { older, rates, Replay, skiedOn, type SavedRun } from "./replay";
 import { mountDescent } from "./scene";
@@ -33,6 +34,7 @@ export function ReplayPlayer({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [settings] = useState(loadSettings);
+  const [wear] = useState(currentWear);
   const [camera, setCamera] = useState<ReplayView>(settings.camera);
   const view = useRef(camera);
   useEffect(() => {
@@ -105,6 +107,7 @@ export function ReplayPlayer({
             quality: () => settings.quality,
             gates: () => saved.mode === "race",
             replay,
+            wear: () => wear,
             orbit,
           },
         );
@@ -118,7 +121,7 @@ export function ReplayPlayer({
       cancelAnimationFrame(scheduled);
       cleanup?.();
     };
-  }, [race, input, replay, look, saved, settings, sky, orbit, filming]);
+  }, [race, input, replay, look, saved, settings, sky, orbit, filming, wear]);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const drag = (e: PointerEvent) => {
     const from = fingers.current.get(e.pointerId);

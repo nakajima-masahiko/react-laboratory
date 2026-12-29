@@ -18,6 +18,8 @@ export type Edition = {
   // Who skis along (#153 phase 5).
   rivals?: RivalId[];
   ghost?: boolean;
+  // The colour of the jacket and the skis.
+  wear?: string;
 };
 
 export const initialEdition: Edition = {

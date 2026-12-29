@@ -5,6 +5,8 @@ import type { Field } from "./field";
 import { rivalScene, tag } from "./rival-scene";
 import type { Replay } from "./replay";
 import { AHEAD, sightAt, type FreeRide } from "./free-ride";
+import { glitterScene } from "./glitter-scene";
+import type { Highlights } from "./highlights";
 import { buildSight } from "./sights-scene";
 import { skierRig } from "./skier-rig";
 import { Rhythm } from "./skier-rhythm";
@@ -48,6 +50,10 @@ export type SceneHooks = {
   field?: Field;
   // Tricks and places to find in Free Ride (#153 phase 6).
   free?: FreeRide;
+  // The crystals on the way and what else sparkles (highlights.ts).
+  highlights?: Highlights;
+  // The colour of the skier's jacket and skis.
+  wear?: () => string;
   // A saved run (#154): it places the skier instead of the physics.
   replay?: Replay;
   // Where the free view stands; the other views leave their place in it.
@@ -804,6 +810,12 @@ export function mountDescent(
       mesh(box, bulb, scene, x - Math.sign(x) * 0.9, y + 13, z, 2.2, 0.55, 0.9);
     }
   }
+  // The skier's own colour, apart from that of the flags.
+  const suit = race.trial ? jacket : mat(p.coral);
+  if (weather === "night" && !race.trial) {
+    suit.emissive.copy(suit.color);
+    suit.emissiveIntensity = 0.28;
+  }
   const flakes = weather === "snowfall" ? snowfall(race.seed) : null;
   const finish = new T.Group();
   finish.position.set(0, race.ground(0, length), length);
@@ -901,7 +913,7 @@ export function mountDescent(
   scene.add(skier);
   // Full course: a jointed skier solved by IK (#153). Trial pages keep the
   // original block skier below, so their records stay comparable.
-  const rig = race.trial ? null : skierRig(skier, { jacket, dark, pine, white }, box, sphere);
+  const rig = race.trial ? null : skierRig(skier, { jacket: suit, dark, pine, white }, box, sphere);
   const body = rig ? rig.body : new T.Group();
   if (!rig) skier.add(body);
   const legs = (rig ? [] : [-1, 1]).map((side) => {
@@ -1011,6 +1023,10 @@ export function mountDescent(
   const others = hooks.field
     ? rivalScene(scene, race, hooks.field, { box, sphere }, weather === "night" ? 0.28 : 0)
     : null;
+  const glitter = race.trial ? null : glitterScene(scene, race, hooks.highlights ?? null, weather === "night");
+  let worn = "";
+  // How far the last landing still presses the camera down (m).
+  let press = 0;
   const dummy = new T.Object3D();
   let trackIndex = 0,
     lastZ = -100,
@@ -1112,10 +1128,20 @@ export function mountDescent(
       trackIndex = 0;
       lastZ = -100;
       rhythm = new Rhythm();
+      glitter?.clear();
+      press = 0;
     }
     const runDt = Math.max(0, race.time - previousTime);
     previousTime = race.time;
     const low = race.options.lowMotion;
+    const wear = hooks.wear?.() ?? p.coral;
+    if (wear !== worn && !race.trial) {
+      worn = wear;
+      suit.color.set(wear);
+      if (weather === "night") suit.emissive.set(wear);
+    }
+    const landed = glitter?.update(runDt, low, sprayShare) ?? 0;
+    press = low ? 0 : Math.max(press * Math.exp(-runDt * 7), landed > 2 ? landed * 0.055 : 0);
     const pitch = Math.atan(
       (race.ground(race.x, race.z - 0.5) -
         race.ground(race.x, race.z + 0.5)) *
@@ -1389,6 +1415,11 @@ export function mountDescent(
       cameraGoal.y = Math.max(cameraGoal.y, race.rim(cameraGoal.x, cameraGoal.z) + clear);
       target.y = Math.min(target.y, race.rim(target.x, target.z) + 0.8);
     }
+    // A landing is felt in the knees, and in the eye behind.
+    if (mode === "chase" || mode === "action") {
+      cameraGoal.y -= press;
+      target.y -= press * 0.4;
+    }
     camera.position.copy(cameraGoal);
     if (gaze > 0.001 && !low) target.y += 3.8 * gaze;
     camera.lookAt(target);
@@ -1526,6 +1557,7 @@ export function mountDescent(
     flakes?.dispose();
     bank?.dispose();
     others?.dispose();
+    glitter?.dispose();
     for (const s of signs)
       for (const { material } of [s.known, s.unknown]) {
         material.map?.dispose();

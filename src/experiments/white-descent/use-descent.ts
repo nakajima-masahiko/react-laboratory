@@ -22,6 +22,11 @@ import { Field, type Placing, type Ranked } from "./field";
 import { forecast } from "./rivals";
 import { FreeRide, type FreeView } from "./free-ride";
 import type { Tape } from "./ghost";
+import { Highlights, type Moment } from "./highlights";
+import { earned, nextGoal, wears, type StampId } from "./goals";
+import { addDay, addStamps, countStamps, loadDays, loadStamps, recordShow } from "./progress";
+import { courses } from "./courses";
+import { dailyOf, dayOf, isDaily, meets, streak } from "./daily";
 import type { Landing } from "./tricks";
 import { PerfProbe, type PerfSummary } from "./perf";
 import type { Quality } from "./quality";
@@ -56,6 +61,23 @@ declare global {
     __WHITE_DESCENT__?: TestAPI;
   }
 }
+/** The highlights as the screen shows them. */
+export type ShowView = { last: Moment | null; chain: number };
+/** What a finished run brought beyond its time. */
+export type Reward = {
+  score: number;
+  record: boolean;
+  chain: number;
+  crystals: number;
+  all: number;
+  // Stamps earned just now, and how many there were before.
+  stamps: StampId[];
+  had: number;
+  goal: string | null;
+  // The run of the day: done now or not, and for how many days in a row.
+  daily: { done: boolean; days: number } | null;
+};
+const noShow: ShowView = { last: null, chain: 0 };
 export function useDescent(
   variant?: Variant,
   onStart?: () => void,
@@ -71,6 +93,8 @@ export function useDescent(
   camera.current = edition?.camera ?? "chase";
   const quality = useRef<Quality>(edition?.quality ?? "auto");
   quality.current = edition?.quality ?? "auto";
+  const wear = useRef(edition?.wear ?? wears.coral.colour);
+  wear.current = edition?.wear ?? wears.coral.colour;
   const [audioFailed, setAudioFailed] = useState(false);
   // Full course (#151): the countdown before a run started from the UI, and
   // the confirmed result of the run.
@@ -91,6 +115,7 @@ export function useDescent(
     tricks: { score: number; top: Landing | null; best: number; improved: boolean };
     // The bells rung on the way, where there are any.
     bells: { rung: number; all: number } | null;
+    reward: Reward | null;
   }>(() => ({
     run: { score: 0, time: 0, missed: 0, topSpeed: 0, falls: 0, splits: [] },
     best: full ? loadBest(edition?.course) : null,
@@ -101,6 +126,7 @@ export function useDescent(
     before: null,
     tricks: { score: 0, top: null, best: 0, improved: false },
     bells: null,
+    reward: null,
   }));
   // The run mode: chosen on the title, kept by retries (#151).
   const [mode, setMode] = useState<RunMode>("race");
@@ -176,6 +202,14 @@ export function useDescent(
     ride.onFind = () => saveSights(ride.found);
     return ride;
   });
+  // The best moments and the crystals on the way: in races and Free Ride.
+  const [highlights] = useState(() => {
+    if (!full) return null;
+    const show = new Highlights(race);
+    show.on = true;
+    return show;
+  });
+  const [showView, setShowView] = useState<ShowView>(noShow);
   // What a replay needs beyond the ghost's tape (#154), and whether the
   // last run could not be kept.
   const [moves] = useState(() => new MoveRecorder());
@@ -187,9 +221,10 @@ export function useDescent(
     race.onStep = (input) => {
       field.follow(input);
       free.follow(input);
+      highlights?.follow(field.runs);
       moves.sample(race, free.on ? free.judge : null);
     };
-  }, [race, field, free, moves]);
+  }, [race, field, free, moves, highlights]);
   const [freeView, setFreeView] = useState<FreeView | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const others = edition?.rivals,
@@ -279,6 +314,8 @@ export function useDescent(
         falls: race.falls,
         splits: race.splits.map((t) => t / race.pace),
       };
+      // Read before this run is noted: what it adds is new.
+      const book = kind === "lesson" ? null : loadStamps();
       // Only a race is scored; Free Ride and the lesson keep the best.
       const tape = (kind === "race" && field?.recorder.tape(run.score, race.time)) || null;
       const before = tape && loadGhost(race.course);
@@ -289,6 +326,27 @@ export function useDescent(
       const { score, best: top } = free?.judge ?? { score: 0, best: null };
       const better = kind === "free" && recordTricks(score, race.course);
       const tricks = { score, top, best: loadTricks(race.course), improved: better };
+      let reward: Reward | null = null;
+      if (book && highlights) {
+        const { id } = race.course,
+          crystals = highlights.taken.size;
+        const all = kind === "race" ? earned(run, race.course, crystals) : [];
+        if (race.course.sights.length && race.course.sights.every((s) => free?.found.has(s.id))) all.push("sights");
+        const today = dailyOf(dayOf(new Date()), courses.map((c) => c.id));
+        const done = kind === "race" && meets(today, race.course, run, crystals);
+        if (done) addDay(today.date);
+        reward = {
+          score: highlights.score,
+          record: kind === "race" && recordShow(highlights.score, race.course) && highlights.score > 0,
+          chain: highlights.best,
+          crystals,
+          all: highlights.crystals.length,
+          had: countStamps(book),
+          stamps: addStamps(book, id, all),
+          goal: kind === "race" ? nextGoal(run, race.course, [...book[id], ...all], crystals) : null,
+          daily: kind === "race" && isDaily(today, race.course) ? { done, days: streak(loadDays(), today.date) } : null,
+        };
+      }
       if (field && kind !== "lesson" && race.time <= LONGEST)
         saveRun({
           v: 1,
@@ -308,7 +366,12 @@ export function useDescent(
           bearTricks: true,
           lake: true,
         }).catch(() => setUnsaved(true));
-      setResult({ bells: race.snapshot().bells ?? null, tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+      setResult({ reward, bells: race.snapshot().bells ?? null, tricks, ranking, tape, before, run, improved, best: improved ? run : loadBest(race.course), mode: kind });
+    }
+    if (highlights) {
+      const { last } = highlights,
+        chain = highlights.alive ? highlights.chain : 0;
+      setShowView((was) => (was.last === last && was.chain === chain ? was : { last, chain }));
     }
     setFreeView(free?.on ? free.view() : null);
     if (field)
@@ -321,7 +384,7 @@ export function useDescent(
           : now;
       });
     setView(race.snapshot());
-  }, [race, session, enhanced, full, trackLesson, field, free, moves]);
+  }, [race, session, enhanced, full, trackLesson, field, free, moves, highlights]);
   // Why the run stopped by itself; null after the player's own pause.
   const [stopped, setStopped] = useState<Interruption | null>(null);
   const pause = useCallback(() => {
@@ -388,9 +451,13 @@ export function useDescent(
       race.scoring = next === "race";
       setMode(next);
       free?.switch(next === "free");
+      if (highlights) {
+        highlights.on = next !== "lesson";
+        highlights.reset();
+      }
       lineUp();
     },
-    [race, lineUp, free],
+    [race, lineUp, free, highlights],
   );
   // Back to the title from the pause or result card.
   const home = useCallback(() => {
@@ -434,6 +501,8 @@ export function useDescent(
                 probe,
                 field: field ?? undefined,
                 free: free ?? undefined,
+                highlights: highlights ?? undefined,
+                wear: () => wear.current,
                 party: {
                   gold: () =>
                     modeRef.current === "race" &&
@@ -443,8 +512,10 @@ export function useDescent(
                 },
                 onFrame: () => {
                   trackLesson();
-                  if (race.phase === "skiing")
-                    audio.current?.update(race, session.input.brake);
+                  const heard = highlights?.hear();
+                  if (race.phase !== "skiing") return;
+                  audio.current?.update(race, session.input.brake);
+                  if (heard?.length) audio.current?.chime(heard);
                 },
               }
             : {},
@@ -460,7 +531,7 @@ export function useDescent(
       cleanup?.();
       session.release();
     };
-  }, [race, session, sync, edition?.sky, full, trackLesson, probe, field, free]);
+  }, [race, session, sync, edition?.sky, full, trackLesson, probe, field, free, highlights]);
   useEffect(() => {
     const movement = [
       "Space",
@@ -614,6 +685,7 @@ export function useDescent(
     course,
     placing,
     free: freeView,
+    show: showView,
     mode,
     choose,
     home,

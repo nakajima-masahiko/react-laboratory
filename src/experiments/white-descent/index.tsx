@@ -6,6 +6,9 @@ import { CourseMap } from "./CourseMap";
 import { RivalPicker } from "./RivalPicker";
 import { rivals as cast, type RivalId } from "./rivals";
 import type { FreeView } from "./free-ride";
+import type { ShowView } from "./use-descent";
+import { wears, type WearId } from "./goals";
+import { countStamps, loadStamps, loadWear, saveWear } from "./progress";
 import { conditions, weathers, type Weather } from "./weather";
 import { weatherSky } from "./weather-scene";
 import { paced, paces, rateOf, type Pace } from "./pace";
@@ -172,6 +175,8 @@ function CourseGame({
   }, []);
   const [perfOn] = useState(perfPanelOn);
   // The course map (#153 phase 3), opened from the title.
+  // The colour of the ski wear, earned with stamps.
+  const [wear, setWear] = useState<WearId>(() => loadWear(countStamps(loadStamps())));
   const [mapOpen, setMapOpen] = useState(false);
   // Who skis along (#153 phase 5).
   const [along, setAlong] = useState<RivalId[]>(saved.rivals);
@@ -211,8 +216,9 @@ function CourseGame({
       course: layout,
       rivals: along,
       ghost,
+      wear: wears[wear].colour,
     }),
-    [cross, sky, music, camera, sfx, quality, layout, along, ghost],
+    [cross, sky, music, camera, sfx, quality, layout, along, ghost, wear],
   );
   // V cycles the view, also mid-run; the scene reads it every frame.
   useEffect(() => {
@@ -241,6 +247,7 @@ function CourseGame({
     course,
     placing,
     free,
+    show,
     mode,
     choose,
     home,
@@ -610,6 +617,7 @@ function CourseGame({
         </div>
       )}
       {playing && free && <FreeNews view={free} time={clock} pace={rate} cross={cross} />}
+      {playing && mode !== "lesson" && <Cheer show={show} time={clock} pace={rate} />}
       {playing && race && course.gate > 0 && clock - course.split < 1.6 && (
         <div
           className={"wd-split" + (course.lastMissed ? " wd-split-miss" : "")}
@@ -620,9 +628,10 @@ function CourseGame({
           {course.lastMissed ? (
             <b> MISS +{GATE_PENALTY}s</b>
           ) : (
-            delta !== undefined && (
-              <b> {(delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(2)}</b>
-            )
+            <>
+              {delta !== undefined && <b> {(delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(2)}</b>}
+              {show.chain > 1 && <small> {show.chain}連続</small>}
+            </>
           )}
         </div>
       )}
@@ -704,6 +713,7 @@ function CourseGame({
                 course={layout}
                 ranking={result.ranking}
                 bells={result.bells}
+                reward={result.reward}
                 tricks={result.mode === "free" ? result.tricks : undefined}
                 found={free?.found}
               />
@@ -1047,6 +1057,11 @@ function CourseGame({
           current={layout.id}
           weather={weather}
           pace={pace}
+          wear={wear}
+          onWear={(id) => {
+            saveWear(id);
+            setWear(id);
+          }}
           onPick={onCourse}
           onClose={() => setMapOpen(false)}
         />
@@ -1213,6 +1228,18 @@ function FreeNews({
       </div>
     );
   return null;
+}
+
+// A moment worth a cheer (highlights.ts), for a second and a half.
+function Cheer({ show: { last }, time, pace }: { show: ShowView; time: number; pace: number }) {
+  if (!last || time - last.at / pace > 1.5) return null;
+  return (
+    <div key={last.at} className="wd-cheer" role="status" data-testid="wd-cheer">
+      {last.text}
+      {last.points > 0 && <b> +{last.points}</b>}
+      {last.chain > 1 && <small> {last.chain}連続</small>}
+    </div>
+  );
 }
 
 const noneFound: string[] = [];

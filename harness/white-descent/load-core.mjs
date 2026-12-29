@@ -57,6 +57,12 @@ const files = [
   "orbit",
   "field",
   "tricks",
+  // Highlights, crystals and goals.
+  "crystal-places",
+  "crystals",
+  "highlights",
+  "goals",
+  "daily",
   "free-ride",
   // What the maps of a run draw.
   "ride-map",
@@ -188,6 +194,10 @@ export function loadCore(mutation, { flat = false } = {}) {
       orbit: require(join(dir, "orbit.js")),
       ...require(join(dir, "field.js")),
       ...require(join(dir, "tricks.js")),
+      ...require(join(dir, "crystals.js")),
+      ...require(join(dir, "highlights.js")),
+      ...require(join(dir, "goals.js")),
+      ...require(join(dir, "daily.js")),
       ...require(join(dir, "free-ride.js")),
       ...require(join(dir, "ride-map.js")),
       ...require(join(dir, "overview-pins.js")),
