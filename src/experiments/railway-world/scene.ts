@@ -1,3 +1,5 @@
+import {coach} from './rollingStock'
+import {toolkit} from './detail'
 import {morning,type Quality,levels} from './morning'
 import {town} from './coast'
 import * as T from 'three';
@@ -57,54 +59,6 @@ function batch() {
     return m;
   }
   return { box, mesh };
-}
-function car(fast: boolean, end: number) {
-  const { box, mesh } = batch(),
-    stripe = fast ? 0xe54822 : 0x008b89;
-  box(0, 1.84, 0, 19.45, 2.65, 2.76, ivory);
-  box(0, 0.8, 0, 19.47, 0.16, 2.8, stripe);
-  if (!end) {
-    for (let i = 0; i < 14; i++) box(Math.abs(i - 7) * 0.24, 3.65 + i * 0.124, 0, 0.34, 0.15, 0.075, metal);
-    box(1.5, 5.32, 0, 0.18, 0.07, 1.95, metal);
-  }
-  box(0, 3.22, 0, 19.4, 0.16, 2.6, 0xb5bdbf);
-  box(0, 0.54, 0, 18.9, 0.42, 2.53, metal);
-  for (const side of [-1, 1]) {
-    box(side * 6.8, 0.32, 0, 3, 0.54, 2.42, 0x212631);
-    box(side * 4, 3.46, 0, 4, 0.36, 1.8, metal);
-    for (let i = 0; i < 7; i++) box(side * 4 + i * 0.45 - 1.35, 3.66, 0, 0.16, 0.05, 1.52, glass);
-    const z = side * 1.39;
-    box(0, 1.32, z, 19.46, 0.31, 0.04, stripe);
-    box(0, 2.97, z, 19.46, 0.1, 0.04, stripe);
-    for (let i = -8; i <= 8; i += 4) {
-      box(i, 2.18, z, 2.9, 1.14, 0.07, metal);
-      for (const j of [-0.72, 0.72]) box(i + j, 2.18, z * 1.024, 1.35, 1.01, 0.04, glass);
-      box(i, 2.55, z * 1.04, 2.79, 0.08, 0.015, 0x7698ac);
-      box(i, 2.33, z * 1.04, 2.72, 0.31, 0.019, side > 0 ? 0x477586 : 0x567489);
-      for (const k of [-1, 0, 1]) box(i + k, 2.16, z * 1.05, 0.045, 0.97, 0.02, metal);
-    }
-    for (let i = -6; i <= 6; i += 4) box(i, 1.77, z * 1.02, 1.64, 2.43, 0.09, 0x172531);
-  }
-  if (end) {
-    box(end * 9.74, 2.21, 0, 0.12, 1.85, 2.72, glass);
-    box(end * 9.74, 1.15, 0, 0.14, 0.34, 2.74, stripe);
-    box(end * 9.82, 2.9, 0, 0.05, 0.24, 1.3, gold);
-    for (const d of [-1, 1]) {
-      box(end * 9.83, 2.12, d * 0.64, 0.08, 1.01, 1.13, 0x396079);
-      box(end * 9.85, 1.48, d * 0.94, 0.1, 0.19, 0.45, end > 0 ? 0xffffcb : 0xff2718);
-    }
-  }
-  return mesh();
-}
-function doors(sign: number, side: number) {
-  const { box, mesh } = batch();
-  const z = side;
-  for (let i = -6; i <= 6; i += 4) {
-    const x = i + sign * 0.405;
-    box(x, 1.76, z * 1.47, 0.78, 2.4, 0.04, 0xc7d0cf);
-    box(x, 2.14, z * 1.5, 0.54, 0.92, 0.035, glass);
-  }
-  return mesh();
 }
 function terrain(start: number,quality:number) {
   const { box, mesh } = batch();
@@ -311,7 +265,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
     return blade;
   });
   const tiles = new Map<number, ReturnType<typeof terrain>>();
-  const fleet = new Map<string, T.Group[]>();
+  const kit=toolkit();const fleet = new Map<string, ReturnType<typeof coach>[]>();
   function dispose(m: ReturnType<typeof terrain>) {
     m.dispose();
     m.geometry.dispose();
@@ -337,7 +291,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
       camera.position.set(x, 2.65, z);
       camera.lookAt(x + dir * 65, 2.2, rail(t.s, x + dir * 65));
     } else if (mode === 1 && f) {
-      camera.position.set(x + dir * 24, 6.7, z - 13);
+      camera.position.set(x + dir * 18, 6.8, Math.max(z - 10.5,coast(x)-13.7));
       camera.lookAt(x - dir * 17, 1.7, rail(t.s, x - dir * 17));
     } else if (mode === 3) {
       camera.position.set(x - 104, 76, z - 76);
@@ -368,21 +322,15 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
       const show = Math.abs(front - x) < 390;
       if (!cars && show) {
         cars = Array.from({ length: 4 }, (_, i) => {
-          const g = new T.Group();
-          g.add(
-            car(s.fast, i === 0 ? 1 : i === 3 ? -1 : 0),
-            doors(-1, -1),
-            doors(1, -1),
-            doors(-1, 1),
-            doors(1, 1),
-          );
-          world.add(g);
-          return g;
-        });
-        fleet.set(s.id, cars);
+          const unit=coach(kit,s.fast,i,s.up,quality)
+          world.add(unit.root)
+          return unit
+        })
+        fleet.set(s.id,cars)
       }
-      cars?.forEach((g, i) => {
-        g.visible = show;
+      cars?.forEach((unit,i)=>{
+        const g=unit.root
+        g.visible = show&&!(mode===2&&train===run.trains.indexOf(tr)&&i===0);
         if (!a || !show) return;
         const mid = front + (s.up ? 1 : -1) * (10 + i * 20);
         const l = rail(s, mid - 6.8),
@@ -399,7 +347,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
           : 0;
         // The pair on the platform side opens. Up trains are rotated 180°.
         const island = !s.up && ((a.x === 4000 && !s.fast) || (a.x === 0 && s.fast));
-        for (let j = 1; j <= 4; j++) g.children[j].position.x = island === j > 2 ? (j % 2 ? -gap : gap) : 0;
+        unit.update(g.position.distanceTo(camera.position),a.v,gap,island)
       });
     }
     // Limit fill cost during playback on slow GPUs, keep full resolution when paused.
@@ -424,7 +372,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
         if (o instanceof T.InstancedMesh) o.dispose();
         if (o instanceof T.Mesh) {
           o.geometry.dispose();
-          o.material.dispose();
+          o.material.map?.dispose();o.material.dispose();
         }
       });
       map.dispose();
