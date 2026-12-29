@@ -19,19 +19,38 @@ z, d = np.load(model), np.load(decoder)
 base, basis, tri = z['template_vertex_positions'], z['vertex_identity_basis'], z['triangles']
 group = dict(zip(z['vertex_group_names'].tolist(), z['vertex_groups'] > .5))
 
-# 顔 A〜G。(標本の分類 2 つ, 乱数の種)
-PICKS = [(1, 2, 21), (1, 3, 25), (1, 1, 24), (1, 0, 23), (0, 2, 21), (0, 3, 23), (0, 1, 25)]
+# 顔 A〜K。(標本の分類 2 つ, 乱数の種, まぶたの開き)
+PICKS = [
+    (1, 2, 103, .3), (1, 3, 102, 1), (1, 1, 101, .3), (1, 0, 104, .8), (0, 2, 103, 1), (0, 3, 103, .8),
+    (0, 1, 104, .8), (0, 0, 104, 1), (1, 2, 104, .3), (1, 3, 103, .3), (1, 0, 101, .8),
+]
 
 
-def identity(a, b, seed):
-  cond = np.zeros(6, np.float32)
-  cond[a] = cond[2 + b] = 1
-  x = np.concatenate([np.random.default_rng(seed).normal(0, .9, 64).astype(np.float32), cond])
+def identity(a, b, seed, n=1):
+  cond = np.zeros((n, 6), np.float32)
+  cond[:, a] = cond[:, 2 + b] = 1
+  x = np.concatenate([np.random.default_rng(seed).normal(0, 1, (n, 64)).astype(np.float32), cond], 1)
   for i in range(5):
     x = x @ d[f'kernel_{i}'] + d[f'bias_{i}']
     if i < 4:
       x = np.maximum(x, 0)
-  return np.clip(x, -3, 3)
+  return x
+
+
+# そのまま標本を取ると、どれも全体の平均に近い、よく似た顔になる。
+# 分類ごとの平均が全体の平均から離れる向きと、個人差を引き伸ばして、顔立ちの違いをはっきりさせる
+mean = {(a, b): identity(a, b, 1, 2000).mean(0) for a in (0, 1) for b in range(4)}
+center = np.mean(list(mean.values()), 0)
+GROUP, PERSON = 2.4, 1.25
+# まぶたを開く表情の成分（左右の目の 1 番目）
+expression = z['expression_basis']
+names = z['expression_names'].tolist()
+eyelids = expression[names.index('left_eye_region_000')] + expression[names.index('right_eye_region_000')]
+
+
+def shape(a, b, seed, lids):
+  x = center + GROUP * (mean[a, b] - center) + PERSON * (identity(a, b, seed)[0] - mean[a, b])
+  return base + np.tensordot(x, basis, 1) + lids * eyelids
 
 
 # ゲームの頭の座標へ: 顔は -z、目の高さが 0、単位は m
@@ -48,7 +67,7 @@ used = np.unique(t)
 remap = np.full(len(base), -1)
 remap[used] = np.arange(len(used))
 t = remap[t]
-faces = np.stack([place(base + np.tensordot(identity(*p), basis, 1))[used] for p in PICKS])
+faces = np.stack([place(shape(*p))[used] for p in PICKS])
 
 # 頂点の種類: 0 皮膚 1 唇 2 白目 3 虹彩 4 瞳 5 耳
 kind = np.zeros(len(used), np.uint8)
@@ -56,8 +75,8 @@ for k, names in enumerate([['upper_lip', 'lower_lip'], ['scleras'], ['irises'], 
   for n in names:
     kind[group[n][used]] = k
 
-# 0.02 mm 刻みの 16bit。平均の頭 → 顔ごとの差の順に置き、上位と下位のバイトを分けて縮みやすくする
-UNIT = 2e-5
+# 0.04 mm 刻みの 16bit。平均の頭 → 顔ごとの差の順に置き、上位と下位のバイトを分けて縮みやすくする
+UNIT = 4e-5
 q = np.round(np.concatenate([b[used][None], faces]) / UNIT).astype(np.int32)
 q[1:] -= q[0]
 flat = np.concatenate([np.diff(t.ravel(), prepend=0), q.transpose(0, 2, 1).ravel()]).astype(np.int32)

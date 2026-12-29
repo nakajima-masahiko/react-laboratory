@@ -11,7 +11,7 @@ export interface FaceData {
   faces: Float32Array[];
 }
 
-const UNIT = 2e-5;
+const UNIT = 4e-5;
 
 export function decodeFaces(raw: ArrayBuffer): FaceData {
   const [verts, tris, count] = new Uint32Array(raw, 0, 3);
