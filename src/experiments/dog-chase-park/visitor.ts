@@ -37,10 +37,15 @@ export function createVisitor(scene: THREE.Scene, path: PathSampler) {
       };
       object.material = Array.isArray(object.material) ? object.material.map(copy) : copy(object.material);
     });
-    // Attach first so normal scene disposal also covers a partially installed rig.
-    woman.root.add(model);
+    // Capture the rest pose while detached: the walker's position/heading must
+    // not enter the bone reference transforms. createRig attaches on success.
     try { rig = createRig(model, woman.root); }
-    catch (error) { model.visible = false; console.error('Visitor rig unavailable', error); }
+    catch (error) {
+      // Keep failed resources in the scene for disposal, only after rig setup.
+      model.visible = false;
+      woman.root.add(model);
+      console.error('Visitor rig unavailable', error);
+    }
   }
   function step(dt: number, useModel: boolean) {
     const ahead = path(woman.state.distance + 2);
