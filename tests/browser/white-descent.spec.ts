@@ -3244,7 +3244,7 @@ test("MIRROR LAKE from the course map: a fish in the face, into a hole and out, 
   await enter(page);
   await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-mirror-lake");
-  await expect(card).toContainText("仕掛け 10");
+  await expect(card).toContainText("仕掛け 7");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "mirror-lake");
   // Down the points, or straight on without any, until a trap or the finish.
@@ -3300,7 +3300,7 @@ test("REINDEER PASS from the course map: a snowman, a reindeer, off a bridge and
   await enter(page);
   await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-reindeer-pass");
-  await expect(card).toContainText("仕掛け 10");
+  await expect(card).toContainText("仕掛け 5");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "reindeer-pass");
   // Down the points until something happens, or to the finish.
@@ -3368,7 +3368,7 @@ test("AVALANCHE RUN from the course map: into a ball, an avalanche and an eagle,
   await enter(page);
   await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-avalanche-run");
-  await expect(card).toContainText("仕掛け 10");
+  await expect(card).toContainText("仕掛け 5");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "avalanche-run");
   // Down the points until something happens, or to the finish.
