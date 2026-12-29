@@ -706,12 +706,12 @@ function CourseGame({
           onBook={() => setBookOpen(true)}
           onReady={() => onEntrance(false)}
           start={
-            <button className="wd-primary" onClick={card(begin)}>
+            <button className="wd-primary" aria-labelledby="wd-go" aria-describedby="wd-go-course" onClick={card(begin)}>
               <span>
-                <small>
+                <small id="wd-go-course">
                   {result.best ? "前回の続き" : "まずは一本"} · {layout.name}
                 </small>
-                {pick === "free" ? "フリーライドへ" : "滑走をはじめる"}
+                <b id="wd-go">{pick === "free" ? "フリーライドへ" : "滑走をはじめる"}</b>
               </span>
               <i aria-hidden="true">↗</i>
             </button>
