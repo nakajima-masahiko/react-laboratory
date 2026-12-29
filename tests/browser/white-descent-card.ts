@@ -17,3 +17,17 @@ export async function pressCard(
   await button[how]();
   cardPressed(page);
 }
+/** From the first screen on to the title of the course last chosen. */
+export async function enter(page: Page) {
+  await page.getByTestId("wd-ready").press("Enter");
+}
+/** From the title to the map of a group of courses. */
+export async function openGroup(page: Page, group: "open" | "world" | "secret") {
+  await page.getByTestId("wd-course-open").click();
+  await page.getByRole("button", { name: "入口へもどる" }).click();
+  await page.getByTestId(`wd-door-${group}`).click();
+}
+/** Unfolds the weather and the pace on a map. */
+export async function openConditions(page: Page) {
+  await page.locator(".wd-weather summary").click();
+}

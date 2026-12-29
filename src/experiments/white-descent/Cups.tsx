@@ -1,19 +1,19 @@
 import type { MouseEvent } from "react";
 import { courseById } from "./courses";
-import { cupById, cups, lastRace, margin, placeOf, starOf, trophy, type CupId, type CupRun, type Standing } from "./cups";
+import { cupById, lastRace, margin, placeOf, starOf, trophy, type CupId, type CupRun, type Standing } from "./cups";
 import type { Ranked } from "./field";
 import { rivals } from "./rivals";
 import type { CupBook } from "./progress";
 
-/** The cups on the course map: one tap enters. */
-export function CupList({ won, onEnter }: { won: CupBook; onEnter: (id: CupId) => void }) {
+/** The cups of a course map: one tap enters. */
+export function CupList({ of, won, onEnter }: { of: readonly CupId[]; won: CupBook; onEnter: (id: CupId) => void }) {
   return (
     <section className="wd-cups" aria-labelledby="wd-cups-title">
       <h3 id="wd-cups-title">
         グランプリ <small>AIスキーヤー3人と続けて競う</small>
       </h3>
       <div>
-        {cups.map((c) => {
+        {of.map(cupById).map((c) => {
           const place = won[c.id];
           return (
             <button key={c.id} data-testid={`wd-cup-${c.id}`} onClick={() => onEnter(c.id)}>

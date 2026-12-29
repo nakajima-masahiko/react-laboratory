@@ -140,4 +140,10 @@ export const alpine = {
   ibex: "#8d6f52",
   ibexDark: "#4f3d30",
   ibexHorn: "#6f6253",
+  // The doors of the first screen and the maps behind them.
+  world: "#1d5c8f",
+  park: "#6b3d22",
+  parkGround: "#f6e3cd",
+  parkEdge: "#e8b98f",
+  parkCard: "#fffaf0",
 };
