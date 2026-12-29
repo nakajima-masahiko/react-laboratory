@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Best } from "./records";
 import { GATE_PENALTY, medal, type Medal } from "./trial";
 import type { Ranked } from "./field";
+import { Flake } from "./Flake";
 import { stamps, wearOrder, wears } from "./goals";
 import type { Reward } from "./use-descent";
 import type { Landing } from "./tricks";
@@ -184,7 +185,12 @@ export function RunResult({
         滑走 {run.time.toFixed(2)} 秒
         {run.missed > 0 &&
           ` ＋ ゲート不通過 ${run.missed} × ${GATE_PENALTY} 秒`}
-        {reward && ` · 結晶 ${reward.crystals}/${reward.all}`}
+        {reward && (
+          <>
+            {" · "}
+            <Flake arms={6} /> 結晶 {reward.crystals}/{reward.all}
+          </>
+        )}
         {reward && reward.chain > 1 && ` · 最高 ${reward.chain} 連続`}
       </p>
       {!cup && reward?.goal && (

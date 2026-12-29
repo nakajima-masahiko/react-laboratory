@@ -348,3 +348,16 @@ test("the last stretch is called out once, and only with someone near", () => {
     if (calls) assert.ok(me.race.course.length - SPRINT > 0);
   }
 });
+
+test("a string fills arm by arm, and the next one starts afresh", () => {
+  const seen = new Map();
+  const { show } = watched(northRidge, (r, h) => {
+    if (!h.found) return;
+    const list = seen.get(h.found.string) ?? seen.set(h.found.string, []).get(h.found.string);
+    if (list.at(-1) !== h.found.got) list.push(h.found.got);
+  });
+  assert.ok(seen.size > 8);
+  for (const list of seen.values()) assert.deepEqual(list, [1, 2, 3, 4, 5, 6]);
+  show.reset();
+  assert.equal(show.found, null);
+});
