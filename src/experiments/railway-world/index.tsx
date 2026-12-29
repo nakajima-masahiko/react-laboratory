@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { compare } from './compare';
 import { decision, frame, stations } from './engine';
+import { levels,type Quality } from './morning';
 import { createScene } from './scene';
 import { Comparison, Control } from './panels';
 import { clock, label, late, names, status, type Case } from './presentation';
 import './style.css';
 
-const cameras = ['ホーム', '編成追尾', '運転席', '上空俯瞰'];
+const cameras = ['ホーム', '編成追尾', '運転席', '上空俯瞰','車両近景','駅設備'];
 const tabs = ['鑑賞', '指令', '比較'];
 const opening = 259;
 export default function Railway() {
+  const [quality,setQuality]=useState<Quality>('Auto')
   const [options] = useState(() => compare());
   const [unsupported, setUnsupported] = useState(false);
   const [key, setKey] = useState<Case>('normal');
@@ -52,10 +54,10 @@ export default function Railway() {
       const id = requestAnimationFrame(() => setUnsupported(true));
       return () => cancelAnimationFrame(id);
     }
-    const scene = createScene(canvas.current!);
+    const scene = createScene(canvas.current!,quality);
     view.current = scene;
     return () => scene.destroy();
-  }, []);
+  }, [quality]);
   useEffect(() => {
     let previous = performance.now(),
       id = 0;
@@ -81,7 +83,7 @@ export default function Railway() {
       cancelAnimationFrame(id);
       window.removeEventListener('resize', refresh);
     };
-  }, [mode, selected, station, rate, playing, tab, run]);
+  }, [quality,mode, selected, station, rate, playing, tab, run]);
   function seek(value: number) {
     play(false);
     go(value);
@@ -104,14 +106,15 @@ export default function Railway() {
             </button>
           ))}
         </nav>
+        <select aria-label="描画品質" value={quality} onChange={e=>setQuality(e.target.value as Quality)}>{levels.map(q=><option key={q}>{q}</option>)}</select>
         <time>{clock(time)}</time>
       </header>
       {!tab ? (
         <section className="rw-landscape">
           <div className="rw-sign">
-            <b>{mode && f ? (train.s.up ? '上' : '下') : '0' + (shownStation + 1)}</b>
+            <b>{mode>=4?"03":mode && f ? (train.s.up ? '上' : '下') : '0' + (shownStation + 1)}</b>
             <div>
-              {mode && f ? label(train) : stations[shownStation]}
+              {mode>=4?"汐見":mode && f ? label(train) : stations[shownStation]}
               <small>{names[key]}</small>
             </div>
           </div>

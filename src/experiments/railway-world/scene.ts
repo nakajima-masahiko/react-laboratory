@@ -1,3 +1,4 @@
+import {station as buildStation} from './platform'
 import {coach} from './rollingStock'
 import {toolkit} from './detail'
 import {morning,type Quality,levels} from './morning'
@@ -29,7 +30,7 @@ const metal = 0x425267,
   ivory = 0xf1ede0,
   glass = 0x183748,
   gold = 0xffc44d;
-function batch() {
+function batch(geometry:T.BufferGeometry=new T.BoxGeometry()) {
   const dummy = new T.Object3D();
   const items: { m: T.Matrix4; c: number }[] = [];
   function box(
@@ -50,7 +51,7 @@ function batch() {
     items.push({ m: dummy.matrix.clone(), c });
   }
   function mesh() {
-    const m = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), items.length);
+    const m = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), items.length);
     items.forEach(({ m: matrix, c }, i) => {
       m.setMatrixAt(i, matrix);
       m.setColorAt(i, new T.Color(c));
@@ -62,10 +63,22 @@ function batch() {
 }
 function terrain(start: number,quality:number) {
   const { box, mesh } = batch();
+ const leaves=batch(new T.IcosahedronGeometry(.5,0));
   for (let x = start; x < start + 200; x += 5) {
     const z = coast(x),
       ang = -Math.atan((coast(x + 2.5) - coast(x - 2.5)) / 5);
     const district=Math.abs(x-4000)<=950;
+    if(district&&quality>0){
+ const r=()=>Math.sin(27*x)*.5+.5
+ for(let k=0;k<8;k++){
+ const seed=Math.cos(k*x)
+ const y=.23+r()*.25
+ box(x+k*.6,y*.5-.075,z+5.56+seed*.12,.035,y,.04,0x748740,0,.62*seed)
+ if(k%4===0)leaves.box(x+k*.6,y-.06,z+5.55,.12,.093,.106,0xf9d28c)
+ }
+ if(x%50===0)box(x,1.6,z-16.35,.08,3.4,.08,metal)
+ if(x%50===0)box(x,2.82,z-16.35,.086,.41,.53,ivory)
+ }
     const river = x > 5400 && x < 5650;
     if (!river) {
       box(x, -5.8, z - 285, 6, 7, 605, 0x93a477);
@@ -129,8 +142,9 @@ function terrain(start: number,quality:number) {
           0.17,
           metal,
         );
-      box(x, 7.46, z - 4.6, 0.24, 0.25, 21, metal);
-      if(district)town(box,x,z,quality);else if (!river) {
+      const spread=x>=3775&&x<=4175||x<=75
+ box(x,7.46,z-(spread?4.6:0),.18,.14,spread?21:12,metal)
+      if(district)town(box,x,z,quality,leaves.box);else if (!river) {
         const h = (x < 900 ? 36 : x > 7500 ? 7 : 10) + 4 * Math.cos(x * 0.3);
         for (let i = 1; i < 5; i++) {
           const a = z - 16 - i * 24,
@@ -151,8 +165,8 @@ for(const side of [-1,1]){
  for(const d of [-.36,.36])box(x+d,3.6,end,.09,8,.11,metal)
  for(let i=0;i<9;i++)box(x,i*.81+.34,end,1.05,.06,.08,metal,0,i%2?.83:-.83)
 }
-for(const d of [-.47,.47])box(x,7.46+d,z-4.6,.12,.1,21,metal)
-for(let j=0;j<20;j++)box(x,7.46,z-14.6+j,1.38,.073,.11,metal,Math.PI/2,j%2?.74:-.74)
+for(const d of [-.47,.47])box(x,7.46+d,z-(x>=3775&&x<=4175?4.6:0),.12,.1,x>=3775&&x<=4175?21:12,metal)
+for(let j=0;j<(x>=3775&&x<=4175?21:12);j++)box(x,7.46,z+5.5-j,1.38,.073,.11,metal,Math.PI/2,j%2?.74:-.74)
 }
 }
 for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3] : [])]) {
@@ -160,7 +174,10 @@ for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3
       const mid = (p(x) + p(x + 5)) / 2,
         angle = -Math.atan((p(x + 5) - p(x)) / 5);
       box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
-      const fine=district&&Math.abs(x-4000)<=(quality>1?180:95)
+      if(lane===0&&[3825,4120].includes(x)){
+ for(const side of [-1,1])box(x+2.5,.037,mid+side*.58,5.1,.064,.083,0x47423f,angle)
+ }
+ const fine=district&&Math.abs(x-4000)<=(quality>1?180:95)
       const ties=fine?8:5
       for(let j=0;j<ties;j++){
       const u=x+j*5/ties
@@ -191,6 +208,7 @@ for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3
           continue;
         }
         const center = x + 36 * d;
+        if(x!==4000){
         for (let n = -55; n <= 55; n += 2) box(center + n, 1.031, a, 0.017, 0.01, 5.2, metal);
         for (let n = -25; n <= 50; n += 25) {
           box(center + n, 3.4, a, 0.12, 4.8, 0.12, metal);
@@ -198,16 +216,20 @@ for (const lane of [0, 1, ...(x >= 3800 && x < 4150 ? [2] : []), ...(x < 50 ? [3
           box(center + n, 5.7, a, 0.3, 0.12, 2.7, 0xfff0bd);
           if (n === 25) {
             box(center + n, 1.45, a, 5, 0.21, 0.86, 0x905539);
-            for (const k of [-2, 2]) box(center + n + k, 1.22, a, 0.12, 0.48, 0.65, metal);
+            if(x!==4000)for (const k of [-2, 2]) box(center + n + k, 1.22, a, 0.12, 0.48, 0.65, metal);
           }
         }
 
+        }
         box(center, 0.35, a, 112, 1.35, 5.86, 0xafa99f, ang);
-        for (const k of [-2, 2]) box(center, 1.04, a + k, 112, 0.04, 0.32, gold, ang);
+        if(x!==4000)for (const k of [-2, 2]) box(center, 1.04, a + k, 112, 0.04, 0.32, gold, ang);
       }
     }
   }
-  return mesh();
+  const unit=mesh()
+ if(start>=3000&&start<5000)unit.add(leaves.mesh())
+ else leaves.mesh().geometry.dispose()
+ return unit;
 }
 export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
   const context = canvas.getContext('webgl2', { antialias: true });
@@ -244,7 +266,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
     new T.MeshBasicMaterial({ map, side: T.DoubleSide }),
   );
   board.rotation.y = -Math.PI / 2;
-  board.position.set(3938.9, 4.53, -7.5);
+  board.position.set(3932.3, 3.84, -7.5);
   const signal = new T.Mesh(
     new T.BoxGeometry(0.42, 1.35, 0.64),
     new T.MeshStandardMaterial({ color: glass }),
@@ -265,11 +287,9 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
     return blade;
   });
   const tiles = new Map<number, ReturnType<typeof terrain>>();
-  const kit=toolkit();const fleet = new Map<string, ReturnType<typeof coach>[]>();
+  const kit=toolkit();const shiomi=buildStation(kit,quality);world.add(shiomi.group);const fleet = new Map<string, ReturnType<typeof coach>[]>();
   function dispose(m: ReturnType<typeof terrain>) {
-    m.dispose();
-    m.geometry.dispose();
-    m.material.dispose();
+    m.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.geometry.dispose();o.material.dispose()}})
   }
   let slowFrames = 0,
     lastDraw = performance.now();
@@ -283,15 +303,21 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
       blade.rotation.y = diverge ? (i ? -0.04 : 0.04) : 0;
       blade.position.z = diverge ? -3.84 : -3.71;
     }
-    const home = mode && !f ? (time < t.begin ? position(t.s, 0) : position(t.s, 10000)) : station * 2000;
-    const x = mode && f ? position(t.s, f.x + f.v * (time % 1)) : home;
-    const z = mode && f ? rail(t.s, x) : coast(x);
+    const home = mode>=4?4000:mode && !f ? (time < t.begin ? position(t.s, 0) : position(t.s, 10000)) : station * 2000;
+    const x = mode && mode<4 && f ? position(t.s, f.x + f.v * (time % 1)) : home;
+    const z = mode && mode<4 && f ? rail(t.s, x) : coast(x);
     const dir = t.s.up ? -1 : 1;
-    if (mode === 2 && f) {
+    shiomi.group.visible=Math.abs(x-4000)<470
+    if(shiomi.group.visible)shiomi.update(run,time)
+    if(mode===4){
+ camera.position.set(3915,2.55,-8.8);camera.lookAt(3922,2.16,-11.25)
+ }else if(mode===5){
+ camera.position.set(3926,2.85,-6.1);camera.lookAt(3937,3.6,-7.8)
+ }else if (mode === 2 && f) {
       camera.position.set(x, 2.65, z);
       camera.lookAt(x + dir * 65, 2.2, rail(t.s, x + dir * 65));
     } else if (mode === 1 && f) {
-      camera.position.set(x + dir * 18, 6.8, Math.max(z - 10.5,coast(x)-13.7));
+      camera.position.set(x + dir * 18, 6.8, Math.max(z - 10.5,coast(x+dir*18)-11.8));
       camera.lookAt(x - dir * 17, 1.7, rail(t.s, x - dir * 17));
     } else if (mode === 3) {
       camera.position.set(x - 104, 76, z - 76);
@@ -319,7 +345,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
         s = tr.s;
       const front = a ? position(s, a.x + a.v * (time % 1)) : Infinity;
       let cars = fleet.get(s.id);
-      const show = Math.abs(front - x) < 390;
+      const show = Math.abs(front - x) < [190,250,320,390][quality];
       if (!cars && show) {
         cars = Array.from({ length: 4 }, (_, i) => {
           const unit=coach(kit,s.fast,i,s.up,quality)
@@ -355,7 +381,7 @@ export function createScene(canvas: HTMLCanvasElement,setting:Quality="Auto") {
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     const now = performance.now();
-    if (playing && now - lastDraw > 45) slowFrames++;
+    if (playing) slowFrames=Math.max(0,Math.min(10,slowFrames+(now-lastDraw>45?1:-.2)));
     lastDraw = now;
     if (canvas.width !== w || canvas.height !== h) {
       renderer.setSize(w, h, false);

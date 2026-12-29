@@ -1,6 +1,6 @@
 import {random} from './morning'
 export type Box=(x:number,y:number,z:number,w:number,h:number,d:number,color:number,yaw?:number,tilt?:number)=>void
-export function town(box:Box,x:number,z:number,detail:number){
+export function town(box:Box,x:number,z:number,detail:number,leaves:Box){
 const rng=random(x*763)
 const iron=0x575f68
 box(x,-2.15,z-24,25,.22,9,0x595967)
@@ -14,7 +14,7 @@ box(x,3,z-19,.21,11,.21,iron)
 for(let n=0;n<3;n++)box(x,8-n*.47,z-19,25,.048,.048,iron)
 const roof=[0x444d54,0x614945,0x425368,0x58626a]
 for(let k=0;k<4;k++){
- const a=x+(k%2-.5)*12.5,b=z-35-Math.floor(k/2)*16
+ const a=x+(k%2-.5)*12.5+rng(),b=z-35-Math.floor(k/2)*16-rng()*3
  const stories=rng()<.16?5:2
  const h=stories*3,facade=[0xe4d4bb,0xeae4d7,0xb2bcbd,0xf6e8d0][Math.floor(rng()*4)]
  box(a,h/2-2,b,9,h,10,facade)
@@ -38,10 +38,11 @@ for(let k=0;k<4;k++){
  }
  if(k===0&&rng()>.4)box(a,.68,b+5.55,8,.23,1.64,0x984332)
 }
+for(let n=0;n<4;n++)leaves(x+7*n-10,-1.1,z-16.5,4,1.45,2.9,0x475f37)
 for(let j=0;j<3;j++){
- const a=x+8*j-9,b=z-15.9,h=1.6+rng()*3
+ const a=x+8*j-9,b=z-17.2,h=1.6+rng()*3
  box(a,0,b,.25,h+2,.25,0x634c3c)
- for(let k=0;k<7;k++)box(a+Math.cos(k)*1.35,h+Math.sin(k),b+rng(),1.9,1.9,2,[0x405849,0x506b41,0x6c834b,0x8a984d][k%4],rng()*2,rng()*2)
+ for(let k=0;k<(detail?13:4);k++)leaves(a+Math.cos(k)*1.35,h+Math.sin(k),b+rng(),2.24,2.19,2.13,[0x405849,0x506b41,0x6c834b,0x8a984d][k%4],rng()*2,rng()*2)
 }
 if(rng()>.55){
 box(x,-1.48,z-22,4.2,.83,1.85,rng()>.5?0xd5d9d4:0x335775)
