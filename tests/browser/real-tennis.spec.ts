@@ -230,3 +230,47 @@ test('球の軌道の表示を試合中に切り替えられ、読み直して�
   await path.click();
   await expect(path).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 568, height: 320 }]) {
+  test(`選手の顔と体格を選べて、次に開いた時も残る ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(PAGE);
+    await page.getByRole('button', { name: 'つよい' }).click();
+    await page.getByRole('button', { name: '選手を選ぶ' }).click();
+    const picker = page.getByRole('region', { name: '選手を選ぶ' });
+    for (const name of ['顔 E', '大柄']) {
+      await picker.getByRole('button', { name }).click();
+      await expect(picker.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    }
+    const done = picker.getByRole('button', { name: '決定' });
+    await done.scrollIntoViewIfNeeded();
+    await done.click();
+    // 開く前に選んだ設定は消えない
+    await expect(page.getByRole('button', { name: 'つよい' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '選手を選ぶ' })).toContainText('顔 E・大柄');
+    // 「戻る」はページを離れずに、選ぶ画面だけを閉じる
+    await page.getByRole('button', { name: '選手を選ぶ' }).click();
+    await expect(picker).toBeVisible();
+    await page.goBack();
+    await expect(picker).toBeHidden();
+    await expect(page.getByRole('button', { name: '試合をはじめる' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: '選手を選ぶ' })).toContainText('顔 E・大柄');
+    await page.getByRole('button', { name: '試合をはじめる' }).click();
+    await expect(page.getByTestId('real-tennis')).toHaveAttribute('data-phase', 'serve');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('顔のデータを読み込めなくても、はじめの顔で遊べる', async ({ page }) => {
+  await page.route('**/faces*.bin', (r) => r.abort());
+  await page.goto(PAGE);
+  await page.getByRole('button', { name: '選手を選ぶ' }).click();
+  await expect(page.getByRole('button', { name: '顔 A' })).toBeDisabled();
+  await expect(page.getByText('顔のデータを読み込めませんでした')).toBeVisible();
+  await page.getByRole('button', { name: '決定' }).click();
+  await page.getByRole('button', { name: '試合をはじめる' }).click();
+  await expect(page.getByTestId('real-tennis')).toHaveAttribute('data-phase', 'serve');
+});

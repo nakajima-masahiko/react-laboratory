@@ -6,13 +6,27 @@ import { BALL_RADIUS } from '../game/court';
 import { indexAtTime, timeAtIndex } from '../motion/skeleton';
 import type { StrokeMotion } from '../motion/types';
 import { FRAME_COUNT } from '../motion/types';
+import { BUILDS, FACE_IDS, FEATURES, rivalLook } from '../players';
+import type { Look } from '../players';
 import { Athlete } from './athlete';
 import type { Kit } from './athlete';
+import { loadFaces } from './faces/load';
+import type { FaceData } from './faces/load';
+import { gnmHeadGroup } from './gnm-head';
+import { headGroup } from './head';
 import { Rig } from './rig';
 import { createStadium } from './stadium';
 
 const PLAYER_KIT: Kit = { skin: '#d9a27c', hair: '#40291c', shirt: '#f4f6f8', trim: '#ff7a3d', shorts: '#22354d', shoes: '#fafafa', racket: '#ff6a2b', band: '#ff7a3d', stubble: 0.35 };
 const RIVAL_KIT: Kit = { skin: '#b9805a', hair: '#1f1814', shirt: '#d8f04a', trim: '#1b2b3a', shorts: '#f3f4f6', shoes: '#1f2d3a', racket: '#1f6fd6', band: '#f4f6f8', stubble: 0.8 };
+
+/** faces が読み込めるまでは、手作りの顔で代わりに表示する */
+function createAthlete(base: Kit, look: Look, faces: FaceData | null): Athlete {
+  if (look.face === 'origin' || !faces) return new Athlete(base, BUILDS[look.build], headGroup(base));
+  const features = FEATURES[look.face];
+  const kit = { ...base, skin: features.skin, hair: features.hair, stubble: features.stubble };
+  return new Athlete(kit, BUILDS[look.build], gnmHeadGroup(faces, FACE_IDS.indexOf(look.face) - 1, features, kit.band));
+}
 
 /** フォーム研究の表示状態。UI が書き、描画側が進める */
 export interface LabState {
@@ -39,6 +53,10 @@ export interface SceneOptions {
 export interface ViewState {
   /** 球の後ろの尾と、打点までの道筋の点 */
   path: boolean;
+  /** 自分の選手の見た目 */
+  look: Look;
+  /** 選手を選ぶ画面を開いている間、選手を正面から大きく写す */
+  picking: boolean;
 }
 
 export interface SceneHandle {
@@ -63,6 +81,7 @@ export function mountScene(
   onEvents: (events: GameEvent[]) => void,
   onFrame: (fps: number) => void,
   onError: (message: string) => void,
+  onFaces: (state: 'ready' | 'failed') => void,
 ): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -84,12 +103,33 @@ export function mountScene(
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   scene.add(sun);
+  // 選手を選ぶ画面だけで使う、顔を明るく見せる正面の光
+  const portraitLight = new THREE.DirectionalLight('#fff6ea', 0);
+  scene.add(portraitLight, portraitLight.target);
   const stadium = createStadium(options.light);
   scene.add(stadium.group);
 
-  const athletes = [new Athlete(PLAYER_KIT), new Athlete(RIVAL_KIT)] as const;
+  let faces: FaceData | null = null;
+  let disposed = false;
+  const looks = (): [Look, Look] => [view.look, rivalLook(game.style, view.look.face)];
+  const nameOf = (look: Look) => `${look.face}/${look.build}/${faces ? 1 : 0}`;
+  const worn = looks().map(nameOf);
+  const athletes = looks().map((look, i) => createAthlete(i ? RIVAL_KIT : PLAYER_KIT, look, null));
   const rigs = [new Rig(), new Rig()] as const;
   scene.add(athletes[0].group, athletes[1].group);
+  /** 選び直された選手だけを作り直す */
+  const dress = () => looks().forEach((look, i) => {
+    rigs[i].height = BUILDS[look.build].height;
+    if (worn[i] === nameOf(look)) return;
+    worn[i] = nameOf(look);
+    athletes[i].dispose();
+    athletes[i] = createAthlete(i ? RIVAL_KIT : PLAYER_KIT, look, faces);
+    scene.add(athletes[i].group);
+  });
+  loadFaces().then(
+    (data) => { if (!disposed) { faces = data; onFaces('ready'); } },
+    () => { if (!disposed) onFaces('failed'); },
+  );
 
   // --- ボール ---
   const ball = new THREE.Mesh(
@@ -186,6 +226,11 @@ export function mountScene(
     const frame = rigs[i].update(f, i === 0 && impact.hold > 0 ? impact.time : game.time + game.lag, dt, game.phase, busy ? { at } : null);
     athletes[i].group.position.set(f.x, 0, f.z);
     athletes[i].group.rotation.y = f.sign > 0 ? 0 : Math.PI;
+    // 選手を選ぶ画面では、カメラのほうへ顔を向ける
+    if (i === 0 && game.phase === 'title' && view.picking) {
+      V.set(camera.position.x - f.x, 0, camera.position.z - f.z).normalize();
+      frame.gaze = [V.x * f.sign, 0, V.z * f.sign];
+    }
     athletes[i].update(frame);
   };
 
@@ -238,13 +283,22 @@ export function mountScene(
     if (game.phase === 'title') {
       const [w, h] = [host.clientWidth, host.clientHeight];
       if (portrait) camera.setViewOffset(w, h, 0, h * 0.24, w, h);
-      else camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+      else camera.setViewOffset(w, h, -w * (view.picking && h < 480 ? 0.31 : 0.17), 0, w, h);
     }
+    portraitLight.intensity = game.phase === 'title' && view.picking ? 2.4 : 0;
     const p = game.fighters[0];
     const wantEye = new THREE.Vector3();
     const wantLook = new THREE.Vector3();
     let fov = portrait ? 64 : 46;
-    if (game.phase === 'title') {
+    if (game.phase === 'title' && view.picking) {
+      const a = options.reducedMotion ? 0.7 : 0.7 + Math.sin(clock * 0.5) * 0.18;
+      const d = portrait ? 3.7 : 3.1;
+      wantEye.set(p.x + Math.sin(a) * d, 1.6, p.z - Math.cos(a) * d);
+      wantLook.set(p.x, 1.2, p.z);
+      portraitLight.position.set(p.x + 1.2, 2.6, p.z - 4);
+      portraitLight.target.position.set(p.x, 1.4, p.z);
+      fov = portrait ? 40 : 34;
+    } else if (game.phase === 'title') {
       const a = options.reducedMotion ? 0.55 : clock * 0.07 + 0.55;
       wantEye.set(Math.sin(a) * 8.5, 3.4, 12 + Math.cos(a) * 6);
       wantLook.set(0, 1.1, portrait ? 12.2 : 9.5);
@@ -445,6 +499,7 @@ export function mountScene(
     last = now;
     const dt = Math.min(real, 1 / 20);
     clock += dt;
+    dress();
     if (real > 0) fps += (1 / real - fps) * 0.05;
     if (lab.active) {
       flashRing.visible = sparks.visible = ball.visible = trail.visible = ring.visible = core.visible = aim.visible = mark.visible = cue.visible = dots.visible = false;
@@ -501,6 +556,7 @@ export function mountScene(
 
   return {
     dispose() {
+      disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
       canvas.removeEventListener('webglcontextlost', lost);

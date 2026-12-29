@@ -2,6 +2,8 @@
 import './ts-resolve.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 
 const root = new URL('../src/experiments/real-tennis/', import.meta.url);
 const load = (path) => import(new URL(path, root).href);
@@ -9,9 +11,12 @@ const { solveShot, predictPath } = await load('game/ball.ts');
 const { Tennis, IDEAL_LEAD, SIMPLE_LEAD, CUE_SPAN, CHARGE_TIME, recovery } = await load('game/engine.ts');
 const { REACH } = await load('game/fighter.ts');
 const { Rig } = await load('render/rig.ts');
+const { BUILDS, FACE_IDS, FEATURES, rivalLook } = await load('players.ts');
+const { decodeFaces } = await load('render/faces/load.ts');
 const { Habits, chooseShot } = await load('game/rival.ts');
 const { playMatch: playPolicy } = await import('../harness/real-tennis/play.mjs');
 const { Score } = await load('game/score.ts');
+const { releaseTime } = await load('game/toss.ts');
 const { contactOffset } = await load('game/contact.ts');
 const { inServiceBox } = await load('game/court.ts');
 const { handmadeSet, STROKES } = await load('motion/library.ts');
@@ -593,10 +598,14 @@ test('駆け引き: 「つよい」相手には、同じ打ち方の繰り返し
 
 test('当たり: ラケットが球に届いている時だけ当たり、空振りした球は打ち直せない', () => {
   let [hits, stretched, misses] = [0, 0, 0];
+  const heights = Object.values(BUILDS).map((b) => b.height);
   for (const style of ['power', 'counter']) for (let seed = 1; seed <= 6; seed++) {
     const t = new Tennis(set, set, seed * 31);
     t.start({ mode: 'match', difficulty: 'hard', games: 2, assist: true, skill: true, style });
     const rigs = [new Rig(), new Rig()];
+    // 背丈の違う選手でも、ラケットは試合の球に届く
+    rigs[0].height = heights[seed % heights.length];
+    rigs[1].height = heights[(seed + 1) % heights.length];
     const missed = [false, false];
     for (let i = 0; i < 120 * 900 && t.phase !== 'over'; i++) {
       if (t.phase === 'serve' && t.server === 0) { t.hold('drive', { x: 0, y: 0 }); t.letFly(); }
@@ -614,7 +623,7 @@ test('当たり: ラケットが球に届いている時だけ当たり、空振
         missed[1 - e.side] = false;
         const f = t.fighters[e.side];
         const { s, racket } = rigs[e.side].update(f, f.swing.at, 1e-4, t.phase, null);
-        const c = s.handR.map((v, k) => v + racket.shaft[k] * BODY.racket);
+        const c = s.handR.map((v, k) => (v + racket.shaft[k] * BODY.racket) * rigs[e.side].height);
         const gap = Math.hypot(f.x + c[0] * f.sign - e.at[0], c[1] - e.at[1], f.z + c[2] * f.sign - e.at[2]);
         assert.ok(gap < 0.35, `${style} ${seed} ${f.swing.stroke}: ラケットの中心と球が ${gap.toFixed(2)} m 離れている`);
         hits++;
@@ -626,4 +635,48 @@ test('当たり: ラケットが球に届いている時だけ当たり、空振
     }
   }
   assert.ok(hits > 200 && stretched > 5 && misses > 5, `${hits} / ${stretched} / ${misses}`);
+});
+
+test('サーブ: 背丈が違っても、トスを離すまで左手が球を持ち、ラケットが球に届く', () => {
+  for (const { height } of Object.values(BUILDS)) for (const side of [0, 1]) {
+    const t = new Tennis(set, set, 5);
+    t.start({ mode: 'match', difficulty: 'hard', games: 2, assist: true, simple: true });
+    let hit = null;
+    let held = 0;
+    for (let i = 0; i < 120 * 400 && !hit; i++) {
+      if (t.phase === 'serve' && t.server === 0) t.press('drive');
+      t.tick();
+      const f = t.fighters[side];
+      const rig = new Rig();
+      rig.height = height;
+      const pose = () => rig.update(f, t.time, 1e-4, t.phase, { at: t.serveAt });
+      if (t.phase === 'toss' && t.server === side && t.time > t.tossAt + 0.02 && t.time - t.serveAt < releaseTime(set.serve)) {
+        const hand = pose().s.handL.map((v) => v * height);
+        const gap = Math.hypot(f.x + hand[0] * f.sign - t.ball.p[0], hand[1] + 0.05 - t.ball.p[1], f.z + hand[2] * f.sign - t.ball.p[2]);
+        assert.ok(gap < 0.04, `${height}: 手と球が ${gap.toFixed(3)} m`);
+        held++;
+      }
+      const e = t.events.find((v) => v.type === 'hit' && v.shot === 'serve' && v.side === side);
+      if (e) {
+        const { s, racket } = pose();
+        const c = s.handR.map((v, k) => (v + racket.shaft[k] * BODY.racket) * height);
+        hit = Math.hypot(f.x + c[0] * f.sign - e.at[0], c[1] - e.at[1], f.z + c[2] * f.sign - e.at[2]);
+      }
+      t.events = [];
+    }
+    assert.ok(held > 5, `${side}: ${held}`);
+    assert.ok(hit !== null && hit < 0.18, `${height} ${side}: ラケットと球が ${hit} m`);
+  }
+});
+
+test('顔: データが一覧とそろい、頭の大きさに収まり、相手は自分と違う顔になる', () => {
+  const raw = gunzipSync(readFileSync(new URL('render/faces/faces.bin', root)));
+  const data = decodeFaces(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  assert.equal(data.faces.length, FACE_IDS.length - 1);
+  assert.equal(Object.keys(FEATURES).length, data.faces.length);
+  assert.ok(data.index.every((i) => i < data.kind.length));
+  for (const face of data.faces) {
+    for (let i = 0; i < face.length; i += 3) assert.ok(Math.hypot(face[i], face[i + 1], face[i + 2]) < 0.2);
+  }
+  for (const mine of FACE_IDS) for (const style of ['power', 'counter']) assert.notEqual(rivalLook(style, mine).face, mine);
 });

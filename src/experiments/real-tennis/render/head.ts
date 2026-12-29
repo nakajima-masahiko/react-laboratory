@@ -14,7 +14,7 @@ export interface HeadKit {
 
 const { abs, max, min, sqrt, hypot, sin, cos, exp, PI } = Math;
 const clamp = (v: number) => max(0, min(1, v));
-const smooth = (a: number, b: number, v: number) => {
+export const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
@@ -94,7 +94,7 @@ const faceZ = (x: number, y: number) => -reach([x, y, 0], 0, 0, -1, 0.14);
 // --- 面づくり ---------------------------------------------------------------
 
 /** 格子の面。at(行, 列) が頂点。wrap は列の端どうしがつながること */
-function grid(rows: number, cols: number, at: (r: number, c: number) => Vec3, tint?: (p: Vec3) => Vec3): THREE.BufferGeometry {
+export function grid(rows: number, cols: number, at: (r: number, c: number) => Vec3, tint?: (p: Vec3) => Vec3): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const index: number[] = [];
@@ -118,7 +118,7 @@ function grid(rows: number, cols: number, at: (r: number, c: number) => Vec3, ti
   return g;
 }
 /** 一周する面の、つなぎ目の法線をそろえる */
-function weld(g: THREE.BufferGeometry, rows: number, cols: number): THREE.BufferGeometry {
+export function weld(g: THREE.BufferGeometry, rows: number, cols: number): THREE.BufferGeometry {
   const n = g.attributes.normal;
   for (let r = 0; r <= rows; r++) {
     const [a, b] = [r * (cols + 1), r * (cols + 1) + cols];
@@ -130,7 +130,7 @@ function weld(g: THREE.BufferGeometry, rows: number, cols: number): THREE.Buffer
 }
 
 /** 正面からの角度 0..π に対する値を、点の間をなめらかにつないで返す */
-function along(table: [number, number][], a: number): number {
+export function along(table: [number, number][], a: number): number {
   let i = 0;
   while (i < table.length - 2 && table[i + 1][0] < a) i++;
   const [p, q] = [table[i], table[i + 1]];
@@ -138,8 +138,8 @@ function along(table: [number, number][], a: number): number {
 }
 /** 生え際の高さ。額 → こめかみ → もみあげ → 耳の上 → えり足 */
 const HAIRLINE: [number, number][] = [[0, 0.057], [0.55, 0.058], [0.85, 0.048], [1.12, 0.03], [1.3, -0.018], [1.5, -0.012], [1.62, 0.022], [1.95, 0.012], [2.25, -0.045], [PI, -0.058]];
-const azimuth = (x: number, z: number) => Math.atan2(abs(x), -(z - 0.01));
-const bandY = (a: number) => 0.054 - 0.02 * (1 - cos(a)) * 0.5;
+export const azimuth = (x: number, z: number) => Math.atan2(abs(x), -(z - 0.01));
+export const bandY = (a: number) => 0.054 - 0.02 * (1 - cos(a)) * 0.5;
 
 const CENTER: Vec3 = [0, -0.04, -0.012];
 
@@ -187,7 +187,7 @@ function skinGeometry(stubble: number): THREE.BufferGeometry {
 }
 
 /** 毛束の濃淡 0..1 */
-const strandAt = (x: number, y: number, z: number) => 0.5 + 0.5 * sin(x * 430 + 7 * sin(z * 46 + y * 30) + 3 * sin(x * 170 + z * 60));
+export const strandAt = (x: number, y: number, z: number) => 0.5 + 0.5 * sin(x * 430 + 7 * sin(z * 46 + y * 30) + 3 * sin(x * 170 + z * 60));
 
 function hairGeometry(): THREE.BufferGeometry {
   const [rows, cols] = [80, 144];

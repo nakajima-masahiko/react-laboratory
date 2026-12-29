@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Difficulty, Mode, StartOptions, Tennis } from '../game/engine';
 import type { RivalStyle } from '../game/rival';
+import type { Look } from '../players';
+import { BUILD_NAMES, faceName } from './looks';
 import { SHOTS } from './shots';
 
 export type MatchSettings = StartOptions;
@@ -37,7 +39,8 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   );
 }
 
-export function TitleScreen({ learned, onStart, onLab, onVideo }: {
+export function TitleScreen({ hidden, look, onPick, learned, onStart, onLab, onVideo }: {
+  hidden: boolean; look: Look; onPick: () => void;
   learned: { simple: boolean; skill: boolean };   onStart: (s: MatchSettings) => void; onLab: () => void; onVideo: () => void;
 }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
@@ -48,8 +51,11 @@ export function TitleScreen({ learned, onStart, onLab, onVideo }: {
     onStart({ mode, difficulty, games, style, assist: control !== 'full', simple: control === 'simple' || (lesson && control === 'full'), skill: control === 'skill', lesson });
   const known = control === 'full' || learned[control];
   return (
-    <section className="rt-title" aria-label="スタート画面">
-      <h1>REAL TENNIS</h1>
+    <section className="rt-title" aria-label="スタート画面" hidden={hidden}>
+      <header>
+        <h1>REAL TENNIS</h1>
+        <button type="button" className="rt-pick" onClick={onPick}><span>選手を選ぶ</span><small>{faceName(look.face)}・{BUILD_NAMES[look.build]}</small></button>
+      </header>
       <p>{CONTROLS[control].note}</p>
       <Choice label="相手の強さ" value={difficulty} options={DIFFICULTY} onChange={setDifficulty} />
       <div className="rt-pair">

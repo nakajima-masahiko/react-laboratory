@@ -7,6 +7,7 @@ import { FormLab } from './ui/FormLab';
 import { Hud } from './ui/Hud';
 import { LessonDone, PauseMenu, ResultScreen, TitleScreen } from './ui/Menus';
 import type { MatchSettings } from './ui/Menus';
+import { PlayerPicker } from './ui/PlayerPicker';
 import { SkillPad } from './ui/SkillPad';
 import { TapZone } from './ui/TapZone';
 import { TouchPad } from './ui/TouchPad';
@@ -20,7 +21,7 @@ export default function RealTennis() {
   const [chosen, setChosen] = useState(loadChosen);
   const forms = useMemo(() => [...standardForms(), ...custom], [custom]);
   const playerSet = useMemo(() => buildSet(chosen, forms), [chosen, forms]);
-  const { game, lab, host, fps, feedback, error, audio, light, setLight, showPath, togglePath, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry } = useTennis(playerSet);
+  const { game, lab, host, fps, feedback, error, audio, light, setLight, showPath, togglePath, refresh, editLab, setInput, tapAt, toggleAudio, startAudio, retry, look, faces, picking, changeLook, setPicking } = useTennis(playerSet);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [settings, setSettings] = useState<MatchSettings | null>(null);
@@ -55,9 +56,10 @@ export default function RealTennis() {
     openLab(true, motion);
   };
   const playing = !lab.active && !['title', 'over'].includes(game.phase);
-  // 「戻る」は、試合中なら一時停止、一時停止中と結果の画面ならタイトルへ
-  useBackGuard(playing && game.phase !== 'paused', game.phase === 'title', () => {
-    if (game.phase === 'paused' || game.phase === 'over') game.toTitle();
+  // 「戻る」は、試合中なら一時停止、一時停止中と結果の画面、選手を選ぶ画面ならタイトルへ
+  useBackGuard((playing && game.phase !== 'paused') || picking, game.phase === 'title' && !picking, () => {
+    if (picking) setPicking(false);
+    else if (game.phase === 'paused' || game.phase === 'over') game.toTitle();
     else game.pause();
     refresh();
   });
@@ -78,8 +80,9 @@ export default function RealTennis() {
         <TouchPad onMove={setInput} onShot={(s) => game.press(s)} />
       )}
       {!lab.active && game.phase === 'title' && (
-        <TitleScreen learned={learned} onStart={start} onLab={() => openLab(true)} onVideo={() => setImporting(true)} />
+        <TitleScreen hidden={picking} look={look} onPick={() => setPicking(true)} learned={learned} onStart={start} onLab={() => openLab(true)} onVideo={() => setImporting(true)} />
       )}
+      {!lab.active && game.phase === 'title' && picking && <PlayerPicker look={look} faces={faces} onChange={changeLook} onClose={() => setPicking(false)} />}
       {!lab.active && game.phase === 'paused' && <PauseMenu simple={game.simple} skill={game.skill} touch={touch} onResume={() => { game.resume(); refresh(); }} onQuit={quit} />}
       {!lab.active && game.phase === 'over' && settings?.lesson && (
         <LessonDone skill={game.skill} onMatch={() => start({ ...settings, mode: 'match', lesson: false })} onAgain={() => start(settings)} onQuit={quit} />
