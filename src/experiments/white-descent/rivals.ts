@@ -73,7 +73,7 @@ export const rivalOrder = Object.keys(rivals) as RivalId[];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** The hands of one rival for one run: what it presses, from what it sees. */
-export function rivalPolicy(course: Course, me: Rival): (r: Descent) => Input {
+export function rivalPolicy(course: Course, me: Rival, form = 1): (r: Descent) => Input {
   const route = course.routes?.[me.line] ?? [];
   const points = [
     ...course.gates.map((g) => ({ x: g.x, z: g.z, gate: true })),
@@ -130,7 +130,7 @@ export function rivalPolicy(course: Course, me: Rival): (r: Descent) => Input {
       Math.atan2(x - r.x, Math.max(14, z - r.z)) - r.heading;
     // Speed for the turn ahead: how much the way bends at the next point,
     // over the distance left to do it in.
-    let limit = me.pace * course.cap.tuck;
+    let limit = Math.min(1, me.pace * form) * course.cap.tuck;
     if (next) {
       const bend = Math.abs(
         Math.atan2(next.x - goal.x, next.z - goal.z) -
@@ -148,6 +148,8 @@ export function rivalPolicy(course: Course, me: Rival): (r: Descent) => Input {
   };
 }
 
+/** A good or a bad day for each: a share of the usual pace. */
+export type Form = Partial<Record<RivalId, number>>;
 export type Finish = { time: number; missed: number; score: number };
 /** One rival on the course, from the start line to the finish. */
 export class RivalRun {
@@ -156,11 +158,14 @@ export class RivalRun {
   input: Input = { steer: 0, tuck: false, brake: false };
   private policy: (r: Descent) => Input;
   private course: Course;
-  constructor(id: RivalId, course: Course, seed: number) {
+  // How good a day it has: a share of its usual pace (cups.ts).
+  private form: number;
+  constructor(id: RivalId, course: Course, seed: number, form = 1) {
     this.id = id;
+    this.form = form;
     this.course = course;
     this.race = new Descent(seed, {}, undefined, course);
-    this.policy = rivalPolicy(course, rivals[id]);
+    this.policy = rivalPolicy(course, rivals[id], form);
     this.line();
   }
   // On the start line, beside the player.
@@ -175,7 +180,7 @@ export class RivalRun {
   }
   start() {
     this.race.start();
-    this.policy = rivalPolicy(this.course, rivals[this.id]);
+    this.policy = rivalPolicy(this.course, rivals[this.id], this.form);
     this.line();
   }
   step() {
@@ -197,10 +202,10 @@ export class RivalRun {
 
 const known = new Map<string, Finish | null>();
 /** How a rival's run ends on this course: the very run it will ski. */
-export function forecast(id: RivalId, course: Course, seed: number) {
-  const key = [id, course.id, course.weather, course.pace, seed].join();
+export function forecast(id: RivalId, course: Course, seed: number, form = 1) {
+  const key = [id, course.id, course.weather, course.pace, seed, form].join();
   if (!known.has(key)) {
-    const run = new RivalRun(id, course, seed);
+    const run = new RivalRun(id, course, seed, form);
     run.start();
     while (run.race.phase === "skiing" && run.race.tick < 120 * 240) run.step();
     known.set(key, run.result);

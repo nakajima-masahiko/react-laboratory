@@ -7,6 +7,7 @@ import { mountDescent } from "./scene";
 import type { Sky } from "./sky";
 import { paced } from "./pace";
 import { conditions } from "./weather";
+import { currentWear } from "./progress";
 
 // A saved run as a video file (#154). Every frame is drawn at its own moment
 // and encoded, however long the device takes over it, so the film never drops
@@ -124,11 +125,13 @@ export async function filmReplay({
   const replay = new Replay(saved, race, input);
   let problem = "";
   let draw!: (dt: number) => HTMLCanvasElement;
+  const wear = currentWear();
   const unmount = mountDescent(host, race, input, () => {}, (m) => (problem ||= m), undefined, sky, {
     camera: () => view,
     quality: () => "high",
     gates: () => saved.mode === "race",
     replay,
+    wear: () => wear,
     orbit: { ...orbit },
     film: { ...shapes[shape], ready: (d) => (draw = d) },
   });

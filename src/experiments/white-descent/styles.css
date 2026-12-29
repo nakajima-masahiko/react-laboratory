@@ -1245,7 +1245,7 @@
   text-align: left;
 }
 .wd-map-list i {
-  grid-row: 1 / 5;
+  grid-row: 1 / 6;
   width: 10px;
   border-radius: 5px;
 }
@@ -2894,5 +2894,421 @@
     width: 100%;
     max-width: 480px;
     margin: 0 auto;
+  }
+}
+
+/* The best moments of a run (highlights.ts), under the news of the gates. */
+.wd-cheer {
+  position: absolute;
+  top: calc(21vh + 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wd-ink) 84%, transparent);
+  color: var(--wd-white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.wd-cheer b {
+  color: var(--wd-gold);
+  font-variant-numeric: tabular-nums;
+}
+.wd-cheer small,
+.wd-split small {
+  font-size: 11px;
+}
+@media (max-height: 500px) {
+  .wd-cheer {
+    top: calc(25vh + 34px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wd-cheer {
+    animation: wd-cheer 0.22s ease-out;
+  }
+}
+@keyframes wd-cheer {
+  from {
+    transform: translateX(-50%) scale(0.8);
+    opacity: 0;
+  }
+}
+/* What a run has added, and what to try next. */
+.wd-chip {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 10px;
+  border: 1px solid var(--wd-ink);
+  border-radius: 999px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  font-size: 12px;
+}
+.wd-new {
+  color: var(--wd-coral);
+  font-style: normal;
+  font-weight: 700;
+}
+.wd-goal {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--wd-coral);
+  background: color-mix(in srgb, var(--wd-white) 60%, transparent);
+  color: var(--wd-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.wd-goal small {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+/* The run of the day and the stamps, on the course map. */
+.white-descent .wd-daily {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--wd-coral);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  text-align: left;
+}
+.white-descent .wd-today {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wd-ink);
+  font-size: 13px;
+  text-align: left;
+}
+.white-descent button.wd-today {
+  min-height: 44px;
+}
+.wd-today b {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+}
+/* Only where the start button keeps its place. */
+@media (min-height: 800px) and (max-width: 600px), (min-height: 1000px) {
+  .white-descent .wd-today {
+    display: flex;
+  }
+}
+@media (min-height: 640px) and (max-width: 600px) {
+  .white-descent p.wd-today {
+    display: flex;
+  }
+}
+.wd-daily small {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+  font-size: 11px;
+  font-weight: 700;
+}
+.wd-daily b {
+  font-size: 15px;
+}
+.wd-daily span {
+  font-size: 12px;
+}
+.wd-book {
+  margin: 10px 0 14px;
+}
+.wd-book h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.wd-book h3 b {
+  font-size: 18px;
+}
+.wd-book h3 small {
+  font-weight: 500;
+}
+.wd-book p {
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.wd-wears {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 4px;
+}
+.white-descent .wd-wears button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 5px 0;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  border-radius: 6px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.white-descent .wd-wears button[aria-pressed="true"] {
+  outline: 2px solid var(--wd-ink);
+}
+.wd-wears i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.wd-wears button:disabled i {
+  opacity: 0.35;
+}
+.wd-map-list .wd-marks {
+  display: flex;
+  gap: 4px;
+  opacity: 1;
+  margin-top: 4px;
+}
+.wd-map-list .wd-marks i {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 25%, transparent);
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--wd-ink) 45%, transparent);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+}
+.wd-map-list .wd-marks i[data-done="true"] {
+  border-color: var(--wd-coral);
+  background: var(--wd-coral);
+  color: var(--wd-white);
+}
+/* The heading of a finished run steps back for what the run has brought. */
+@media (min-height: 501px) {
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(24px, 7.4vw, 34px);
+    letter-spacing: -1px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 br {
+    display: none;
+  }
+  .white-descent[data-phase="finished"] .wd-result dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .white-descent[data-phase="finished"] .wd-result dd {
+    white-space: nowrap;
+  }
+}
+/* Held sideways everything has to share the height with the buttons. */
+@media (max-height: 500px) {
+  .white-descent[data-phase="finished"] .wd-card .wd-eyebrow,
+  .white-descent[data-phase="finished"] .wd-card h1 br {
+    display: none;
+  }
+  .white-descent[data-phase="finished"] .wd-card h1 {
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .wd-badges {
+    gap: 4px;
+  }
+  .wd-badges > * {
+    margin-bottom: 3px;
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  .white-descent .wd-goal {
+    display: block;
+    margin: 3px 0 0;
+    padding: 2px 7px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .wd-goal small {
+    font-size: 10px;
+  }
+}
+/* The least of heights: the buttons stay in sight, whatever stands above. */
+@media (max-height: 500px) {
+  .white-descent[data-phase="finished"] .wd-card .wd-primary,
+  .white-descent[data-phase="finished"] .wd-card .wd-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-secondary {
+    background: var(--wd-white);
+  }
+  /* All three side by side, on narrow screens as well. */
+  .white-descent[data-phase="finished"] .wd-card .wd-primary {
+    display: inline-flex;
+    width: auto;
+    margin-top: 6px;
+    vertical-align: top;
+  }
+  .white-descent[data-phase="finished"] .wd-card .wd-actions {
+    display: inline-flex;
+    width: auto;
+    margin: 6px 0 0 6px;
+    vertical-align: top;
+  }
+}
+@media (max-height: 380px) {
+  .white-descent[data-phase="finished"] .wd-card {
+    max-width: min(340px, 58vw);
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .white-descent[data-phase="finished"] .wd-card > p,
+  .white-descent[data-phase="finished"] .wd-card .wd-result-note {
+    display: none;
+  }
+}
+/* Laptops of 900 px: a shorter title keeps the start button on the screen. */
+@media (min-width: 900px) and (min-height: 861px) and (max-height: 999px) {
+  .white-descent[data-phase="ready"] .wd-card h1 {
+    font-size: 64px;
+    margin: 12px 0 14px;
+    white-space: nowrap;
+  }
+  .white-descent[data-phase="ready"] .wd-card h1 br {
+    display: none;
+  }
+}
+/* The grand prix. */
+.wd-cups {
+  margin: 10px 0 14px;
+}
+.wd-cups h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.wd-cups h3 small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.wd-cups > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+}
+.white-descent .wd-cups button {
+  display: grid;
+  gap: 2px;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  border-radius: 6px;
+  background: var(--wd-white);
+  color: var(--wd-ink);
+  text-align: left;
+}
+.wd-cups b {
+  font-size: 14px;
+}
+.wd-cups small,
+.wd-cups span {
+  font-size: 11px;
+}
+.wd-cups span[data-place] {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+  font-weight: 700;
+}
+.wd-cup {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 20%, transparent);
+  border-left: 4px solid var(--wd-coral);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--wd-white) 82%, transparent);
+  color: var(--wd-ink);
+}
+.white-descent .wd-cup p {
+  margin: 0;
+  font-size: 13px;
+}
+.wd-cup p b {
+  font-size: 16px;
+}
+.wd-cup ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.wd-cup li {
+  opacity: 0.6;
+}
+.wd-cup li[data-done="true"]::before {
+  content: "✓ ";
+}
+.wd-cup li[aria-current] {
+  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
+  font-weight: 700;
+  opacity: 1;
+}
+.wd-cup > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.white-descent .wd-cup button {
+  flex: none;
+  min-width: 72px;
+  min-height: 44px;
+  margin: 0;
+}
+.wd-cup-table {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--wd-coral);
+  background: color-mix(in srgb, var(--wd-white) 60%, transparent);
+}
+.white-descent .wd-cup-table p {
+  margin: 0;
+  font-size: 13px;
+}
+.wd-cup-table .wd-ranking {
+  margin-top: 2px;
+}
+.wd-cup-table strong {
+  margin-left: 8px;
+}
+@media (max-height: 500px) {
+  .wd-cup {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    margin: 0;
+    padding: 4px 10px;
+  }
+  .wd-cup ol,
+  .white-descent[data-cup][data-phase="ready"] .wd-help,
+  .white-descent[data-cup][data-phase="finished"] .wd-chip,
+  .white-descent[data-cup][data-phase="finished"] .wd-analyse {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .white-descent[data-cup][data-phase="ready"] .wd-keys,
+  .white-descent[data-cup][data-phase="finished"] .wd-hud,
+  .white-descent[data-cup][data-phase="finished"] .wd-chip {
+    display: none;
   }
 }

@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import type { Best } from "./records";
 import { GATE_PENALTY, medal, type Medal } from "./trial";
 import type { Ranked } from "./field";
+import { stamps, wearOrder, wears } from "./goals";
+import type { Reward } from "./use-descent";
 import type { Landing } from "./tricks";
 import { northRidge, type Course } from "./courses";
 
@@ -23,6 +26,8 @@ export function RunResult({
   tricks,
   found = [],
   bells = null,
+  reward = null,
+  cup,
 }: {
   run: Best;
   best: Best | null;
@@ -36,6 +41,10 @@ export function RunResult({
   tricks?: { score: number; top: Landing | null; best: number; improved: boolean };
   found?: string[];
   bells?: { rung: number; all: number } | null;
+  // Highlights, crystals, new stamps and the next goal.
+  reward?: Reward | null;
+  // The table of the cup it was a race of, in the place of the next goal.
+  cup?: ReactNode;
 }) {
   const played = bells && bells.rung > 0 && (
     <p className="wd-result-note" data-testid="wd-result-bells">
@@ -46,9 +55,10 @@ export function RunResult({
   if (!scored)
     return (
       <div className="wd-result" data-testid="wd-result" data-scored="false">
-        {tricks?.improved && (
+        {(tricks?.improved || (reward && reward.stamps.length > 0)) && (
           <div className="wd-badges">
-            <strong className="wd-record">最高得点を更新</strong>
+            {tricks?.improved && <strong className="wd-record">最高得点を更新</strong>}
+            <News reward={reward} />
           </div>
         )}
         <dl>
@@ -112,8 +122,11 @@ export function RunResult({
           </strong>
         )}
         {improved && <strong className="wd-record">自己ベスト更新</strong>}
+        {ranking[0]?.id === "you" && <strong className="wd-record">{ranking.length}人中 1位！</strong>}
+        <News reward={reward} />
       </div>
-      {ranking.length > 0 && (
+      {cup}
+      {!cup && ranking.length > 0 && (
         <ol className="wd-ranking" aria-label="順位" data-testid="wd-ranking">
           {ranking.map((r) => (
             <li key={r.id} data-you={r.id === "you"}>
@@ -150,6 +163,14 @@ export function RunResult({
             {run.falls} <small>回</small>
           </dd>
         </div>
+        {reward && (
+          <div>
+            <dt>見せ場{reward.record && <em className="wd-new"> 最高</em>}</dt>
+            <dd data-testid="wd-result-show">
+              {reward.score.toLocaleString("en-US")} <small>点</small>
+            </dd>
+          </div>
+        )}
         {best && (
           <div>
             <dt>自己ベスト</dt>
@@ -163,8 +184,41 @@ export function RunResult({
         滑走 {run.time.toFixed(2)} 秒
         {run.missed > 0 &&
           ` ＋ ゲート不通過 ${run.missed} × ${GATE_PENALTY} 秒`}
+        {reward && ` · 結晶 ${reward.crystals}/${reward.all}`}
+        {reward && reward.chain > 1 && ` · 最高 ${reward.chain} 連続`}
       </p>
+      {!cup && reward?.goal && (
+        <p className="wd-goal" data-testid="wd-goal">
+          <small>次の目標</small> {reward.goal}
+        </p>
+      )}
       {played}
     </div>
+  );
+}
+
+// What this run has added: the run of the day, stamps, a colour to wear.
+function News({ reward }: { reward: Reward | null }) {
+  if (!reward) return null;
+  const now = reward.had + reward.stamps.length;
+  const won = wearOrder.map((id) => wears[id]).filter((w) => w.needs > reward.had && w.needs <= now);
+  return (
+    <>
+      {reward.daily?.done && (
+        <strong className="wd-chip" data-testid="wd-result-daily">
+          今日の一本 達成{reward.daily.days > 1 && ` · ${reward.daily.days}日連続`}
+        </strong>
+      )}
+      {reward.stamps.length > 0 && (
+        <strong className="wd-chip" data-testid="wd-result-stamps">
+          スタンプ {reward.stamps.map((s) => stamps[s].name).join("・")}
+        </strong>
+      )}
+      {won.map((w) => (
+        <strong key={w.label} className="wd-chip" style={{ borderColor: w.colour }}>
+          新しいウェア「{w.label}」
+        </strong>
+      ))}
+    </>
   );
 }

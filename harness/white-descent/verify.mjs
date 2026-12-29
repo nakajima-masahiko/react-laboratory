@@ -450,6 +450,8 @@ stage("saved-run-tests", node, [
   "harness/white-descent/pace-tests.mjs",
   // Free Ride: tricks and places to find (#153).
   "harness/white-descent/free-tests.mjs",
+  // Highlights, crystals, stamps and the run of the day.
+  "harness/white-descent/highlight-tests.mjs",
   // Saved runs and their playback (#154).
   "harness/white-descent/replay-tests.mjs",
   "harness/white-descent/mp4-tests.mjs",

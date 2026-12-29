@@ -1,6 +1,6 @@
 import type { Descent, Input } from "./engine";
 import { playTape, Recorder, type Figure, type Tape } from "./ghost";
-import { forecast, RivalRun, rivals, rivalOrder, type RivalId } from "./rivals";
+import { forecast, RivalRun, rivals, rivalOrder, type Form, type RivalId } from "./rivals";
 
 export type Placing = { place: number; total: number; other: string; gap: number };
 export type Ranked = { id: RivalId | "you"; name: string; score: number };
@@ -15,6 +15,7 @@ export class Field {
   // others still come down.
   clock = 0;
   private race: Descent;
+  private form: Form = {};
   // Where animals ride in the pipe everyone meets the same ones, so the
   // others run into them too. How they get down then hangs on the player's
   // run. Once that is over the animals stay where they are, so the rest of
@@ -34,14 +35,15 @@ export class Field {
     this.run(this.race.tick);
   }
   /** Who is out for the next run. Not while one is on. */
-  select(ids: readonly RivalId[], ghost: Tape | null) {
+  select(ids: readonly RivalId[], ghost: Tape | null, form: Form = {}) {
     if (this.race.phase === "skiing" || this.race.phase === "paused") return;
     this.clock = 0;
     this.films.clear();
     this.ghost = ghost;
+    this.form = form;
     this.runs = rivalOrder
       .filter((id) => ids.includes(id))
-      .map((id) => new RivalRun(id, this.race.course, this.race.seed));
+      .map((id) => new RivalRun(id, this.race.course, this.race.seed, form[id]));
     if (this.shared) for (const r of this.runs) r.race.host = this.race;
   }
   private get shared() {
@@ -178,7 +180,7 @@ export class Field {
     const list: Ranked[] = this.runs.map(({ id, result }) => ({
       id,
       name: rivals[id].name,
-      score: (this.shared ? result : forecast(id, this.race.course, this.race.seed))?.score ?? Infinity,
+      score: (this.shared ? result : forecast(id, this.race.course, this.race.seed, this.form[id]))?.score ?? Infinity,
     }));
     return [...list, { id: "you" as const, name: "あなた", score }].sort(
       (a, b) => a.score - b.score,

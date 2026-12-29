@@ -2,7 +2,7 @@ import type { Sky } from "./sky";
 import type { CameraMode } from "./camera";
 import type { Quality } from "./quality";
 import type { Course } from "./courses";
-import type { RivalId } from "./rivals";
+import type { Form, RivalId } from "./rivals";
 
 export type Edition = {
   cross: boolean;
@@ -17,7 +17,11 @@ export type Edition = {
   course?: Course;
   // Who skis along (#153 phase 5).
   rivals?: RivalId[];
+  // A grand prix gives each of them good and bad days.
+  form?: Form;
   ghost?: boolean;
+  // The colour of the jacket and the skis.
+  wear?: string;
 };
 
 export const initialEdition: Edition = {

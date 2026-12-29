@@ -17,9 +17,9 @@ test("lint boundary regression: CandleCore, aquarium walk and aquarium depth", a
   await expect(
     page.getByTestId("aquarium-walk").locator("canvas"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "水族館に入る", exact: true }).click();
+  await page.getByRole("button", { name: "海をめぐる", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "水族館に入る", exact: true }),
+    page.getByRole("button", { name: "海をめぐる", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.down("KeyW");
   await page.keyboard.up("KeyW");
