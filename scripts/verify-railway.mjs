@@ -44,6 +44,63 @@ assert(frames.at(-1).x+frames.at(-1).v>=10800,'deadlock')
 }
 assert(run.time<5400,'deadlock')
 }
-const normal=simulate()
-check(normal)
-console.log('verified',normal.trains.length)
+import {compare,demand,measure} from '../src/experiments/railway-world/compare.ts'
+function census(riders,groups,events){
+assert.equal(riders.length,groups.length,'lost')
+const ids=new Set()
+for(const r of riders){
+assert(!ids.has(r.id),'duplicate')
+ids.add(r.id)
+assert.equal(r.count,groups[r.id].count,'lost')
+assert(events.some(e=>e.id===r.train&&e.kind==='着'&&e.time===r.arrival&&e.station===r.to),'lost')
+assert(events.some(e=>e.id===r.train&&e.kind==='発'&&e.station===r.from&&e.time>=r.time+4&&e.time<r.arrival),'lost')
+}
+}
+let current
+try{
+const {normal,hold,first}=compare()
+const a=normal.run
+const [local,rapid]=timetable
+const at=(id,kind)=>a.events.find(e=>e.id===id&&e.kind===kind&&e.station===2).time
+assert(at(local.id,'着')<at(rapid.id,'通')&&at(rapid.id,'通')<at(local.id,'発'))
+assert(hold.affected>0)
+assert.equal(hold.run.events.find(e=>e.id===rapid.id&&e.kind==='発').time,rapid.start+900)
+assert.deepEqual(simulate(),a)
+assert.deepEqual(simulate(timetable,900,true),first.run)
+assert.equal(measure([{arrival:100,count:3},{arrival:20,count:4}],[{arrival:60},{arrival:50}]).minutes,2)
+assert.equal(measure([{count:2}],[{arrival:20}]).minutes,Infinity)
+for(const [pattern,damage] of [
+ [/overlap/,r=>r.trains.push(r.trains[0])],
+ [/switch/,r=>r.locks[at(rapid.id,'通')].D3900='other'],
+ [/red/,r=>r.signals[at(local.id,'発')]=false],
+ [/missed/,r=>r.events.shift()],
+ [/deadlock/,r=>r.time=5400]
+]){
+const broken=structuredClone(a)
+damage(broken)
+assert.throws(()=>check(broken),pattern)
+}
+assert.throws(()=>census(normal.riders.slice(1),demand(42),a.events),/lost/)
+assert.throws(()=>census(normal.riders.map((r,i)=>i===1?normal.riders[0]:r),demand(42),a.events),/duplicate/)
+const summary=[]
+for(const seed of [42,7,2026])for(const delay of [0,180,420,900]){
+const result=compare(seed,delay)
+for(const key of ['normal','hold','first']){
+const {run,riders,...stats}=result[key]
+current=run
+context={seed,delay,key}
+check(run)
+census(riders,demand(seed),run.events)
+assert(stats.valid)
+writeFileSync(out+'/'+[seed,delay,key].join('-')+'.json',JSON.stringify({seed,delay,key,events:run.events,riders,stats}))
+}
+summary.push({seed,delay,B:result.hold.minutes,C:result.best.minutes,max:result.best.max,first:result.first===result.best})
+}
+assert.deepEqual(compare(42,900).first,first)
+assert.deepEqual(simulate(timetable,900,false,simulate(timetable,900,false,undefined,decision)),hold.run)
+writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2))
+console.table(summary)
+}catch(error){
+console.error(context,current?.events.filter(e=>e.time<=context.time).slice(-5))
+throw error
+}

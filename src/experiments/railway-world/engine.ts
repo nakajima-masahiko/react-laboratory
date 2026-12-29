@@ -71,7 +71,7 @@ export function simulate(services=timetable,delay=0,release=false,checkpoint?:Ru
  t.x+=speed
  if(speed&&next>=0&&t.x===position(s,next*2000)){
  t.v=0
- t.ready=time+1+25
+ t.ready=Math.max(time+1+25,s.waitFor&&next===2?306:0)
  events.push({time:time+1,id:s.id,kind:'着',station:next})
  }
  if(!s.up&&s.fast&&x<4000&&t.x>=4000)events.push({time:time+1,id:s.id,kind:'通',station:2})
