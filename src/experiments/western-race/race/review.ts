@@ -53,6 +53,8 @@ export interface Review {
   spurs: { at: number[]; best: number };
   /** 抑えていた区間 */
   reins: [number, number][];
+  /** 調整のおかげで縮んだ秒数 */
+  tuned: number;
   lane: { fault: LaneFault; /** 砂とぬかるみの上、前がつかえていた間、道の端に寄りすぎていた間（秒） */ slow: number; blocked: number; edge: number };
 }
 
@@ -118,8 +120,8 @@ const LATE_SPURS = [[], [736], [640, 688, 736]];
 export const WORTH = 0.2;
 const best = (all: Run[]): Run => all.reduce((a, b) => (b.time < a.time ? b : a));
 
-/** 走らせ直しを 1 回ずつ区切りながら進める。画面を止めずに計算できる */
-export function* reviewing(marks: readonly Mark[], presses: readonly Press[], end: Field): Generator<undefined, Review | null> {
+/** 走らせ直しを 1 回ずつ区切りながら進める。画面を止めずに計算できる。plain は、調整をしなかったときの馬の能力 */
+export function* reviewing(marks: readonly Mark[], presses: readonly Press[], end: Field, plain?: Mount): Generator<undefined, Review | null> {
   const { horse, state } = end.entries[0];
   if (state.finish === null || marks.length === 0) return null;
   const time = state.finish;
@@ -152,6 +154,8 @@ export function* reviewing(marks: readonly Mark[], presses: readonly Press[], en
   // --- 1 つずつ直して走らせる ---
   const mine: Script = { taps: pushes.map((p) => p.beat), spurs, reins };
   const base = run(horse, world, mine);
+  yield;
+  const untuned = plain ? run(plain, world, mine).time : base.time;
   yield;
   const beat = run(horse, world, { ...mine, taps: [...new Set(real.map((p) => Math.round(p.beat)))] });
   yield;
@@ -208,7 +212,7 @@ export function* reviewing(marks: readonly Mark[], presses: readonly Press[], en
   const gate = GATE / EVERY;
   return {
     gain, top, pace, spentAt, zones, reins, taps: state.taps, leftover: state.stamina,
-    again: base.time,
+    again: base.time, tuned: Math.max(0, untuned - base.time),
     ideal: Math.min(time, time - base.time + model.time),
     place: top && end.entries.length > 1 ? 1 + end.entries.slice(1).filter((e) => (e.state.finish ?? Infinity) < faster).length : null,
     stamina: { own: ownLine, model: model.stamina },
@@ -221,8 +225,8 @@ export function* reviewing(marks: readonly Mark[], presses: readonly Press[], en
 }
 
 /** まとめて計算する */
-export function review(marks: readonly Mark[], presses: readonly Press[], end: Field): Review | null {
-  const work = reviewing(marks, presses, end);
+export function review(marks: readonly Mark[], presses: readonly Press[], end: Field, plain?: Mount): Review | null {
+  const work = reviewing(marks, presses, end, plain);
   for (;;) {
     const { done, value } = work.next();
     if (done) return value ?? null;

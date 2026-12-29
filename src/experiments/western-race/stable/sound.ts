@@ -92,6 +92,19 @@ export class StableSound {
     src.connect(f).connect(to);
     src.start(t, Math.random(), long);
   }
+  /** 蹄が土を踏む、低くやわらかい音 */
+  hoof(speed: number): void {
+    const { ctx, out } = this;
+    if (!ctx || !out) return;
+    const t = ctx.currentTime + 0.005;
+    const level = mix(0.16, 0.4, smooth(1, 8, speed));
+    const body = ctx.createGain();
+    body.gain.setValueAtTime(level, t);
+    body.gain.exponentialRampToValueAtTime(0.0005, t + 0.13);
+    body.connect(out);
+    this.hiss(body, t, 0.13, 210, 0.9);
+    this.hiss(body, t, 0.05, 900, 0.7);
+  }
   /** 「ブルルッ」と鼻を鳴らす */
   snort(level: number): void {
     const v = this.flutter(level * 0.5, 0.75, 27, 17);

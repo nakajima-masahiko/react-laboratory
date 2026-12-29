@@ -7,6 +7,7 @@ import { readChoice, saveChoice } from '../race/choice';
 import { allHome, placeOf } from '../race/field';
 import type { Field } from '../race/field';
 import { stopped } from '../race/race';
+import { mounted } from '../race/pair';
 import type { Pair } from '../race/pair';
 import type { Act } from '../race/race';
 import { Rerun } from '../race/rerun';
@@ -17,6 +18,8 @@ import { Runner } from '../race/runner';
 import { mountRace } from '../render/race-scene';
 import type { Eye, FrameRate, RaceView } from '../render/race-scene';
 import { RaceSound } from '../sound';
+import { readCamp, saveCamp } from '../stable/camp-store';
+import { DAYS, formOf, verdictOf } from '../stable/condition';
 import { soil } from '../stable/store';
 import { lessonOf } from './advice';
 import type { Aim } from './advice';
@@ -26,6 +29,8 @@ export type Status = 'loading' | 'ready' | 'error';
 export interface Result { time: number; best: number; record: boolean; rate: FrameRate | null; mode: Mode; place: number;
   /** 走りのふり返り。計算している間は undefined */
   review?: Review | null;
+  /** 調整して走ったときの、仕上がりの言葉 */
+  camp: string | null;
   /** このレースで目ざしていた、前のレースからの目標 */
   before: Aim | null;
 }
@@ -41,7 +46,10 @@ export function useRace(aim: Aim | null, setAim: (aim: Aim | null) => void) {
   const host = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLElement>(null);
-  const [runner] = useState(() => new Runner(readChoice(), newSeed()));
+  const [runner] = useState(() => {
+    const chosen = readChoice();
+    return new Runner(chosen, newSeed(), formOf(readCamp(chosen.horse.id)));
+  });
   const [sound] = useState(() => new RaceSound());
   const view = useRef<RaceView>({ mode: 'menu', rerun: null, eye: 'chase', coverBottom: 0, coverSide: 0 });
   const shown = useRef(false);
@@ -73,7 +81,9 @@ export function useRace(aim: Aim | null, setAim: (aim: Aim | null) => void) {
 
   /** 走りをふり返る。画面が止まらないよう、走らせ直しを 1 回ずつ間をあけて進める */
   const digest = useCallback((field: Field) => {
-    const work = reviewing(runner.marks, runner.presses, field);
+    const { pair, tape: { plan } } = runner;
+    const plain = plan.form && !plan.solo ? mounted(pair.horse, pair.jockey.skill) : undefined;
+    const work = reviewing(runner.marks, runner.presses, field, plain);
     const next = () => {
       const { done, value } = work.next();
       if (!done) { digesting.current = window.setTimeout(next); return; }
@@ -102,9 +112,14 @@ export function useRace(aim: Aim | null, setAim: (aim: Aim | null) => void) {
       if (record) saveBest(mode, s.finish);
       const top = record ? s.finish : old;
       if (mode === 'field') setBest(top);
-      setResult({ time: s.finish, best: top, record, rate, mode, place: placeOf(field, 0), before: goal.current });
+      const { id } = runner.pair.horse;
+      const camp = mode === 'field' ? readCamp(id) : null;
+      const ready = camp !== null && camp.day >= DAYS;
+      setResult({ time: s.finish, best: top, record, rate, mode, place: placeOf(field, 0), before: goal.current, camp: ready ? verdictOf(camp).title : null });
       digest(field);
-      soil(runner.pair.horse.id);
+      // 調整の効き目は 1 レースだけ。次は、新しい体調から始める
+      if (ready) { saveCamp(id, null); runner.form = 0; }
+      soil(id);
       // 1 頭の練習には、着順の発表がない
       go(mode === 'field' ? 'judge' : 'result');
       if (mode === 'field') sound.tune(placeOf(field, 0) === 1);
@@ -178,7 +193,7 @@ export function useRace(aim: Aim | null, setAim: (aim: Aim | null) => void) {
   }, [runner, sound, go]);
   const nextShot = useCallback(() => view.current.rerun?.skip(), []);
   const toMenu = useCallback(() => { runner.restart(newSeed()); setField(runner.field); go('menu'); }, [runner, go]);
-  const choose = useCallback((p: Pair) => { runner.choose(p); saveChoice(p); setPair(p); setField(runner.field); }, [runner]);
+  const choose = useCallback((p: Pair) => { runner.choose(p, formOf(readCamp(p.horse.id))); saveChoice(p); setPair(p); setField(runner.field); }, [runner]);
   const press = useCallback((a: Act) => { runner.act(a); setField(runner.field); }, [runner]);
   const steer = useCallback((v: number) => { runner.steer(v); }, [runner]);
   const rein = useCallback((v: boolean) => { runner.rein(v); }, [runner]);

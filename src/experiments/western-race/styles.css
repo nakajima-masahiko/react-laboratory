@@ -381,6 +381,8 @@
 .wr-card .wr-traits div { padding: 0; border: 0; font-size: 12px; }
 .wr-traits dd { color: var(--wr-accent); letter-spacing: 1px; }
 .wr-traits dd span { color: rgba(255, 236, 210, 0.2); }
+.wr-card .wr-ready { margin: 0 0 8px; padding-left: 9px; border-left: 3px solid var(--wr-accent); font-size: 13px; }
+.wr-ready b { margin-right: 8px; color: var(--wr-accent); }
 .wr-card .wr-best { margin: 6px 0 0; font-size: 12px; }
 .western-race .wr-card--start .wr-keys { margin: 4px 0 0; }
 /* 「走る」は、札を送ってもいつも見える */

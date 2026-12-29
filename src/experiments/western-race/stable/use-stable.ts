@@ -6,6 +6,8 @@ import type { Tool } from './mind';
 import { mountStable } from './scene';
 import type { Report, Spot, StableView } from './scene';
 import { StableSound } from './sound';
+import { openCamp } from './camp-store';
+import { useCamp } from './use-camp';
 
 export type Status = 'loading' | 'ready' | 'error';
 /** 言葉を読めるように、短くてもこれだけは替えない（ミリ秒） */
@@ -21,12 +23,18 @@ export function useStable(first: Horse) {
   const top = useRef<HTMLElement>(null);
   const bottom = useRef<HTMLElement>(null);
   const [sound] = useState(() => new StableSound());
-  const view = useRef<StableView>({ horse: first, tool: 'brush', spot: 'body', ...PLACES.body, calls: 0, coverTop: 0, coverBottom: 0 });
+  const [horse, setHorse] = useState(first);
+  const [begin] = useState<StableView>(() => ({
+    horse: first, tool: 'brush', spot: 'body', ...PLACES.body, calls: 0, mode: 'care', shape: openCamp(first.id), outing: 0, coverTop: 0, coverBottom: 0, coverSide: 0,
+  }));
+  const view = useRef(begin);
+  const show = useCallback((change: Partial<StableView>) => { Object.assign(view.current, change); }, []);
+  const camp = useCamp(horse, show);
+  const [mode, setMode] = useState<StableView['mode']>('care');
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
-  const [horse, setHorse] = useState(first);
   const [tool, setTool] = useState<Tool>('brush');
   const [spot, setSpot] = useState<Spot>('body');
   const [muted, setMuted] = useState(false);
@@ -62,8 +70,11 @@ export function useStable(first: Horse) {
     if (!stage || !a || !b) return;
     const measure = () => {
       const [s, p, q] = [stage, a, b].map((e) => e.getBoundingClientRect());
-      view.current.coverTop = Math.min(0.3, Math.max(0, p.bottom - s.top) / s.height);
-      view.current.coverBottom = Math.min(0.5, Math.max(0, s.bottom - q.top) / s.height);
+      // 低い画面では、札が右わきに立つ
+      const aside = q.left - s.left > s.width * 0.35;
+      view.current.coverTop = aside ? 0 : Math.min(0.3, Math.max(0, p.bottom - s.top) / s.height);
+      view.current.coverBottom = aside ? 0 : Math.min(0.5, Math.max(0, s.bottom - q.top) / s.height);
+      view.current.coverSide = aside ? Math.max(0, s.right - q.left) / s.width : 0;
     };
     const observer = new ResizeObserver(measure);
     [stage, a, b].forEach((e) => observer.observe(e));
@@ -80,16 +91,25 @@ export function useStable(first: Horse) {
     setSpot(to);
   }, []);
   const ui = {
-    status, error, report, horse, tool, spot, muted,
+    status, error, report, horse, tool, spot, muted, camp, mode,
     wake: () => sound.start(),
     retry: () => { setStatus('loading'); setError(''); setAttempt((n) => n + 1); },
     hold: (t: Tool) => { view.current.tool = t; setTool(t); },
     stand,
     call: () => { view.current.calls++; },
+    /** 手入れと、体調を見守る画面を切り替える */
+    turn: (to: StableView['mode']) => {
+      if (to === mode) return;
+      camp.stay();
+      view.current.mode = to;
+      setMode(to);
+      stand('body');
+    },
     /** 隣の馬房へ */
     visit: (step: number) => {
       const next = HORSES[(HORSES.indexOf(horse) + step + HORSES.length) % HORSES.length];
       view.current.horse = next;
+      camp.meet(next);
       setHorse(next);
       stand('body');
     },

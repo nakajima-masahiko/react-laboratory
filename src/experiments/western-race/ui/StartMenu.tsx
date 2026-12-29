@@ -5,6 +5,8 @@ import type { Horse } from '../race/horses';
 import { JOCKEYS } from '../race/jockeys';
 import { describe, moodOf } from '../race/pair';
 import type { Pair } from '../race/pair';
+import { readCamp } from '../stable/camp-store';
+import { DAYS, verdictOf } from '../stable/condition';
 import { GroundMap } from './GroundMap';
 import { clock } from './hints';
 import type { RaceControls } from './use-race';
@@ -43,6 +45,17 @@ function PairNote({ pair }: { pair: Pair }) {
   );
 }
 
+/** 厩舎での調整の進み具合。始めていなければ何も出さない */
+function CampNote({ horse }: { horse: Horse }) {
+  const camp = readCamp(horse.id);
+  if (!camp || camp.day === 0) return null;
+  return (
+    <p className="wr-ready" data-testid="camp-note">
+      {camp.day < DAYS ? `${horse.name}は調整の途中（あと${DAYS - camp.day}日）。いま走ると、いつもどおりの走り。` : <><b>{verdictOf(camp).title}</b>調整を終えて、レースを待っている。</>}
+    </p>
+  );
+}
+
 export function StartMenu({ ui, card, onLab, onStable }: { ui: RaceControls; card: RefObject<HTMLElement | null>; onLab: () => void; onStable: () => void }) {
   const { pair } = ui;
   return (
@@ -66,6 +79,7 @@ export function StartMenu({ ui, card, onLab, onStable }: { ui: RaceControls; car
         </div>
       </div>
       <PairNote pair={pair} />
+      <CampNote horse={pair.horse} />
       <span className="wr-label">今回の路面</span>
       <GroundMap ground={ui.field.ground} start={ui.race.run.y} />
       {ui.best !== null && <p className="wr-best">いちばん速い時計 <b>{clock(ui.best)} 秒</b></p>}

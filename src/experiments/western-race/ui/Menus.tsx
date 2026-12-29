@@ -42,7 +42,7 @@ function Order({ field }: { field: Field }) {
 export function ResultCard({ ui }: { ui: RaceControls }) {
   const { result } = ui;
   if (!result) return null;
-  const { rate, mode, place, review, before } = result;
+  const { rate, mode, place, review, before, camp } = result;
   return (
     <section className="wr-card wr-card--result" role="dialog" aria-label="結果">
       <div className="wr-goal">
@@ -54,6 +54,7 @@ export function ResultCard({ ui }: { ui: RaceControls }) {
         {mode === 'field' && <Order field={ui.field} />}
         <dl>
           <div><dt>いちばん速い時計</dt><dd>{clock(result.best)} 秒</dd></div>
+          {camp && <div data-testid="camp-result"><dt>調整</dt><dd>{camp}{review && review.tuned >= 0.05 && `・約 ${review.tuned.toFixed(1)} 秒速く`}</dd></div>}
           {review && <div><dt>この組の手本の時計</dt><dd>約 {review.ideal.toFixed(1)} 秒</dd></div>}
           {rate && <div data-testid="rate"><dt>画面の速さ</dt><dd>平均 {Math.round(rate.mean)}・最低 {Math.round(rate.worst)} fps</dd></div>}
         </dl>

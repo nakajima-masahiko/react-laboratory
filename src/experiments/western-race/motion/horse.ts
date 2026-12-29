@@ -315,6 +315,16 @@ export const carry = (p: HorsePose, c: Carriage): HorsePose => ({ ...p, ...headA
 const RISE: Curve = [[1, 50], [2, 47], [3, 38], [4, 25]];
 const NOSE: Curve = [[1, 58], [2, 56], [3, 48], [4, 38]];
 
+/** その走りでの、首の上がりと鼻先の下がり（度） */
+export function headOf(s: RunState, still = false): { rise: number; nose: number } {
+  const k = still ? 0 : smooth(0, 1.4, s.v);
+  const breath = still ? 0 : Math.sin(s.t * 1.5) * (1 - smooth(0, 1, s.v));
+  return {
+    rise: curve(RISE, s.g) + k * (wave(SWAY.neck1, s) + wave(SWAY.neck2, s, 2)) + breath * 0.8 + s.mood * (s.mood > 0 ? -3.5 : -8),
+    nose: curve(NOSE, s.g) + k * wave(SWAY.head, s) + breath * 0.6 + s.mood * (s.mood > 0 ? -5 : -6),
+  };
+}
+
 /** still にすると、体の揺れを止めた真ん中の姿勢を返す */
 export function poseHorse(s: RunState, still = false): HorsePose {
   const k = still ? 0 : smooth(0, 1.4, s.v);
@@ -328,8 +338,7 @@ export function poseHorse(s: RunState, still = false): HorsePose {
   // 腰を丸めると、骨盤の下が前へ出る
   const lumbar = pitched(lumbarAt, pitch + tuck * 0.4);
   const pelvis = pitched(place(lumbar, PELVIS), pitch + tuck);
-  const rise = curve(RISE, s.g) + k * (wave(SWAY.neck1, s) + wave(SWAY.neck2, s, 2)) + breath * 0.8 + s.mood * (s.mood > 0 ? -3.5 : -8);
-  const nose = curve(NOSE, s.g) + k * wave(SWAY.head, s) + breath * 0.6 + s.mood * (s.mood > 0 ? -5 : -6);
+  const { rise, nose } = headOf(s, still);
   const legs = [0, 1, 2, 3].map((i) => solveLeg(s, i, isFore(i) ? place(trunk, SCAPULA(sideOf(i))) : place(pelvis, HIP(sideOf(i)))));
   return { trunk, lumbar, pelvis, ...headAndNeck(trunk, rise, nose), legs };
 }

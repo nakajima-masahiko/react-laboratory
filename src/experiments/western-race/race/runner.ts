@@ -28,6 +28,8 @@ export const EVERY = 60;
 export class Runner {
   /** 人が乗る組 */
   pair: Pair;
+  /** 人が乗る馬の、調整の仕上がり 0..1。8 頭のレースだけに効く */
+  form: number;
   field: Field;
   tape: Tape;
   /** 控え。状態は書き換えないので、そのまま持っておける */
@@ -37,9 +39,10 @@ export class Runner {
   private rest = 0;
   private tick = 0;
 
-  constructor(pair: Pair, seed: number) {
+  constructor(pair: Pair, seed: number, form = 0) {
     this.pair = pair;
-    this.tape = { plan: { seed, player: pair }, inputs: [] };
+    this.form = form;
+    this.tape = { plan: { seed, player: pair, form }, inputs: [] };
     this.field = lineUp(this.tape.plan);
   }
   /** 人が乗る馬の状態 */
@@ -48,7 +51,7 @@ export class Runner {
   }
   /** 新しいレースを用意する。solo なら 1 頭だけで走る */
   restart(seed: number, solo = false): void {
-    this.tape = { plan: { seed, player: this.pair, solo }, inputs: [] };
+    this.tape = { plan: { seed, player: this.pair, solo, form: this.form }, inputs: [] };
     this.field = lineUp(this.tape.plan);
     this.marks = [];
     this.presses = [];
@@ -60,8 +63,9 @@ export class Runner {
     this.grip({ steer: 0, rein: false });
   }
   /** 組を変えて、同じ種で並び直す。路面も自分の位置も変わらない */
-  choose(pair: Pair): void {
+  choose(pair: Pair, form = 0): void {
     this.pair = pair;
+    this.form = form;
     this.restart(this.tape.plan.seed);
   }
   /** 進路。-1 が左いっぱい、1 が右いっぱい */

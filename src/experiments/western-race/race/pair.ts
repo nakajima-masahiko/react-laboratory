@@ -32,6 +32,9 @@ export function mounted(horse: Horse, s: Skill): Horse {
   };
 }
 
+/** 調整の仕上がり 0..1 の分だけ、少し疲れにくく、追われたときの反応がよくなる。0 なら元のまま */
+export const tuned = (horse: Horse, form: number): Horse => (form <= 0 ? horse : { ...horse, thirst: horse.thirst * (1 - 0.05 * form), answer: horse.answer * (1 + 0.02 * form) });
+
 const find = <T extends { id: string }>(all: readonly T[], id: string): T => {
   const hit = all.find((a) => a.id === id);
   if (!hit) throw new Error(`一覧にない: ${id}`);

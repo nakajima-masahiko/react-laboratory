@@ -1,21 +1,25 @@
 /** 厩舎の画面。指の動きを馬に伝え、気持ちを姿に映す */
 import * as THREE from 'three';
-import { carry, poseHorse } from '../motion/horse';
-import { standing } from '../motion/gait';
+import { carry, headOf, poseHorse } from '../motion/horse';
+import { advance, settled, standing } from '../motion/gait';
 import { clamp, mix, smooth } from '../motion/vec';
 import type { Vec3 } from '../motion/vec';
 import type { Horse } from '../race/horses';
 import { COATS, FINE, HorseModel, RED_MESA, noise, onHead } from '../render/horse-model';
 import type { Detail } from '../render/horse-model';
 import { Viewport, pause } from '../render/viewport';
+import { HAZE } from '../render/desert';
 import { Barn, SUN, dot, surroundings } from './barn';
+import { bearing } from './condition';
+import type { Shape } from './condition';
 import { Eyes } from './eyes';
 import { Hide } from './hide';
 import type { Hit } from './hide';
 import { call, feel, lookOf, meet, signOf } from './mind';
-import type { Mind, Sign, Tool, Touch } from './mind';
+import type { Look, Mind, Sign, Tool, Touch } from './mind';
 import type { StableSound } from './sound';
 import { readCare, saveCare } from './store';
+import { Yard } from './yard';
 import { onFace, zoneOf } from './zones';
 
 export type Spot = 'body' | 'face';
@@ -25,8 +29,15 @@ export interface StableView {
   yaw: number; pitch: number; zoom: number;
   /** 増えるたびに、馬を呼ぶ */
   calls: number;
+  /** 手入れ中は手に応え、見守る間は体調だけを姿に出す */
+  mode: 'care' | 'watch';
+  shape: Shape;
+  /** 外の牧場を歩く速さ（毎秒 m）。0 なら馬房にいる */
+  outing: number;
   /** 上下の札に隠れる割合 */
   coverTop: number; coverBottom: number;
+  /** 右わきの札に隠れる割合 */
+  coverSide: number;
 }
 export interface Report { sign: Sign; shine: number; sides: [left: number, right: number]; found: boolean; fps: number }
 
@@ -100,14 +111,16 @@ export function mountStable(
 ): { dispose: () => void } {
   const stage = new Viewport(host, '夕方の厩舎に立つ馬。指でさわると反応する', on.error);
   const { renderer, scene, camera, sun } = stage;
-  scene.background = new THREE.Color('#24150e');
-  const fog = new THREE.Fog('#24150e', 8, 20);
+  const dim = new THREE.Color('#24150e');
+  const haze = new THREE.Color(HAZE);
+  scene.background = dim;
+  const fog = new THREE.Fog(dim, 8, 20);
   scene.fog = fog;
   // 扉から低く差しこむ夕日。右ななめ前から毛並みをなでる
   sun.position.copy(SUN).multiplyScalar(9);
   sun.color.set('#ffc98c');
   sun.intensity = 3.1;
-  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.2, bottom: -1.9, near: 1, far: 16 });
+  Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.2, bottom: -1.9, near: 1, far: 16 });
   scene.traverse((o) => {
     if (o instanceof THREE.HemisphereLight) { o.color.set('#a9aec6'); o.groundColor.set('#7d5c42'); o.intensity = 0.8; }
     // 日の当たらない側も、窓からの照り返しで見えるようにする
@@ -135,7 +148,7 @@ export function mountStable(
     fingers.set(e.pointerId, spot);
     host.setPointerCapture(e.pointerId);
     // 2 本目の指が付いたら、なでるのをやめて寄り引きにする
-    stroke = fingers.size === 1 && probe?.(spot.x, spot.y) ? { id: e.pointerId, done: spot, last: null } : null;
+    stroke = view.mode === 'care' && fingers.size === 1 && probe?.(spot.x, spot.y) ? { id: e.pointerId, done: spot, last: null } : null;
   };
   const move = (e: PointerEvent) => {
     const old = fingers.get(e.pointerId);
@@ -198,6 +211,28 @@ export function mountStable(
     };
     enter(shown);
 
+    // --- 外の牧場。初めて出るときに作る ---
+    let yard: Yard | null = null;
+    let run = standing();
+    let outing = 0;
+    let stepped = 0;
+    let shape: Shape | null = null;
+    /** 馬房と牧場を入れ替える */
+    const move = (speed: number) => {
+      const out = speed > 0;
+      if (out && !yard) { yard = new Yard(); scene.add(yard.group); }
+      // 出てきたときには、もうその歩きになっている
+      if (out) run = { ...settled(speed), prints: [] };
+      stepped = run.t;
+      outing = speed;
+      barn.group.visible = !out;
+      if (yard) yard.group.visible = out;
+      scene.background = out ? haze : dim;
+      fog.color.copy(out ? haze : dim);
+      if (out) [fog.near, fog.far] = [40, 950];
+      eye.set(0, 1.3, -1.4);
+    };
+
     const rest = standing();
     const cam = { yaw: view.yaw, pitch: view.pitch, zoom: view.zoom, face: view.spot === 'face' ? 1 : 0 };
     const eye = new THREE.Vector3(0, 1.3, -1.4);
@@ -212,16 +247,18 @@ export function mountStable(
       const [w, h] = [host.clientWidth, host.clientHeight];
       const free = 1 - view.coverTop - view.coverBottom;
       const t = Math.tan((camera.fov * Math.PI) / 360);
-      const fit = (across: number, tall: number) => Math.max(tall / (2 * t * free), across / (2 * t * camera.aspect));
+      const fit = (across: number, tall: number) => Math.max(tall / (2 * t * free), across / (2 * t * camera.aspect * (1 - view.coverSide)));
       const near = smooth(0, 1, cam.face);
-      const d = mix(fit(1.5 + 1.75 * Math.abs(Math.sin(cam.yaw)), 2.35), fit(0.8, 0.86), near) * cam.zoom;
+      // 外では、伸びた脚と揺れる尾まで入れる
+      const wide = outing > 0 ? 2.5 : 1.75;
+      const d = mix(fit(1.5 + wide * Math.abs(Math.sin(cam.yaw)), 2.35), fit(0.8, 0.86), near) * cam.zoom;
       const c = new THREE.Vector3(0, 1.02, 0.12 - 0.3 * Math.abs(Math.sin(cam.yaw))).lerp(eye, near);
       camera.position.set(c.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * d, Math.max(0.2, c.y + Math.sin(cam.pitch) * d), c.z - Math.cos(cam.yaw) * Math.cos(cam.pitch) * d);
-      camera.setViewOffset(w, h, 0, ((view.coverBottom - view.coverTop) * h) / 2, w, h);
+      camera.setViewOffset(w, h, (view.coverSide * w) / 2, ((view.coverBottom - view.coverTop) * h) / 2, w, h);
       camera.updateProjectionMatrix();
       camera.lookAt(c);
       camera.updateMatrixWorld();
-      [fog.near, fog.far] = [d + 3.5, d + 13];
+      if (outing === 0) [fog.near, fog.far] = [d + 3.5, d + 13];
     };
     const pointer = new THREE.Vector2();
     probe = (x, y) => {
@@ -279,6 +316,10 @@ export function mountStable(
     stage.start((real, now) => {
       const dt = Math.min(real, 0.05);
       if (view.horse !== shown) { keep(); enter(view.horse); }
+      if (view.outing !== outing) move(view.outing);
+      if (view.shape !== shape) { shape = view.shape; hide.condition(shape); }
+      const watching = view.mode === 'watch';
+      if (watching) stroke = null;
       if (view.calls !== calls) {
         calls = view.calls;
         mind = call(mind);
@@ -294,7 +335,7 @@ export function mountStable(
 
       // --- 姿 ---
       const from = Math.atan2(camera.position.x - eye.x, -(camera.position.z + 0.75));
-      const want = lookOf(mind, from, view.spot === 'face');
+      const want = watching ? bearing(view.shape, mind.t) : lookOf(mind, from, view.spot === 'face');
       const ease = (rate: number) => 1 - Math.exp(-rate * dt);
       // 顔をさわられている間は、手から逃げないように頭をほとんど動かさない
       const still = touch !== null && onFace(touch.zone) && mind.irk < 0.3;
@@ -311,9 +352,19 @@ export function mountStable(
       look.lower += (want.lower - look.lower) * slow;
       look.lid = want.lid;
       // 蹄はそのままで、体だけを寄せる
-      const state = { ...rest, t: mind.t, x: 0.006 * Math.sin(mind.t * 0.31), y: look.lean, lean: look.lean * 0.5 };
-      const pose = carry(poseHorse(state), look);
-      body.position.set(state.y, 0, -state.x);
+      let state = { ...rest, t: mind.t, x: 0.006 * Math.sin(mind.t * 0.31), y: look.lean, lean: look.lean * 0.5 };
+      let held: Look = look;
+      if (outing > 0) {
+        run = advance(run, dt, outing);
+        state = run;
+        // 首は、歩く拍で上下しながら、体調の分だけ高さが変わる
+        const [now, still] = [headOf(run), headOf(rest, true)];
+        held = { ...look, rise: look.rise + now.rise - still.rise, nose: look.nose + now.nose - still.nose };
+        for (const p of run.prints) if (p.t > stepped) sound.hoof(p.v);
+        stepped = run.t;
+      }
+      const pose = carry(poseHorse(state), held);
+      if (outing > 0) body.position.set(0, 0, 0); else body.position.set(state.y, 0, -state.x);
       horse.ruffle = 0.5 * (1 - smooth(0.3, 0.85, shine()));
       horse.swish = look.swish;
       horse.update(pose, state);
@@ -322,8 +373,8 @@ export function mountStable(
       hide.moved();
       puffs.update(dt);
       const h = pose.head;
-      place(real, [h.o[0] - h.y[0] * 0.24 + state.y, h.o[1] - h.y[1] * 0.24, h.o[2] - h.y[2] * 0.24]);
-      barn.update(mind.t, camera.position);
+      place(real, [h.o[0] - h.y[0] * 0.24 + body.position.x, h.o[1] - h.y[1] * 0.24, h.o[2] - h.y[2] * 0.24]);
+      if (outing > 0) yard?.update(run, camera.position); else barn.update(mind.t, camera.position);
       renderer.render(scene, camera);
       if (touch && now - measured > 400) { measured = now; sides = hide.shine(); }
       if (now - told > 120) {
