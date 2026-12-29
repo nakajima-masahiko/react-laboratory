@@ -3,6 +3,8 @@ import { Controls } from "./Controls";
 import { useDescent } from "./use-descent";
 import { courseById, type Course, type CourseId } from "./courses";
 import { CourseMap } from "./CourseMap";
+import { Entrance } from "./Entrance";
+import { groupOf, type GroupId } from "./groups";
 import { RivalPicker } from "./RivalPicker";
 import { rivals as cast, rivalOrder, type RivalId } from "./rivals";
 import type { FreeView } from "./free-ride";
@@ -36,7 +38,7 @@ import { RunAnalysis } from "./RunAnalysis";
 import { CupStrip, CupTable } from "./Cups";
 import { cupById, formOf, lastRace, placeOf, standings, startCup, totalsOf, type CupId, type CupRun, type Totals } from "./cups";
 import { Flake } from "./Flake";
-import { Today } from "./Goals";
+import { Handbook, Today } from "./Goals";
 import { RunResult } from "./RunResult";
 import { HushFireworks } from "./HushFireworks";
 import { medal } from "./trial";
@@ -103,6 +105,8 @@ function FullCourse() {
   // After a pick from the map, focus returns to the course button of the
   // new game (the old one is gone with the old game).
   const [picked, setPicked] = useState(false);
+  // The first screen (Entrance.tsx), until a course is chosen or a run begins.
+  const [entrance, setEntrance] = useState(true);
   // A saved run on show (#154) takes the game's place, so only one mountain
   // is ever drawn. Closing it goes back to the list it was picked from.
   const [replay, setReplay] = useState<SavedRun | null>(null);
@@ -118,6 +122,7 @@ function FullCourse() {
       cup={cup}
       onCup={(id) => {
         setListed(false);
+        setEntrance(false);
         setCup(startCup(id));
       }}
       onNext={(totals) => setCup((c) => c && { ...c, at: c.at + 1, totals })}
@@ -126,17 +131,25 @@ function FullCourse() {
         setCup(null);
       }}
       picked={picked}
+      entrance={entrance && !cup}
+      onEntrance={(open) => {
+        setPicked(!open);
+        setEntrance(open);
+      }}
       listed={listed}
       onReplay={(run) => {
+        setEntrance(false);
         setPicked(false);
         setListed(true);
         setReplay(run);
       }}
       onCourse={(id, weather, pace) => {
         setPicked(true);
+        setEntrance(false);
         setListed(false);
         setCourse({ id, weather, pace });
       }}
+      onCondition={(weather, pace) => setCourse({ id, weather, pace })}
     />
   );
 }
@@ -149,16 +162,21 @@ const loadCourse = () => {
 function CourseGame({
   course: layout,
   picked,
+  entrance,
+  onEntrance,
   listed,
   cup,
   onCup,
   onNext,
   onQuit,
   onCourse,
+  onCondition,
   onReplay,
 }: {
   course: Course;
   picked: boolean;
+  entrance: boolean;
+  onEntrance: (open: boolean) => void;
   // Opens with the list of saved runs, coming back from one.
   listed: boolean;
   cup: CupRun | null;
@@ -167,6 +185,7 @@ function CourseGame({
   onQuit: () => void;
   onReplay: (run: SavedRun) => void;
   onCourse: (id: CourseId, weather: Weather, pace: Pace) => void;
+  onCondition: (weather: Weather, pace: Pace) => void;
 }) {
   // Settings come back from the last visit (#151).
   const [saved] = useState(loadSettings);
@@ -198,10 +217,11 @@ function CourseGame({
     return () => query.removeEventListener("change", change);
   }, []);
   const [perfOn] = useState(perfPanelOn);
-  // The course map (#153 phase 3), opened from the title.
   // The colour of the ski wear, earned with stamps.
   const [wear, setWear] = useState<WearId>(() => loadWear(countStamps(loadStamps())));
-  const [mapOpen, setMapOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  // The course map (#153 phase 3) on show, one for each group of courses.
+  const [map, setMap] = useState<GroupId | null>(null);
   // Who skis along (#153 phase 5).
   const [along, setAlong] = useState<RivalId[]>(saved.rivals);
   const [ghost, setGhost] = useState(saved.ghost);
@@ -217,8 +237,8 @@ function CourseGame({
   const [analysed, setAnalysed] = useState<Tape | null>(null);
   const coursePick = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (picked) coursePick.current?.focus();
-  }, [picked]);
+    if (picked && !entrance) coursePick.current?.focus();
+  }, [picked, entrance]);
   // The chosen background belongs to clear weather; the other conditions
   // bring their own sky.
   const weather = layout.weather ?? "clear";
@@ -312,9 +332,11 @@ function CourseGame({
     if (trophyFor) recordCup(trophyFor, trophyPlace);
   }, [trophyFor, trophyPlace]);
   const toTitle = () => {
+    onEntrance(false);
     home();
     choose(pick);
   };
+  const atEntrance = entrance && view.phase === "ready" && !count;
   const lessonStep: LessonStep | undefined = lessonSteps[lesson.step];
   // Card buttons (#151): the second tap of a double tap lands on whatever
   // the first one brought up in the same place (タイトルへ, then 滑走を
@@ -405,6 +427,7 @@ function CourseGame({
       data-weather={weather}
       data-pace={pace}
       data-cup={cup ? cup.id : undefined}
+      data-entrance={atEntrance}
       data-map={playing && miniMap}
       data-party={finished && Boolean(layout.pipe)}
       data-hand={padSide}
@@ -674,7 +697,28 @@ function CourseGame({
           )}
         </div>
       )}
-      {view.phase !== "skiing" && !count && (
+      {atEntrance && (
+        <Entrance
+          crystals={crystals}
+          press={card}
+          onGroup={setMap}
+          onDaily={onCourse}
+          onBook={() => setBookOpen(true)}
+          onReady={() => onEntrance(false)}
+          start={
+            <button className="wd-primary" aria-labelledby="wd-go" aria-describedby="wd-go-course" onClick={card(begin)}>
+              <span>
+                <small id="wd-go-course">
+                  {result.best ? "前回の続き" : "まずは一本"} · {layout.name}
+                </small>
+                <b id="wd-go">{pick === "free" ? "フリーライドへ" : "滑走をはじめる"}</b>
+              </span>
+              <i aria-hidden="true">↗</i>
+            </button>
+          }
+        />
+      )}
+      {view.phase !== "skiing" && !count && !atEntrance && (
         <div className="wd-overlay">
           <section className="wd-card" aria-labelledby="wd-title">
             <span className="wd-eyebrow">
@@ -770,7 +814,7 @@ function CourseGame({
                   className="wd-course-pick"
                   data-testid="wd-course-open"
                   aria-haspopup="dialog"
-                  onClick={card(() => setMapOpen(true))}
+                  onClick={card(() => setMap(groupOf(layout)))}
                 >
                   <small>
                     {layout.difficulty} · {layout.stats.km} km · {weathers[weather].label} · {paces[pace].label}
@@ -788,7 +832,7 @@ function CourseGame({
                   <b>{company(along, ghost)}</b>
                 </button>
                 </div>
-                <Today key={`${layout.id}/${weather}/${pace}/${crystals}`} course={layout} crystals={crystals} press={card} onPick={onCourse} />
+                <Today key={`${layout.id}/${weather}/${pace}/${crystals}`} course={layout} crystals={crystals} />
                 <div className="wd-modes" role="group" aria-label="モード">
                   {modes(layout).map(([m, name, note]) => (
                     <button
@@ -1122,20 +1166,31 @@ function CourseGame({
         </span>
         <span>CARVE YOUR OWN LINE</span>
       </footer>
-      {mapOpen && view.phase === "ready" && (
+      {map && view.phase === "ready" && (
         <CourseMap
+          group={map}
           current={layout.id}
           weather={weather}
           pace={pace}
+          onPick={(id, w, p) => {
+            setMap(null);
+            onCourse(id, w, p);
+          }}
+          onCondition={onCondition}
+          onCup={onCup}
+          onHome={entrance ? undefined : () => { setMap(null); onEntrance(true); }}
+          onClose={() => setMap(null)}
+        />
+      )}
+      {bookOpen && atEntrance && (
+        <Handbook
           crystals={crystals}
           wear={wear}
           onWear={(id) => {
             saveWear(id);
             setWear(id);
           }}
-          onPick={onCourse}
-          onCup={onCup}
-          onClose={() => setMapOpen(false)}
+          onClose={() => setBookOpen(false)}
         />
       )}
       {finished && unsaved && (

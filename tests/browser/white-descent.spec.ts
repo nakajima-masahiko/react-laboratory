@@ -2,7 +2,7 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import type { TestAPI } from "../../src/experiments/white-descent/use-descent";
 import { gates } from "../../src/experiments/white-descent/trial";
-import { cardPressed, pressCard } from "./white-descent-card";
+import { cardPressed, enter, openConditions, openGroup, pressCard } from "./white-descent-card";
 declare global {
   interface Window {
     __WHITE_DESCENT__?: TestAPI;
@@ -31,6 +31,7 @@ const start = async (
   await expect(game(page).locator("canvas")).toBeVisible();
   // #162 made the cross pad the default; the stick stays selectable.
   if (handle) {
+    await enter(page);
     await openSettings(page);
     await page.getByLabel("ハンドル").selectOption(handle);
   }
@@ -72,6 +73,7 @@ for (const [width, height] of sizes)
       });
       page.on("requestfailed", (r) => errors.push(r.url()));
       await page.goto("./#/experiments/white-descent");
+      await enter(page);
       // The whole start button, not a sliver, must be reachable (#150 added
       // a settings row to the start card).
       await expect(
@@ -326,6 +328,7 @@ test("a palm or the address bar does not stop the run on a tablet; what does say
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
   const steer = async () => (await snap(page)).input.steer;
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   const pad = (await page.getByTestId("cross-pad").boundingBox())!;
@@ -405,6 +408,7 @@ test("diagnostic API is isolated from UI play and supports seeded checks", async
   page,
 }) => {
   await page.goto("./?wdSeed=23#/experiments/white-descent");
+  await enter(page);
   await pressCard(page.getByRole("button", { name: "滑走をはじめる" }));
   // #151: the UI start counts 3-2-1 first.
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
@@ -438,6 +442,7 @@ test("full course sky presets, seeded おまかせ across retries, BGM and mute"
     if (e.type() === "error") errors.push(e.text());
   });
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   const sky = page.getByLabel("空", { exact: true });
   await expect(sky).toBeVisible();
   const values = await sky
@@ -491,6 +496,7 @@ test("full course camera views switch live and effects volume persists", async (
     if (e.type() === "error") errors.push(e.text());
   });
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   const view = page.getByLabel("視点");
   const canvas = slope(page);
   await expect(view).toBeVisible();
@@ -534,6 +540,7 @@ test("full course graphics quality applies live and persists over pause and retr
     if (e.type() === "error") errors.push(e.text());
   });
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   const quality = page.getByLabel("画質");
   const canvas = slope(page);
   await expect(quality).toBeVisible();
@@ -601,6 +608,7 @@ test("start counts down 3-2-1 and Escape mid-count returns to the start card", a
       ).map((c) => c.state),
     );
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   const begin = page.getByRole("button", { name: "滑走をはじめる" });
   await pressCard(begin);
   const count = page.getByTestId("wd-countdown");
@@ -636,6 +644,7 @@ test("result, personal best and settings survive a reload", async ({
   page,
 }) => {
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await expect(page.getByTestId("wd-best")).toHaveCount(0);
   await page.getByLabel("画質").selectOption("lite");
   await page.getByLabel("視点").selectOption("drone");
@@ -675,6 +684,7 @@ test("result, personal best and settings survive a reload", async ({
   await expect(page.getByTestId("wd-countdown")).toBeVisible();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   await page.reload();
+  await enter(page);
   await expect(page.getByTestId("wd-best")).toContainText(fast.toFixed(2));
   await expect(page.getByLabel("画質")).toHaveValue("lite");
   await expect(page.getByLabel("視点")).toHaveValue("drone");
@@ -689,6 +699,7 @@ test("lesson follows real key input, Free Ride keeps the best and the mode survi
   page,
 }) => {
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const lesson = page.getByTestId("wd-lesson");
   // First visit: the lesson is offered to newcomers.
   await expect(page.getByTestId("wd-mode-lesson")).toContainText("はじめての方へ");
@@ -749,6 +760,7 @@ test("lesson follows real key input, Free Ride keeps the best and the mode survi
   ).toBeNull();
   // The mode and the finished lesson come back after a reload.
   await page.reload();
+  await enter(page);
   await expect(page.getByTestId("wd-mode-free")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("wd-mode-lesson")).toContainText("操作を覚える");
   // Pause offers a way back to the title, which keeps the mode.
@@ -810,6 +822,7 @@ test("touch only: lesson, title, race through the gates, result, retry, pause an
   test.setTimeout(240_000);
   const { context, page, errors } = await phone(browser, info.project.use.baseURL);
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const cdp = await context.newCDPSession(page);
   const touch = (type: string, points: { x: number; y: number }[]) =>
     cdp.send("Input.dispatchTouchEvent", {
@@ -878,6 +891,7 @@ test("touch only: lesson, title, race through the gates, result, retry, pause an
   await pressCard(page.getByRole("button", { name: "タイトルへ" }), "tap");
   await expect(game(page)).toHaveAttribute("data-phase", "ready");
   await page.reload();
+  await enter(page);
   await expect(page.getByTestId("wd-best")).toContainText(score);
   await expect(page.getByTestId("wd-mode-lesson")).toContainText("操作を覚える");
   expect(errors).toEqual([]);
@@ -890,6 +904,7 @@ test("double taps and stray input never break the flow and it always recovers (#
   test.setTimeout(240_000);
   const { context, page, errors } = await phone(browser, info.project.use.baseURL);
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const phase = () => game(page).getAttribute("data-phase");
   const countdowns = page.getByTestId("wd-countdown");
   const doubleTap = async (name: string | RegExp) => {
@@ -1012,9 +1027,11 @@ test("performance probe: frame times, renderer counters and the ?wdPerf=1 readou
 }) => {
   // Off by default: no readout.
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await expect(page.getByRole("button", { name: "滑走をはじめる" })).toBeVisible();
   await expect(page.getByTestId("wd-perf")).toHaveCount(0);
   await page.goto("./?wdSeed=147&wdPerf=1#/experiments/white-descent");
+  await enter(page);
   const panel = page.getByTestId("wd-perf");
   await expect(panel).toBeVisible();
   // The readout never blocks the start button.
@@ -1060,6 +1077,7 @@ test("a hidden tab draws nothing and a lost WebGL context recovers (#152)", asyn
     if (m.type() === "error") errors.push(m.text());
   });
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await pressCard(page.getByRole("button", { name: "滑走をはじめる" }));
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   // Frames drawn in a stretch of wall time. Whether it draws, not how fast:
@@ -1176,6 +1194,12 @@ test("touch targets are 44 px or more and on screen in eight sizes, title and ri
     await expect(begin, `${width}x${height} start`).toBeInViewport({
       ratio: 1,
     });
+    const first = await targets(page);
+    expect(first.filter((t) => !t.inside), `${width}x${height} first screen`).toEqual([]);
+    await enter(page);
+    await expect(begin, `${width}x${height} title start`).toBeInViewport({
+      ratio: 1,
+    });
     const title = await targets(page);
     // With the settings and the touch options open, nothing shrinks either.
     await openSettings(page);
@@ -1189,6 +1213,7 @@ test("touch targets are 44 px or more and on screen in eight sizes, title and ri
     await expect(game(page)).toHaveAttribute("data-phase", "skiing");
     const ride = await targets(page);
     for (const [where, list] of [
+      ["first", first],
       ["title", title],
       ["options", options],
       ["ride", ride],
@@ -1226,6 +1251,7 @@ test("touch layout: one hand, right hand, pad size and dead zone apply and persi
   });
   const page = await context.newPage();
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await openSettings(page);
   await page.locator(".wd-touch-setup summary").tap();
   await page.getByLabel("操作の配置").selectOption("one");
@@ -1234,6 +1260,7 @@ test("touch layout: one hand, right hand, pad size and dead zone apply and persi
   await expect(page.locator(".wd-help")).toContainText("右下の十字");
   // Saved: a reload keeps all three.
   await page.reload();
+  await enter(page);
   await openSettings(page);
   await page.locator(".wd-touch-setup summary").tap();
   await expect(page.getByLabel("操作の配置")).toHaveValue("one");
@@ -1325,6 +1352,7 @@ test("the jump is a large round button that also takes near misses, without taki
     });
     const page = await context.newPage();
     await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await enter(page);
     await openSettings(page);
     await page.locator(".wd-touch-setup summary").tap();
     await page.getByLabel("操作の配置").selectOption(side);
@@ -1427,6 +1455,7 @@ test("switching apps mid-run pauses, drops a held pad and brings the sound back 
       ).map((c) => c.state),
     );
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
   await expect(game(page)).toHaveAttribute("data-phase", "skiing");
   await expect.poll(audioStates).toEqual(["running"]);
@@ -1482,6 +1511,7 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const north = page.getByTestId("wd-course-north-ridge"),
     alpine = page.getByTestId("wd-course-alpine-express"),
     open = page.getByTestId("wd-course-open");
@@ -1571,6 +1601,7 @@ test("course picker: ALPINE EXPRESS by touch, its own best and medals, the pick 
   await page.screenshot({ path: `${artifactRoot}/course-alpine-result.png` });
   // The pick and each course's best survive a reload.
   await page.reload();
+  await enter(page);
   await expect(game(page)).toHaveAttribute("data-course", "alpine-express");
   await expect(page.getByTestId("wd-best")).toContainText(fast.time.toFixed(2));
   await page.screenshot({ path: `${artifactRoot}/course-alpine-title.png` });
@@ -1597,6 +1628,7 @@ test("WHITE FOREST: the jump line through the bands for gold, the lane line clea
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-course-open").click();
   await page.getByTestId("wd-course-white-forest").click();
   await expect(game(page)).toHaveAttribute("data-course", "white-forest");
@@ -1659,6 +1691,7 @@ test("SNOW GARDEN from the course map: the wide gentle course, its alley line fo
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
@@ -1728,6 +1761,7 @@ test("FROZEN CANYON from the course map: over the crevasses for gold, round them
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
@@ -1801,6 +1835,7 @@ test("HEAVEN'S EDGE from the course map: off the kickers for gold, the broad cre
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
@@ -1878,21 +1913,29 @@ test("SECRET VALLEY from the course map: over the edge and back, the safe way do
   const oldKey = "white-descent.best.v2.secret-valley";
   await page.addInitScript(([k, v]) => (localStorage.setItem(k, v), localStorage.setItem(`${k}.1300`, v)), [oldKey, old]);
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-course-open").click();
-  // It is off the main mountain, on one of its own with its card.
-  const hidden = page.getByRole("region", { name: /裏の山/ });
-  await expect(hidden.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.secret).length);
-  await expect(page.locator(".wd-map-art .wd-map-line")).toHaveCount(6);
-  // The world tour has a drawing of its own too.
-  const world = page.getByRole("region", { name: /世界の山/ });
-  await expect(world.locator(".wd-map-line")).toHaveCount(courses.filter((c) => c.world).length);
-  await expect(world.getByTestId("wd-course-alpen-bahn")).toContainText("中級 · 1.3 km");
-  const card = hidden.getByTestId("wd-course-secret-valley");
+  // Each group of courses has a map of its own, with its drawing and cards.
+  const map = page.getByTestId("wd-map"),
+    count = (of: (c: (typeof courses)[number]) => boolean) => courses.filter(of).length;
+  await expect(map.locator(".wd-map-line")).toHaveCount(6);
+  await expect(map.locator(".wd-map-list li")).toHaveCount(count((c) => !c.secret && !c.world));
+  await page.keyboard.press("Escape");
+  await openGroup(page, "world");
+  await expect(page.getByRole("dialog", { name: "世界の山めぐり" })).toBeVisible();
+  await expect(map.locator(".wd-map-line")).toHaveCount(count((c) => Boolean(c.world)));
+  await expect(map.getByTestId("wd-course-alpen-bahn")).toContainText("スイス · 中級 · 1.3 km");
+  await page.getByRole("button", { name: "入口へもどる" }).click();
+  await page.getByTestId("wd-door-secret").click();
+  await expect(page.getByRole("dialog", { name: "裏コース" })).toBeVisible();
+  await expect(map.locator(".wd-map-line")).toHaveCount(count((c) => Boolean(c.secret)));
+  await expect(map.locator(".wd-map-list li")).toHaveCount(count((c) => Boolean(c.secret)));
+  const card = map.getByTestId("wd-course-secret-valley");
   // What it has in store, as the rides of the park.
   await expect(card).toContainText("断崖の道");
   await expect(card).toContainText("フクロウの森");
   await expect(card).toContainText("鐘の道");
-  await expect(card).toContainText("裏");
+  await expect(card).toContainText("仕掛け 8");
   await expect(card).toContainText("上級 · 1.7 km");
   await expect(card).toContainText("記録なし");
   await card.click();
@@ -1974,6 +2017,7 @@ test("SECRET VALLEY: the bells sound as the skier passes, and the signs name the
   });
   const { secretValley } = await import("../../src/experiments/white-descent/courses");
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByRole("button", { name: "滑走をはじめる" }).click();
   await expect(game(page)).toHaveAttribute("data-phase", "skiing", { timeout: 15_000 });
   const to = (z: number) =>
@@ -2011,9 +2055,10 @@ test("BEAR HOLLOW from the course map: into a bear, into a pit and out, then the
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-bear-hollow");
-  await expect(card).toContainText("裏");
+  await expect(card).toContainText("仕掛け 10");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "bear-hollow");
   // Down the points, or straight on without any, until a trap or the finish.
@@ -2068,7 +2113,8 @@ test("BEAR HOLLOW: into a mother bear or a cub between the jumps, the skier stay
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-bear-hollow");
   await expect(card).toContainText("親子グマ");
   await card.click();
@@ -2111,6 +2157,7 @@ test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const open = page.getByTestId("wd-course-open"),
     north = page.getByTestId("wd-course-north-ridge");
   const finish = () =>
@@ -2133,6 +2180,7 @@ test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best
     ["night", "ナイター"],
   ]) {
     await open.tap();
+    await openConditions(page);
     const choice = page.getByTestId(`wd-weather-${w}`);
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await choice.tap();
@@ -2163,10 +2211,12 @@ test("conditions by touch: 降雪・夕暮れ・ナイター keep their own best
   expect(times.night).not.toBe(times.clear);
   // The condition survives a reload, the background choice waits for clear.
   await page.reload();
+  await enter(page);
   await expect(game(page)).toHaveAttribute("data-weather", "night");
   await page.getByText("滑走設定", { exact: true }).first().tap();
   await expect(page.getByLabel("空", { exact: true })).toBeDisabled();
   await open.tap();
+  await openConditions(page);
   await page.getByTestId("wd-weather-clear").tap();
   await expect(north).toContainText(`${(times.clear + 39).toFixed(2)} 秒`);
   await north.tap();
@@ -2191,6 +2241,7 @@ test("AI skiers and the ghost by touch: picked, raced, ranked, kept over a reloa
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const open = page.getByTestId("wd-rivals-open"),
     others = () => page.evaluate(() => window.__WHITE_DESCENT__!.others()),
     calls = () => page.evaluate(() => window.__WHITE_DESCENT__!.perf().drawCalls);
@@ -2243,6 +2294,7 @@ test("AI skiers and the ghost by touch: picked, raced, ranked, kept over a reloa
   expect(Math.hypot(ghost.x - me.x, ghost.z - me.z)).toBeLessThan(0.1);
   // Alone in the lesson; the company and the ghost survive a reload.
   await page.reload();
+  await enter(page);
   await expect(open).toContainText("AI 3人＋ゴースト");
   await expect.poll(async () => (await others()).length).toBe(4);
   await open.tap();
@@ -2279,6 +2331,7 @@ test("Free Ride by touch: a trick is scored, a place is found, both are kept (#1
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.getByTestId("wd-mode-free").tap();
   await expect(page.getByTestId("wd-mode-free")).toContainText("技と探索");
   // Down to z holding a line, optionally with one 360 at the start of it.
@@ -2323,6 +2376,7 @@ test("Free Ride by touch: a trick is scored, a place is found, both are kept (#1
   expect(await page.getByTestId("wd-result-tricks").innerText()).toBe(best);
   // Kept over a reload: on the map, and by name on the way down.
   await page.reload();
+  await enter(page);
   await expect(page.getByTestId("wd-mode-free")).toHaveAttribute("aria-pressed", "true");
   await page.locator(".wd-picks button").first().tap();
   await expect(page.getByText("発見 1/3")).toBeVisible();
@@ -2378,6 +2432,7 @@ test("the ride's maps: gates and position on the small one, the whole course on 
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await enter(page);
     await expect(game(page).locator("canvas")).toHaveCount(1);
     const map = page.getByTestId("wd-minimap");
     await expect(map).toHaveCount(0);
@@ -2498,6 +2553,7 @@ test("the ride's maps: gates and position on the small one, the whole course on 
       await expect(game(page)).toHaveAttribute("data-phase", "skiing");
       await expect(map).toHaveCount(0);
       await page.reload();
+      await enter(page);
       await expect(page.getByLabel("滑走中の地図")).not.toBeChecked();
     }
     expect(errors).toEqual([]);
@@ -2515,6 +2571,7 @@ test("the header's snow note covers neither the title, the course's name nor the
   });
   const page = await context.newPage();
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await expect(game(page).locator("canvas")).toHaveCount(1);
   for (const [width, height] of [
     [610, 900],
@@ -2567,6 +2624,7 @@ test("the pause card's 3D map turns, gives way to the flat one, and hands its ca
     localStorage["white-descent.settings.v1"] ??= JSON.stringify({ rivals: ["fox"], mode: "free" });
   });
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const canvases = game(page).locator("canvas");
   await expect(canvases).toHaveCount(1);
   const pauseAt = async (seconds: number) => {
@@ -2602,6 +2660,7 @@ test("the pause card's 3D map turns, gives way to the flat one, and hands its ca
   await expect(canvases).toHaveCount(1);
   await expect(page.getByTestId("wd-overview").locator(".wd-rm-me")).toBeVisible();
   await page.reload();
+  await enter(page);
   await expect(canvases).toHaveCount(1);
   await pauseAt(5);
   await page.getByRole("button", { name: "3Dで見る" }).click();
@@ -2637,6 +2696,7 @@ test("the analysis of a finished race: speeds first, then against the best, on e
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("./?wdSeed=147#/experiments/white-descent");
+    await enter(page);
     await expect(game(page).locator("canvas")).toHaveCount(1);
     // Weaving down; the second run brakes between the gates 3 and 4.
     const race = (slow: boolean) =>
@@ -2764,6 +2824,7 @@ test("replay by touch: saved at the finish, kept over a reload, played, sought, 
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto("./#/experiments/white-descent");
+    await enter(page);
     await expect(game(page).locator("canvas")).toBeVisible();
     await replaysButton(page).tap();
     await expect(page.getByTestId("wd-replays-empty")).toBeVisible();
@@ -2774,6 +2835,7 @@ test("replay by touch: saved at the finish, kept over a reload, played, sought, 
     const items = page.getByTestId("wd-replay-item");
     await expect(items).toHaveCount(1);
     await page.reload();
+    await enter(page);
     await replaysButton(page).tap();
     await expect(items).toHaveCount(1);
     await page.getByRole("button", { name: /を再生$/ }).tap();
@@ -2846,6 +2908,7 @@ test("replay by keyboard, and to the end; the list keeps the game's keys out (#1
   page,
 }) => {
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   await expect(game(page).locator("canvas")).toBeVisible();
   const time = await skiThrough(page);
   await replaysButton(page).click();
@@ -2915,6 +2978,7 @@ test("a replay made into a video: the speed, part and shape asked for, the right
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   await expect(game(page).locator("canvas")).toBeVisible();
   await skiThrough(page);
   await replaysButton(page).tap();
@@ -3018,6 +3082,7 @@ test("without an encoder the page says so, and the replay goes on (#154)", async
     Reflect.deleteProperty(window, "VideoEncoder");
   });
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   await expect(game(page).locator("canvas")).toBeVisible();
   await skiThrough(page);
   await replaysButton(page).click();
@@ -3036,6 +3101,7 @@ test("replays: broken records are passed over, 50 are kept, blocked or full stor
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./#/experiments/white-descent");
+  await enter(page);
   await expect(game(page).locator("canvas")).toBeVisible();
   await skiThrough(page);
   await replaysButton(page).click();
@@ -3095,6 +3161,7 @@ test("replays: broken records are passed over, 50 are kept, blocked or full stor
     };
   });
   await page.reload();
+  await enter(page);
   await expect(game(page).locator("canvas")).toBeVisible();
   await skiThrough(page);
   await expect(page.getByText("保存できませんでした")).toBeVisible();
@@ -3113,7 +3180,8 @@ test("MIRROR LAKE: into the skating foxes, then into the hole the lord of the la
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   await page.getByTestId("wd-course-mirror-lake").click();
   await expect(game(page)).toHaveAttribute("data-course", "mirror-lake");
   const { mirrorLake } = await import("../../src/experiments/white-descent/courses");
@@ -3173,9 +3241,10 @@ test("MIRROR LAKE from the course map: a fish in the face, into a hole and out, 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-mirror-lake");
-  await expect(card).toContainText("裏");
+  await expect(card).toContainText("仕掛け 7");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "mirror-lake");
   // Down the points, or straight on without any, until a trap or the finish.
@@ -3228,9 +3297,10 @@ test("REINDEER PASS from the course map: a snowman, a reindeer, off a bridge and
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-reindeer-pass");
-  await expect(card).toContainText("裏");
+  await expect(card).toContainText("仕掛け 5");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "reindeer-pass");
   // Down the points until something happens, or to the finish.
@@ -3295,9 +3365,10 @@ test("AVALANCHE RUN from the course map: into a ball, an avalanche and an eagle,
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-avalanche-run");
-  await expect(card).toContainText("裏");
+  await expect(card).toContainText("仕掛け 5");
   await card.click();
   await expect(game(page)).toHaveAttribute("data-course", "avalanche-run");
   // Down the points until something happens, or to the finish.
@@ -3364,6 +3435,7 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   const open = page.getByTestId("wd-course-open"),
     north = page.getByTestId("wd-course-north-ridge"),
     toTitle = () => pressCard(page.getByRole("button", { name: "タイトルへ" }), "tap");
@@ -3388,6 +3460,7 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
     ["extreme", "超高速", 1.5],
   ] as const) {
     await open.tap();
+    await openConditions(page);
     const choice = page.getByTestId(`wd-pace-${p}`);
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await choice.tap();
@@ -3408,6 +3481,7 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
   }
   // It stays for the next visit, and the standard best is as it was.
   await page.reload();
+  await enter(page);
   await expect(game(page)).toHaveAttribute("data-pace", "extreme");
   // In real time the clock on screen keeps up with the one on the wall.
   await pressCard(page.getByRole("button", { name: "滑走をはじめる" }), "tap");
@@ -3442,6 +3516,7 @@ test("the pace by touch: three to pick, real times and speeds, a best for each, 
   await page.getByRole("button", { name: "閉じる" }).tap();
   await page.getByTestId("wd-replays").getByRole("button", { name: "閉じる" }).tap();
   await open.tap();
+  await openConditions(page);
   await page.getByTestId("wd-pace-standard").tap();
   await expect(north).toContainText(`${(time + 39).toFixed(2)} 秒`);
   await north.tap();
@@ -3454,7 +3529,8 @@ test("REINDEER PASS: straight on, a monkey's snowball hits and slows the skier, 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-reindeer-pass");
   await expect(card).toContainText("雪玉を投げるサル");
   await card.click();
@@ -3483,7 +3559,8 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
-  await page.getByTestId("wd-course-open").click();
+  await enter(page);
+  await openGroup(page, "secret");
   const card = page.getByTestId("wd-course-bear-hollow");
   for (const name of ["分かれ道", "大グマのジャンプ台", "木を揺するクマ", "雪玉を投げる子グマ", "じゃれ合う子グマ", "走って横切るクマ"]) await expect(card).toContainText(name);
   await card.click();
@@ -3548,12 +3625,14 @@ test("the crystals are a setting, off at first", async ({ browser }, info) => {
   });
   await page.goto("./?wdSeed=147#/experiments/white-descent");
   const box = page.getByLabel("結晶を集める"),
-    marks = page.getByTestId("wd-course-north-ridge").locator(".wd-marks i"),
+    marks = page.getByTestId("wd-stamps-north-ridge").locator(".wd-marks i"),
+    book = page.getByTestId("wd-book-open"),
     start = page.getByRole("button", { name: "滑走をはじめる" });
-  await page.getByTestId("wd-course-open").tap();
+  await book.tap();
   await expect(marks).toHaveCount(5);
   await expect(page.locator(".wd-book")).not.toContainText("結晶");
-  await page.getByTestId("wd-course-north-ridge").tap();
+  await page.getByRole("button", { name: "閉じる" }).tap();
+  await enter(page);
   await page.locator("summary", { hasText: "滑走設定" }).click();
   await expect(box).not.toBeChecked();
   await pressCard(start, "tap");
@@ -3572,14 +3651,17 @@ test("the crystals are a setting, off at first", async ({ browser }, info) => {
   await expect(page.locator(".wd-card")).not.toContainText("結晶");
   // Switched on, they are there, and the choice stays.
   await page.reload();
+  await enter(page);
   await page.locator("summary", { hasText: "滑走設定" }).click();
   await box.check();
   await page.reload();
+  await enter(page);
   await page.locator("summary", { hasText: "滑走設定" }).click();
   await expect(box).toBeChecked();
-  await page.getByTestId("wd-course-open").tap();
+  await page.reload();
+  await book.tap();
   await expect(marks).toHaveCount(6);
-  await page.getByTestId("wd-course-north-ridge").tap();
+  await page.getByRole("button", { name: "閉じる" }).tap();
   await pressCard(start, "tap");
   await expect(page.getByTestId("wd-found")).toBeVisible();
   await context.close();
@@ -3592,12 +3674,16 @@ test("the fun of a run: the run of the day, crystals and highlights on the way, 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await page.locator("summary", { hasText: "滑走設定" }).click();
   await page.getByLabel("結晶を集める").check();
-  // The run of the day: picked on the map, asked for on the title.
+  // The run of the day: picked on the first screen, asked for on the title.
   const open = page.getByTestId("wd-course-open");
   await open.tap();
+  await page.getByRole("button", { name: "入口へもどる" }).tap();
+  await page.getByTestId("wd-book-open").tap();
   await expect(page.getByTestId("wd-book-count")).toHaveText("0");
+  await page.getByRole("button", { name: "閉じる" }).tap();
   const daily = page.getByTestId("wd-daily");
   const box = (await daily.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
@@ -3607,6 +3693,7 @@ test("the fun of a run: the run of the day, crystals and highlights on the way, 
   await expect(page.getByTestId("wd-today-aim")).toBeVisible();
   // Down NORTH RIDGE through every gate and the crystals between them.
   await open.tap();
+  await openConditions(page);
   await page.getByTestId("wd-weather-clear").tap();
   await page.getByTestId("wd-pace-standard").tap();
   await page.getByTestId("wd-course-north-ridge").tap();
@@ -3647,9 +3734,9 @@ test("the fun of a run: the run of the day, crystals and highlights on the way, 
   await page.screenshot({ path: `${artifactRoot}/highlights-result.png` });
   // The stamps stay with the course, also after a reload.
   await page.reload();
-  await open.tap();
+  await page.getByTestId("wd-book-open").tap();
   await expect(page.getByTestId("wd-book-count")).not.toHaveText("0");
-  await expect(page.getByTestId("wd-course-north-ridge").locator('.wd-marks [data-done="true"]')).not.toHaveCount(0);
+  await expect(page.getByTestId("wd-stamps-north-ridge").locator('.wd-marks [data-done="true"]')).not.toHaveCount(0);
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -3661,6 +3748,7 @@ test("a grand prix: three races against the field, a retry on the way, a trophy,
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await enter(page);
   await expect(game(page)).toHaveAttribute("data-course", "north-ridge");
   const settings = () => page.evaluate(() => localStorage.getItem("white-descent.settings.v1"));
   await expect.poll(settings).not.toBeNull();
@@ -3711,4 +3799,83 @@ test("a grand prix: three races against the field, a retry on the way, a trophy,
   await expect(page.getByTestId("wd-cup-open")).not.toContainText("未挑戦");
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test("the first screen: three doors, each to its own courses, the way back, and the last course in one tap", async ({ browser }, info) => {
+  test.setTimeout(150_000);
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [568, 320],
+  ]) {
+    const at = `${width}x${height}`;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, baseURL: info.project.use.baseURL });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("./?wdSeed=147#/experiments/white-descent");
+    const home = page.getByTestId("wd-entrance"),
+      map = page.getByTestId("wd-map"),
+      back = page.getByRole("button", { name: "入口へもどる" }),
+      go = page.getByRole("button", { name: "滑走をはじめる" });
+    await expect(game(page).locator("canvas")).toBeVisible();
+    // Everything is in sight at once, and large enough to tap.
+    const list = await targets(page);
+    expect(list.filter((t) => !t.inside || t.w < 44 || t.h < 44), at).toEqual([]);
+    await expect(go, at).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `${artifactRoot}/entrance-${at}.png` });
+    for (const [group, name, course, cups] of [
+      ["open", "通常コース", "snow-garden", 2],
+      ["world", "世界の山めぐり", "snow-shrine", 1],
+      ["secret", "裏コース", "bear-hollow", 1],
+    ] as const) {
+      const door = page.getByTestId(`wd-door-${group}`);
+      await expect(door).toContainText(name);
+      await pressCard(door, "tap");
+      await expect(page.getByRole("dialog", { name })).toBeVisible();
+      await expect(map.getByTestId(`wd-course-${course}`)).toHaveCount(1);
+      await expect(map.locator(".wd-cups button")).toHaveCount(cups);
+      // Nothing of the other groups is on it.
+      for (const other of ["snow-garden", "snow-shrine", "bear-hollow"])
+        if (other !== course) await expect(map.getByTestId(`wd-course-${other}`)).toHaveCount(0);
+      const small = (await targets(page)).filter((t) => t.w < 44 || t.h < 44);
+      expect(small, `${at} ${group}`).toEqual([]);
+      await back.tap();
+      await expect(map).toHaveCount(0);
+      await expect(home).toBeVisible();
+      await expect(door).toBeFocused();
+    }
+    // A condition chosen there is kept on the way back.
+    await pressCard(page.getByTestId("wd-door-world"), "tap");
+    await openConditions(page);
+    await page.getByTestId("wd-weather-night").tap();
+    await back.tap();
+    await expect(home).toBeVisible();
+    await expect(game(page)).toHaveAttribute("data-weather", "night");
+    // Through a door to a course, and over its map back to the first screen.
+    await pressCard(page.getByTestId("wd-door-world"), "tap");
+    await page.getByTestId("wd-course-snow-shrine").tap();
+    await expect(game(page)).toHaveAttribute("data-course", "snow-shrine");
+    await expect(home).toHaveCount(0);
+    await page.getByTestId("wd-course-open").tap();
+    await expect(page.getByTestId("wd-course-snow-shrine")).toHaveAttribute("aria-pressed", "true");
+    await back.tap();
+    await expect(home).toBeVisible();
+    // The next visit starts on it with a single tap; Escape during the count
+    // comes back to where it was started.
+    await page.reload();
+    await expect(go).toContainText("SNOW SHRINE");
+    await pressCard(go, "tap");
+    await expect(home).toHaveCount(0);
+    await expect(page.getByTestId("wd-countdown")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(home).toBeVisible();
+    await pressCard(go, "tap");
+    await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+    await page.getByRole("button", { name: "一時停止" }).tap();
+    await pressCard(page.getByRole("button", { name: "タイトルへ" }), "tap");
+    await expect(page.getByTestId("wd-course-open")).toContainText("SNOW SHRINE");
+    expect(errors, at).toEqual([]);
+    await context.close();
+  }
 });

@@ -1011,15 +1011,15 @@
   font-size: 16px;
   letter-spacing: 0.08em;
 }
-.white-descent .wd-map-close {
+.white-descent :is(.wd-map-close, .wd-map-home) {
   min-width: 44px;
   min-height: 44px;
   font-size: 22px;
   line-height: 1;
 }
 .wd-map-art {
+  display: block;
   width: 100%;
-  max-height: 34vh;
   border-radius: 10px;
   background: linear-gradient(#bfe3f5, #eef7fb);
 }
@@ -1051,56 +1051,6 @@
 .wd-map-line[data-current="true"] .wd-map-run {
   stroke-width: 6;
   opacity: 1;
-}
-/* The secret courses, and those of the world tour: a drawing of their own, in the snow and sky of the
-   main drawing with the colours of the fair on it. */
-.wd-secret {
-  --wd-fair-blue: #2f6fd0;
-  --wd-fair-green: #2e9d62;
-  position: relative;
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-}
-.wd-park-art {
-  display: block;
-  width: 100%;
-  border-radius: 10px;
-  background: linear-gradient(#bfe3f5, #eef7fb);
-}
-/* The board at the gate. */
-.wd-secret h3 {
-  position: absolute;
-  top: 26px;
-  right: 10px;
-  margin: 0;
-  padding: 4px 10px 5px;
-  border: 2px solid var(--wd-white);
-  border-radius: 8px;
-  background: var(--wd-coral);
-  color: var(--wd-ink);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 1.2;
-  pointer-events: none;
-}
-.wd-secret h3 small {
-  display: block;
-  margin-top: 1px;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-/* Narrow phones: a smaller board, off the names of the courses. */
-@media (max-width: 374px) {
-  .wd-secret h3 {
-    top: 20px;
-    font-size: 13px;
-  }
-  .wd-secret h3 small {
-    display: none;
-  }
 }
 [data-paint="coral"] {
   fill: var(--wd-coral);
@@ -1202,18 +1152,6 @@
   width: 22px;
   height: 22px;
 }
-.wd-map-list mark {
-  background: var(--wd-gold);
-  color: var(--wd-night);
-}
-.wd-map-list mark {
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: var(--wd-ink);
-  color: var(--wd-snow);
-  font-size: 11px;
-}
 .wd-map-label {
   font-size: 10px;
   font-weight: 700;
@@ -1292,42 +1230,28 @@
   font-size: 11px;
   line-height: 1.5;
 }
-/* Landscape phones: the drawing beside the list. */
-@media (max-height: 500px) {
-  .wd-map-card {
-    grid-template-columns: 1fr 1fr;
+/* Landscape phones and wide screens: the drawing beside the list. */
+@media (max-height: 500px), (min-width: 900px) {
+  .wd-map[data-group] .wd-map-card {
+    width: min(1100px, 100%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
   .wd-map-card header {
     grid-column: 1 / -1;
   }
-  .wd-map-art {
-    max-height: 60vh;
-    grid-row: 2 / 4;
+  .wd-map-side {
+    position: sticky;
+    top: 60px;
   }
+}
+@media (max-height: 500px) {
   .wd-map-list {
     grid-template-columns: 1fr;
     gap: 4px;
   }
   .white-descent .wd-map-list button {
     padding: 4px 10px;
-  }
-  .wd-map-list span {
-    display: none;
-  }
-  .wd-secret {
-    display: grid;
-    grid-template-columns: 3fr 2fr;
-    align-items: center;
-  }
-  .wd-secret h3 {
-    right: calc(40% + 10px);
-  }
-  .wd-secret .wd-map-list .wd-park-rides {
-    display: flex;
-  }
-  .wd-secret .wd-park-rides > span {
-    display: inline-flex;
   }
 }
 /* #151 phase 3: the mode picker, title actions and the lesson prompt. */
@@ -2981,59 +2905,21 @@
   font-weight: 500;
 }
 /* The run of the day and the stamps, on the course map. */
-.white-descent .wd-daily {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  min-height: 44px;
-  margin: 10px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--wd-coral);
-  border-left-width: 4px;
-  border-radius: 6px;
-  background: var(--wd-white);
-  color: var(--wd-ink);
-  text-align: left;
-}
 .white-descent .wd-today {
   display: none;
   align-items: center;
   gap: 8px;
   margin: 8px 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--wd-ink);
   font-size: 13px;
-  text-align: left;
-}
-.white-descent button.wd-today {
-  min-height: 44px;
 }
 .wd-today b {
   color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
 }
 /* Only where the start button keeps its place. */
-@media (min-height: 800px) and (max-width: 600px), (min-height: 1000px) {
+@media (min-height: 640px) and (max-width: 600px), (min-height: 1000px) {
   .white-descent .wd-today {
     display: flex;
   }
-}
-@media (min-height: 640px) and (max-width: 600px) {
-  .white-descent p.wd-today {
-    display: flex;
-  }
-}
-.wd-daily small {
-  color: color-mix(in srgb, var(--wd-coral) 72%, var(--wd-ink));
-  font-size: 11px;
-  font-weight: 700;
-}
-.wd-daily b {
-  font-size: 15px;
-}
-.wd-daily span {
-  font-size: 12px;
 }
 .wd-book {
   margin: 10px 0 14px;
@@ -3082,13 +2968,13 @@
 .wd-wears button:disabled i {
   opacity: 0.35;
 }
-.wd-map-list .wd-marks {
+.wd-marks {
   display: flex;
   gap: 4px;
   opacity: 1;
   margin-top: 4px;
 }
-.wd-map-list .wd-marks i {
+.wd-marks i {
   display: grid;
   place-items: center;
   width: 19px;
@@ -3100,7 +2986,7 @@
   font-style: normal;
   line-height: 1;
 }
-.wd-map-list .wd-marks i[data-done="true"] {
+.wd-marks i[data-done="true"] {
   border-color: var(--wd-coral);
   background: var(--wd-coral);
   color: var(--wd-white);
@@ -3396,4 +3282,380 @@
   to {
     transform: rotate(120deg);
   }
+}
+/* The first screen: a door for each group of courses, over the slope. */
+.white-descent {
+  --wd-fair-blue: #2f6fd0;
+  --wd-fair-green: #2e9d62;
+}
+.wd-entrance {
+  position: absolute;
+  inset: 75px 0 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(1040px, 100%);
+  margin-inline: auto;
+  overflow: auto;
+  padding: 8px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+}
+.wd-entrance h1 {
+  margin: 0 0 auto;
+  font-size: clamp(30px, 6vw, 60px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.wd-entrance h1 em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.white-descent[data-entrance="true"] .wd-course-label {
+  display: none;
+}
+.wd-doors {
+  display: grid;
+  margin-top: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.white-descent .wd-door {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wd-white);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--wd-ink) 26%, transparent);
+  text-align: left;
+}
+.wd-door .wd-map-art {
+  grid-column: 1 / -1;
+  height: 150px;
+  border-radius: 0;
+}
+.wd-door > span {
+  padding: 10px 0 12px 14px;
+}
+.wd-door > em {
+  padding-right: 14px;
+  font-size: 12px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.wd-door b {
+  display: block;
+  font-size: 18px;
+}
+.wd-door small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.white-descent .wd-door[data-group="secret"] {
+  background: var(--wd-park);
+  color: var(--wd-white);
+}
+.wd-extras,
+.wd-again {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.white-descent :is(.wd-daily, .wd-book-open) {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--wd-white) 90%, transparent);
+  text-align: left;
+}
+.wd-extras small {
+  color: color-mix(in srgb, var(--wd-coral) 62%, var(--wd-ink));
+  font-size: 11px;
+  font-weight: 700;
+}
+.wd-extras b {
+  font-size: 13px;
+}
+.wd-extras span {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.white-descent .wd-again .wd-primary {
+  grid-area: auto;
+  min-width: 0;
+  min-height: 60px;
+  margin: 0;
+  gap: 12px;
+  padding: 8px 18px;
+  text-align: left;
+}
+.wd-again .wd-primary span {
+  min-width: 0;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.wd-again .wd-primary small {
+  display: block;
+  overflow: hidden;
+  color: var(--wd-frost);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-again .wd-primary i {
+  color: var(--wd-coral);
+  font-size: 24px;
+  font-style: normal;
+}
+.white-descent .wd-ready {
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--wd-white) 90%, transparent);
+  font-size: 13px;
+}
+@media (max-width: 600px) and (min-height: 501px) {
+  .wd-doors {
+    grid-template-columns: 1fr;
+  }
+  .wd-door .wd-map-art {
+    height: clamp(0px, calc((100dvh - 590px) / 3), 110px);
+  }
+}
+/* Too short for the drawings above the words: they stand behind the name. */
+@media (max-width: 600px) and (min-height: 501px) and (max-height: 690px) {
+  .wd-entrance {
+    gap: 8px;
+  }
+  .wd-doors {
+    gap: 8px;
+  }
+  .white-descent .wd-door {
+    grid-template-columns: 88px 1fr auto;
+    min-height: 62px;
+  }
+  .wd-door .wd-map-art {
+    grid-column: auto;
+    height: 100%;
+    min-height: 62px;
+  }
+  .wd-door > span {
+    padding: 6px 0;
+  }
+  .wd-door b {
+    font-size: 16px;
+  }
+}
+@media (max-height: 500px) {
+  .wd-entrance {
+    inset: 58px 0 22px;
+    gap: 6px;
+    padding-block: 0 4px;
+  }
+  .wd-entrance h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wd-doors {
+    gap: 8px;
+  }
+  .wd-door .wd-map-art {
+    height: clamp(26px, calc(100dvh - 254px), 110px);
+  }
+  .wd-door > span {
+    padding: 5px 0 6px 10px;
+  }
+  .wd-door > em {
+    padding-right: 10px;
+  }
+  .wd-door b {
+    font-size: 14px;
+  }
+  .wd-door small {
+    margin-top: 1px;
+    font-size: 10px;
+  }
+  .wd-extras span {
+    display: none;
+  }
+  .white-descent :is(.wd-daily, .wd-book-open) {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: center;
+    padding-block: 4px;
+  }
+  .white-descent .wd-again .wd-primary {
+    min-height: 50px;
+    padding-block: 4px;
+  }
+  .wd-again .wd-primary span {
+    font-size: 15px;
+  }
+}
+@media (max-height: 500px) and (max-width: 700px), (max-width: 350px) {
+  .wd-door > em {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .wd-entrance h1 {
+    font-size: 26px;
+  }
+  .wd-door small {
+    font-size: 11px;
+  }
+  .wd-again .wd-primary span {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
+/* The map of a group, in its own colour. */
+.wd-map-side,
+.wd-map-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.white-descent .wd-map[data-group] .wd-map-card > header {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: -12px -14px 0;
+  padding: 6px;
+  background: var(--wd-white);
+}
+.wd-map[data-group] .wd-map-card > header h2 {
+  color: inherit;
+  margin-right: auto;
+}
+.white-descent .wd-map[data-group] .wd-map-card > header button {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.wd-map-home {
+  font-size: 30px !important;
+}
+.white-descent .wd-map[data-group="world"] .wd-map-card > header {
+  background: var(--wd-world);
+  color: var(--wd-white);
+}
+.wd-map[data-group="secret"] .wd-map-card {
+  background: var(--wd-parkGround);
+}
+.white-descent .wd-map[data-group="secret"] .wd-map-card > header {
+  background: var(--wd-park);
+  color: var(--wd-white);
+}
+.white-descent .wd-map[data-group="secret"] .wd-map-list button {
+  border: 2px solid var(--wd-parkEdge);
+  border-radius: 14px;
+  background: var(--wd-parkCard);
+}
+.white-descent .wd-map[data-group="secret"] .wd-map-list button[aria-pressed="true"] {
+  border-color: var(--wd-coral);
+}
+.wd-map-list strong {
+  color: var(--wd-world);
+}
+.white-descent .wd-map[data-group] .wd-map-list button {
+  grid-template-columns: 10px 1fr auto;
+}
+.wd-map[data-group] .wd-map-list button > :not(i, .wd-gold) {
+  grid-column: 2;
+}
+.wd-map[data-group] .wd-map-list button > .wd-park-rides {
+  grid-column: 2 / 4;
+}
+.wd-map[data-group] .wd-gold {
+  grid-area: 1 / 3 / 4;
+  align-self: center;
+  opacity: 1;
+  text-align: right;
+}
+.wd-map-list .wd-gold b {
+  display: inline-block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.wd-map[data-group="open"] .wd-gold {
+  width: 74px;
+}
+.wd-map[data-group="secret"] .wd-gold {
+  grid-area: 1 / 3;
+  color: color-mix(in srgb, var(--wd-coral) 62%, var(--wd-ink));
+  font-weight: 700;
+}
+.wd-weather summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+  font-size: 13px;
+  list-style: none;
+}
+.wd-weather summary::-webkit-details-marker {
+  display: none;
+}
+.wd-weather summary b {
+  color: color-mix(in srgb, var(--wd-coral) 62%, var(--wd-ink));
+}
+.wd-weather[open] summary b {
+  visibility: hidden;
+}
+/* The notebook. */
+.wd-handbook {
+  position: relative;
+  width: min(520px, 100%);
+}
+.wd-handbook .wd-map-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  border: 0;
+  background: none;
+}
+.wd-handbook .wd-book {
+  margin: 0;
+  grid-column: 1 / -1;
+}
+.wd-handbook .wd-book h3 {
+  min-height: 34px;
+}
+.wd-handbook h4 {
+  margin: 6px 0 2px;
+  font-size: 13px;
+}
+.wd-handbook ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wd-handbook li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  border-top: 1px solid color-mix(in srgb, var(--wd-ink) 14%, transparent);
+  font-size: 13px;
+}
+.wd-handbook .wd-marks {
+  margin: 0;
 }

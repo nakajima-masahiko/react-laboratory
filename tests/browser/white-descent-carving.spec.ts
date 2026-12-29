@@ -46,6 +46,7 @@ for (const [width, height] of [
     const frames = [];
     try {
       await page.goto("./#/experiments/white-descent");
+      await page.getByTestId("wd-ready").press("Enter");
       // Phones fold the settings under 「滑走設定」 (#152).
       const box = page.locator(".wd-settings-box");
       if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open)))
@@ -187,6 +188,7 @@ test("matched candidate and camera frames at the same mid-carve tick", async ({
       `./?wdSeed=147&wdModel=${model}#/experiments/white-descent`,
     );
     await page.getByRole("button", { name: "滑走をはじめる" }).waitFor();
+    await page.getByTestId("wd-ready").press("Enter");
     if (low) await page.getByLabel("低モーション").check();
     await page.evaluate(() => window.__WHITE_DESCENT__!.clock("manual"));
     await page.getByRole("button", { name: "滑走をはじめる" }).click();
