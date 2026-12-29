@@ -1662,7 +1662,7 @@ test("SNOW GARDEN from the course map: the wide gentle course, its alley line fo
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
-  await expect(map.getByRole("button", { name: /SNOW GARDEN/ })).toContainText("初級 · 1.5 km");
+  await expect(map.locator(".wd-map-list").getByRole("button", { name: /SNOW GARDEN/ })).toContainText("初級 · 1.5 km");
   await expect(page.getByTestId("wd-course-north-ridge")).toBeFocused();
   // A line on the drawing picks its course too.
   await map.locator(".wd-map-line").nth(3).dispatchEvent("click");
@@ -1731,7 +1731,7 @@ test("FROZEN CANYON from the course map: over the crevasses for gold, round them
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
-  await expect(map.getByRole("button", { name: /FROZEN CANYON/ })).toContainText("上級 · 1.95 km");
+  await expect(map.locator(".wd-map-list").getByRole("button", { name: /FROZEN CANYON/ })).toContainText("上級 · 1.95 km");
   await expect(page.getByTestId("wd-course-north-ridge")).toBeFocused();
   // A line on the drawing picks its course too.
   await map.locator(".wd-map-line").nth(4).dispatchEvent("click");
@@ -1804,7 +1804,7 @@ test("HEAVEN'S EDGE from the course map: off the kickers for gold, the broad cre
   await page.getByTestId("wd-course-open").click();
   const map = page.getByTestId("wd-map");
   await expect(map).toBeVisible();
-  await expect(map.getByRole("button", { name: /HEAVEN'S EDGE/ })).toContainText("上級 · 2.15 km");
+  await expect(map.locator(".wd-map-list").getByRole("button", { name: /HEAVEN'S EDGE/ })).toContainText("上級 · 2.15 km");
   await expect(page.getByTestId("wd-course-north-ridge")).toBeFocused();
   // A line on the drawing picks its course too.
   await map.locator(".wd-map-line").nth(5).dispatchEvent("click");
