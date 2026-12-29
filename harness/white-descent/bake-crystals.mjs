@@ -6,11 +6,14 @@ import { writeFileSync } from "node:fs";
 import { loadCore } from "./load-core.mjs";
 const { courses, RivalRun } = loadCore();
 // Metres between two crystals, how many to a string, and about how far apart strings are.
-const GAP = 6, MANY = 6, EVERY = 75;
+const GAP = 6, MANY = 6, EVERY = 75, FIRST = 22;
 const out = {};
 for (const c of courses) {
   const run = new RivalRun("fox", c, 147), r = run.race, path = [];
   run.start();
+  // From where the player stands on the start line.
+  r.x = 0;
+  r.y = r.ground(0, 0);
   while (r.phase === "skiing") {
     run.step();
     path.push({ x: r.x, z: r.z, up: Math.max(0, r.y - r.rim(r.x, r.z)) });
@@ -26,6 +29,8 @@ for (const c of courses) {
       return [p.x, p.z, p.up].map((v) => Math.round(v * 10) / 10);
     }));
   let end = 35;
+  // The first one right after the start, where nothing else happens yet.
+  if (c.gates.every((g) => g.z - long > FIRST + long + 14)) lay(FIRST), (end = FIRST + long);
   for (const g of [...c.gates.map((g) => g.z), c.length + 5]) {
     const into = g - long,
       begin = end;

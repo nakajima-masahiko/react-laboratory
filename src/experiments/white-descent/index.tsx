@@ -748,7 +748,7 @@ function CourseGame({
                 ranking={result.ranking}
                 bells={result.bells}
                 reward={result.reward}
-                cup={cup && table && <CupTable run={cup} table={table} />}
+                cup={cup && table && <CupTable run={cup} table={table} ranking={result.ranking} />}
                 tricks={result.mode === "free" ? result.tricks : undefined}
                 found={free?.found}
               />

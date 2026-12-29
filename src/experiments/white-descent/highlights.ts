@@ -29,6 +29,8 @@ export const MOST = 5;
 export const CLOSE = 1.6;
 /** Speeds worth a word, each once a run (km/h). */
 export const MARKS = [100, 120, 140, 160];
+/** Metres before the finish where a close race is called out. */
+export const SPRINT = 200;
 const BRAVE = 11;
 const BIG = 1.35;
 
@@ -119,6 +121,7 @@ export class Highlights {
     }
     this.pick();
     this.pass();
+    this.sprint(others);
     this.overtake(others);
     const fast = r.speed * r.pace * 3.6,
       mark = MARKS.findLast((v) => fast >= v);
@@ -229,6 +232,19 @@ export class Highlights {
     for (const b of r.course.bears ?? [])
       if (passed(b.z) && r.sinceBear(b) === null && Math.abs(r.bearX(b) - r.x) < 5.5) tell(b, "クマをかわした");
   }
+  // The last stretch, when someone is close enough to fight for it.
+  private sprint(others: readonly Other[]) {
+    const r = this.race;
+    if (r.course.length - r.z > SPRINT || r.phase !== "skiing" || this.done.has("sprint")) return;
+    this.done.add("sprint");
+    const rival = others
+      .map((o) => ({ id: o.id, gap: Math.abs(o.race.z - r.z), on: o.race.phase === "skiing" }))
+      .filter((o) => o.on && o.gap < 25)
+      .sort((a, b) => a.gap - b.gap)[0];
+    if (!rival) return;
+    this.last = { text: `ラスト ${SPRINT} m！ ${rivals[rival.id].name} と競り合い`, points: 0, chain: 0, at: r.time };
+    this.chimes.push({ kind: "great", step: 0 });
+  }
   private overtake(others: readonly Other[]) {
     const r = this.race;
     for (const { id, race } of others) {
@@ -244,7 +260,8 @@ export class Highlights {
         this.chimes.push({ kind: "passed", step: 0 });
       } else {
         this.counts.overtake++;
-        this.add(POINTS.overtake, `${name} を抜いた！`);
+        const lead = others.every((o) => o.race.z < r.z);
+        this.add(POINTS.overtake, lead && others.length > 1 ? `${name} を抜いて首位！` : `${name} を抜いた！`);
         this.chimes.push({ kind: "great", step: 0 });
       }
     }

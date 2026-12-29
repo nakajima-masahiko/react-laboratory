@@ -17,6 +17,9 @@ const watched = (c, each) => {
     each?.(run.race, show);
   };
   run.start();
+  // From the player's place on the start line.
+  run.race.x = 0;
+  run.race.y = run.race.ground(0, 0);
   while (run.race.phase === "skiing" && run.race.tick < 120 * 240) run.step();
   return { r: run.race, show };
 };
@@ -49,6 +52,8 @@ test("watching changes nothing: the same run, step for step", () => {
   for (const c of courses) {
     const plain = new RivalRun("fox", c, 147);
     plain.start();
+    plain.race.x = 0;
+    plain.race.y = plain.race.ground(0, 0);
     while (plain.race.phase === "skiing") plain.step();
     assert.deepEqual(runs.get(c.id).r.snapshot(), plain.race.snapshot(), c.id);
     assert.equal(runs.get(c.id).r.time, plain.race.time, c.id);
@@ -288,4 +293,58 @@ test("each race of a cup has a star that leads the other two, and all come down"
   }
   // Without a form a rival skis as it always has.
   assert.equal(forecast("fox", northRidge, 147).score, forecast("fox", northRidge, 147, 1).score);
+});
+
+test("a cup race changes hands: a middling skier meets the others again and again, and an easy cup forgives", () => {
+  const { cups, formOf, forecast, rivalOrder, margin } = core;
+  for (const cup of cups) {
+    let changes = 0;
+    cup.courses.forEach((id, at) => {
+      const course = courses.find((c) => c.id === id), form = formOf({ id: cup.id, at });
+      // Whoever the cup is for: slower in the easy ones.
+      const me = new RivalRun("fox", course, 147, cup.field === "gentle" ? 0.85 : 1), others = rivalOrder.map((r) => new RivalRun(r, course, 147, form[r]));
+      const all = [me, ...others], front = new Map();
+      let close = 0;
+      for (const r of all) r.start();
+      while (me.race.phase === "skiing") {
+        for (const r of all) r.step();
+        close += others.some((o) => Math.abs(o.race.z - me.race.z) < 25) ? 1 : 0;
+        if (me.race.z > 60)
+          for (const o of others) {
+            const gap = o.race.z - me.race.z;
+            if (Math.abs(gap) < 2.5) continue;
+            if (front.has(o.id) && front.get(o.id) !== gap > 0) changes++;
+            front.set(o.id, gap > 0);
+          }
+      }
+      assert.ok(close > me.race.tick * 0.45, `${id} near for ${close} of ${me.race.tick}`);
+      // A run for bronze still beats somebody in the easier cups.
+      const worst = Math.max(...rivalOrder.map((r) => forecast(r, course, 147, form[r]).score));
+      if (cup.field === "gentle") assert.ok(worst > course.medals[1][1], `${id} ${worst}`);
+    });
+    assert.ok(changes >= cup.courses.length - 1, `${cup.id} ${changes}`);
+  }
+  const at = (id, score) => ({ id, name: id, score });
+  assert.deepEqual(margin([at("you", 60), at("fox", 60.25)]), { place: 1, name: "fox", gap: 0.25 });
+  assert.deepEqual(margin([at("swan", 58), at("fox", 59), at("you", 60)]), { place: 3, name: "fox", gap: 1 });
+  assert.equal(margin([at("you", 60)]), null);
+});
+
+test("the last stretch is called out once, and only with someone near", () => {
+  const { SPRINT } = core;
+  for (const [form, calls] of [[1, 1], [0.6, 0]]) {
+    const me = new RivalRun("fox", northRidge, 147, 1), other = new RivalRun("fox", northRidge, 147, form);
+    const show = new Highlights(me.race), told = [];
+    show.on = true;
+    me.race.onStep = () => {
+      other.step();
+      show.follow([other]);
+      if (show.last && /ラスト/.test(show.last.text) && told.at(-1) !== show.last) told.push(show.last);
+    };
+    other.start();
+    me.start();
+    while (me.race.phase === "skiing") me.step();
+    assert.equal(told.length, calls);
+    if (calls) assert.ok(me.race.course.length - SPRINT > 0);
+  }
 });

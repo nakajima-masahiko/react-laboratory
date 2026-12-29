@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { courseById } from "./courses";
-import { cupById, cups, lastRace, placeOf, starOf, trophy, type CupId, type CupRun, type Standing } from "./cups";
+import { cupById, cups, lastRace, margin, placeOf, starOf, trophy, type CupId, type CupRun, type Standing } from "./cups";
+import type { Ranked } from "./field";
 import { rivals } from "./rivals";
 import type { CupBook } from "./progress";
 
@@ -64,13 +65,20 @@ export function CupStrip({
 }
 
 /** The table of the cup after a race. */
-export function CupTable({ run, table }: { run: CupRun; table: readonly Standing[] }) {
+export function CupTable({ run, table, ranking }: { run: CupRun; table: readonly Standing[]; ranking: readonly Ranked[] }) {
+  const close = margin(ranking);
   const over = lastRace(run),
     place = placeOf(table),
     top = table[0].points;
   const me = table[place - 1];
   return (
     <div className="wd-cup-table" data-testid="wd-cup-table">
+      {close && (
+        <p data-testid="wd-cup-margin">
+          この一戦 <b>{close.place}位</b> · {close.name} {close.place === 1 ? "に" : "まで"} {close.gap.toFixed(2)} 秒{close.place === 1 ? "差で勝ち" : ""}
+          {close.gap < 0.5 && " · 接戦！"}
+        </p>
+      )}
       <p>
         <b>{over ? `${cupById(run.id).name} 総合${place}位` : `総合 第${run.at + 1}戦まで`}</b>
         {over && trophy(place) && (
