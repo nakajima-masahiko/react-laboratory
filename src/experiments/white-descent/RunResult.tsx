@@ -185,7 +185,7 @@ export function RunResult({
         滑走 {run.time.toFixed(2)} 秒
         {run.missed > 0 &&
           ` ＋ ゲート不通過 ${run.missed} × ${GATE_PENALTY} 秒`}
-        {reward && (
+        {reward && reward.all > 0 && (
           <>
             {" · "}
             <Flake arms={6} /> 結晶 {reward.crystals}/{reward.all}

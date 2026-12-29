@@ -15,6 +15,8 @@ export const stamps: Record<StampId, { mark: string; name: string; how: string }
   sights: { mark: "見", name: "発見", how: "フリーライドで3か所を見つける" },
 };
 export const stampOrder = Object.keys(stamps) as StampId[];
+/** The stamps to show: the one for crystals only with them on, or once earned. */
+export const shownStamps = (crystals: boolean, have: readonly StampId[] = []) => stampOrder.filter((s) => s !== "crystals" || crystals || have.includes(s));
 /** The share of a course's crystals that earns the stamp. */
 export const SHARE = 0.8;
 export const crystalGoal = (id: CourseId) => Math.ceil(crystalsOf(id).length * SHARE);
@@ -55,7 +57,8 @@ export function nextGoal(run: Done, course: Pick<Course, "id" | "medals">, have:
   return "自己ベストをさらに縮めよう";
 }
 
-// The jacket and the skis. A colour once earned stays earned.
+// The jacket and the skis. A colour once earned stays earned, and all of them
+// can be earned without a single crystal.
 export type WearId = "coral" | "sky" | "forest" | "rose" | "night" | "gold";
 export const wears: Record<WearId, { label: string; colour: string; needs: number }> = {
   coral: { label: "コーラル", colour: "#f07855", needs: 0 },
@@ -63,7 +66,7 @@ export const wears: Record<WearId, { label: string; colour: string; needs: numbe
   forest: { label: "森", colour: "#2f8f55", needs: 18 },
   rose: { label: "桜", colour: "#e8638c", needs: 36 },
   night: { label: "夜空", colour: "#2b3a78", needs: 60 },
-  gold: { label: "黄金", colour: "#e0a312", needs: 90 },
+  gold: { label: "黄金", colour: "#e0a312", needs: 75 },
 };
 export const wearOrder = Object.keys(wears) as WearId[];
 /** The next colour to earn, or null when there is none left. */

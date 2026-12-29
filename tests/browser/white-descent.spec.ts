@@ -3539,6 +3539,52 @@ test("BEAR HOLLOW: the fork on the way, snow from a shaken tree, and off the bac
   expect(errors).toEqual([]);
 });
 
+test("the crystals are a setting, off at first", async ({ browser }, info) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, baseURL: info.project.use.baseURL });
+  const page = await context.newPage();
+  // A save from before the setting reads as off.
+  await page.addInitScript(() => {
+    localStorage["white-descent.settings.v1"] ??= JSON.stringify({ course: "north-ridge" });
+  });
+  await page.goto("./?wdSeed=147#/experiments/white-descent");
+  const box = page.getByLabel("結晶を集める"),
+    marks = page.getByTestId("wd-course-north-ridge").locator(".wd-marks i"),
+    start = page.getByRole("button", { name: "滑走をはじめる" });
+  await page.getByTestId("wd-course-open").tap();
+  await expect(marks).toHaveCount(5);
+  await expect(page.locator(".wd-book")).not.toContainText("結晶");
+  await page.getByTestId("wd-course-north-ridge").tap();
+  await page.locator("summary", { hasText: "滑走設定" }).click();
+  await expect(box).not.toBeChecked();
+  await pressCard(start, "tap");
+  await expect(game(page)).toHaveAttribute("data-phase", "skiing");
+  await expect(page.getByTestId("wd-found")).toHaveCount(0);
+  await page.evaluate(() => {
+    const api = window.__WHITE_DESCENT__!;
+    api.clock("manual");
+    for (let i = 0; i < 400 && api.snapshot().phase === "skiing"; i++) {
+      api.auto(true);
+      api.step(1);
+    }
+  });
+  await expect(game(page)).toHaveAttribute("data-phase", "finished");
+  await expect(page.getByTestId("wd-goal")).toBeVisible();
+  await expect(page.locator(".wd-card")).not.toContainText("結晶");
+  // Switched on, they are there, and the choice stays.
+  await page.reload();
+  await page.locator("summary", { hasText: "滑走設定" }).click();
+  await box.check();
+  await page.reload();
+  await page.locator("summary", { hasText: "滑走設定" }).click();
+  await expect(box).toBeChecked();
+  await page.getByTestId("wd-course-open").tap();
+  await expect(marks).toHaveCount(6);
+  await page.getByTestId("wd-course-north-ridge").tap();
+  await pressCard(start, "tap");
+  await expect(page.getByTestId("wd-found")).toBeVisible();
+  await context.close();
+});
+
 test("the fun of a run: the run of the day, crystals and highlights on the way, stamps on the map", async ({ browser }, info) => {
   test.setTimeout(150_000);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: info.project.use.baseURL });
@@ -3546,6 +3592,8 @@ test("the fun of a run: the run of the day, crystals and highlights on the way, 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./?wdSeed=147#/experiments/white-descent");
+  await page.locator("summary", { hasText: "滑走設定" }).click();
+  await page.getByLabel("結晶を集める").check();
   // The run of the day: picked on the map, asked for on the title.
   const open = page.getByTestId("wd-course-open");
   await open.tap();

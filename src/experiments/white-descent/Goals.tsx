@@ -1,14 +1,14 @@
 import { useState, type MouseEvent } from "react";
 import { courseById, courses, type Course, type CourseId } from "./courses";
 import { aimText, dailyOf, dayOf, isDaily, streak } from "./daily";
-import { nextWear, stampOrder, stamps, wearOrder, wears, type StampId, type WearId } from "./goals";
+import { nextWear, shownStamps, stamps, wearOrder, wears, type StampId, type WearId } from "./goals";
 import { paces, type Pace } from "./pace";
-import { allStamps, loadDays } from "./progress";
+import { allStamps, countStamps, loadDays, type StampBook as Book } from "./progress";
 import { weathers, type Weather } from "./weather";
 
 /** The run of the day on the course map: one tap picks it. */
-export function DailyCard({ onPick }: { onPick: (id: CourseId, weather: Weather, pace: Pace) => void }) {
-  const [day] = useState(() => dailyOf(dayOf(new Date()), courses.map((c) => c.id)));
+export function DailyCard({ crystals, onPick }: { crystals: boolean; onPick: (id: CourseId, weather: Weather, pace: Pace) => void }) {
+  const [day] = useState(() => dailyOf(dayOf(new Date()), courses.map((c) => c.id), crystals));
   const [days] = useState(loadDays);
   const done = days.includes(day.date),
     row = streak(days, day.date);
@@ -33,14 +33,16 @@ export function DailyCard({ onPick }: { onPick: (id: CourseId, weather: Weather,
  */
 export function Today({
   course,
+  crystals,
   press,
   onPick,
 }: {
   course: Course;
+  crystals: boolean;
   press: (act: () => void) => (e: MouseEvent<HTMLButtonElement>) => void;
   onPick: (id: CourseId, weather: Weather, pace: Pace) => void;
 }) {
-  const [day] = useState(() => dailyOf(dayOf(new Date()), courses.map((c) => c.id)));
+  const [day] = useState(() => dailyOf(dayOf(new Date()), courses.map((c) => c.id), crystals));
   const [done] = useState(() => loadDays().includes(day.date));
   if (isDaily(day, course))
     return (
@@ -57,10 +59,11 @@ export function Today({
 }
 
 /** The stamps of one course, earned or still open. */
-export function StampRow({ have }: { have: readonly StampId[] }) {
+export function StampRow({ have, crystals }: { have: readonly StampId[]; crystals: boolean }) {
+  const list = shownStamps(crystals, have);
   return (
-    <span className="wd-marks" role="img" aria-label={`スタンプ ${have.length}/${stampOrder.length}`}>
-      {stampOrder.map((s) => (
+    <span className="wd-marks" role="img" aria-label={`スタンプ ${have.length}/${list.length}`}>
+      {list.map((s) => (
         <i key={s} data-done={have.includes(s)} title={`${stamps[s].name}: ${stamps[s].how}`}>
           {stamps[s].mark}
         </i>
@@ -70,13 +73,14 @@ export function StampRow({ have }: { have: readonly StampId[] }) {
 }
 
 /** All stamps together, and the ski wear they have brought. */
-export function StampBook({ count, wear, onWear }: { count: number; wear: WearId; onWear: (id: WearId) => void }) {
-  const next = nextWear(count);
+export function StampBook({ book, crystals, wear, onWear }: { book: Book; crystals: boolean; wear: WearId; onWear: (id: WearId) => void }) {
+  const count = countStamps(book),
+    next = nextWear(count);
   return (
     <section className="wd-book" aria-labelledby="wd-book-title">
       <h3 id="wd-book-title">
         山の手帳 <b data-testid="wd-book-count">{count}</b>
-        <small>/{allStamps} スタンプ</small>
+        <small>/{allStamps(book, crystals)} スタンプ</small>
       </h3>
       <div className="wd-wears" role="group" aria-label="ウェアの色">
         {wearOrder.map((id) => {
@@ -98,7 +102,7 @@ export function StampBook({ count, wear, onWear }: { count: number; wear: WearId
         })}
       </div>
       <p>
-        {stampOrder.map((s) => `${stamps[s].mark} ${stamps[s].name}`).join(" ／ ")}
+        {shownStamps(crystals).map((s) => `${stamps[s].mark} ${stamps[s].name}`).join(" ／ ")}
         {next && `。あと${next.needs - count}個でウェア「${next.label}」`}
       </p>
     </section>

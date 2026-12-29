@@ -49,7 +49,9 @@ export class Highlights {
   chimes: Chime[] = [];
   // How often each kind has happened, for the result card.
   counts = { close: 0, leap: 0, dodge: 0, overtake: 0 };
-  readonly crystals: readonly Crystal[];
+  // Whether there are crystals to pick up at all: a setting.
+  gather = true;
+  private readonly places: readonly Crystal[];
   private readonly race: Descent;
   private next = 0;
   private since = 0;
@@ -67,7 +69,10 @@ export class Highlights {
 
   constructor(race: Descent) {
     this.race = race;
-    this.crystals = race.trial ? [] : crystalsOf(race.course.id);
+    this.places = race.trial ? [] : crystalsOf(race.course.id);
+  }
+  get crystals(): readonly Crystal[] {
+    return this.gather ? this.places : [];
   }
   reset() {
     this.score = this.chain = this.best = 0;
@@ -138,10 +143,11 @@ export class Highlights {
     }
   }
   private pick() {
-    const r = this.race;
-    while (this.next < this.crystals.length && this.crystals[this.next].z < r.z - 2) this.next++;
-    for (let i = this.next; i < this.crystals.length && this.crystals[i].z < r.z + 1.2; i++) {
-      const c = this.crystals[i];
+    const r = this.race,
+      crystals = this.crystals;
+    while (this.next < crystals.length && crystals[this.next].z < r.z - 2) this.next++;
+    for (let i = this.next; i < crystals.length && crystals[i].z < r.z + 1.2; i++) {
+      const c = crystals[i];
       if (this.taken.has(i) || Math.abs(c.x - r.x) > PICK.across) continue;
       if (Math.abs(r.y - r.rim(r.x, r.z) - c.up) > PICK.high) continue;
       this.taken.add(i);
