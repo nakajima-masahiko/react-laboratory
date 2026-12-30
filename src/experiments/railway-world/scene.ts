@@ -10,26 +10,9 @@ import { toolkit } from './detail';
 import { morning, type Quality, levels } from './morning';
 import { town } from './coast';
 import * as T from 'three';
-import { frame, position, type Run, type Service } from './engine.ts';
+import { frame, position, type Run } from './engine.ts';
 
-const smooth = (x: number) => {
-  const u = Math.min(1, Math.max(0, x));
-  return u * u * (3 - 2 * u);
-};
-function coast(x: number) {
-  return 70 * Math.sin((Math.PI * smooth((Math.abs(x - Math.round(x / 2000) * 2000) - 190) / 810)) / 2) ** 2;
-}
-function track(x: number, up = false, loop = false, rapid = false) {
-  return (
-    coast(x) +
-    (up ? 3 : -3) -
-    (loop ? 9 * (smooth((x - 3800) / 100) - smooth((x - 4050) / 100)) : 0) -
-    (rapid ? 6 * smooth((50 - x) / 50) : 0)
-  );
-}
-function rail(s: Service, x: number) {
-  return track(x, s.up, !s.fast && !s.up, s.fast && !s.up);
-}
+import { track, rail, coast, cameraPose } from './routeGeometry';
 const metal = 0x425267,
   ivory = 0xf1ede0,
   glass = 0x183748,
@@ -504,49 +487,14 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const clear = run.signals[Math.floor(time)];
     lamp.position.y = clear ? 4.14 : 3.27;
     lamp.material.color.set(clear ? 0x35ff9c : 0xff3516);
-    const t = run.trains[train],
-      f = frame(t, time);
     for (const [i, blade] of blades.entries()) {
       const owner = run.permits[Math.floor(time)]?.[i ? 'D4050' : 'D3800'];
       const diverge = owner && !run.trains.find((k) => k.s.id === owner)?.s.fast;
       blade.rotation.y = diverge ? (i ? -0.04 : 0.04) : 0;
       blade.position.z = diverge ? -3.84 : -3.71;
     }
-    const home =
-      mode >= 4
-        ? 4000
-        : mode && !f
-          ? time < t.begin
-            ? position(t.s, 0)
-            : position(t.s, 10000)
-          : station * 2000;
-    const x = mode && mode < 4 && f ? position(t.s, f.x + f.v * (time % 1)) : home;
-    const z = mode && mode < 4 && f ? rail(t.s, x) : coast(x);
-    const dir = t.s.up ? -1 : 1;
+    const { x, z } = cameraPose(camera, run, time, station, mode, train);
     shiomi.group.visible = Math.abs(x - 4000) < 470;
-
-    if (mode === 6) {
-      camera.position.set(3932.8, 2.55, -7.86);
-      camera.lookAt(3936, 2, -10.2);
-    } else if (mode === 4) {
-      camera.position.set(3915, 2.55, -8.8);
-      camera.lookAt(3922, 2.16, -11.25);
-    } else if (mode === 5) {
-      camera.position.set(3931, 2.85, -6.1);
-      camera.lookAt(3941, 3.6, -7.8);
-    } else if (mode === 2 && f) {
-      camera.position.set(x, 2.65, z);
-      camera.lookAt(x + dir * 65, 2.2, rail(t.s, x + dir * 65));
-    } else if (mode === 1 && f) {
-      camera.position.set(x + dir * 18, 6.8, Math.max(z - 10.5, coast(x + dir * 18) - 11.8));
-      camera.lookAt(x - dir * 17, 1.7, rail(t.s, x - dir * 17));
-    } else if (mode === 3) {
-      camera.position.set(x - 104, 76, z - 76);
-      camera.lookAt(x - 30, 0, z);
-    } else {
-      camera.position.set(x - 91, 2.69, z - 7.1);
-      camera.lookAt(x, 2.15, z - 7.1);
-    }
     const base = Math.floor(x / 200) * 200;
     const range = quality < 2 ? 200 : 400;
     for (const [k, m] of tiles)
