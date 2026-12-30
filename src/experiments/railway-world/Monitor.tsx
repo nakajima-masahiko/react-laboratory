@@ -9,7 +9,7 @@ const storageKey = 'railway-benchmark-031';
 function previous() {
   try {
     const item = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-    if (item?.version === '0.3.1' && Array.isArray(item.rows)) return item as Report;
+    if (['0.3.1', '0.4'].includes(item?.version) && Array.isArray(item.rows)) return item as Report;
   } catch {
     /* Private browsing may block storage. */
   }
@@ -17,7 +17,12 @@ function previous() {
 function Results({ report, prior, close }: { report: Report; prior?: Report; close: () => void }) {
   const [message, setMessage] = useState('');
   const comparable =
-    prior && prior.width === report.width && prior.height === report.height && prior.dpr === report.dpr;
+    prior &&
+    !prior.resized &&
+    !report.resized &&
+    prior.width === report.width &&
+    prior.height === report.height &&
+    prior.dpr === report.dpr;
   async function copy() {
     try {
       await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
@@ -30,7 +35,10 @@ function Results({ report, prior, close }: { report: Report; prior?: Report; clo
     <div className="rw-report" role="dialog" aria-label="性能テスト結果">
       <button onClick={close}>閉じる</button> <b>性能テスト結果</b>
       <p>
-        推奨画質 {recommendation(report)} {report.width}×{report.height} DPR {report.dpr}
+        {report.resized
+          ? '測定中に画面サイズが変わりました。向きを固定して再測定してください。'
+          : '推奨画質 ' + recommendation(report)}{' '}
+        {report.width}×{report.height} DPR {report.dpr}
       </p>
       <div className="rw-scroll">
         <table>
@@ -38,6 +46,7 @@ function Results({ report, prior, close }: { report: Report; prior?: Report; clo
             <tr>
               {[
                 '設定',
+                '景観',
                 '場面',
                 'FPS',
                 '前回比',
@@ -55,11 +64,16 @@ function Results({ report, prior, close }: { report: Report; prior?: Report; clo
           </thead>
           <tbody>
             {report.rows.map((r) => {
-              const prev = comparable && prior.rows.find((p) => p.name === r.name && p.quality === r.quality);
+              const prev =
+                comparable &&
+                prior.rows.find(
+                  (p) => (p.period ?? '朝') === r.period && p.name === r.name && p.quality === r.quality,
+                );
               return (
-                <tr key={r.quality + r.name}>
+                <tr key={r.quality + r.period + r.name}>
                   {[
                     r.quality,
+                    r.period,
                     r.name,
                     r.fps.toFixed(1),
                     prev ? ((r.fps / prev.fps - 1) * 100).toFixed(1) + '%' : '—',
@@ -98,6 +112,7 @@ type Props = {
   playing: boolean;
 };
 export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hide, playing }: Props) {
+  const [period, setPeriod] = useState(420);
   const [target, select] = useState('current'),
     [small, fold] = useState(false),
     [status, show] = useState('準備中');
@@ -107,7 +122,7 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
   const [data, publish] = useState<ReturnType<typeof snapshot> & { times: number[] }>();
   useEffect(() => {
     if (!job || !canvas.current) return;
-    return benchmark(canvas.current, normal, job, show, (r) => {
+    return benchmark(canvas.current, normal, job, period ? [period] : [420, 1065, 1260], show, (r) => {
       setPrior(last.current);
       last.current = r;
       try {
@@ -118,7 +133,7 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
       setResult(r);
       setJob(null);
     });
-  }, [canvas, normal, job, setJob]);
+  }, [canvas, normal, job, setJob, period]);
   useEffect(() => {
     if (job || small || result) return;
     const times: number[] = [];
@@ -202,6 +217,12 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
               </div>
             </>
           )}
+          <select aria-label="測定時間帯" value={period} onChange={(e) => setPeriod(+e.target.value)}>
+            <option value={420}>朝</option>
+            <option value={1065}>夕暮れ</option>
+            <option value={1260}>夜</option>
+            <option value={0}>3時間帯比較</option>
+          </select>
           <select aria-label="測定画質" value={target} onChange={(e) => select(e.target.value)}>
             <option value="current">現在の画質</option>
             {levels.map((q) => (
