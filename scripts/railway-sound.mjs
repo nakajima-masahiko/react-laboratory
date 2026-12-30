@@ -36,6 +36,80 @@ try {
       run = simulate();
     window.lab = { path, run, scene, c };
   }, !!process.env.FILM);
+  if (process.env.WAV) {
+    const tracks = [
+      ['morning', 0, 185, 420, 420, 14],
+      ['train-arrival', 0, 263, 420, 420, 16],
+      ['rapid-pass', 0, 286, 1065, 1065, 16],
+      ['train-departure', 0, 301, 1065, 1065, 20],
+      ['night', 0, 198, 1260, 1260, 14],
+      ['controls', 0, 290, 420, 420, 6],
+      ...shots.map((shot, i) => ['scene' + i, ...shot]),
+    ];
+    for (const track of tracks) {
+      const [name] = track;
+      const result = await p.evaluate(async ([name, mode, t, a, b, d]) => {
+        const { path, run } = window.lab;
+        const { AudioEngine } = await import(path + 'audio/AudioEngine.ts');
+        const sr = 44100;
+        const c = new OfflineAudioContext(2, d * sr, sr);
+        const events = [];
+        const audio = new AudioEngine(c, run, (e) => events.push(e.text));
+        const play = audio.hits.play;
+        audio.hits.play = (key, bus, at, ...rest) => {
+          if (['lock', 'beep'].includes(key)) events.push([key, at]);
+          play(key, bus, at, ...rest);
+        };
+        for (let j = 0; j < d * 40; j++) {
+          const at = j / 40;
+          if (name === 'controls' && j === 160) audio.mix.buses.master.gain.setTargetAtTime(0, at, 0.008);
+          audio.update(
+            name === 'controls' && at >= 2 ? 200 : t + at,
+            2,
+            mode,
+            0,
+            name === 'controls' && at >= 2 ? 0 : 1,
+            a + ((b - a) * at) / d,
+            at,
+          );
+        }
+        const buffer = await c.startRendering();
+        let peak = 0;
+        const raw = new Int16Array(sr * d * 2);
+        for (let side = 0; side < 2; side++) {
+          const data = buffer.getChannelData(side);
+          for (let i = 0; i < data.length; i++) {
+            peak = Math.max(peak, Math.abs(data[i]));
+            raw[2 * i + side] = Math.round(
+              data[i] * 32767 * Math.min(1, i / 1400, (data.length - i - 1) / 1800),
+            );
+          }
+        }
+        const bytes = new Uint8Array(raw.buffer);
+        let str = '';
+        for (let i = 0; i < bytes.length; i += 8192)
+          str += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return { pcm: btoa(str), peak, events };
+      }, track);
+      if (!(result.peak > 0 && result.peak < 1)) throw Error('Invalid level ' + name);
+      const pcm = Buffer.from(result.pcm, 'base64'),
+        header = Buffer.alloc(44);
+      header.write('RIFF');
+      header.writeUInt32LE(pcm.length + 36, 4);
+      header.write('WAVEfmt ', 8);
+      header.writeUInt32LE(16, 16);
+      header.writeUInt16LE(1, 20);
+      header.writeUInt16LE(2, 22);
+      header.writeUInt32LE(44100, 24);
+      header.writeUInt32LE(176400, 28);
+      header.writeUInt16LE(4, 32);
+      header.writeUInt16LE(16, 34);
+      header.write('data', 36);
+      header.writeUInt32LE(pcm.length, 40);
+      fs.writeFileSync(dir + '/shiomi-' + name + '.wav', Buffer.concat([header, pcm]));
+      console.log(name, result.peak, result.events);
+    }
+  }
   if (process.env.FILM) {
     let index = 0;
     for (const [mode, t, a, b, d] of shots)

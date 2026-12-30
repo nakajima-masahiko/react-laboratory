@@ -9,6 +9,7 @@ import { rail } from '../routeGeometry';
 
 export class AudioEngine {
   readonly mix: ReturnType<typeof mixer>;
+  private hum: ReturnType<ReturnType<typeof mixer>['source']>;
   private hits: ReturnType<typeof impacts>;
   private station: ReturnType<typeof station>;
   private environment: ReturnType<typeof environment>;
@@ -23,8 +24,9 @@ export class AudioEngine {
     this.run = run;
     this.mix = mixer(c);
     this.announce = announce;
+    this.hum = this.mix.source('station', 'sine', 0);
     this.hits = impacts(this.mix);
-    this.station = station(this.mix, this.hits, run, announce);
+    this.station = station(this.mix, this.hits, run, this.hum, announce);
     this.environment = environment(this.mix);
   }
   reset(at = this.mix.c.currentTime) {
@@ -37,7 +39,7 @@ export class AudioEngine {
     if (run === this.run) return;
     this.reset();
     this.run = run;
-    this.station = station(this.mix, this.hits, run, this.announce);
+    this.station = station(this.mix, this.hits, run, this.hum, this.announce);
   }
   update(
     time: number,

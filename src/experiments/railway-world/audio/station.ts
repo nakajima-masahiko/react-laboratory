@@ -5,10 +5,16 @@ import type { Hits } from './impacts';
 import type { Listener } from './spatial';
 
 export type Announcement = { text: string; at: number; output: GainNode };
-export function station(m: Mixer, hits: Hits, run: Run, announce?: (message: Announcement) => void) {
+export function station(
+  m: Mixer,
+  hits: Hits,
+  run: Run,
+  hum: ReturnType<Mixer['source']>,
+  announce?: (message: Announcement) => void,
+) {
   const arrival = run.events.find((e) => e.station === 2 && e.id === '101' && e.kind === '着')!.time;
   const events = run.events.filter((e) => e.station === 2);
-  const hum = m.source('station', 'sine', 0);
+
   return (at: number, prev: number, time: number, l: Listener, rate: number) => {
     const vending = l.at(3933, -6);
     hum.set(at, 98, 0.008 / (1 + vending.d / 5), vending.pan, 180);

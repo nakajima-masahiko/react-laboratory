@@ -34,7 +34,7 @@ export function environment(m: Mixer) {
       b = weather[i];
     const k = (minute - a[0]) / (b[0] - a[0]);
     const blend = (j: number) => a[j] + (b[j] - a[j]) * k;
-    const { x, z } = l.camera.position;
+    const { z } = l.camera.position;
     const far = l.mode === 3;
     const outside = l.mode === 2 ? 0.29 : 1;
     const sea = (outside * blend(1)) / (1 + Math.abs(90 - z) / 115);

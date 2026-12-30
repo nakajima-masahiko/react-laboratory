@@ -1,3 +1,5 @@
+import { useSound } from './audio/useSound';
+import { Speaker, SoundPanel } from './SoundPanel';
 import { TrainPicker } from './TrainPicker';
 import { DayPanel, SkyLabel } from './DayPanel';
 import { wrap } from './day';
@@ -41,6 +43,9 @@ export default function Railway() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<ReturnType<typeof createScene> | null>(null);
   const run = options[key].run;
+  const [soundPanel, setSoundPanel] = useState(false);
+  const speaker = useRef<HTMLButtonElement>(null);
+  const sound = useSound(run, cursor, skyTime, station, mode, selected, playing ? rate : 0, !!tab || !!job);
   const train = run.trains[selected];
   const f = frame(train, time);
   const shownStation = mode && !f ? (time < train.begin !== train.s.up ? 0 : 5) : station;
@@ -55,9 +60,11 @@ export default function Railway() {
   }, []);
   const openBoard = useCallback(() => {
     setPanel(false);
+    setSoundPanel(false);
     setMonitor(false);
   }, []);
   function restart(scenario: Case, start: number, speed: number) {
+    sound.seek();
     setKey(scenario);
     setMode(0);
     setSelected(0);
@@ -70,13 +77,16 @@ export default function Railway() {
   useEffect(() => {
     function toggle(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        if (soundPanel) speaker.current?.focus();
         if (panel) skyButton.current?.focus();
         setHidden(false);
         setPanel(false);
+        setSoundPanel(false);
       }
       if (
         !hidden &&
         !panel &&
+        !soundPanel &&
         e.code === 'KeyP' &&
         !e.ctrlKey &&
         !e.metaKey &&
@@ -90,7 +100,7 @@ export default function Railway() {
     }
     window.addEventListener('keydown', toggle);
     return () => window.removeEventListener('keydown', toggle);
-  }, [job, tab, hidden, panel]);
+  }, [job, tab, hidden, panel, soundPanel]);
   useEffect(() => {
     if (job) return;
     if (!canvas.current!.getContext('webgl2', { antialias: true })) {
@@ -137,6 +147,7 @@ export default function Railway() {
     };
   }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
+    sound.seek();
     play(false);
     go(value);
     if (!tab) view.current?.draw(run, value, station, mode, selected, false, false, skyTime.current);
@@ -176,6 +187,7 @@ export default function Railway() {
               onClick={() => {
                 setTab(i);
                 setPanel(false);
+                setSoundPanel(false);
               }}
             >
               {s}
@@ -194,10 +206,27 @@ export default function Railway() {
             aria-pressed={monitor}
             onClick={() => {
               setPanel(false);
+              setSoundPanel(false);
               setMonitor((v) => !v);
             }}
           >
             計測
+          </button>
+        )}
+        {!tab && (
+          <button
+            ref={speaker}
+            aria-label="音響設定"
+            className="rw-speaker"
+            aria-expanded={soundPanel}
+            data-on={sound.enabled}
+            onClick={() => {
+              setMonitor(false);
+              setPanel(false);
+              setSoundPanel(!soundPanel);
+            }}
+          >
+            <Speaker on={sound.enabled} />
           </button>
         )}
         {tab ? (
@@ -211,6 +240,7 @@ export default function Railway() {
             aria-expanded={panel}
             onClick={() => {
               setMonitor(false);
+              setSoundPanel(false);
               setPanel(!panel);
             }}
           >
@@ -218,6 +248,20 @@ export default function Railway() {
           </button>
         )}
       </header>
+      {soundPanel && !tab && !job && !hidden && (
+        <SoundPanel
+          sound={sound}
+          close={() => {
+            setSoundPanel(false);
+            speaker.current?.focus();
+          }}
+        />
+      )}
+      {sound.message && !hidden && !panel && !soundPanel && !monitor && (
+        <div className="rw-caption" role="status">
+          {sound.message}
+        </div>
+      )}
       {panel && !tab && !job && !hidden && (
         <DayPanel
           minute={minute}
@@ -229,10 +273,12 @@ export default function Railway() {
           setRunning={setRunning}
           close={() => {
             setPanel(false);
+            setSoundPanel(false);
             skyButton.current?.focus();
           }}
           hide={() => {
             setPanel(false);
+            setSoundPanel(false);
             setHidden(true);
           }}
         />
@@ -357,6 +403,7 @@ export default function Railway() {
           <button
             onClick={() => {
               restart('hold', decision, 5);
+              setSoundPanel(false);
               setTab(2);
               play(false);
             }}
