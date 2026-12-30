@@ -39,6 +39,22 @@ for (const viewport of devices)
       await seek(294);
       await expect(ui).toContainText('快速の通過待ち');
       await shot('overtake');
+      const quality = ui.getByRole('combobox', { name: '描画品質' });
+      await expect(quality).toHaveValue('Auto');
+      if (colorScheme === 'light') {
+        // Each viewport changes profile while paused. Time and train must be retained.
+        const profile = { 1280: 'Ultra', 820: 'High', 390: 'Low', 844: 'Standard' }[viewport.width]!;
+        await quality.selectOption(profile);
+        await button('車両近景').click();
+        await expect(button('車両近景')).toHaveAttribute('aria-pressed', 'true');
+        await expect(quality).toHaveValue(profile);
+        await expect(ui).toContainText('07:04:54');
+        await button('駅設備').click();
+        await expect(button('駅設備')).toHaveAttribute('aria-pressed', 'true');
+        await shot('station');
+        await quality.selectOption('Auto');
+        await button('ホーム').click();
+      }
       const state = await ui.locator('footer').innerText();
       await button('5×').click();
       await button('再生').click();
