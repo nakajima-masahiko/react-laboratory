@@ -1,3 +1,4 @@
+import { daylight } from './day';
 import * as T from 'three';
 export const levels = ['Auto', 'Low', 'Standard', 'High', 'Ultra'] as const;
 export type Quality = (typeof levels)[number];
@@ -24,9 +25,10 @@ float noise(vec2 p){
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 float field(vec2 p){return .57*noise(p)+.26*noise(2.3*p)+.12*noise(5.2*p)+.05*noise(12.*p);}
-const vec3 lightDir=vec3(.927,.181,.328);
+uniform vec3 lightDir,zenith,middle,haze,cloudColor,deep,wave;uniform float minute,night,daylight,clock;
 `;
 export function morning(world: T.Scene, quality: number) {
+  const { u, values, sample, tint, fog } = daylight();
   const env = paint(512, 256, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, 256);
     for (const [i, col] of ['#548bc3', '#9bc9ef', '#fff0d0', '#7b8392', '#313849'].entries())
@@ -51,6 +53,7 @@ export function morning(world: T.Scene, quality: number) {
     new T.SphereGeometry(1500, 32, 16),
     new T.ShaderMaterial({
       side: T.BackSide,
+      uniforms: u,
       vertexShader: `
 varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:
@@ -59,25 +62,36 @@ varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatr
 varying vec3 v;
 void main(){
  vec3 n=normalize(v);float d=length(n-lightDir);
- vec3 c=mix(vec3(1.,.856,.734),vec3(.48,.735,.892),smoothstep(-.015,.32,n.y));
- c=mix(c,vec3(.137,.384,.648),smoothstep(.23,.93,n.y));
+ vec3 c=mix(haze,middle,smoothstep(-.015,.32,n.y));
+ c=mix(c,zenith,smoothstep(.23,.93,n.y));
  vec2 uv=n.xz/(max(n.y,.0)+.035);
- float cloud=smoothstep(.47,.77,field(uv*vec2(.85,2.8)+4.)+.08*noise(uv*15.));
- c=mix(c,vec3(1.,.96,.92),cloud*.63*smoothstep(.018,.27,n.y));
- c=mix(c,vec3(1.,.83,.61),.61*exp(-d*4.5));
- gl_FragColor=vec4(c+vec3(1.,.78,.43)*(.4*exp(-d*16.)+.56*(1.-smoothstep(.027,.029,d))),1.);
+ vec2 drift=.46*vec2(sin((minute-420.)*.004363323),1.-cos((minute-420.)*.004363323))+vec2(.001*(clock-294.),0.);
+ float cloud=smoothstep(.47,.77,field(uv*vec2(.85,2.8)+4.+drift)+.08*noise(uv*15.+drift));
+ float stars=0.;
+ if(daylight<.75){
+   vec2 grid=n.xy*460.+n.z*91.;
+   stars=smoothstep(.996,1.,hash(floor(grid)))*(1.-smoothstep(.05,.44,length(fract(grid)-.5)))*smoothstep(.05,.4,n.y);
+ }
+ c+=stars*.62*(1.-smoothstep(.12,.75,daylight));
+ c=mix(c,cloudColor*(.87+.18*cloud),cloud*.63*smoothstep(.018,.27,n.y));
+ vec3 radiance=mix(vec3(.57,.74,1.),mix(vec3(1.,.8,.44),vec3(1.,.57,.18),night),daylight);
+ c=mix(c,mix(haze,vec3(1.,.83,.61),.55),.61*exp(-d*4.5)*daylight);
+ float moon=(1.-smoothstep(.0,.12,daylight))*smoothstep(.06,.19,lightDir.y);
+ float disc=1.-smoothstep(.025,.029,d+moon*.01);
+ c+=radiance*((.07+.33*daylight)*exp(-d*16.)+disc*(daylight*.68+moon*.72));
+ gl_FragColor=vec4(c,1.);
 }`,
     }),
   );
   const water = new T.Mesh(
     new T.PlaneGeometry(2600, 2600),
     new T.ShaderMaterial({
-      uniforms: { clock: { value: 0 } },
+      uniforms: u,
       vertexShader: `varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader:
         noise +
         `
-uniform float clock;varying vec3 p;
+varying vec3 p;
 void main(){
  vec3 eye=normalize(p-cameraPosition);
  vec2 w=vec2(p.x*.58+p.z*.3,p.z-p.x*.32);
@@ -86,15 +100,22 @@ void main(){
  float crossWave=noise(p.xz*vec2(.38,2.6)+vec2(clock*.37,-clock*.64));
  r=mix(r,crossWave,.29);
  float horizon=exp(min(0.,eye.y)*13.);
- float glint=pow(max(0.,dot(normalize(eye.xz),normalize(lightDir.xz))),70.);
- vec3 sea=mix(vec3(.115,.39,.48),vec3(.39,.7,.748),f);
+ vec3 mirror=reflect(eye,vec3(0.,1.,0.));
+ float along=max(0.,dot(normalize(eye.xz),normalize(lightDir.xz)));
+ float glint=pow(along,90.)*exp(-abs(mirror.y-lightDir.y)*3.7);
+ glint+=pow(max(0.,dot(mirror,lightDir)),110.)*.44;
+ vec3 sea=mix(deep,wave,f);
  float shore=p.z-17.-70.*pow(sin(1.570796*smoothstep(190.,1000.,abs(mod(p.x+1000.,2000.)-1000.))),2.);
- sea+=vec3(-.034,.069,.036)*(1.-smoothstep(1.,95.,shore));
- sea=mix(sea,vec3(.88,.94,.91),.68*(1.-smoothstep(1.,6.,shore))*smoothstep(.42,.71,r));
- sea=mix(sea,vec3(.87,.856,.803),horizon);
- sea+=vec3(.21,.19,.14)*(r-.46);
- sea=mix(sea,vec3(1.,.91,.68),glint*(.37+.61*smoothstep(.36,.68,f+r*.22)));
- gl_FragColor=vec4(sea,1.);
+ sea+=vec3(-.034,.069,.036)*(1.-smoothstep(1.,95.,shore))*daylight;
+ sea=mix(sea,cloudColor,.68*(1.-smoothstep(1.,6.,shore))*smoothstep(.42,.71,r));
+ sea=mix(sea,mix(haze,middle,.21),horizon);
+ sea+=vec3(.21,.19,.14)*(r-.46)*(.35+.65*daylight);
+ vec3 shine=mix(vec3(.62,.73,.96),vec3(1.,.94,.74)-night*vec3(0.,.46,.95),daylight);
+ sea+=vec3(.86,.92,.98)*smoothstep(.78,.94,f+.15*r)*daylight*.34;
+ sea+=vec3(.32,.12,.022)*glint*night*daylight;
+ sea=mix(sea,shine,clamp(glint*(.12+.88*smoothstep(.32,.68,f+r*.22))*(.46+.54*daylight),0.,1.));
+ sea+=night*vec3(.6,.31,.12)*pow(max(0.,cos(p.x*.251+r*1.4)),16.)*exp(-.044*abs(shore))*smoothstep(.36,.63,f);
+  gl_FragColor=vec4(sea,1.);
 }`,
     }),
   );
@@ -107,7 +128,12 @@ void main(){
   sun.shadow.bias = -0.00017;
   sun.shadow.normalBias = 0.019;
   sun.shadow.radius = 2;
-  world.add(sky, water, sun, sun.target, new T.HemisphereLight(0xd0e3ff, 0xc4c1b8, 1.65));
+  const ambient = new T.HemisphereLight(0xd0e3ff, 0xc4c1b8, 1.65);
+  world.add(sky, water, sun, sun.target, ambient);
+  const mist = world.fog;
+  const ridgeColors = [0x78919b, 0xa5b2bc, 0xd2c9c4];
+  const twilight = new T.Color(0x849ffe);
+  let last = -1;
   // Three irregular ridgelines, including a low headland on the open water side.
   const ranges = new T.Group();
   world.add(ranges);
@@ -147,11 +173,31 @@ void main(){
   }
   return {
     env,
-    update(x: number, z: number, time: number, camera: T.Camera) {
+    u,
+    update(x: number, z: number, time: number, camera: T.Camera, minute: number) {
+      if (minute !== last) {
+        last = minute;
+        sample(minute);
+        sun.color.copy(tint);
+        sun.intensity = values[11];
+        ambient.intensity = values[12];
+        ambient.color.setHex(0xd0e3ff).lerp(twilight, u.night.value);
+        mist.color.copy(fog);
+        mist.density = 0.00365 + 0.002 * Math.max(0, 1 - Math.abs(minute - 300) / 100);
+        world.environmentIntensity = values[13];
+        world.environmentRotation.y = ((19.48 - values[1]) * Math.PI) / 180;
+        world.environmentRotation.z = ((values[2] - 10.43) * Math.PI) / 180;
+        const blend = Math.min(1, Math.abs(minute - 420) / 120);
+        for (let i = 0; i < 3; i++)
+          (ranges.children[i] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>).material.color
+            .setHex(ridgeColors[i])
+            .lerp(fog, blend)
+            .multiplyScalar(1 - blend * (0.76 - 0.27 * i));
+      }
       ranges.position.x = x;
       ranges.position.z = z;
       const focus = camera.position.x < x - 80 ? x - 67 : x;
-      sun.position.set(focus + 111, 21.7, z + 39);
+      sun.position.set(focus, 0, z).addScaledVector(u.lightDir.value, 120);
       sun.target.position.set(focus, 0, z);
       sky.position.copy(camera.position);
       water.position.set(x, -5, 0);

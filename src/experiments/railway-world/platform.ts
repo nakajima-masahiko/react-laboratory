@@ -105,6 +105,10 @@ export function station(kit: Kit, quality: number) {
       add(c, 4.77, z + d * 1.48, 68, 0.18, 0.14, cream);
     }
     for (let j = -6; j <= 6; j++) add(c + j * 4.9, 4.89, z, 0.069, 0.067, 5.8, iron);
+    for (const x of [c - 55.6, c + 55.6]) {
+      add(x, 3.03, z + side * 1.35, 0.11, 4, 0.11, iron);
+      add(x, 5.04, z + side * 1.35, 1.16, 0.16, 0.43, 0xffedc7, lit);
+    }
     for (const x of [c - 55.8, c + 55.8]) {
       for (let j = -2; j <= 2; j++) add(x, 1.69, z + j, 0.06, 1.29, 0.061, iron);
       for (let j = 0; j < 4; j++) add(x, 1.32 + j * 0.31, z, 0.07, 0.048, 4.34, iron);
@@ -195,10 +199,10 @@ export function station(kit: Kit, quality: number) {
   let previous = '';
   return {
     group: finish(),
-    update(run: Run, time: number, camera: T.Camera, frustum: T.Frustum, density: number) {
+    update(run: Run, time: number, camera: T.Camera, frustum: T.Frustum, density: number, minute: number) {
       people(run, time, camera, frustum, density);
-      hands[0].rotation.x = (2 * Math.PI * (time + 25200)) / 43200;
-      hands[1].rotation.x = (2 * Math.PI * time) / 3600;
+      hands[0].rotation.x = (2 * Math.PI * (minute * 60)) / 43200;
+      hands[1].rotation.x = (2 * Math.PI * minute * 60) / 3600;
       const e = run.events.find(
         (e) =>
           e.station === 2 &&
@@ -206,7 +210,9 @@ export function station(kit: Kit, quality: number) {
           e.time >= time &&
           run.trains.find((t) => t.s.id === e.id)?.s.up === false,
       );
-      const next = e ? clock(e.time).slice(0, 5) + '   普通   海浜公園' : '本日の運行終了';
+      const next = e
+        ? (minute === 420 ? clock(e.time).slice(0, 5) : '次発') + '   普通   海浜公園'
+        : '本日の運行終了';
       if (previous !== next) {
         previous = next;
         const m = board.material.map!;

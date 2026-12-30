@@ -4,6 +4,7 @@ export function shipping(kit: Kit, world: Scene) {
   const foam = new IcosahedronGeometry(0.5, 0);
   const boats = [112, 158, 257].map((z, i) => {
     const { add, finish } = kit.parts();
+    add(-2, 5, 0, 0.4, 0.39, 0.39, 0xffc889, kit.lit);
     const white = 0xeee9d6;
     add(0, 0.13, 0, 10, 1.18, 3.4, 0x244860);
     add(0, 0.74, 0, 10.3, 0.21, 3.52, white);

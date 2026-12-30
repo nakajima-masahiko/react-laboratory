@@ -54,7 +54,7 @@ export function traffic(kit: Kit, world: Scene, coast: (x: number) => number) {
             kit.wheel,
           );
         add(length * 0.5, 0.83, side * 0.62, 0.065, 0.16, 0.39, 0xffefc4, kit.lit);
-        add(-length * 0.5, 0.83, side * 0.62, 0.065, 0.16, 0.39, 0xce3527);
+        add(-length * 0.5, 0.83, side * 0.62, 0.065, 0.16, 0.39, 0xce3527, kit.lit);
       }
     }
     const model = finish();

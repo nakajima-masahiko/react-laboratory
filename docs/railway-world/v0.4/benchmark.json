@@ -1,0 +1,651 @@
+{
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "width": 392,
+  "height": 779,
+  "dpr": 1,
+  "heap": 23055965,
+  "version": "0.4",
+  "periods": [
+    420,
+    1065,
+    1260
+  ],
+  "resized": false,
+  "build": "railway-world-IoQNtDU5.js",
+  "date": "2026-12-30T10:28:39.447Z",
+  "settings": [
+    "Standard"
+  ],
+  "rows": [
+    {
+      "calls": 104,
+      "triangles": 207153.42857142858,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.6222443464656517,
+      "median": 1666.6000000000058,
+      "p95": 2049.9000000000087,
+      "p99": 2049.9000000000087,
+      "max": 2049.9000000000087,
+      "over50": 7,
+      "over100": 7,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "ホーム",
+      "start": 259,
+      "frames": 7,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 126,
+      "triangles": 223822.57142857142,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.6976975979268414,
+      "median": 1516.6000000000058,
+      "p95": 1800,
+      "p99": 1800,
+      "max": 1800,
+      "over50": 7,
+      "over100": 7,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "乗降",
+      "start": 275,
+      "frames": 7,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 162,
+      "triangles": 247367.66666666666,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.554718341761971,
+      "median": 1766.5,
+      "p95": 2216.5999999999767,
+      "p99": 2216.5999999999767,
+      "max": 2216.5999999999767,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "快速通過",
+      "start": 289,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 29.923076923076923,
+      "triangles": 105711.69230769231,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 1.164238185221339,
+      "median": 816.6000000000058,
+      "p95": 1799.9000000000233,
+      "p99": 1799.9000000000233,
+      "max": 1799.9000000000233,
+      "over50": 13,
+      "over100": 13,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "海岸線",
+      "start": 322,
+      "frames": 13,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 136.66666666666666,
+      "triangles": 157073.33333333334,
+      "geometries": 75,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.5825468950250492,
+      "median": 1416.5,
+      "p95": 2366.7000000000116,
+      "p99": 2366.7000000000116,
+      "max": 2366.7000000000116,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "追従",
+      "start": 330,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 130.83333333333334,
+      "triangles": 154527,
+      "geometries": 77,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.5113868812218729,
+      "median": 1766.5999999999767,
+      "p95": 2416.399999999994,
+      "p99": 2416.399999999994,
+      "max": 2416.399999999994,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "07:00",
+      "period": "朝",
+      "name": "俯瞰",
+      "start": 289,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 103.33333333333333,
+      "triangles": 207211.66666666666,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.5660590965696831,
+      "median": 1650,
+      "p95": 2066.5,
+      "p99": 2066.5,
+      "max": 2066.5,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "ホーム",
+      "start": 259,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 125.71428571428571,
+      "triangles": 223814,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.6491699897987573,
+      "median": 1583.1999999999825,
+      "p95": 1933.4000000000233,
+      "p99": 1933.4000000000233,
+      "max": 1933.4000000000233,
+      "over50": 7,
+      "over100": 7,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "乗降",
+      "start": 275,
+      "frames": 7,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 162.16666666666666,
+      "triangles": 247872,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.5463087737189065,
+      "median": 1766.5999999999767,
+      "p95": 2383.2999999999884,
+      "p99": 2383.2999999999884,
+      "max": 2383.2999999999884,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "快速通過",
+      "start": 289,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 29.307692307692307,
+      "triangles": 103703.07692307692,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 1.2829369387150893,
+      "median": 750,
+      "p95": 1083.2000000000116,
+      "p99": 1083.2000000000116,
+      "max": 1083.2000000000116,
+      "over50": 13,
+      "over100": 13,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "海岸線",
+      "start": 322,
+      "frames": 13,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 135.5,
+      "triangles": 160078.6,
+      "geometries": 75,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.9934235361904182,
+      "median": 1050,
+      "p95": 1099.9000000000233,
+      "p99": 1099.9000000000233,
+      "max": 1099.9000000000233,
+      "over50": 10,
+      "over100": 10,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "追従",
+      "start": 330,
+      "frames": 10,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 130.36363636363637,
+      "triangles": 154348.72727272726,
+      "geometries": 77,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 0.52,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 1.0645607719033385,
+      "median": 950,
+      "p95": 1033.4000000000233,
+      "p99": 1033.4000000000233,
+      "max": 1033.4000000000233,
+      "over50": 11,
+      "over100": 11,
+      "quality": "Standard",
+      "sceneryTime": "17:45",
+      "period": "夕暮れ",
+      "name": "俯瞰",
+      "start": 289,
+      "frames": 11,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 109.375,
+      "triangles": 211072.75,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.7028085988632092,
+      "median": 1300,
+      "p95": 1983.2999999999884,
+      "p99": 1983.2999999999884,
+      "max": 1983.2999999999884,
+      "over50": 8,
+      "over100": 8,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "ホーム",
+      "start": 259,
+      "frames": 8,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 125.57142857142857,
+      "triangles": 223745.42857142858,
+      "geometries": 61,
+      "textures": 19,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.6752650415288008,
+      "median": 1483.2999999999884,
+      "p95": 1783.1999999999534,
+      "p99": 1783.1999999999534,
+      "max": 1783.1999999999534,
+      "over50": 7,
+      "over100": 7,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "乗降",
+      "start": 275,
+      "frames": 7,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 162.33333333333334,
+      "triangles": 247872.33333333334,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.5294366793731448,
+      "median": 1949.9000000000233,
+      "p95": 2299.9000000000233,
+      "p99": 2299.9000000000233,
+      "max": 2299.9000000000233,
+      "over50": 6,
+      "over100": 6,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "快速通過",
+      "start": 289,
+      "frames": 6,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 29.583333333333332,
+      "triangles": 104076.83333333333,
+      "geometries": 71,
+      "textures": 25,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 1.1594651001004896,
+      "median": 833.4000000000233,
+      "p95": 1050,
+      "p99": 1050,
+      "max": 1050,
+      "over50": 12,
+      "over100": 12,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "海岸線",
+      "start": 322,
+      "frames": 12,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 135.33333333333334,
+      "triangles": 158969.77777777778,
+      "geometries": 75,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 1,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 0.8780830471433051,
+      "median": 1133.2999999999884,
+      "p95": 1499.9000000000233,
+      "p99": 1499.9000000000233,
+      "max": 1499.9000000000233,
+      "over50": 9,
+      "over100": 9,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "追従",
+      "start": 330,
+      "frames": 9,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    },
+    {
+      "calls": 129.36363636363637,
+      "triangles": 153402.72727272726,
+      "geometries": 77,
+      "textures": 30,
+      "resolution": "314×459",
+      "lighting": {
+        "night": 1,
+        "beams": 2,
+        "shadowSize": 1024
+      },
+      "programs": 20,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "effective": "Standard",
+      "fps": 1.0802423671056354,
+      "median": 916.5,
+      "p95": 1416.7000000000116,
+      "p99": 1416.7000000000116,
+      "max": 1416.7000000000116,
+      "over50": 11,
+      "over100": 11,
+      "quality": "Standard",
+      "sceneryTime": "21:00",
+      "period": "夜",
+      "name": "俯瞰",
+      "start": 289,
+      "frames": 11,
+      "history": [
+        {
+          "ms": 0,
+          "effective": "Standard",
+          "resolution": "314×459"
+        }
+      ]
+    }
+  ]
+}

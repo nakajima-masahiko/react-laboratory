@@ -358,3 +358,58 @@
     font-size: 14px;
   }
 }
+
+.railway .rw-day {
+  position: absolute;
+  z-index: 5;
+  top: clamp(44px, 9vh, 76px);
+  right: var(--gap);
+  width: min(440px, calc(100% - 2 * var(--gap)));
+  max-height: 75%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--shade);
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.railway .rw-day div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.railway .rw-day div + div {
+  margin-top: 10px;
+}
+.railway .rw-day button {
+  padding-inline: 6px;
+}
+.railway .rw-day input {
+  width: 100%;
+  margin: 0;
+  height: 36px;
+}
+.railway.rw-film > :is(header, footer, .rw-landscape) {
+  display: none;
+}
+.railway.rw-film canvas {
+  top: 0;
+  height: 100%;
+}
+.railway.rw-film .rw-restore {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: transparent;
+  border: none;
+}
+@media (max-width: 380px) {
+  .railway .rw-sky time {
+    font-size: 11px;
+  }
+  .railway header {
+    font-size: 11px;
+  }
+}

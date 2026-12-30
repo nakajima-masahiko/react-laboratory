@@ -1,4 +1,4 @@
-# RAILWAY WORLD ── 汐見線の朝
+# RAILWAY WORLD ── 汐見線の一日
 
 架空の沿岸都市で、追い越しを一本変えると誰の朝が変わるかを試す。教育・鑑賞用の簡略モデル。実在鉄道の運転・保安には使用できない。
 
@@ -45,3 +45,9 @@ npx playwright test tests/browser/railway-world.spec.ts
 汐見ホームで07:04:34から再生すると到着、快速の通過、閉扉、発車を順に観察できます。「車両近景」「駅設備」で細部を確認できます。画質はAuto、Low、Standard、High、Ultraから選べます。
 
 [設計](../../../docs/railway-world/v0.2/DESIGN.md) · [画像比較](../../../docs/railway-world/v0.2/VISUAL-REVIEW.md) · [計測と再現方法](../../../docs/railway-world/v0.2/PERFORMANCE.md)
+
+## v0.4 光と時間
+
+「鑑賞」の右上の「光」で24時間の景観を操作。運行は従来の朝ダイヤのまま、景観だけを固定・再生できます。「映像のみ」はタップまたはEscで解除します。
+
+[設計](../../../docs/railway-world/v0.4/DESIGN.md) · [時間帯別比較](../../../docs/railway-world/v0.4/VISUAL-REVIEW.md) · [実機計測](../../../docs/railway-world/v0.4/BENCHMARK-GUIDE.md)

@@ -1,3 +1,4 @@
+import { hhmm, presets } from './day';
 import { levels, type Quality } from './morning';
 import { createScene } from './scene';
 import type { Run } from './engine';
@@ -41,6 +42,8 @@ export function snapshot(scene: Scene) {
 type Sample = ReturnType<typeof snapshot>;
 type Row = Sample &
   ReturnType<typeof distribution> & {
+    sceneryTime: string;
+    period: string;
     quality: Quality;
     name: string;
     start: number;
@@ -52,6 +55,8 @@ export type Report = ReturnType<typeof device> & {
   build: string;
   date: string;
   settings: Quality[];
+  resized: boolean;
+  periods: number[];
   rows: Row[];
 };
 export function recommendation(report: Report) {
@@ -60,7 +65,10 @@ export function recommendation(report: Report) {
     .reverse()
     .find((q) => {
       const results = report.rows.filter((row) => row.quality === q);
-      return results.length === itinerary.length && results.every((row) => row.fps >= 30 && row.p95 <= 50);
+      return (
+        results.length === itinerary.length * report.periods.length &&
+        results.every((row) => row.fps >= 30 && row.p95 <= 50)
+      );
     });
   if (viable) return viable;
   return report.settings.includes('Low') ? 'Lowでも安定条件に未達' : 'Low から再測定';
@@ -87,7 +95,25 @@ export function serialize(report: Report) {
     'programs',
     'gpuMs',
   ] as const;
-  return [keys.join(','), ...report.rows.map((r) => keys.map((k) => r[k]).join(','))].join('\r\n');
+  const quote = (s: string) => '"' + s.replaceAll('"', '""') + '"';
+  return [
+    [...keys, 'version', 'sceneryTime', 'period', 'history', 'night', 'beams', 'shadowSize', 'resized'].join(
+      ',',
+    ),
+    ...report.rows.map((r) =>
+      [
+        ...keys.map((k) => r[k]),
+        report.version,
+        r.sceneryTime,
+        r.period,
+        quote(JSON.stringify(r.history)),
+        r.lighting.night,
+        r.lighting.beams,
+        r.lighting.shadowSize,
+        report.resized,
+      ].join(','),
+    ),
+  ].join('\r\n');
 }
 export function save(report: Report, json: boolean) {
   const type = json ? 'json' : 'csv';
@@ -109,17 +135,25 @@ export function benchmark(
   canvas: HTMLCanvasElement,
   run: Run,
   settings: Quality[],
+  periods: number[],
   progress: (s: string) => void,
   done: (report: Report) => void,
 ) {
   const report: Report = {
     ...device(),
-    version: '0.3.1',
+    version: '0.4',
+    periods,
+    resized: false,
     build: import.meta.url.split('/').pop()!,
     date: new Date().toISOString(),
     settings,
     rows: [],
   };
+  const total = periods.length * settings.length * itinerary.length;
+  function onResize() {
+    report.resized = true;
+  }
+  window.addEventListener('resize', onResize);
   let scene: Scene | undefined,
     raf = 0,
     index = 0,
@@ -144,7 +178,10 @@ export function benchmark(
       return;
     }
     const [name, start, mode] = itinerary[index % itinerary.length];
-    const quality = settings[Math.floor(index / itinerary.length)];
+    const block = Math.floor(index / itinerary.length);
+    const quality = settings[Math.floor(block / periods.length)];
+    const minute = periods[block % periods.length];
+    const period = presets.find(([m]) => m === minute)![1];
     if (!scene) scene = createScene(canvas, quality);
     if (!started) started = now;
     if (!measuredFrom && now - started >= 1200) measuredFrom = now;
@@ -152,10 +189,12 @@ export function benchmark(
     if (now - notified > 240 || !notified) {
       progress(
         quality +
+          ' ' +
+          period +
           ' · ' +
           (index + 1) +
           ' / ' +
-          settings.length * 6 +
+          total +
           ' ' +
           name +
           ' ' +
@@ -172,6 +211,8 @@ export function benchmark(
           ...previous,
           ...distribution(times),
           quality,
+          sceneryTime: hhmm(minute),
+          period,
           name,
           start,
           frames: times.length,
@@ -185,7 +226,7 @@ export function benchmark(
           scene.destroy();
           scene = undefined;
         }
-        if (index === settings.length * itinerary.length) {
+        if (index === total) {
           done(report);
           return;
         }
@@ -193,7 +234,7 @@ export function benchmark(
         return;
       }
     }
-    scene.draw(run, start + Math.max(0, elapsed) / 1000, 2, mode, 0, true, true);
+    scene.draw(run, start + Math.max(0, elapsed) / 1000, 2, mode, 0, true, true, minute);
     const current = snapshot(scene);
     if (history.at(-1)?.effective !== current.effective || history.at(-1)?.resolution !== current.resolution)
       history.push({
@@ -218,5 +259,6 @@ export function benchmark(
     cancelAnimationFrame(raf);
     scene?.destroy();
     document.removeEventListener('visibilitychange', resume);
+    window.removeEventListener('resize', onResize);
   };
 }

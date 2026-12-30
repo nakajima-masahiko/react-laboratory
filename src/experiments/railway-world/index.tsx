@@ -1,6 +1,7 @@
+import { DayPanel } from './DayPanel';
+import { wrap, hhmm } from './day';
 import { Monitor } from './Monitor';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { compare } from './compare';
 import { decision, frame, stations } from './engine';
 import { levels, type Quality } from './morning';
@@ -16,6 +17,12 @@ export default function Railway() {
   const [monitor, setMonitor] = useState(() =>
     [location.search, location.hash.split('?')[1]].some((s) => new URLSearchParams(s).get('perf') === '1'),
   );
+  const skyTime = useRef(420);
+  const [minute, showMinute] = useState(420);
+  const [speed, setSpeed] = useState(8);
+  const [running, setRunning] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [job, setJob] = useState<Quality[] | null>(null);
   const [quality, setQuality] = useState<Quality>('Auto');
   const [options] = useState(() => compare());
@@ -56,7 +63,13 @@ export default function Railway() {
   }
   useEffect(() => {
     function toggle(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setHidden(false);
+        setPanel(false);
+      }
       if (
+        !hidden &&
+        !panel &&
         e.code === 'KeyP' &&
         !e.ctrlKey &&
         !e.metaKey &&
@@ -70,7 +83,7 @@ export default function Railway() {
     }
     window.addEventListener('keydown', toggle);
     return () => window.removeEventListener('keydown', toggle);
-  }, [job, tab]);
+  }, [job, tab, hidden, panel]);
   useEffect(() => {
     if (job) return;
     if (!canvas.current!.getContext('webgl2', { antialias: true })) {
@@ -95,10 +108,15 @@ export default function Railway() {
         cursor.current = Math.min(run.time, cursor.current + delta * rate);
         if (cursor.current >= run.time) play(false);
       }
+      if (!tab && running) {
+        skyTime.current = wrap(skyTime.current + delta * speed);
+        showMinute(Math.floor(skyTime.current));
+      }
       const value = cursor.current;
       display(Math.floor(value));
-      if (tab === 0) view.current?.draw(run, value, station, mode, selected, playing);
-      if (playing && tab !== 2) id = requestAnimationFrame(draw);
+      if (tab === 0)
+        view.current?.draw(run, value, station, mode, selected, playing || running, false, skyTime.current);
+      if ((playing && tab !== 2) || (!tab && running)) id = requestAnimationFrame(draw);
     }
     function refresh() {
       cancelAnimationFrame(id);
@@ -110,15 +128,38 @@ export default function Railway() {
       cancelAnimationFrame(id);
       window.removeEventListener('resize', refresh);
     };
-  }, [quality, mode, selected, station, rate, playing, tab, run, job]);
+  }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
     play(false);
     go(value);
-    if (!tab) view.current?.draw(run, value, station, mode, selected);
+    if (!tab) view.current?.draw(run, value, station, mode, selected, false, false, skyTime.current);
+  }
+  function setMinute(m: number) {
+    setRunning(false);
+    skyTime.current = m;
+    showMinute(m);
+    if (!playing) view.current?.draw(run, cursor.current, station, mode, selected, false, false, m);
   }
   return (
-    <main className={job ? 'railway rw-testing' : 'railway'}>
+    <main className={job ? 'railway rw-testing' : hidden ? 'railway rw-film' : 'railway'}>
       <canvas ref={canvas} aria-label="汐見線 3D風景" />
+      {hidden && <button className="rw-restore" aria-label="操作を表示" onClick={() => setHidden(false)} />}
+      {panel && !tab && !job && !hidden && (
+        <DayPanel
+          minute={minute}
+          operation={clock(time)}
+          running={running}
+          speed={speed}
+          setSpeed={setSpeed}
+          setMinute={setMinute}
+          setRunning={setRunning}
+          close={() => setPanel(false)}
+          hide={() => {
+            setPanel(false);
+            setHidden(true);
+          }}
+        />
+      )}
       {monitor && !tab && !unsupported && (
         <Monitor
           canvas={canvas}
@@ -128,20 +169,24 @@ export default function Railway() {
           normal={options.normal.run}
           quality={quality}
           camera={cameras[mode]}
-          playing={playing}
+          playing={playing || running}
           hide={() => setMonitor(false)}
         />
       )}
       <header inert={!!job}>
-        <Link to="/" aria-label="ホームに戻る">
-          ←
-        </Link>
         <strong>
-          RAILWAY WORLD <small>汐見線の朝</small>
+          RAILWAY WORLD <small>汐見線の一日</small>
         </strong>
         <nav>
           {tabs.map((s, i) => (
-            <button key={s} aria-pressed={tab === i} onClick={() => setTab(i)}>
+            <button
+              key={s}
+              aria-pressed={tab === i}
+              onClick={() => {
+                setTab(i);
+                setPanel(false);
+              }}
+            >
               {s}
             </button>
           ))}
@@ -156,12 +201,29 @@ export default function Railway() {
             className="rw-settings"
             aria-label="性能モニター設定"
             aria-pressed={monitor}
-            onClick={() => setMonitor((v) => !v)}
+            onClick={() => {
+              setPanel(false);
+              setMonitor((v) => !v);
+            }}
           >
             計測
           </button>
         )}
-        <time>{clock(time)}</time>
+        {tab ? (
+          <time>{clock(time)}</time>
+        ) : (
+          <button
+            className="rw-sky"
+            aria-label="光と時間"
+            aria-expanded={panel}
+            onClick={() => {
+              setMonitor(false);
+              setPanel(!panel);
+            }}
+          >
+            光 <time>{hhmm(minute)}</time>
+          </button>
+        )}
       </header>
       {!tab ? (
         <section className="rw-landscape">
@@ -169,7 +231,10 @@ export default function Railway() {
             <b>{mode >= 4 ? '03' : mode && f ? (train.s.up ? '上' : '下') : '0' + (shownStation + 1)}</b>
             <div>
               {mode >= 4 ? '汐見' : mode && f ? label(train) : stations[shownStation]}
-              <small>{names[key]}</small>
+              <small>
+                {names[key]}
+                {minute === 420 && !running ? ' · ' + clock(time) : ''}
+              </small>
             </div>
           </div>
           {unsupported && <p>3D表示には WebGL 2 が必要です。指令・比較は利用できます。</p>}

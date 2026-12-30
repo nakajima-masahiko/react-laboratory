@@ -20,8 +20,9 @@ export function toolkit(quality: number) {
       depthWrite: false,
       envMapIntensity: 1.8,
     });
+  const cabin = new T.MeshLambertMaterial();
   const hoop = new T.TorusGeometry(0.056, 0.011, 4, 12);
-  function parts() {
+  function parts(interior = false) {
     const elements = new Map<T.Material, Map<T.BufferGeometry, { matrix: T.Matrix4; color: number }[]>>();
     const group = new T.Group();
     function add(
@@ -32,11 +33,12 @@ export function toolkit(quality: number) {
       h: number,
       d: number,
       color: number,
-      mat: T.Material = matte,
+      mat: T.Material = interior ? cabin : matte,
       geometry: T.BufferGeometry = cube,
       tilt = 0,
       yaw = 0,
     ) {
+      if (interior && mat === matte) mat = cabin;
       const shapes = elements.get(mat) ?? new Map();
       elements.set(mat, shapes);
       const entries = shapes.get(geometry) ?? [];
@@ -70,6 +72,6 @@ export function toolkit(quality: number) {
       new T.MeshBasicMaterial({ map, toneMapped: false, side: T.DoubleSide }),
     );
   }
-  return { cube, round, ball, wheel, hoop, steel, matte, glass, lit, parts, sign };
+  return { cabin, cube, round, ball, wheel, hoop, steel, matte, glass, lit, parts, sign };
 }
 export type Kit = ReturnType<typeof toolkit>;

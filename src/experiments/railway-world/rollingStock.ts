@@ -15,7 +15,7 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
   const stripe = fast ? 0xe0411d : 0x008d85;
   const { add, finish, group } = parts(),
     fine = parts(),
-    inside = parts();
+    inside = parts(true);
   add(0, 0.85, 0, 19.54, 0.42, 2.82, metal, steel, round);
   for (let k = 0; k < 18; k++) {
     const x = k - 8.5;

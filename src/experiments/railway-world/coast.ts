@@ -12,6 +12,9 @@ export type Box = (
 ) => void;
 export function town(box: Box, x: number, z: number, detail: number, leaves: Box) {
   const rng = random(x * 763);
+  box(x, 0.93, z - 20.4, 0.11, 5.95, 0.11, 0x505966);
+  box(x, 3.9, z - 21.2, 0.12, 0.1, 1.73, 0x505966);
+  box(x, 3.78, z - 22, 1.16, 0.16, 0.43, 0xffedc7);
   const iron = 0x575f68;
   box(x, -2.15, z - 24, 25, 0.22, 9, 0x595967);
   box(x, -1.99, z - 18, 25, 0.16, 3, 0xb4b0a8);
@@ -50,8 +53,10 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
     for (let floor = 0; floor < stories; floor++) {
       const y = floor * 3 - 0.46;
       for (const side of [-1, 1]) {
+        box(a + side * 2.15, y, b - 5.02, 2.85, 1.67, 0.12, 0x374957);
         box(a + side * 2.15, y, b + 5.02, 2.85, 1.67, 0.12, 0x374957);
         box(a + side * 2.15, y, b + 5.11, 0.09, 1.7, 0.09, 0xaaa49c);
+        box(a - 4.53, y, b + side * 2, 0.1, 1.38, 2, 0x445669);
         box(a + 4.53, y, b + side * 2, 0.1, 1.38, 2, 0x445669);
       }
       box(a, y - 0.98, b + 5.44, 8, 0.24, 0.95, 0xb4aca3);
