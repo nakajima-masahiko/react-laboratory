@@ -113,6 +113,37 @@ function terrain(
           );
       }
     }
+    if (district) {
+      const verge = track(x, false, true) - 6.02;
+      box(x, -0.38, verge, 5.24, 0.53, 1.09, 0x978779, ang);
+      box(x, -0.12, verge + 0.3, 5.14, 0.055, 0.26, 0x403e3e, ang);
+      for (const edge of [0.12, 0.48]) box(x, -0.07, verge + edge, 5.14, 0.12, 0.081, 0xbfb8a7, ang);
+      box(x, -1.17, z + 6, 5.21, 2.11, 0.58, 0x898481, ang);
+      box(x, -1.19, verge - 0.38, 5.17, 2.12, 0.35, 0x797875, ang);
+      box(x, 0.43, verge - 0.36, 0.064, 1.19, 0.068, metal);
+      for (const y of [0.38, 0.95]) box(x, y, verge - 0.36, 5.2, 0.044, 0.05, metal, ang);
+      if (x % 75 === 10) {
+        box(x, 0.45, verge + 0.11, 0.86, 1.06, 0.48, 0x97988e);
+        box(x, 1, verge + 0.11, 0.95, 0.08, 0.56, ivory);
+        for (let j = 0; j < 4; j++) box(x - 0.44, 0.68 + j * 0.046, verge + 0.11, 0.023, 0.017, 0.27, metal);
+      }
+      if (quality)
+        for (let j = 0; j < 10; j++) {
+          const r = Math.sin(x * 32 + j * 7);
+          const h = 0.19 + 0.14 * r;
+          box(
+            x + j * 0.46,
+            h * 0.5 - 0.13,
+            verge + 0.68 + 0.18 * r,
+            0.069,
+            h,
+            0.052,
+            j % 3 ? 0x73763b : 0xa59c50,
+            0,
+            r * 0.51,
+          );
+        }
+    }
     if (x === 1900) {
       box(x, -0.09, z, 8, 0.18, 42, 0x80817e);
       for (const side of [-1, 1]) {
@@ -206,7 +237,7 @@ function terrain(
           5.01 / Math.cos(angle),
           0.32,
           3.6,
-          0xffffff,
+          0xb7ada1,
           angle,
         );
       } else box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
@@ -214,12 +245,34 @@ function terrain(
         for (const side of [-1, 1])
           box(x + 2.5, 0.037, mid + side * 0.58, 5.1, 0.064, 0.083, 0x47423f, angle);
       }
-      const fine = quality > 0 && district && Math.abs(x - 4000) <= (quality > 1 ? 180 : 95);
+      const fine = quality > 0 && district && Math.abs(x - 4000) <= (quality > 1 ? 340 : 235);
+      if (district)
+        for (const side of [-1, 1])
+          for (let k = 0; k < 3; k++)
+            box(
+              x + 2.5,
+              -0.163 - k * 0.038,
+              mid + side * (1.79 + 0.115 * k),
+              5.14,
+              0.082,
+              0.15,
+              k === 1 ? 0x544a44 : 0x665953,
+              angle,
+            );
       const ties = fine ? 8 : quality ? 5 : 3;
       for (let j = 0; j < ties; j++) {
         const u = x + (j * 5) / ties;
-        box(u, -0.156, p(u), 0.23, 0.15, 2.64, 0x584f47, angle);
-        if (fine && quality > 1)
+        box(
+          u,
+          -0.156,
+          p(u),
+          0.23,
+          0.15,
+          2.64,
+          [0x62574d, 0x75695b, 0x574d43, 0x88766a][(Math.abs(x) + j) % 4],
+          angle,
+        );
+        if (fine)
           for (const d of [-0.87, -0.63, 0.63, 0.87])
             box(u, -0.042, p(u) + d, 0.15, 0.077, 0.097, metal, angle);
       }
@@ -356,11 +409,30 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     world.add(blade);
     return blade;
   });
-  const surface = quality >= 2 ? trackSurface() : undefined;
+  const surface = quality >= 1 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
   const sail = shipping(kit, world);
   const wind = { value: 0 };
+  const boards = kit.parts();
+  for (let km = 36; km <= 44; km++) {
+    const x = km * 100,
+      z = coast(x) + 4.81;
+    const speed = km === 41;
+    boards.add(x, 0.52, z, 0.07, 1.45, 0.071, metal);
+    const sign = kit.sign(speed ? 0.88 : 0.59, speed ? 0.5 : 0.4, (c) => {
+      c.fillStyle = speed ? '#ffc854' : '#f5efdc';
+      c.fillRect(0, 0, 768, 192);
+      c.fillStyle = '#191c21';
+      c.font = 'bold 154px sans-serif';
+      c.textAlign = 'center';
+      c.fillText(speed ? '108' : (km / 10).toFixed(1) + ' km', 384, 151);
+    });
+    sign.rotation.y = -Math.PI / 2;
+    sign.position.set(x, 1.28, z);
+    world.add(sign);
+  }
+  world.add(boards.finish());
   const shiomi = buildStation(kit, quality);
   world.add(shiomi.group);
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
