@@ -127,7 +127,9 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
     let scene: View | null = null;
     const connect = requestAnimationFrame(() => {
       scene = view.current;
-      if (!scene) return; const current=scene; publish({...snapshot(current),times:[]});
+      if (!scene) return;
+      const current = scene;
+      publish({ ...snapshot(current), times: [] });
       scene.observe((now) => {
         if (last && playing) {
           times.push(now - last);

@@ -332,7 +332,12 @@ function terrain(
   }
   const unit = mesh();
   const selectors = [spatial(unit, false)];
-  if (gravel && heads && surface) unit.add(gravel.mesh(surface.gravel), heads.mesh(surface.head));
+  if (gravel && heads && surface) {
+    const stones = gravel.mesh(surface.gravel),
+      rails = heads.mesh(surface.head);
+    stones.castShadow = rails.castShadow = false;
+    unit.add(stones, rails);
+  }
   if (start >= 3000 && start < 5000) {
     const foliage = new T.MeshLambertMaterial({ emissive: 0x0c1104 });
     foliage.onBeforeCompile = (shader) => {
@@ -467,6 +472,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   const frustum = new T.Frustum(),
     projection = new T.Matrix4();
   let initialized = false;
+  let lastShadow = -Infinity,
+    shadowMode = -1;
   const timer = gpuTimer(context);
   const gpu = extension ? String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)) : undefined;
   const auto = governor();
@@ -478,6 +485,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const view = mode + '/' + station + '/' + train;
     if (view !== lastView) {
       auto.restart();
+      lastShadow = -Infinity;
       lastView = view;
     }
     const clear = run.signals[Math.floor(time)];
@@ -593,6 +601,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       h = Math.max(1, Math.round(canvas.clientHeight * scale));
     // Reusing a paused canvas after changing quality still creates a new camera.
     if (!initialized || canvas.width !== w || canvas.height !== h) {
+      lastShadow = -Infinity;
       initialized = true;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -606,6 +615,15 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
+    // Preserve moving shadows at simulation speed, cap redundant passes on high refresh displays.
+    if (quality) {
+      renderer.shadowMap.autoUpdate = false;
+      if (!playing || shadowMode !== mode || Math.abs(time - lastShadow) >= 1 / 30) {
+        lastShadow = time;
+        shadowMode = mode;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
     if (observer || measure) timer.begin(started);
     renderer.render(world, camera);
     timer.end();

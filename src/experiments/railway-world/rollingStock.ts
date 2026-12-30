@@ -227,7 +227,8 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
     scale = new T.Vector3();
   const wheels = new T.Group();
   wheels.add(discs, paint);
-  root.add(bogies.finish(), wheels);
+  const trucks = bogies.finish();
+  root.add(trucks, wheels);
   function roll(distance: number) {
     const angle = -distance / 0.405;
     axles.forEach(([x, side], i) => {
@@ -271,6 +272,13 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
       shell.rotation.z = -0.00042 * acceleration;
       detail.visible = distance < [32, 60, 110, 180][quality] && (quality >= 2 || speed < 27);
       wheels.visible = detail.visible;
+      paint.visible = distance < 24;
+      // Small spring coils are hidden by the platform at distance.
+      if (quality > 0)
+        for (const part of trucks.children)
+          if ((part as T.Mesh).geometry === cube) part.visible = distance < 35;
+      for (const part of group.children) if (!(part instanceof T.InstancedMesh)) part.visible = distance < 85;
+
       if (wheels.visible && travel !== lastTravel) {
         roll(travel);
         lastTravel = travel;

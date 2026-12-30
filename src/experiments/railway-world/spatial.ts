@@ -19,8 +19,14 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean) {
     let limit = Infinity;
     if (foliage) {
       if (size.x < 1.1) limit = 54;
+      else if (size.x < 3 && y > 0 && i % 3 === 1) limit = 157;
     } else if (Math.abs(y + 0.042) < 0.001) limit = 48;
     else if (y < 0 && size.y < 0.1 && size.z < 0.18 && size.x > 4 && y < -0.06) limit = 85;
+    else if (Math.abs(y - 7.46) < 0.01 && size.x < 1.5 && size.y < 0.1) limit = 95;
+    else if (Math.abs(y + 0.156) < 0.001 && size.z < 3) limit = 190;
+    else if (Math.abs(y + 0.017) < 0.001 && size.x > 4) limit = 145;
+    else if (Math.abs(y + 0.163) < 0.001 && size.z < 0.16) limit = 72;
+    else if (y < 0 && size.y < 0.1 && size.z < 0.18 && size.x > 4) limit = 92;
     else if (y > 6.5 && y < 7.2 && size.x < 0.25) limit = 82;
     else if (z < -16 && minor < 0.22) limit = 98;
     else if (z < -20 && minor < 1.2 && Math.max(size.x, size.y, size.z) < 4) limit = 155;
