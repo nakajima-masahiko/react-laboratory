@@ -28,7 +28,9 @@ export function commuters(kit: Kit, world: T.Group) {
   const soft = pool(kit.ball),
     flat = pool(kit.round),
     limb = pool(new T.CapsuleGeometry(0.5, 1.9, 3, 8).scale(1, 1 / 2.9, 1));
-  const pools = [soft, flat, limb];
+  const farSoft = pool(new T.SphereGeometry(0.5, 6, 4));
+  const farLimb = pool(new T.CapsuleGeometry(0.5, 1.9, 1, 5).scale(1, 1 / 2.9, 1));
+  let distant = false;
   const tex = paint(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, '#142031ac');
@@ -42,6 +44,22 @@ export function commuters(kit: Kit, world: T.Group) {
     12,
   );
   world.add(shade);
+  const pools = [soft, flat, limb, farSoft, farLimb, shade];
+  const bounds = new T.Sphere(new T.Vector3(), 1.35);
+  // Instances share world coordinates. A fixed bound covers all platform paths.
+  for (const mesh of pools) mesh.boundingSphere = new T.Sphere(new T.Vector3(3950, 2, -8), 90);
+  const cache = Array.from({ length: 7 }, () => ({
+    stamp: NaN,
+    far: false,
+    parts: [] as { mesh: T.InstancedMesh; matrix: T.Matrix4; color: number }[],
+  }));
+  let entry = cache[0],
+    record = false,
+    partIndex = 0;
+  function emit(mesh: T.InstancedMesh, m: T.Matrix4, c: number) {
+    mesh.setMatrixAt(mesh.count, m);
+    mesh.setColorAt(mesh.count++, color.setHex(c));
+  }
   const part = new T.Object3D(),
     root = new T.Object3D(),
     color = new T.Color();
@@ -61,16 +79,33 @@ export function commuters(kit: Kit, world: T.Group) {
     part.scale.set(w, h, d);
     part.rotation.set(0, yaw, tilt, 'YXZ');
     part.updateMatrix();
-    mesh.setMatrixAt(mesh.count, part.matrix.premultiply(root.matrix));
-    mesh.setColorAt(mesh.count++, color.setHex(c));
+    if (distant) mesh = mesh === soft ? farSoft : mesh === limb ? farLimb : mesh;
+    part.matrix.premultiply(root.matrix);
+    if (record) {
+      const saved = (entry.parts[partIndex] ??= { mesh, matrix: new T.Matrix4(), color: c });
+      saved.matrix.copy(part.matrix);
+      saved.mesh = mesh;
+      partIndex++;
+    }
+    emit(mesh, part.matrix, c);
   }
   const skin = 0xe1ad88,
     ink = 0x242530,
     white = 0xf4f1de;
   const coats = [0x273448, 0xb67941, 0x927867, 0x4a6671, 0x283455, 0x993f32, 0x203752];
-  return (run: Run, time: number) => {
-    for (const mesh of [...pools, shade]) mesh.count = 0;
+  return (run: Run, time: number, camera?: T.Camera, frustum?: T.Frustum, density = 1) => {
+    for (const mesh of pools) mesh.count = 0;
     function pose(i: number, x: number, z: number, yaw: number, d = 0, motion = 0, y = 1.046) {
+      bounds.center.set(x, y + 0.89, z);
+      const distance = camera ? bounds.center.distanceTo(camera.position) : 0;
+      if (distance > 26 && frustum && !frustum.intersectsSphere(bounds)) return;
+      entry = cache[i];
+      distant = distance > (entry.far ? 38 : 44) * density;
+      entry.far = distant;
+      record = i === 0 || i === 1 || i === 2 || i === 6;
+      partIndex = 0;
+      const hz = distant ? 8 : distance > 18 * density ? 24 : 0;
+      const stamp = hz ? Math.floor(time * hz) / hz : time;
       const size = [1, 0.94, 0.91, 1.02, 0.93, 0.96, 0.99][i],
         coat = coats[i],
         hair = i === 2 ? 0xa69d92 : 0x302426;
@@ -88,6 +123,11 @@ export function commuters(kit: Kit, world: T.Group) {
       root.scale.setScalar(size);
       root.updateMatrix();
       shade.setMatrixAt(shade.count++, root.matrix);
+      if (record && hz && entry.stamp === stamp && entry.parts.length) {
+        for (const p of entry.parts) emit(p.mesh, p.matrix, p.color);
+        return;
+      }
+      entry.stamp = stamp;
       add(soft, 0, hip + 0.05, shift, 0.274, 0.32, 0.369, coat);
       add(limb, 0.008, hip + 0.296, shift, 0.265, 0.64, 0.377, coat, -0.04);
       add(soft, 0.014, hip + 0.452, shift, 0.268, 0.235, 0.48, coat);
@@ -208,10 +248,10 @@ export function commuters(kit: Kit, world: T.Group) {
         1.046 + 0.047 * ease((path - 1.93) / 0.42),
       );
     }
-    for (const mesh of [...pools, shade]) {
+    for (const mesh of pools) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
+      mesh.visible = mesh.count > 0;
     }
   };
 }

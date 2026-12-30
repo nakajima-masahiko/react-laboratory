@@ -1,3 +1,5 @@
+import { spatial } from './spatial';
+import { governor, gpuTimer } from './performance';
 import { traffic } from './traffic';
 import { shipping } from './shipping';
 import { trackSurface } from './trackSurface';
@@ -329,7 +331,13 @@ function terrain(
     }
   }
   const unit = mesh();
-  if (gravel && heads && surface) unit.add(gravel.mesh(surface.gravel), heads.mesh(surface.head));
+  const selectors = [spatial(unit, false)];
+  if (gravel && heads && surface) {
+    const stones = gravel.mesh(surface.gravel),
+      rails = heads.mesh(surface.head);
+    stones.castShadow = rails.castShadow = false;
+    unit.add(stones, rails);
+  }
   if (start >= 3000 && start < 5000) {
     const foliage = new T.MeshLambertMaterial({ emissive: 0x0c1104 });
     foliage.onBeforeCompile = (shader) => {
@@ -344,9 +352,11 @@ function terrain(
  transformed.x+=.022*sin(breeze*2.12+origin.z+position.z*3.);`,
         );
     };
-    unit.add(leaves.mesh(foliage));
+    const trees = leaves.mesh(foliage);
+    selectors.push(spatial(trees, true));
+    unit.add(trees);
   } else leaves.mesh().geometry.dispose();
-  return unit;
+  return Object.assign(unit, { selectors });
 }
 export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto') {
   const context = canvas.getContext('webgl2', { antialias: true });
@@ -459,10 +469,25 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       }
     });
   }
+  const frustum = new T.Frustum(),
+    projection = new T.Matrix4();
   let initialized = false;
-  let slowFrames = 0,
-    lastDraw = performance.now();
-  function draw(run: Run, time: number, station = 2, mode = 0, train = 0, playing = false) {
+  let lastShadow = -Infinity,
+    shadowMode = -1;
+  const timer = gpuTimer(context);
+  const gpu = extension ? String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)) : undefined;
+  const auto = governor();
+  let lastView = '',
+    factor = 1;
+  let observer: ((now: number) => void) | null = null;
+  function draw(run: Run, time: number, station = 2, mode = 0, train = 0, playing = false, measure = false) {
+    const started = performance.now();
+    const view = mode + '/' + station + '/' + train;
+    if (view !== lastView) {
+      auto.restart();
+      lastShadow = -Infinity;
+      lastView = view;
+    }
     const clear = run.signals[Math.floor(time)];
     lamp.position.y = clear ? 4.14 : 3.27;
     lamp.material.color.set(clear ? 0x35ff9c : 0xff3516);
@@ -486,8 +511,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const z = mode && mode < 4 && f ? rail(t.s, x) : coast(x);
     const dir = t.s.up ? -1 : 1;
     shiomi.group.visible = Math.abs(x - 4000) < 470;
-    if (shiomi.group.visible) shiomi.update(run, time);
-    if (mode === 4) {
+
+    if (mode === 6) {
+      camera.position.set(3932.8, 2.55, -7.86);
+      camera.lookAt(3936, 2, -10.2);
+    } else if (mode === 4) {
       camera.position.set(3915, 2.55, -8.8);
       camera.lookAt(3922, 2.16, -11.25);
     } else if (mode === 5) {
@@ -567,31 +595,57 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         );
       });
     }
-    // Limit fill cost during playback on slow GPUs, keep full resolution when paused.
-    const scale = playing
-      ? setting === 'Auto' && slowFrames >= 5
-        ? software
-          ? 0.55
-          : 0.66
-        : [0.58, 0.8, 1, 1.2][quality]
-      : 1;
-    const w = Math.round(canvas.clientWidth * scale),
-      h = Math.round(canvas.clientHeight * scale);
-    const now = performance.now();
-    if (playing) slowFrames = Math.max(0, Math.min(10, slowFrames + (now - lastDraw > 45 ? 1 : -0.2)));
-    lastDraw = now;
+    factor = setting === 'Auto' ? auto.step(started, playing) : 1;
+    const baseScale = [0.58, 0.8, 1, 1.2][quality];
+    const scale = playing ? Math.max(0.48, baseScale * factor) : 1;
+    if (!playing) factor = 1;
+    else if (scale === 0.48) factor = Math.round((scale / baseScale) * 1000) / 1000;
+    const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
+      h = Math.max(1, Math.round(canvas.clientHeight * scale));
     // Reusing a paused canvas after changing quality still creates a new camera.
     if (!initialized || canvas.width !== w || canvas.height !== h) {
+      lastShadow = -Infinity;
       initialized = true;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.fov = Math.max(53, Math.min(98, 62 / camera.aspect));
       camera.updateProjectionMatrix();
     }
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
+    if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density);
+    for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
+    // Preserve moving shadows at simulation speed, cap redundant passes on high refresh displays.
+    if (quality) {
+      renderer.shadowMap.autoUpdate = false;
+      if (!playing || shadowMode !== mode || Math.abs(time - lastShadow) >= 1 / 30) {
+        lastShadow = time;
+        shadowMode = mode;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
+    if (observer || measure) timer.begin(started);
     renderer.render(world, camera);
+    timer.end();
+    observer?.(started);
   }
   return {
     draw,
+    observe(callback: typeof observer) {
+      observer = callback;
+      if (!callback) timer.dispose();
+    },
+    info() {
+      return {
+        programs: renderer.info.programs?.length ?? 0,
+        gpu,
+        gpuMs: timer.read(),
+        effective: levels[quality + 1] + (factor === 1 ? '' : ' ×' + factor),
+      };
+    },
     stats() {
       const { render, memory } = renderer.info;
       return [
@@ -604,6 +658,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       ];
     },
     destroy() {
+      timer.dispose();
       world.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();
         if (o instanceof T.Mesh) {

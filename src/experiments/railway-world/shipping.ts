@@ -1,6 +1,7 @@
 import type { Kit } from './detail';
-import type { Scene } from 'three';
+import { type Scene, IcosahedronGeometry } from 'three';
 export function shipping(kit: Kit, world: Scene) {
+  const foam = new IcosahedronGeometry(0.5, 0);
   const boats = [112, 158, 257].map((z, i) => {
     const { add, finish } = kit.parts();
     const white = 0xeee9d6;
@@ -21,7 +22,7 @@ export function shipping(kit: Kit, world: Scene) {
           0.44 + 0.41 * Math.sin(j * 8) ** 2,
           j % 3 ? 0xaad4cf : 0xe3eee7,
           kit.matte,
-          kit.ball,
+          foam,
           0,
           side * 0.27,
         );
