@@ -83,9 +83,14 @@ void main(){
  vec2 w=vec2(p.x*.58+p.z*.3,p.z-p.x*.32);
  float f=field(w*vec2(2.4,.42)+vec2(.43,.09)*clock);
  float r=noise(w*vec2(7.,.85)-clock*.56);
+ float crossWave=noise(p.xz*vec2(.38,2.6)+vec2(clock*.37,-clock*.64));
+ r=mix(r,crossWave,.29);
  float horizon=exp(min(0.,eye.y)*13.);
  float glint=pow(max(0.,dot(normalize(eye.xz),normalize(lightDir.xz))),70.);
  vec3 sea=mix(vec3(.115,.39,.48),vec3(.39,.7,.748),f);
+ float shore=p.z-17.-70.*pow(sin(1.570796*smoothstep(190.,1000.,abs(mod(p.x+1000.,2000.)-1000.))),2.);
+ sea+=vec3(-.034,.069,.036)*(1.-smoothstep(1.,95.,shore));
+ sea=mix(sea,vec3(.88,.94,.91),.68*(1.-smoothstep(1.,6.,shore))*smoothstep(.42,.71,r));
  sea=mix(sea,vec3(.87,.856,.803),horizon);
  sea+=vec3(.21,.19,.14)*(r-.46);
  sea=mix(sea,vec3(1.,.91,.68),glint*(.37+.61*smoothstep(.36,.68,f+r*.22)));
@@ -116,6 +121,8 @@ void main(){
       const profile =
         Math.max(0, 0.32 - Math.sin(a)) * 0.165 +
         0.029 * Math.cos(9 * a + j * 3) +
+        0.008 * Math.sin(a * 73 + j * 6) +
+        0.004 * Math.sin(a * 141) +
         0.018 * Math.sin(a * 34 + j) +
         0.04 * Math.cos(a * 3 + j);
       const height = radius * (profile + 0.038 * j) + rand() * 6;

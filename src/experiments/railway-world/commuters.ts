@@ -1,134 +1,217 @@
 import * as T from 'three';
-import { paint } from './morning';
+import { frame, type Run } from './engine';
 import type { Kit } from './detail';
-import type { Run } from './engine';
-const skin = 0xdaa079,
-  shoe = 0x292731;
-// A foot is stationary for the stance half of a stride.
-function step(phase: number) {
-  const u = phase - Math.floor(phase);
-  return u < 0.5
-    ? [-u * 1.16 + 0.29, 0]
-    : [
-        0.29 - u * 1.16 + 1.16 * (0.5 - 0.5 * Math.cos((u - 0.5) * Math.PI * 2)),
-        0.11 * Math.sin((u - 0.5) * Math.PI * 2),
-      ];
+import { paint } from './morning';
+
+const ease = (x: number) => T.MathUtils.smootherstep(x, 0, 1);
+const { sin, cos, PI } = Math;
+// Integrated linear speed ramp, measured in metres.
+function travel(t: number, length: number, speed: number) {
+  const ramp = 0.48,
+    end = length / speed + ramp;
+  if (t <= 0) return 0;
+  if (t >= end) return length;
+  if (t < ramp) return (speed * t * t) / (2 * ramp);
+  if (t > end - ramp) return length - (speed * (end - t) ** 2) / (2 * ramp);
+  return (t - ramp / 2) * speed;
 }
-function passenger(kit: Kit, jacket: number, seated = false) {
-  const { parts, ball, round } = kit;
-  const { add, finish } = parts();
-  const root = new T.Group();
-  add(0, 1.195, 0, 0.267, 0.632, 0.43, jacket, kit.matte, round);
-  add(0, 1.456, 0, 0.24, 0.189, 0.439, jacket, kit.matte, ball);
-  add(0.043, 1.61, 0, 0.195, 0.259, 0.185, skin, kit.matte, ball);
-  add(0.012, 1.687, 0, 0.229, 0.187, 0.206, 0x302729, kit.matte, ball);
-  add(0.128, 1.598, 0, 0.049, 0.046, 0.037, skin, kit.matte, ball);
-  add(0, 1.51, 0, 0.128, 0.119, 0.123, skin, kit.matte, ball);
-  add(0.008, 1.48, 0, 0.254, 0.044, 0.29, 0xeae6da, kit.matte, round);
-  if (!seated) add(-0.184, 1.235, 0, 0.157, 0.49, 0.33, 0x463d40, kit.matte, round);
-  const body = finish();
-  root.add(body);
-  const legs = [-1, 1].map((side) => {
-    const limb = (a: number, b: number, c: number, color: number) => {
-      const mesh = new T.Mesh(round, new T.MeshLambertMaterial({ color }));
-      mesh.scale.set(a, b, c);
-      mesh.castShadow = true;
-      root.add(mesh);
-      return mesh;
-    };
-    const thigh = limb(0.17, 0.46, 0.155, 0x344054),
-      shin = limb(0.129, 0.448, 0.129, 0x2e3744),
-      foot = limb(0.245, 0.092, 0.117, shoe);
-    const arm = parts();
-    arm.add(0, -0.264, 0, 0.118, 0.57, 0.128, jacket, kit.matte, round);
-    arm.add(0.014, -0.582, 0, 0.08, 0.137, 0.095, skin, kit.matte, ball);
-    if (side === 1 && !seated) {
-      arm.add(0, -0.68, 0, 0.045, 0.16, 0.041, shoe);
-      arm.add(0, -0.86, 0, 0.39, 0.285, 0.136, 0x704f3d, kit.matte, round);
-    }
-    const hand = arm.finish();
-    root.add(hand);
-    return (phase: number, walk: boolean, hip: number) => {
-      const [dx, dy] = walk ? step(phase + (side === 1 ? 0.5 : 0)) : [0, 0];
-      const x = seated ? 0.427 : dx,
-        y = 0.099 + dy,
-        z = side * 0.096;
-      const angle = Math.atan2(x, hip - y);
-      const bend = Math.acos(Math.min(1, Math.hypot(x, hip - y) / 0.864));
-      thigh.rotation.z = angle + bend;
-      shin.rotation.z = angle - bend;
-      thigh.position.set(0.216 * Math.sin(angle + bend), hip - 0.216 * Math.cos(angle + bend), z);
-      shin.position.set(x - 0.216 * Math.sin(angle - bend), y + 0.216 * Math.cos(angle - bend), z);
-      foot.position.set(x + 0.047, y - 0.043, z);
-      hand.position.set(0, hip + 0.51, side * 0.229);
-      hand.rotation.z = seated ? 0.81 : -dx * 1.13;
-    };
-  });
-  return {
-    root,
-    pose(distance: number, walking: boolean) {
-      const phase = distance / 1.16;
-      const hip = seated ? 0.54 : walking ? 0.894 - 0.023 * Math.cos(phase * 4 * Math.PI) : 0.961;
-      body.position.y = hip - 0.94;
-      for (const leg of legs) leg(phase, walking, hip);
-    },
-  };
-}
-export function commuters(kit: Kit, world: T.Group, quality: number) {
-  const shadow = paint(64, 64, (c) => {
-    const g = c.createRadialGradient(32, 32, 0, 32, 32, 31);
-    g.addColorStop(0, '#112030ac');
-    g.addColorStop(1, '#14223000');
+
+export function commuters(kit: Kit, world: T.Group) {
+  const cloth = new T.MeshLambertMaterial();
+  function pool(geo: T.BufferGeometry) {
+    const mesh = new T.InstancedMesh(geo, cloth, 420);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    world.add(mesh);
+    return mesh;
+  }
+  const soft = pool(kit.ball),
+    flat = pool(kit.round),
+    limb = pool(new T.CapsuleGeometry(0.5, 1.9, 3, 8).scale(1, 1 / 2.9, 1));
+  const pools = [soft, flat, limb];
+  const tex = paint(64, 64, (c) => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, '#142031ac');
+    g.addColorStop(1, '#18243400');
     c.fillStyle = g;
     c.fillRect(0, 0, 64, 64);
   });
-  const patch = new T.Mesh(
-    new T.PlaneGeometry(1.03, 0.72),
-    new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false }),
+  const shade = new T.InstancedMesh(
+    new T.PlaneGeometry(0.95, 0.67).rotateX(-PI / 2),
+    new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+    12,
   );
-  patch.rotation.x = -Math.PI / 2;
-  const people = [0x263344, 0xba854d, 0x404b5c, 0xb0a698, 0x2e5961, 0x93433a].map((color, i) => {
-    const p = passenger(kit, color, i === 2);
-    p.root.add(patch.clone());
-    world.add(p.root);
-    return p;
-  });
-  function place(i: number, x: number, z: number, yaw: number, d = 0, walking = false) {
-    const p = people[i];
-    p.root.position.set(x, 1.046, z);
-    p.root.rotation.y = yaw;
-    p.pose(d, walking);
+  world.add(shade);
+  const part = new T.Object3D(),
+    root = new T.Object3D(),
+    color = new T.Color();
+  function add(
+    mesh: T.InstancedMesh,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+    tilt = 0,
+    yaw = 0,
+  ) {
+    part.position.set(x, y, z);
+    part.scale.set(w, h, d);
+    part.rotation.set(0, yaw, tilt, 'YXZ');
+    part.updateMatrix();
+    mesh.setMatrixAt(mesh.count, part.matrix.premultiply(root.matrix));
+    mesh.setColorAt(mesh.count++, color.setHex(c));
   }
-  place(0, 3924, -8.89, 1.15);
-  place(1, 3943, -6.26, -1.2);
-  place(2, 3950, -7.25, -Math.PI / 2);
+  const skin = 0xe1ad88,
+    ink = 0x242530,
+    white = 0xf4f1de;
+  const coats = [0x273448, 0xb67941, 0x927867, 0x4a6671, 0x283455, 0x993f32, 0x203752];
   return (run: Run, time: number) => {
-    const local = run.trains.find((t) => t.s.waitFor)!;
-    const arrival = run.events.find(
-      (e) => e.station === 2 && e.id === local.s.id && e.kind === '着',
-    )!.time;
-    const depart = run.events.find(
-      (e) => e.station === 2 && e.id === local.s.id && e.kind === '発',
-    )!.time;
-    if (!quality) {
-      people[3].root.visible = false;
-      people[2].root.visible = false;
+    for (const mesh of [...pools, shade]) mesh.count = 0;
+    function pose(i: number, x: number, z: number, yaw: number, d = 0, motion = 0, y = 1.046) {
+      const size = [1, 0.94, 0.91, 1.02, 0.93, 0.96, 0.99][i],
+        coat = coats[i],
+        hair = i === 2 ? 0xa69d92 : 0x302426;
+      const sit = i === 2,
+        bag = i === 0 || i === 5,
+        pack = i === 4 || i === 3;
+      const sway = sin(time * 1.42 + i * 4),
+        look = Math.pow(Math.max(0, sin(time * 0.39 + i)), 6) * (1 - motion);
+      const phase = d / (1.12 * size);
+      const hip = sit ? 0.54 : 0.944 - motion * (0.05 + 0.023 * cos(4 * PI * phase));
+      const shift = 0.017 * sway * (1 - motion),
+        pants = i === 3 ? 0x967858 : 0x303747;
+      root.position.set(x, y, z);
+      root.rotation.y = yaw;
+      root.scale.setScalar(size);
+      root.updateMatrix();
+      shade.setMatrixAt(shade.count++, root.matrix);
+      add(soft, 0, hip + 0.05, shift, 0.274, 0.32, 0.369, coat);
+      add(limb, 0.008, hip + 0.296, shift, 0.265, 0.64, 0.377, coat, -0.04);
+      add(soft, 0.014, hip + 0.452, shift, 0.268, 0.235, 0.48, coat);
+      add(flat, 0.15, hip + 0.38, shift, 0.018, 0.258, 0.086, white);
+      if (i === 0 || i === 6 || i === 4)
+        add(flat, 0.166, hip + 0.34, shift, 0.017, 0.24, 0.04, i === 4 ? 0x893d36 : 0x345576);
+      add(limb, 0.028, hip + 0.56, shift, 0.123, 0.193, 0.122, skin);
+      const turn = 0.5 * look + 0.13 * sway;
+      add(soft, 0.05, hip + 0.697, shift, 0.202, 0.255, 0.18, skin, -0.13, turn);
+      add(soft, 0.016, hip + 0.767, shift, 0.238, 0.165, 0.21, hair, 0.22, turn);
+      add(soft, -0.039, hip + 0.69, shift, 0.113, i === 1 || i === 5 ? 0.31 : 0.176, 0.195, hair);
+      add(soft, 0.15 - 0.05 * turn * turn, hip + 0.68, shift - 0.1 * turn, 0.035, 0.041, 0.028, skin);
+      if (i === 6) {
+        add(flat, 0.087, hip + 0.779, 0, 0.257, 0.021, 0.21, ink);
+        add(soft, 0.025, hip + 0.818, 0, 0.25, 0.099, 0.251, coat);
+        add(flat, 0.15, hip + 0.814, 0, 0.012, 0.03, 0.041, 0xeabb58);
+      }
+      if (pack) {
+        add(flat, -0.173, hip + 0.278, shift, 0.18, 0.414, 0.32, 0x32303a, 0.07 + sway * 0.035);
+        add(flat, -0.26, hip + 0.226, shift, 0.058, 0.217, 0.276, 0x514849);
+      }
+      if (i === 1) {
+        add(flat, -0.014, hip + 0.322, 0.215, 0.051, 0.47, 0.04, 0x594139, 0.32);
+        add(flat, 0.05, hip + 0.062, 0.245, 0.3, 0.23, 0.113, 0x754b36);
+      }
+      for (const side of [-1, 1]) {
+        const u = (phase + (side === 1 ? 0.5 : 0)) % 1;
+        const dx = sit
+          ? 0.43
+          : motion * (0.28 - u * 1.12 + (u > 0.5 ? 0.56 * (1 - cos((u - 0.5) * 2 * PI)) : 0)) +
+            0.045 * side * (1 - motion);
+        const foot = 0.091 + motion * 0.103 * Math.max(0, -sin(2 * PI * u)),
+          zLeg = side * 0.094;
+        const a = Math.atan2(dx, hip - foot),
+          bend = Math.acos(Math.min(1, Math.hypot(dx, hip - foot) / 0.865));
+        add(
+          limb,
+          0.216 * sin(a + bend),
+          hip - 0.216 * cos(a + bend),
+          zLeg,
+          0.154,
+          0.529,
+          0.157,
+          pants,
+          a + bend,
+        );
+        add(
+          limb,
+          dx - 0.216 * sin(a - bend),
+          foot + 0.216 * cos(a - bend),
+          zLeg,
+          0.123,
+          0.522,
+          0.124,
+          pants,
+          a - bend,
+        );
+        add(soft, dx + 0.052, foot - 0.032, zLeg, 0.264, 0.128, 0.12, ink);
+        add(flat, dx + 0.049, foot - 0.074, zLeg, 0.25, 0.034, 0.114, i === 3 ? white : ink);
+        if (pack) add(limb, 0.125, hip + 0.4, side * 0.144, 0.048, 0.293, 0.044, ink, 0.1);
+        const gesture = side < 0 && (i === 0 || i === 1 || i === 6) ? look : 0;
+        const arm = -dx * 0.94 - 0.1 + 0.36 * gesture,
+          elbow = arm + (sit ? 1.85 : 0.23) + gesture * 1.91;
+        const ex = 0.3 * sin(arm),
+          ey = hip + 0.469 - 0.3 * cos(arm),
+          az = side * 0.224 + shift;
+        add(limb, ex / 2, ey + 0.15 * cos(arm), az, 0.125, 0.387, 0.129, coat, arm);
+        const hx = ex + 0.27 * sin(elbow),
+          hy = ey - 0.27 * cos(elbow);
+        add(limb, (ex + hx) / 2, (ey + hy) / 2, az, 0.101, 0.321, 0.099, coat, elbow);
+        add(soft, hx, hy, az, 0.097, 0.131, 0.081, skin, elbow);
+        if (side < 0 && i === 1) add(flat, hx + 0.022, hy, az, 0.023, 0.154, 0.078, ink, elbow);
+        if (side === 1 && bag) {
+          for (const k of [-1, 1]) add(flat, hx + k * 0.068, hy - 0.088, az, 0.016, 0.17, 0.022, ink);
+          add(flat, hx, hy - 0.255, az, 0.395, 0.252, 0.119, i === 5 ? 0xa5794b : 0x392f2d, 0.065 * sway);
+        }
+      }
     }
-    const d = (time * 1.16) % 160;
-    place(3, 3916 + (d < 80 ? d : 160 - d), -6.87, d < 80 ? 0 : Math.PI, d, true);
-    for (const n of [0, 1]) {
-      const progress = Math.min(3.1, Math.max(0, (time - arrival - (n ? 4.5 : 1.5)) * 1.16));
-      people[n + 4].root.visible = n
-        ? time < depart && progress < 3.1
-        : time >= arrival + 1.5 && time < depart;
-      place(
-        n + 4,
-        n ? 3936 : 3944,
-        n ? -8.78 - progress : -11.87 + progress,
-        n ? Math.PI / 2 : -Math.PI / 2,
-        progress,
-        progress > 0 && progress < 3.1,
+    pose(0, 3924, -8.88, 1.7);
+    pose(1, 3943, -6.79, -1.1);
+    pose(2, 3950, -7.25, -PI / 2);
+    pose(6, 3960, -6.75, 2.28);
+    const loop = (time + 4) % 104,
+      back = loop >= 52,
+      walk = loop % 52;
+    const dist = travel(walk, 61, 1.21);
+    pose(
+      3,
+      3919 + (back ? 61 - dist : dist),
+      -5.95,
+      (back ? PI : 0) + PI * ease(walk - 51),
+      dist,
+      ease(walk / 0.55) * ease((51 - walk) / 0.55),
+    );
+    const local = run.trains.find((t) => t.s.waitFor)!;
+    const arrival = run.events.find((e) => e.station === 2 && e.id === local.s.id && e.kind === '着')!.time;
+    const t = time - arrival,
+      f = frame(local, time);
+    const offset = f ? f.x + f.v * (time % 1) - 4000 : Infinity;
+    for (const boarding of [false, true]) {
+      const elapsed = t - (boarding ? 6.6 : 1.15);
+      const distance = travel(elapsed, 3.42, 1.16);
+      const inside = boarding ? distance >= 3.42 : distance === 0;
+      if (inside && Math.abs(offset) > 65) continue;
+      const onward = boarding ? 0 : travel(elapsed - 3.48, 63.2, 1.31);
+      const turn = ease((elapsed - 3) / 0.95);
+      const motion =
+        ease(elapsed / 0.5) * ease((3.44 - elapsed) / 0.5) +
+        (!boarding ? ease((elapsed - 3.48) / 0.5) * ease((52.21 - elapsed) / 0.5) : 0);
+      const path = boarding ? distance : 3.42 - distance;
+      pose(
+        boarding ? 5 : 4,
+        3936 + (inside ? offset : 0) + onward + (boarding ? 0.88 * (1 - ease(distance / 1.45)) : 0),
+        -8.45 - path - (boarding ? 0 : 0.76 * (1 - ease(path / 1.25))),
+        boarding ? PI / 2 + 0.48 * (1 - ease(distance / 1.45)) : (-PI / 2) * (1 - turn),
+        distance + onward,
+        motion,
+        1.046 + 0.047 * ease((path - 1.93) / 0.42),
       );
+    }
+    for (const mesh of [...pools, shade]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
   };
 }

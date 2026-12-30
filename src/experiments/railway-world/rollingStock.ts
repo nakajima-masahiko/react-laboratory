@@ -5,6 +5,11 @@ const dark = 0x202932,
   metal = 0x9fa9b0;
 export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quality: number) {
   const { parts, round, cube, steel, ball, glass, matte, lit, wheel, hoop } = kit;
+  const contact = new T.Mesh(
+    new T.PlaneGeometry(19.5, 2.8).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0x1d222c, transparent: true, opacity: 0.32, depthWrite: false }),
+  );
+  contact.position.y = 0.079;
   const root = new T.Group(),
     end = index === 0 ? 1 : index === 3 ? -1 : 0;
   const stripe = fast ? 0xe0411d : 0x008d85;
@@ -12,6 +17,11 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
     fine = parts(),
     inside = parts();
   add(0, 0.85, 0, 19.54, 0.42, 2.82, metal, steel, round);
+  for (let k = 0; k < 18; k++) {
+    const x = k - 8.5;
+    fine.add(x, 3.631, 0, 0.034, 0.008, 2.39, 0x848683);
+    for (const side of [-1, 1]) fine.add(x, 3.52, side * 1.418, 0.115, 0.018, 0.012, 0x888d8f);
+  }
   add(0, 3.4, 0, 19.59, 0.46, 2.86, metal, steel, round);
   add(0, 3.19, 0, 19.5, 0.25, 2.84, metal, steel);
   add(0, 1.06, 0, 19.5, 0.06, 2.8, 0x917966);
@@ -21,7 +31,13 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
     for (let x = -8; x <= 8; x += 4) {
       for (const y of [1.12, 1.18, 1.7, 1.74, 1.78])
         fine.add(x, y, side * 1.45, 2.46, 0.013, 0.023, 0x84929b, steel);
-      add(x, 1.47, z, 2.5, 0.88, 0.082, metal, steel);
+      const patina = Math.sin(index * 9 + x + side);
+      add(x, 1.47, z, 2.5, 0.88, 0.082, patina > 0.4 ? 0xabb2b5 : patina < -0.5 ? 0x979fa4 : metal, steel);
+      if (quality > 0)
+        for (const k of [-1, 1]) {
+          fine.add(x + k * 1.13, 1.787, side * 1.448, 0.032, 0.153 + patina * 0.06, 0.012, 0x85898a, steel);
+          fine.add(x + k * 1.125, 2.365, side * 1.458, 0.021, 0.959, 0.031, 0xa2adb2, steel);
+        }
       add(x, 1.5, side * 1.452, 2.51, 0.29, 0.024, stripe);
       add(x, 1.29, side * 1.452, 2.51, 0.057, 0.023, stripe);
       add(x, 2.98, z, 2.5, 0.26, 0.086, metal, steel);
@@ -53,15 +69,6 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
       add(9.48 * k, 2.34, side * 1.455, 0.32, 0.82, 0.02, rubber);
     }
     add(0, 3.12, side * 1.444, 19.43, 0.095, 0.03, stripe);
-    for (const x of [-6.8, 6.8]) {
-      add(x, 0.51, side * 0.86, 2.96, 0.43, 0.44, dark, matte, round);
-      for (const n of [-1, 1]) {
-        fine.add(x + n, 0.475, side * 0.75, 0.81, 0.81, 0.16, 0x3c4144, steel, wheel);
-        fine.add(x + n, 0.475, side * 1.1, 0.36, 0.36, 0.13, 0x707b82, steel, wheel);
-        for (let j = 0; j < 4; j++)
-          fine.add(x + n * 0.57, 0.45 + j * 0.073, side * 1.11, 0.41, 0.045, 0.18, 0x818785);
-      }
-    }
     fine.add(0, 0.57, side * 1.18, 12, 0.062, 0.069, metal, steel);
     for (let i = -4; i <= 4; i += 2) add(i, 0.46, side * 0.59, 1.78, 0.53, 0.95, 0x39424b, matte, round);
   }
@@ -171,15 +178,75 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
     }
   const detail = fine.finish(),
     salon = inside.finish();
-  root.add(finish(), salon, detail, ...leaves);
+  // Roll the wheel and its off-centre inspection mark about the same axle.
+  const bogies = parts();
+  const rotate = parts();
+  const marks = parts();
+  const axles: number[][] = [];
+  for (const side of [-1, 1])
+    for (const center of [-6.8, 6.8]) {
+      bogies.add(center, 0.51, side * 0.86, 2.96, 0.43, 0.44, dark, matte, round);
+      for (const offset of [-1, 1]) {
+        const x = center + offset;
+        axles.push([x, side]);
+        rotate.add(x, 0.475, side * 0.75, 0.81, 0.81, 0.16, 0x3c4144, steel, wheel);
+        rotate.add(x, 0.475, side * 1.1, 0.36, 0.36, 0.13, 0x707b82, steel, wheel);
+        marks.add(x, 0.475, side * 1.17, 0.115, 0.031, 0.016, 0xd8c99d);
+        for (let j = 0; j < 4; j++)
+          bogies.add(center + offset * 0.57, 0.45 + j * 0.073, side * 1.11, 0.41, 0.045, 0.18, 0x818785);
+      }
+    }
+  const discs = rotate.finish().children[0] as T.InstancedMesh;
+  const paint = marks.finish().children[0] as T.InstancedMesh;
+  const matrix = new T.Matrix4(),
+    scale = new T.Vector3();
+  const wheels = new T.Group();
+  wheels.add(discs, paint);
+  root.add(bogies.finish(), wheels);
+  function roll(distance: number) {
+    const angle = -distance / 0.405;
+    axles.forEach(([x, side], i) => {
+      matrix
+        .makeRotationZ(angle)
+        .scale(scale.set(0.81, 0.81, 0.16))
+        .setPosition(x, 0.475, side * 0.75);
+      discs.setMatrixAt(2 * i, matrix);
+      matrix
+        .makeRotationZ(angle)
+        .scale(scale.set(0.36, 0.36, 0.13))
+        .setPosition(x, 0.475, side * 1.1);
+      discs.setMatrixAt(2 * i + 1, matrix);
+      matrix
+        .makeRotationZ(angle)
+        .scale(scale.set(0.115, 0.031, 0.016))
+        .setPosition(x + 0.088 * Math.cos(angle), 0.475 + 0.088 * Math.sin(angle), side * 1.17);
+      paint.setMatrixAt(i, matrix);
+    });
+    discs.instanceMatrix.needsUpdate = paint.instanceMatrix.needsUpdate = true;
+  }
+
+  const shell = new T.Group();
+  shell.add(finish(), salon, detail, ...leaves);
+  root.add(shell, contact);
   for (const layer of [salon, detail, ...leaves])
     layer.children.forEach((m) => {
       m.castShadow = false;
     });
   return {
     root,
-    update(distance: number, speed: number, gap: number, island: boolean) {
+    update(
+      distance: number,
+      speed: number,
+      gap: number,
+      island: boolean,
+      travel: number,
+      acceleration: number,
+    ) {
+      shell.position.y = 0.003 * Math.min(1, speed / 9) * Math.sin(travel * 0.43 + index * 2);
+      shell.rotation.z = -0.00042 * acceleration;
       detail.visible = distance < [32, 60, 110, 180][quality] && (quality >= 2 || speed < 27);
+      wheels.visible = detail.visible;
+      if (wheels.visible) roll(travel);
       salon.visible = distance < [31, 67, 130, 200][quality];
       leaves.forEach((g, j) => (g.position.x = island === j > 1 ? (j % 2 ? gap : -gap) : 0));
     },

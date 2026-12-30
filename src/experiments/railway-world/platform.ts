@@ -94,19 +94,7 @@ export function station(kit: Kit, quality: number) {
       add(x, 2.06, z, 0.225, 0.29, 0.215, 0x148787);
       add(x, 4.7, z, 0.17, 0.24, 5.7, iron);
       for (const d of [-1, 1]) {
-        add(
-          x,
-          4.29,
-          z + d * 0.78,
-          1.69,
-          0.105,
-          0.135,
-          cream,
-          undefined,
-          undefined,
-          d * 0.475,
-          Math.PI / 2,
-        );
+        add(x, 4.29, z + d * 0.78, 1.69, 0.105, 0.135, cream, undefined, undefined, d * 0.475, Math.PI / 2);
         add(x, 4.46, z + d * 1.79, 3, 0.11, 0.29, iron);
         add(x, 4.39, z + d * 1.79, 2.91, 0.046, 0.224, 0xffedc7, lit);
       }
@@ -194,8 +182,7 @@ export function station(kit: Kit, quality: number) {
   for (let j = 0; j < 3; j++) add(4002.54, 3.51 + j * 0.435, -14.1, 0.4, 0.08, 0.52, 0x202935, steel);
   add(4003, 3.68, -14.1, 0.46, 1.49, 0.77, 0x29343c, undefined, round);
   add(4003, 0.19, -14.1, 0.48, 0.95, 0.61, iron);
-  for (const y of [3.27, 3.705, 4.14])
-    add(4002.77, y, -14.1, 0.107, 0.37, 0.37, 0x101f24, undefined, ball);
+  for (const y of [3.27, 3.705, 4.14]) add(4002.77, y, -14.1, 0.107, 0.37, 0.37, 0x101f24, undefined, ball);
   // Station bicycles against the outside rail.
   for (const x of [3928, 3930]) {
     for (const side of [-1, 1])
@@ -204,7 +191,7 @@ export function station(kit: Kit, quality: number) {
     add(x - 0.33, -1.26, -17.9, 0.72, 0.064, 0.072, iron, undefined, undefined, 0.87);
     add(x + 0.52, -1.12, -17.9, 0.048, 0.84, 0.07, iron);
   }
-  const people = commuters(kit, group, quality);
+  const people = commuters(kit, group);
   let previous = '';
   return {
     group: finish(),

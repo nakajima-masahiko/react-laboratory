@@ -1,3 +1,5 @@
+import { traffic } from './traffic';
+import { shipping } from './shipping';
 import { trackSurface } from './trackSurface';
 import { station as buildStation } from './platform';
 import { coach } from './rollingStock';
@@ -12,9 +14,7 @@ const smooth = (x: number) => {
   return u * u * (3 - 2 * u);
 };
 function coast(x: number) {
-  return (
-    70 * Math.sin((Math.PI * smooth((Math.abs(x - Math.round(x / 2000) * 2000) - 190) / 810)) / 2) ** 2
-  );
+  return 70 * Math.sin((Math.PI * smooth((Math.abs(x - Math.round(x / 2000) * 2000) - 190) / 810)) / 2) ** 2;
 }
 function track(x: number, up = false, loop = false, rapid = false) {
   return (
@@ -62,12 +62,22 @@ function batch(geometry: T.BufferGeometry = new T.BoxGeometry()) {
   }
   return { box, mesh };
 }
-function terrain(start: number, quality: number, surface?: ReturnType<typeof trackSurface>) {
+function terrain(
+  start: number,
+  quality: number,
+  surface: ReturnType<typeof trackSurface> | undefined,
+  wind: { value: number },
+) {
   const fineTrack = surface && start >= 3400 && start <= 4400;
   const gravel = fineTrack ? batch() : null;
   const heads = fineTrack ? batch() : null;
   const { box, mesh } = batch();
-  const leaves = batch(new T.IcosahedronGeometry(0.5, 0));
+  const crown = new T.IcosahedronGeometry(0.5, 0);
+  const normal = crown.attributes.normal;
+  const positionAttr = crown.attributes.position;
+  for (let j = 0; j < normal.count; j++)
+    normal.setXYZ(j, 2 * positionAttr.getX(j), 2 * positionAttr.getY(j), 2 * positionAttr.getZ(j));
+  const leaves = batch(crown);
   for (let x = start; x < start + 200; x += 5) {
     const z = coast(x),
       ang = -Math.atan((coast(x + 2.5) - coast(x - 2.5)) / 5);
@@ -77,17 +87,7 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
       for (let k = 0; k < 8; k++) {
         const seed = Math.cos(k * x);
         const y = 0.23 + r() * 0.25;
-        box(
-          x + k * 0.6,
-          y * 0.5 - 0.075,
-          z + 5.56 + seed * 0.12,
-          0.035,
-          y,
-          0.04,
-          0x748740,
-          0,
-          0.62 * seed,
-        );
+        box(x + k * 0.6, y * 0.5 - 0.075, z + 5.56 + seed * 0.12, 0.035, y, 0.04, 0x748740, 0, 0.62 * seed);
         if (k % 4 === 0) leaves.box(x + k * 0.6, y - 0.06, z + 5.55, 0.12, 0.093, 0.106, 0xf9d28c);
       }
       if (x % 50 === 0) box(x, 1.6, z - 16.35, 0.08, 3.4, 0.08, metal);
@@ -113,6 +113,37 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
             (j - 1) * 0.48,
           );
       }
+    }
+    if (district) {
+      const verge = track(x, false, true) - 6.02;
+      box(x, -0.38, verge, 5.24, 0.53, 1.09, 0x978779, ang);
+      box(x, -0.12, verge + 0.3, 5.14, 0.055, 0.26, 0x403e3e, ang);
+      for (const edge of [0.12, 0.48]) box(x, -0.07, verge + edge, 5.14, 0.12, 0.081, 0xbfb8a7, ang);
+      box(x, -1.17, z + 6, 5.21, 2.11, 0.58, 0x898481, ang);
+      box(x, -1.19, verge - 0.38, 5.17, 2.12, 0.35, 0x797875, ang);
+      box(x, 0.43, verge - 0.36, 0.064, 1.19, 0.068, metal);
+      for (const y of [0.38, 0.95]) box(x, y, verge - 0.36, 5.2, 0.044, 0.05, metal, ang);
+      if (x % 75 === 10) {
+        box(x, 0.45, verge + 0.11, 0.86, 1.06, 0.48, 0x97988e);
+        box(x, 1, verge + 0.11, 0.95, 0.08, 0.56, ivory);
+        for (let j = 0; j < 4; j++) box(x - 0.44, 0.68 + j * 0.046, verge + 0.11, 0.023, 0.017, 0.27, metal);
+      }
+      if (quality)
+        for (let j = 0; j < 10; j++) {
+          const r = Math.sin(x * 32 + j * 7);
+          const h = 0.19 + 0.14 * r;
+          box(
+            x + j * 0.46,
+            h * 0.5 - 0.13,
+            verge + 0.68 + 0.18 * r,
+            0.069,
+            h,
+            0.052,
+            j % 3 ? 0x73763b : 0xa59c50,
+            0,
+            r * 0.51,
+          );
+        }
     }
     if (x === 1900) {
       box(x, -0.09, z, 8, 0.18, 42, 0x80817e);
@@ -207,7 +238,7 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
           5.01 / Math.cos(angle),
           0.32,
           3.6,
-          0xffffff,
+          0xb7ada1,
           angle,
         );
       } else box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
@@ -215,12 +246,34 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
         for (const side of [-1, 1])
           box(x + 2.5, 0.037, mid + side * 0.58, 5.1, 0.064, 0.083, 0x47423f, angle);
       }
-      const fine = quality > 0 && district && Math.abs(x - 4000) <= (quality > 1 ? 180 : 95);
+      const fine = quality > 0 && district && Math.abs(x - 4000) <= (quality > 1 ? 340 : 235);
+      if (district)
+        for (const side of [-1, 1])
+          for (let k = 0; k < 3; k++)
+            box(
+              x + 2.5,
+              -0.163 - k * 0.038,
+              mid + side * (1.79 + 0.115 * k),
+              5.14,
+              0.082,
+              0.15,
+              k === 1 ? 0x544a44 : 0x665953,
+              angle,
+            );
       const ties = fine ? 8 : quality ? 5 : 3;
       for (let j = 0; j < ties; j++) {
         const u = x + (j * 5) / ties;
-        box(u, -0.156, p(u), 0.23, 0.15, 2.64, 0x584f47, angle);
-        if (fine && quality > 1)
+        box(
+          u,
+          -0.156,
+          p(u),
+          0.23,
+          0.15,
+          2.64,
+          [0x62574d, 0x75695b, 0x574d43, 0x88766a][(Math.abs(x) + j) % 4],
+          angle,
+        );
+        if (fine)
           for (const d of [-0.87, -0.63, 0.63, 0.87])
             box(u, -0.042, p(u) + d, 0.15, 0.077, 0.097, metal, angle);
       }
@@ -277,8 +330,22 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
   }
   const unit = mesh();
   if (gravel && heads && surface) unit.add(gravel.mesh(surface.gravel), heads.mesh(surface.head));
-  if (start >= 3000 && start < 5000) unit.add(leaves.mesh());
-  else leaves.mesh().geometry.dispose();
+  if (start >= 3000 && start < 5000) {
+    const foliage = new T.MeshLambertMaterial({ emissive: 0x0c1104 });
+    foliage.onBeforeCompile = (shader) => {
+      shader.uniforms.breeze = wind;
+      shader.vertexShader =
+        'uniform float breeze;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+ vec3 origin=instanceMatrix[3].xyz;
+ transformed.z+=.036*sin(origin.x*1.31+breeze*1.69+origin.y)*(.7+position.y);
+ transformed.x+=.022*sin(breeze*2.12+origin.z+position.z*3.);`,
+        );
+    };
+    unit.add(leaves.mesh(foliage));
+  } else leaves.mesh().geometry.dispose();
   return unit;
 }
 export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto') {
@@ -334,24 +401,52 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   );
   lamp.scale.x = 0.38;
   lamp.position.set(4002.735, 3.27, -14.1);
-  const mast = new T.Mesh(
-    new T.BoxGeometry(0.12, 3.4, 0.13),
-    new T.MeshStandardMaterial({ color: metal }),
-  );
+  const mast = new T.Mesh(new T.BoxGeometry(0.12, 3.4, 0.13), new T.MeshStandardMaterial({ color: metal }));
   mast.position.set(4003, 1.6, -14.1);
   world.add(board, mast, signal, lamp);
   const blades = [3805, 4145].map((x) => {
-    const blade = new T.Mesh(
-      new T.BoxGeometry(10, 0.09, 0.1),
-      new T.MeshStandardMaterial({ color: ivory }),
-    );
+    const blade = new T.Mesh(new T.BoxGeometry(10, 0.09, 0.1), new T.MeshStandardMaterial({ color: ivory }));
     blade.position.set(x, 0.065, -3.71);
     world.add(blade);
     return blade;
   });
-  const surface = quality >= 2 ? trackSurface() : undefined;
+  const surface = quality >= 1 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
+  const drive = traffic(kit, world, coast);
+  for (const [i, label] of ['喫茶　凪', '汐見商店', '浜のパン屋'].entries()) {
+    const sign = kit.sign(6, 1.24, (c) => {
+      c.fillStyle = ['#643f32', '#236968', '#943e2b'][i];
+      c.fillRect(0, 0, 768, 192);
+      c.fillStyle = '#fff1ca';
+      c.textAlign = 'center';
+      c.font = 'bold 119px sans-serif';
+      c.fillText(label, 384, 135);
+    });
+    sign.position.set(3919 + i * 50, 1.54, -29.92);
+    world.add(sign);
+  }
+  const sail = shipping(kit, world);
+  const wind = { value: 0 };
+  const boards = kit.parts();
+  for (let km = 36; km <= 44; km++) {
+    const x = km * 100,
+      z = coast(x) + 4.81;
+    const speed = km === 41;
+    boards.add(x, 0.52, z, 0.07, 1.45, 0.071, metal);
+    const sign = kit.sign(speed ? 0.88 : 0.59, speed ? 0.5 : 0.4, (c) => {
+      c.fillStyle = speed ? '#ffc854' : '#f5efdc';
+      c.fillRect(0, 0, 768, 192);
+      c.fillStyle = '#191c21';
+      c.font = 'bold 154px sans-serif';
+      c.textAlign = 'center';
+      c.fillText(speed ? '108' : (km / 10).toFixed(1) + ' km', 384, 151);
+    });
+    sign.rotation.y = -Math.PI / 2;
+    sign.position.set(x, 1.28, z);
+    world.add(sign);
+  }
+  world.add(boards.finish());
   const shiomi = buildStation(kit, quality);
   world.add(shiomi.group);
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
@@ -421,10 +516,13 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       }
     for (let k = base - range; k <= base + range; k += 200)
       if (!tiles.has(k)) {
-        const m = terrain(k, quality, surface);
+        const m = terrain(k, quality, surface, wind);
         tiles.set(k, m);
         world.add(m);
       }
+    drive(time);
+    sail(time);
+    wind.value = time;
     dawn.update(x, z, time, camera);
     for (const tr of run.trains) {
       const a = frame(tr, time),
@@ -459,7 +557,14 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
           : 0;
         // The pair on the platform side opens. Up trains are rotated 180°.
         const island = !s.up && ((a.x === 4000 && !s.fast) || (a.x === 0 && s.fast));
-        unit.update(g.position.distanceTo(camera.position), a.v, gap, island);
+        unit.update(
+          g.position.distanceTo(camera.position),
+          a.v,
+          gap,
+          island,
+          a.x + a.v * (time % 1),
+          ((frame(tr, time + 1)?.v ?? a.v) - (frame(tr, time - 1)?.v ?? a.v)) * 0.5,
+        );
       });
     }
     // Limit fill cost during playback on slow GPUs, keep full resolution when paused.
