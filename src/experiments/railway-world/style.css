@@ -251,3 +251,18 @@
     width: 100%;
   }
 }
+@media (max-width: 540px) {
+  .railway header strong {
+    display: none;
+  }
+  .railway header select {
+    max-width: 80px;
+  }
+  .railway footer .rw-row:nth-child(2) {
+    gap: 2px;
+  }
+  .railway footer .rw-row:nth-child(2) button {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}
