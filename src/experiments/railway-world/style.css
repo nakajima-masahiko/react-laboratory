@@ -266,3 +266,95 @@
     padding-inline: 3px;
   }
 }
+.railway .rw-meter,
+.railway .rw-report {
+  position: absolute;
+  z-index: 4;
+  top: clamp(46px, 8vh, 72px);
+  left: 10px;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 145px);
+  overflow: auto;
+  background: var(--shade);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 10px;
+  padding: 9px;
+  font: 12px/1.55 var(--mono);
+  box-sizing: border-box;
+}
+.railway .rw-meter {
+  top: clamp(96px, 17vh, 160px);
+  max-height: calc(100% - 285px);
+}
+.railway .rw-report {
+  inset: 8% 3% auto;
+  max-height: 86%;
+  background: var(--night);
+}
+.railway .rw-scroll {
+  overflow: auto;
+}
+.railway .rw-report table {
+  font: inherit;
+  white-space: nowrap;
+  width: 100%;
+}
+.railway .rw-report th,
+.railway .rw-report td {
+  padding: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  text-align: right;
+}
+.railway .rw-meter button,
+.railway .rw-meter select {
+  min-height: 28px;
+  padding: 2px 7px;
+}
+.railway .rw-graph {
+  height: 24px;
+  display: flex;
+  gap: 1px;
+  align-items: end;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.railway .rw-graph i {
+  width: 4px;
+  background: var(--lagoon);
+}
+.railway .rw-gpu {
+  max-width: 285px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rw-testing :is(header, footer, .rw-landscape) {
+  visibility: hidden;
+}
+.railway .running {
+  top: 10px;
+}
+@media (max-height: 540px) {
+  .railway .rw-meter {
+    top: 46px;
+    max-height: calc(100% - 136px);
+  }
+}
+@media (max-width: 420px) {
+  .railway header {
+    gap: 2px;
+    padding-inline: 3px;
+  }
+  .railway header nav {
+    gap: 1px;
+  }
+  .railway header button {
+    padding-inline: 3px;
+  }
+  .railway header select {
+    max-width: 70px;
+  }
+  .railway header time {
+    font-size: 14px;
+  }
+}

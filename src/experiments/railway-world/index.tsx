@@ -1,3 +1,4 @@
+import { Monitor } from './Monitor';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { compare } from './compare';
@@ -12,6 +13,10 @@ const cameras = ['ホーム', '編成追尾', '運転席', '上空俯瞰', '車�
 const tabs = ['鑑賞', '指令', '比較'];
 const opening = 259;
 export default function Railway() {
+  const [monitor, setMonitor] = useState(() =>
+    [location.search, location.hash.split('?')[1]].some((s) => new URLSearchParams(s).get('perf') === '1'),
+  );
+  const [job, setJob] = useState<Quality[] | null>(null);
   const [quality, setQuality] = useState<Quality>('Auto');
   const [options] = useState(() => compare());
   const [unsupported, setUnsupported] = useState(false);
@@ -50,15 +55,37 @@ export default function Railway() {
     go(start);
   }
   useEffect(() => {
+    function toggle(e: KeyboardEvent) {
+      if (
+        e.code === 'KeyP' &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.repeat &&
+        !job &&
+        !tab &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)
+      )
+        setMonitor((v) => !v);
+    }
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, [job, tab]);
+  useEffect(() => {
+    if (job) return;
     if (!canvas.current!.getContext('webgl2', { antialias: true })) {
       const id = requestAnimationFrame(() => setUnsupported(true));
       return () => cancelAnimationFrame(id);
     }
     const scene = createScene(canvas.current!, quality);
     view.current = scene;
-    return () => scene.destroy();
-  }, [quality]);
+    return () => {
+      view.current = null;
+      scene.destroy();
+    };
+  }, [quality, job]);
   useEffect(() => {
+    if (job) return;
     let previous = performance.now(),
       id = 0;
     function draw(now: number) {
@@ -83,16 +110,29 @@ export default function Railway() {
       cancelAnimationFrame(id);
       window.removeEventListener('resize', refresh);
     };
-  }, [quality, mode, selected, station, rate, playing, tab, run]);
+  }, [quality, mode, selected, station, rate, playing, tab, run, job]);
   function seek(value: number) {
     play(false);
     go(value);
     if (!tab) view.current?.draw(run, value, station, mode, selected);
   }
   return (
-    <main className="railway">
+    <main className={job ? 'railway rw-testing' : 'railway'}>
       <canvas ref={canvas} aria-label="汐見線 3D風景" />
-      <header>
+      {monitor && !tab && !unsupported && (
+        <Monitor
+          canvas={canvas}
+          view={view}
+          job={job}
+          setJob={setJob}
+          normal={options.normal.run}
+          quality={quality}
+          camera={cameras[mode]}
+          playing={playing}
+          hide={() => setMonitor(false)}
+        />
+      )}
+      <header inert={!!job}>
         <Link to="/" aria-label="ホームに戻る">
           ←
         </Link>
@@ -106,15 +146,21 @@ export default function Railway() {
             </button>
           ))}
         </nav>
-        <select
-          aria-label="描画品質"
-          value={quality}
-          onChange={(e) => setQuality(e.target.value as Quality)}
-        >
+        <select aria-label="描画品質" value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
           {levels.map((q) => (
             <option key={q}>{q}</option>
           ))}
         </select>
+        {!tab && (
+          <button
+            className="rw-settings"
+            aria-label="性能モニター設定"
+            aria-pressed={monitor}
+            onClick={() => setMonitor((v) => !v)}
+          >
+            計測
+          </button>
+        )}
         <time>{clock(time)}</time>
       </header>
       {!tab ? (
@@ -127,9 +173,7 @@ export default function Railway() {
             </div>
           </div>
           {unsupported && <p>3D表示には WebGL 2 が必要です。指令・比較は利用できます。</p>}
-          <div className="rw-signal">
-            {run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線
-          </div>
+          <div className="rw-signal">{run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線</div>
         </section>
       ) : (
         <article>
@@ -140,7 +184,7 @@ export default function Railway() {
           )}
         </article>
       )}
-      <footer>
+      <footer inert={!!job}>
         {tab !== 2 && (
           <>
             <div className="rw-row">
