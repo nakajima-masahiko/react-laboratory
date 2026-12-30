@@ -25,13 +25,19 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
   const roof = [0x444d54, 0x614945, 0x425368, 0x58626a];
   for (let k = 0; k < 4; k++) {
     const a = x + ((k % 2) - 0.5) * 12.5 + rng(),
-      b = z - 35 - Math.floor(k / 2) * 16 - rng() * 3;
-    const stories = rng() < 0.16 ? 5 : 2;
+      b = z - 35 - Math.floor(k / 2) * 16 - (k === 0 && [3925, 3975, 4025].includes(x) ? 0 : rng() * 3);
+    const style = k === 0 && [3925, 3975, 4025].includes(x) ? 0.56 : rng();
+    const stories = style < 0.16 ? 3 + Math.floor(3 * rng()) : style > 0.84 ? 1 : 2;
+    if (style > 0.94) {
+      box(a, -2.09, b, 10, 0.21, 12, 0x797e80);
+      for (let j = -4; j <= 4; j += 2) box(a + j, -1.97, b, 0.085, 0.03, 6, 0xeeeadd);
+      continue;
+    }
     const h = stories * 3,
       facade = [0xe4d4bb, 0xeae4d7, 0xb2bcbd, 0xf6e8d0][Math.floor(rng() * 4)];
     box(a, h / 2 - 2, b, 9, h, 10, facade);
     const tile = roof[Math.floor(rng() * 4)];
-    if (stories === 2) {
+    if (style > 0.37) {
       for (const side of [-1, 1]) {
         box(a + side * 2.58, h - 1.29, b, 5.58, 0.24, 11, tile, 0, -side * 0.34);
         if (detail > 1)
@@ -50,8 +56,47 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
       box(a, y - 0.98, b + 5.44, 8, 0.24, 0.95, 0xb4aca3);
       if (stories > 2) box(a, y - 0.5, b + 5.9, 8, 0.9, 0.12, 0x85979f);
     }
-    if (k === 0 && rng() > 0.4) box(a, 0.68, b + 5.55, 8, 0.23, 1.64, 0x984332);
+    box(a - 3.79, h - 1.19, b, 0.075, 2.7, 0.075, iron);
+    box(a - 3.79, h - 0.18, b, 1.74, 0.059, 0.059, iron);
+    box(a + 4.27, h / 2 - 2, b + 5.087, 0.105, h, 0.102, iron);
+    box(a - 1.76, -1.43, b + 5.54, 1.11, 0.68, 0.53, 0xd9d3bf);
+    if (style < 0.37) box(a - 1, h - 1.18, b, 4, 1.2, 3, 0xa9a7a2);
+    if (stories > 1 && rng() > 0.43)
+      for (let j = 0; j < 4; j++)
+        box(a + j - 1.5, 2.46, b + 5.67, 0.61, 0.85, 0.062, [0xe4dac9, 0x536e87, 0xc2b292, 0xeee8da][j]);
+    if (k === 0 && ([3925, 3975, 4025].includes(x) || rng() > 0.4))
+      box(a, 0.68, b + 5.55, 8, 0.23, 1.64, 0x984332);
   }
+  for (let row = 0; row < 6; row++) {
+    const b = z - 65 - row * 26,
+      lot = rng();
+    box(x, -2.06, b, 25.3, 0.21, 5, 0x797a77);
+    box(x - 11, -2.07, b - 13, 3, 0.2, 26, 0x777979);
+    if (lot < 0.54) {
+      for (let j = 0; j < 2; j++) {
+        const a = x - 4 + j * 10,
+          h = 3 + Math.floor(rng() * 3) * 2.9;
+        box(a, h / 2 - 2, b - 10, 8, h, 10, lot > 0.29 ? 0xcfc7b7 : 0xd6d4ca);
+        box(a, h - 1.84, b - 10, 8.64, 0.47, 10.69, roof[Math.floor(rng() * 4)]);
+        for (let y = 0; y < h - 1; y += 3) box(a, y, b - 4.96, 6, 1, 0.1, 0x51606c);
+      }
+    } else if (lot < 0.76) {
+      box(x, -2.06, b - 12, 19, 0.2, 18, 0x907448);
+      for (let n = -8; n <= 8; n += 2) box(x + n, -1.88, b - 12, 0.93, 0.35, 17, 0x829047);
+    } else {
+      for (let j = 0; j < 8; j++)
+        leaves(
+          x + rng() * 17 - 8,
+          0.33,
+          b - 6 - rng() * 14,
+          5,
+          5 + rng() * 6,
+          5,
+          j % 2 ? 0x627339 : 0x405c3c,
+        );
+    }
+  }
+  leaves(x, -10, z - 277, 88, 53 + rng() * 54, 151, 0x687e55);
   for (let n = 0; n < 4; n++) leaves(x + 7 * n - 10, -1.1, z - 16.5, 4, 1.45, 2.9, 0x475f37);
   for (let j = 0; j < 3; j++) {
     const a = x + 8 * j - 9,
@@ -98,12 +143,6 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
             rng(),
           );
     }
-  }
-  if (rng() > 0.55) {
-    box(x, -1.48, z - 22, 4.2, 0.83, 1.85, rng() > 0.5 ? 0xd5d9d4 : 0x335775);
-    box(x, -0.85, z - 22, 2.4, 0.62, 1.7, 0x2e404c);
-    for (const a of [-1.3, 1.3])
-      for (const side of [-1, 1]) box(x + a, -1.72, z - 22 + side * 0.88, 0.6, 0.6, 0.25, 0x252a2c);
   }
   for (let j = 0; j < 14; j++)
     box(x + rng() * 24 - 12, -4.6, z + 19 + rng() * 4, 2 + rng() * 2, 2, 2.2, 0x66635f, rng() * 3, rng() * 3);

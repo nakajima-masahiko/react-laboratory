@@ -1,3 +1,4 @@
+import { traffic } from './traffic';
 import { shipping } from './shipping';
 import { trackSurface } from './trackSurface';
 import { station as buildStation } from './platform';
@@ -412,6 +413,19 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   const surface = quality >= 1 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
+  const drive = traffic(kit, world, coast);
+  for (const [i, label] of ['喫茶　凪', '汐見商店', '浜のパン屋'].entries()) {
+    const sign = kit.sign(6, 1.24, (c) => {
+      c.fillStyle = ['#643f32', '#236968', '#943e2b'][i];
+      c.fillRect(0, 0, 768, 192);
+      c.fillStyle = '#fff1ca';
+      c.textAlign = 'center';
+      c.font = 'bold 119px sans-serif';
+      c.fillText(label, 384, 135);
+    });
+    sign.position.set(3919 + i * 50, 1.54, -29.92);
+    world.add(sign);
+  }
   const sail = shipping(kit, world);
   const wind = { value: 0 };
   const boards = kit.parts();
@@ -506,6 +520,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         tiles.set(k, m);
         world.add(m);
       }
+    drive(time);
     sail(time);
     wind.value = time;
     dawn.update(x, z, time, camera);
