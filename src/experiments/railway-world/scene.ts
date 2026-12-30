@@ -343,6 +343,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       }
     });
   }
+  let initialized = false;
   let slowFrames = 0,
     lastDraw = performance.now();
   function draw(run: Run, time: number, station = 2, mode = 0, train = 0, playing = false) {
@@ -451,7 +452,9 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const now = performance.now();
     if (playing) slowFrames = Math.max(0, Math.min(10, slowFrames + (now - lastDraw > 45 ? 1 : -0.2)));
     lastDraw = now;
-    if (canvas.width !== w || canvas.height !== h) {
+    // Reusing a paused canvas after changing quality still creates a new camera.
+    if (!initialized || canvas.width !== w || canvas.height !== h) {
+      initialized = true;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.fov = Math.max(53, Math.min(98, 62 / camera.aspect));
