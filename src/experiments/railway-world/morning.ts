@@ -1,7 +1,6 @@
 import { daylight } from './day';
 import * as T from 'three';
-export const levels = ['Auto', 'Low', 'Standard', 'High', 'Ultra'] as const;
-export type Quality = (typeof levels)[number];
+export { levels, type Quality } from './quality';
 export function random(seed: number) {
   return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;

@@ -89,7 +89,7 @@ try {
       await (await d).saveAs(dir + '/benchmark.' + ext.toLowerCase());
     }
     const r = JSON.parse(fs.readFileSync(dir + '/benchmark.json'));
-    expect(r.version).toBe('0.4');
+    expect(r.version).toBe('0.4.1');
     expect(r.rows.every((x) => x.history.length && x.lighting && x.frames / x.fps >= 9.999)).toBe(true);
     expect([...new Set(r.rows.map((x) => x.sceneryTime))]).toEqual(['07:00', '17:45', '21:00']);
     expect(r.resized).toBe(false);

@@ -1,4 +1,18 @@
 .railway {
+  --go: #77eba2;
+  --doors: #89bfff;
+  --stop: #92eafa;
+  --ready: #c9ea79;
+  --signal: #ff9396;
+  --idle: #bbc7cf;
+  --dawn: #d3beff;
+  --morning: #ffe2a0;
+  --amber: #ffc579;
+  --sunset: #ffae96;
+  --dusk: #b7baff;
+  --moon: #dee6ff;
+  --edge: color-mix(in srgb, var(--ink) 24%, transparent);
+
   --gap: clamp(4px, 1vw, 12px);
   --ink: #eef7f8;
   --night: #102432;
@@ -145,7 +159,7 @@
   overflow-x: auto;
 }
 .railway table,
-.railway svg {
+.railway article svg {
   width: 100%;
   min-width: 620px;
 }
@@ -161,7 +175,7 @@
 .railway article button {
   border-color: var(--border);
 }
-.railway svg {
+.railway article svg {
   fill: currentColor;
   font-size: 13px;
 }
@@ -362,16 +376,16 @@
 .railway .rw-day {
   position: absolute;
   z-index: 5;
-  top: clamp(44px, 9vh, 76px);
+  top: clamp(54px, 9vh, 76px);
   right: var(--gap);
-  width: min(440px, calc(100% - 2 * var(--gap)));
-  max-height: 75%;
+  width: min(490px, calc(100% - 2 * var(--gap)));
+  max-height: calc(100dvh - 64px);
   overflow: auto;
   box-sizing: border-box;
   padding: 12px;
   border-radius: 12px;
-  background: var(--shade);
-  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  background: color-mix(in srgb, var(--night) 96%, transparent);
+  border: 1px solid var(--edge);
 }
 .railway .rw-day div {
   display: flex;
@@ -389,7 +403,6 @@
 .railway .rw-day input {
   width: 100%;
   margin: 0;
-  height: 36px;
 }
 .railway.rw-film > :is(header, footer, .rw-landscape) {
   display: none;
@@ -406,10 +419,264 @@
   border: none;
 }
 @media (max-width: 380px) {
-  .railway .rw-sky time {
-    font-size: 11px;
-  }
   .railway header {
     font-size: 11px;
   }
+}
+
+.railway :is(.rw-state, .rw-train, .rw-sky > span, .rw-board-title) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.railway :is(.rw-state, .rw-sky) svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.railway [data-tone='go'] {
+  color: var(--go);
+}
+.railway [data-tone='doors'] {
+  color: var(--doors);
+}
+.railway [data-tone='stop'] {
+  color: var(--stop);
+}
+.railway [data-tone='ready'] {
+  color: var(--ready);
+}
+.railway [data-tone='wait'] {
+  color: var(--rapid);
+}
+.railway [data-tone='signal'] {
+  color: var(--signal);
+}
+.railway [data-tone='idle'] {
+  color: var(--idle);
+}
+.rw-service {
+  border-bottom: 2px solid var(--lagoon);
+  padding: 2px 0;
+}
+.rw-service[data-fast='true'] {
+  border-color: var(--sunset);
+}
+.railway .rw-board {
+  width: min(450px, 96vw);
+  max-width: 96vw;
+  border: 1px solid var(--edge);
+  background: var(--night);
+  color: var(--ink);
+  font: inherit;
+  border-radius: 16px;
+  padding: 0;
+  margin: auto;
+}
+.rw-board::backdrop {
+  background: color-mix(in srgb, var(--night) 32%, transparent);
+}
+.rw-board > div {
+  padding: 10px;
+}
+.rw-board-title {
+  justify-content: space-between;
+  font-size: 15px;
+}
+.rw-board small {
+  color: var(--idle);
+}
+.rw-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(62dvh, 500px);
+  margin: 6px 0;
+}
+.rw-board h3 {
+  font-size: 12px;
+  color: var(--idle);
+  margin: 12px 4px 6px;
+  letter-spacing: 0.1em;
+}
+.railway .rw-option {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr 1.2fr;
+  width: 100%;
+  align-items: center;
+  margin-bottom: 3px;
+  touch-action: pan-y;
+  text-align: left;
+}
+.railway .rw-option small {
+  text-align: right;
+  white-space: normal;
+  font: inherit;
+  font-size: 12px;
+}
+.railway .rw-option .rw-service {
+  justify-self: start;
+}
+.railway .rw-option[aria-current='true'] {
+  border-color: var(--lagoon);
+  background: color-mix(in srgb, var(--lagoon) 16%, transparent);
+}
+.railway :is(.rw-train, .rw-sky, .rw-day button, .rw-day select, .rw-board button) {
+  min-height: 44px;
+}
+.rw-sky [data-period='0'] {
+  color: var(--dawn);
+}
+.rw-sky [data-period='1'] {
+  color: var(--morning);
+}
+.rw-sky [data-period='2'] {
+  color: var(--stop);
+}
+.rw-sky [data-period='3'] {
+  color: var(--amber);
+}
+.rw-sky [data-period='4'] {
+  color: var(--sunset);
+}
+.rw-sky [data-period='5'] {
+  color: var(--dusk);
+}
+.rw-sky [data-period='6'] {
+  color: var(--moon);
+}
+.railway .rw-sky {
+  border-color: var(--edge);
+  background: var(--night);
+}
+.railway .rw-sky time {
+  color: inherit;
+  font-size: 16px;
+}
+.railway .rw-day .rw-views {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.railway .rw-views button {
+  padding: 2px 2px 4px;
+  font-size: 12px;
+  border-width: 2px;
+}
+.rw-views img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+.railway .rw-day input {
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--night),
+      var(--dawn) 21%,
+      var(--morning) 29%,
+      var(--doors) 50%,
+      var(--amber) 69%,
+      var(--sunset) 74%,
+      var(--dusk) 77%,
+      var(--night) 95%
+    )
+    center / 100% 10px no-repeat;
+  cursor: pointer;
+  height: 44px;
+}
+.railway .rw-day input::-webkit-slider-thumb {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--night);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.railway .rw-hours {
+  margin-top: -9px;
+  color: var(--idle);
+  font: 11px var(--mono);
+}
+
+@media (max-width: 760px) {
+  .rw-sky > span > span {
+    display: none;
+  }
+  .railway .rw-sky > span {
+    gap: 3px;
+  }
+  .railway .rw-sky time {
+    font-size: 14px;
+  }
+  .railway .rw-day {
+    padding: 8px;
+  }
+  .railway .rw-day .rw-views {
+    gap: 4px;
+  }
+  .railway .rw-views button {
+    font-size: 11px;
+  }
+  .railway .rw-views small {
+    font-size: 10px;
+  }
+  .railway .rw-board {
+    margin: auto auto 6px;
+  }
+  .railway .rw-option small {
+    font-size: 11px;
+  }
+  .railway header :is(button, select) {
+    min-height: 44px;
+  }
+}
+@media (max-height: 550px) and (min-width: 680px) {
+  .railway .rw-day {
+    width: min(640px, 98vw);
+    padding: 4px 8px;
+  }
+  .railway .rw-day div + div {
+    margin-top: 3px;
+  }
+  .railway .rw-hours {
+    margin-top: -14px;
+  }
+  .railway .rw-views img {
+    height: 36px;
+  }
+  .railway .rw-day .rw-views {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .railway .rw-views button {
+    font-size: 11px;
+  }
+  .railway .rw-list {
+    max-height: calc(100dvh - 126px);
+  }
+}
+.railway .rw-sky[aria-expanded='true'] {
+  border-color: var(--lagoon);
+}
+.railway .rw-views button[aria-pressed='true'] {
+  border-color: var(--lagoon);
+  background: var(--night);
+  color: var(--lagoon);
+}
+.railway .rw-views img {
+  object-fit: cover;
+}
+.railway .rw-board .rw-option {
+  min-height: 48px;
+}
+.railway .rw-board .rw-option:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
 }

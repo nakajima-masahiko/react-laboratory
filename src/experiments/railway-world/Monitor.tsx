@@ -9,7 +9,7 @@ const storageKey = 'railway-benchmark-031';
 function previous() {
   try {
     const item = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-    if (['0.3.1', '0.4'].includes(item?.version) && Array.isArray(item.rows)) return item as Report;
+    if (['0.3.1', '0.4', '0.4.1'].includes(item?.version) && Array.isArray(item.rows)) return item as Report;
   } catch {
     /* Private browsing may block storage. */
   }
@@ -37,7 +37,7 @@ function Results({ report, prior, close }: { report: Report; prior?: Report; clo
       <p>
         {report.resized
           ? '測定中に画面サイズが変わりました。向きを固定して再測定してください。'
-          : '推奨画質 ' + recommendation(report)}{' '}
+          : '画質判定　' + recommendation(report)}{' '}
         {report.width}×{report.height} DPR {report.dpr}
       </p>
       <div className="rw-scroll">

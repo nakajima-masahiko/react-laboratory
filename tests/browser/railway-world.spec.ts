@@ -73,7 +73,7 @@ for (const viewport of devices)
       await shot('dispatch');
       await ui.getByRole('button', { name: /快速 301/ }).click();
       await expect(button('編成追尾')).toHaveAttribute('aria-pressed', 'true');
-      await expect(ui.getByLabel('列車', { exact: true })).toHaveValue('1');
+      await expect(ui.getByRole('button', { name: /列車を選択.*快速 301/ })).toBeVisible();
       await button('15分遅延').click();
       await seek(800);
       await expect(ui).toContainText('始発抑止');
