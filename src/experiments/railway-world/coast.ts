@@ -57,19 +57,47 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
     const a = x + 8 * j - 9,
       b = z - 17.2,
       h = 1.6 + rng() * 3;
-    box(a, 0, b, 0.25, h + 2, 0.25, 0x634c3c);
-    for (let k = 0; k < (detail ? 13 : 4); k++)
-      leaves(
-        a + Math.cos(k) * 1.35,
-        h + Math.sin(k),
-        b + rng(),
-        2.24,
-        2.19,
-        2.13,
-        [0x405849, 0x506b41, 0x6c834b, 0x8a984d][k % 4],
-        rng() * 2,
-        rng() * 2,
-      );
+    const pine = rng() < 0.37;
+    const lean = rng() - 0.5;
+    box(a, -0.28, b, 0.32, 3.5, 0.3, 0x524336, 0, lean * 0.14);
+    box(a - lean * 0.28, h / 2 + 0.48, b, 0.18, h + 0.95, 0.18, 0x5b4737, 0, lean * 0.19);
+    const count = detail ? 11 : 5;
+    for (let k = 0; k < count; k++) {
+      const angle = k * 2.4;
+      const reach = (1 - k / count) * (pine ? 1.96 : 1.52);
+      const top = h + (pine ? 2.45 : 2.95) * (k / count - 0.5);
+      const u = Math.cos(angle) * reach - lean * 0.48,
+        v = Math.sin(angle) * reach;
+      if (k < 5)
+        box(
+          a + u * 0.5,
+          top - 0.53,
+          b + v * 0.5,
+          Math.hypot(u, v, 1.18),
+          0.105,
+          0.11,
+          0x594535,
+          -Math.atan2(v, u),
+          Math.atan2(1.18, Math.hypot(u, v)),
+        );
+      const shade = (
+        pine ? [0x263f34, 0x385749, 0x486a50, 0x698355] : [0x394e2b, 0x506934, 0x70863c, 0x97a74e]
+      )[Math.floor((k / count) * 4)];
+      leaves(a + u, top, b + v, 1.83 + rng(), pine ? 0.92 : 1.75, 1.58 + rng(), shade, angle, lean * 0.47);
+      if (detail)
+        for (let j = 0; j < 3; j++)
+          leaves(
+            a + u + rng() * 2 - 1,
+            top + rng() * 0.83,
+            b + v + rng() * 1.7 - 0.85,
+            0.94,
+            pine ? 0.44 : 0.85,
+            0.84,
+            shade,
+            angle + j,
+            rng(),
+          );
+    }
   }
   if (rng() > 0.55) {
     box(x, -1.48, z - 22, 4.2, 0.83, 1.85, rng() > 0.5 ? 0xd5d9d4 : 0x335775);
@@ -78,23 +106,5 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
       for (const side of [-1, 1]) box(x + a, -1.72, z - 22 + side * 0.88, 0.6, 0.6, 0.25, 0x252a2c);
   }
   for (let j = 0; j < 14; j++)
-    box(
-      x + rng() * 24 - 12,
-      -4.6,
-      z + 19 + rng() * 4,
-      2 + rng() * 2,
-      2,
-      2.2,
-      0x66635f,
-      rng() * 3,
-      rng() * 3,
-    );
-  if (x % 200 === 0) {
-    const b = z + 95 + rng() * 80;
-    box(x, -4.68, b, 12, 1.6, 3.8, 0x25415c);
-    box(x, -3.9, b, 12.3, 0.34, 4, 0xf2ede1);
-    box(x, -3, b, 4.6, 2, 3.6, 0xe6e7db);
-    box(x, -2.7, b, 4.7, 0.69, 3.7, iron);
-    box(x, -0.5, b, 0.16, 6, 0.16, iron);
-  }
+    box(x + rng() * 24 - 12, -4.6, z + 19 + rng() * 4, 2 + rng() * 2, 2, 2.2, 0x66635f, rng() * 3, rng() * 3);
 }

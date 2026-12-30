@@ -1,3 +1,4 @@
+import { shipping } from './shipping';
 import { trackSurface } from './trackSurface';
 import { station as buildStation } from './platform';
 import { coach } from './rollingStock';
@@ -12,9 +13,7 @@ const smooth = (x: number) => {
   return u * u * (3 - 2 * u);
 };
 function coast(x: number) {
-  return (
-    70 * Math.sin((Math.PI * smooth((Math.abs(x - Math.round(x / 2000) * 2000) - 190) / 810)) / 2) ** 2
-  );
+  return 70 * Math.sin((Math.PI * smooth((Math.abs(x - Math.round(x / 2000) * 2000) - 190) / 810)) / 2) ** 2;
 }
 function track(x: number, up = false, loop = false, rapid = false) {
   return (
@@ -62,12 +61,22 @@ function batch(geometry: T.BufferGeometry = new T.BoxGeometry()) {
   }
   return { box, mesh };
 }
-function terrain(start: number, quality: number, surface?: ReturnType<typeof trackSurface>) {
+function terrain(
+  start: number,
+  quality: number,
+  surface: ReturnType<typeof trackSurface> | undefined,
+  wind: { value: number },
+) {
   const fineTrack = surface && start >= 3400 && start <= 4400;
   const gravel = fineTrack ? batch() : null;
   const heads = fineTrack ? batch() : null;
   const { box, mesh } = batch();
-  const leaves = batch(new T.IcosahedronGeometry(0.5, 0));
+  const crown = new T.IcosahedronGeometry(0.5, 0);
+  const normal = crown.attributes.normal;
+  const positionAttr = crown.attributes.position;
+  for (let j = 0; j < normal.count; j++)
+    normal.setXYZ(j, 2 * positionAttr.getX(j), 2 * positionAttr.getY(j), 2 * positionAttr.getZ(j));
+  const leaves = batch(crown);
   for (let x = start; x < start + 200; x += 5) {
     const z = coast(x),
       ang = -Math.atan((coast(x + 2.5) - coast(x - 2.5)) / 5);
@@ -77,17 +86,7 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
       for (let k = 0; k < 8; k++) {
         const seed = Math.cos(k * x);
         const y = 0.23 + r() * 0.25;
-        box(
-          x + k * 0.6,
-          y * 0.5 - 0.075,
-          z + 5.56 + seed * 0.12,
-          0.035,
-          y,
-          0.04,
-          0x748740,
-          0,
-          0.62 * seed,
-        );
+        box(x + k * 0.6, y * 0.5 - 0.075, z + 5.56 + seed * 0.12, 0.035, y, 0.04, 0x748740, 0, 0.62 * seed);
         if (k % 4 === 0) leaves.box(x + k * 0.6, y - 0.06, z + 5.55, 0.12, 0.093, 0.106, 0xf9d28c);
       }
       if (x % 50 === 0) box(x, 1.6, z - 16.35, 0.08, 3.4, 0.08, metal);
@@ -277,8 +276,22 @@ function terrain(start: number, quality: number, surface?: ReturnType<typeof tra
   }
   const unit = mesh();
   if (gravel && heads && surface) unit.add(gravel.mesh(surface.gravel), heads.mesh(surface.head));
-  if (start >= 3000 && start < 5000) unit.add(leaves.mesh());
-  else leaves.mesh().geometry.dispose();
+  if (start >= 3000 && start < 5000) {
+    const foliage = new T.MeshLambertMaterial({ emissive: 0x0c1104 });
+    foliage.onBeforeCompile = (shader) => {
+      shader.uniforms.breeze = wind;
+      shader.vertexShader =
+        'uniform float breeze;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+ vec3 origin=instanceMatrix[3].xyz;
+ transformed.z+=.036*sin(origin.x*1.31+breeze*1.69+origin.y)*(.7+position.y);
+ transformed.x+=.022*sin(breeze*2.12+origin.z+position.z*3.);`,
+        );
+    };
+    unit.add(leaves.mesh(foliage));
+  } else leaves.mesh().geometry.dispose();
   return unit;
 }
 export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto') {
@@ -334,17 +347,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   );
   lamp.scale.x = 0.38;
   lamp.position.set(4002.735, 3.27, -14.1);
-  const mast = new T.Mesh(
-    new T.BoxGeometry(0.12, 3.4, 0.13),
-    new T.MeshStandardMaterial({ color: metal }),
-  );
+  const mast = new T.Mesh(new T.BoxGeometry(0.12, 3.4, 0.13), new T.MeshStandardMaterial({ color: metal }));
   mast.position.set(4003, 1.6, -14.1);
   world.add(board, mast, signal, lamp);
   const blades = [3805, 4145].map((x) => {
-    const blade = new T.Mesh(
-      new T.BoxGeometry(10, 0.09, 0.1),
-      new T.MeshStandardMaterial({ color: ivory }),
-    );
+    const blade = new T.Mesh(new T.BoxGeometry(10, 0.09, 0.1), new T.MeshStandardMaterial({ color: ivory }));
     blade.position.set(x, 0.065, -3.71);
     world.add(blade);
     return blade;
@@ -352,6 +359,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   const surface = quality >= 2 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
+  const sail = shipping(kit, world);
+  const wind = { value: 0 };
   const shiomi = buildStation(kit, quality);
   world.add(shiomi.group);
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
@@ -421,10 +430,12 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       }
     for (let k = base - range; k <= base + range; k += 200)
       if (!tiles.has(k)) {
-        const m = terrain(k, quality, surface);
+        const m = terrain(k, quality, surface, wind);
         tiles.set(k, m);
         world.add(m);
       }
+    sail(time);
+    wind.value = time;
     dawn.update(x, z, time, camera);
     for (const tr of run.trains) {
       const a = frame(tr, time),
