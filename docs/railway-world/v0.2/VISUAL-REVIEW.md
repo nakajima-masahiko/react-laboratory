@@ -79,3 +79,9 @@ PC 1280×800、07:04:54を一時停止しAutoからUltraに切り替えて「駅
 |07:05:02|07:05:04|
 |---|---|
 |![開扉](screens/detailFinal/doorOpen.webp)|![閉扉](screens/detailFinal/doorShut.webp)|
+
+## 端末別の操作画面
+
+投影修正後、信号と砕石の最終調整前。Chromiumのビューポートを変更した。縦画面は空と床が広く、横長のスマートフォンでは操作部が下部の線路を覆う。タブレットでは時計と駅名を同時に読める。
+
+[PC](screens/ui-1280.webp) · [タブレット](screens/ui-820.webp) · [スマートフォン縦](screens/ui-390.webp) · [横](screens/ui-844.webp)
