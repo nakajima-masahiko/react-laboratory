@@ -89,7 +89,7 @@ for (const viewport of devices)
       await expect(ui).toContainText('走行中');
       await button('リセット').click();
       await expect(ui).toContainText('A 平常運転');
-      await ui.getByRole('link').click();
+      await page.goBack();
       await page.getByRole('link', { name: /RAILWAY WORLD/ }).click();
       await page.reload();
       await expect(button('指令')).toBeVisible();

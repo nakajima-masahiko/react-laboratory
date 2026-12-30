@@ -2,7 +2,6 @@ import { DayPanel } from './DayPanel';
 import { wrap, hhmm } from './day';
 import { Monitor } from './Monitor';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { compare } from './compare';
 import { decision, frame, stations } from './engine';
 import { levels, type Quality } from './morning';
@@ -175,9 +174,6 @@ export default function Railway() {
         />
       )}
       <header inert={!!job}>
-        <Link to="/" aria-label="ホームに戻る">
-          ←
-        </Link>
         <strong>
           RAILWAY WORLD <small>汐見線の一日</small>
         </strong>
