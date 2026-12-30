@@ -161,10 +161,12 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
     plate.position.set(end * 9.89, 1.45, 0.8);
     group.add(plate);
   }
-  const leaves: T.Group[] = [];
+  // Instance order is stable by side and leaf for each shape/material pair.
+  const panes = parts();
+
   for (const side of [-1, 1])
     for (const k of [-1, 1]) {
-      const leaf = parts();
+      const leaf = panes;
       for (let x = -6; x <= 6; x += 4) {
         const a = x + k * 0.372,
           z = side * 1.471;
@@ -174,8 +176,31 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
         leaf.add(a, 1.5, side * 1.504, 0.734, 0.29, 0.023, stripe);
         leaf.add(a, 1.29, side * 1.504, 0.734, 0.057, 0.023, stripe);
       }
-      leaves.push(leaf.finish());
     }
+  const doors = panes.finish();
+  const sliders = doors.children.map((child) => {
+    const mesh = child as T.InstancedMesh;
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere!.radius += 0.74;
+    return { mesh, rest: mesh.instanceMatrix.array.slice() };
+  });
+  let lastGap = 0,
+    lastSide = false,
+    lastTravel = NaN;
+  function slide(gap: number, island: boolean) {
+    if (gap === lastGap && (!gap || lastSide === island)) return;
+    lastGap = gap;
+    lastSide = island;
+    for (const { mesh, rest } of sliders) {
+      const quarter = mesh.count / 4;
+      for (let i = 0; i < mesh.count; i++) {
+        const leaf = Math.floor(i / quarter);
+        const offset = island === leaf > 1 ? (leaf % 2 ? gap : -gap) : 0;
+        mesh.instanceMatrix.array[i * 16 + 12] = rest[i * 16 + 12] + offset;
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   const detail = fine.finish(),
     salon = inside.finish();
   // Roll the wheel and its off-centre inspection mark about the same axle.
@@ -226,9 +251,9 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
   }
 
   const shell = new T.Group();
-  shell.add(finish(), salon, detail, ...leaves);
+  shell.add(finish(), salon, detail, doors);
   root.add(shell, contact);
-  for (const layer of [salon, detail, ...leaves])
+  for (const layer of [salon, detail, doors])
     layer.children.forEach((m) => {
       m.castShadow = false;
     });
@@ -246,9 +271,12 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
       shell.rotation.z = -0.00042 * acceleration;
       detail.visible = distance < [32, 60, 110, 180][quality] && (quality >= 2 || speed < 27);
       wheels.visible = detail.visible;
-      if (wheels.visible) roll(travel);
+      if (wheels.visible && travel !== lastTravel) {
+        roll(travel);
+        lastTravel = travel;
+      }
       salon.visible = distance < [31, 67, 130, 200][quality];
-      leaves.forEach((g, j) => (g.position.x = island === j > 1 ? (j % 2 ? gap : -gap) : 0));
+      slide(gap, island);
     },
   };
 }
