@@ -21,3 +21,16 @@ export function status(t: Train, time: number) {
     (f.reason || (f.next < 0 ? '留置線へ' : f.v > 0 ? '走行中' : '停車中'))
   );
 }
+
+// Explicit operating constraints take precedence over an open door.
+export function serviceState(t: Train, time: number) {
+  const f = frame(t, time);
+  if (!f) return time < t.begin ? '入線前' : '運行終了';
+  if (f.reason.startsWith('始発抑止')) return '始発抑止';
+  if (f.reason.startsWith('快速の通過待ち')) return '快速通過待ち';
+  if (/^(合流進路|先行列車)/.test(f.reason)) return '信号待ち';
+  if (/^(閉扉中|扉閉)/.test(f.reason)) return '発車準備';
+  if (f.reason === '所定発車時刻まで') return '停車中';
+  if (f.door) return '乗降中';
+  return f.v > 0 ? '走行中' : '停車中';
+}

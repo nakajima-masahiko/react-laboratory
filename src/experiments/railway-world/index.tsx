@@ -1,5 +1,6 @@
-import { DayPanel } from './DayPanel';
-import { wrap, hhmm } from './day';
+import { TrainPicker } from './TrainPicker';
+import { DayPanel, SkyLabel } from './DayPanel';
+import { wrap } from './day';
 import { Monitor } from './Monitor';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { compare } from './compare';
@@ -36,6 +37,7 @@ export default function Railway() {
   const [playing, play] = useState(true);
   const [time, display] = useState(opening);
   const cursor = useRef(opening);
+  const skyButton = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<ReturnType<typeof createScene> | null>(null);
   const run = options[key].run;
@@ -51,6 +53,10 @@ export default function Railway() {
     setMode(1);
     setTab(0);
   }, []);
+  const openBoard = useCallback(() => {
+    setPanel(false);
+    setMonitor(false);
+  }, []);
   function restart(scenario: Case, start: number, speed: number) {
     setKey(scenario);
     setMode(0);
@@ -64,6 +70,7 @@ export default function Railway() {
   useEffect(() => {
     function toggle(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        if (panel) skyButton.current?.focus();
         setHidden(false);
         setPanel(false);
       }
@@ -144,22 +151,6 @@ export default function Railway() {
     <main className={job ? 'railway rw-testing' : hidden ? 'railway rw-film' : 'railway'}>
       <canvas ref={canvas} aria-label="汐見線 3D風景" />
       {hidden && <button className="rw-restore" aria-label="操作を表示" onClick={() => setHidden(false)} />}
-      {panel && !tab && !job && !hidden && (
-        <DayPanel
-          minute={minute}
-          operation={clock(time)}
-          running={running}
-          speed={speed}
-          setSpeed={setSpeed}
-          setMinute={setMinute}
-          setRunning={setRunning}
-          close={() => setPanel(false)}
-          hide={() => {
-            setPanel(false);
-            setHidden(true);
-          }}
-        />
-      )}
       {monitor && !tab && !unsupported && (
         <Monitor
           canvas={canvas}
@@ -213,18 +204,39 @@ export default function Railway() {
           <time>{clock(time)}</time>
         ) : (
           <button
+            ref={skyButton}
             className="rw-sky"
             aria-label="光と時間"
+            aria-describedby="rw-period"
             aria-expanded={panel}
             onClick={() => {
               setMonitor(false);
               setPanel(!panel);
             }}
           >
-            光 <time>{hhmm(minute)}</time>
+            <SkyLabel minute={minute} />
           </button>
         )}
       </header>
+      {panel && !tab && !job && !hidden && (
+        <DayPanel
+          minute={minute}
+          operation={clock(time)}
+          running={running}
+          speed={speed}
+          setSpeed={setSpeed}
+          setMinute={setMinute}
+          setRunning={setRunning}
+          close={() => {
+            setPanel(false);
+            skyButton.current?.focus();
+          }}
+          hide={() => {
+            setPanel(false);
+            setHidden(true);
+          }}
+        />
+      )}
       {!tab ? (
         <section className="rw-landscape">
           <div className="rw-sign">
@@ -253,13 +265,14 @@ export default function Railway() {
         {tab !== 2 && (
           <>
             <div className="rw-row">
-              <select aria-label="列車" value={selected} onChange={(e) => pick(+e.target.value)}>
-                {run.trains.map((t, i) => (
-                  <option value={i} key={i}>
-                    {label(t)}
-                  </option>
-                ))}
-              </select>
+              <TrainPicker
+                trains={run.trains}
+                plan={options.normal.run.trains}
+                selected={selected}
+                time={time}
+                pick={pick}
+                onOpen={openBoard}
+              />
               <b>{Math.round((f?.v ?? 0) * 3.6)} km/h</b>
               <span>
                 次 {f && f.next >= 0 ? stations[f.next] : '—'} +

@@ -1,16 +1,10 @@
 import { hhmm, presets } from './day';
-import { levels, type Quality } from './morning';
+import type { Quality } from './morning';
 import { createScene } from './scene';
 import type { Run } from './engine';
 
-export const itinerary = [
-  ['ホーム', 259, 0],
-  ['乗降', 275, 6],
-  ['快速通過', 289, 0],
-  ['海岸線', 322, 2],
-  ['追従', 330, 1],
-  ['俯瞰', 289, 3],
-] as const;
+import { itinerary } from './recommendation';
+export { recommendation, itinerary } from './recommendation';
 type Scene = ReturnType<typeof createScene>;
 export function distribution(times: number[]) {
   const ordered = times.slice().sort((a, b) => a - b);
@@ -59,20 +53,6 @@ export type Report = ReturnType<typeof device> & {
   periods: number[];
   rows: Row[];
 };
-export function recommendation(report: Report) {
-  const viable = levels
-    .slice(1)
-    .reverse()
-    .find((q) => {
-      const results = report.rows.filter((row) => row.quality === q);
-      return (
-        results.length === itinerary.length * report.periods.length &&
-        results.every((row) => row.fps >= 30 && row.p95 <= 50)
-      );
-    });
-  if (viable) return viable;
-  return report.settings.includes('Low') ? 'Lowでも安定条件に未達' : 'Low から再測定';
-}
 export function serialize(report: Report) {
   const keys = [
     'quality',
@@ -141,7 +121,7 @@ export function benchmark(
 ) {
   const report: Report = {
     ...device(),
-    version: '0.4',
+    version: '0.4.1',
     periods,
     resized: false,
     build: import.meta.url.split('/').pop()!,
