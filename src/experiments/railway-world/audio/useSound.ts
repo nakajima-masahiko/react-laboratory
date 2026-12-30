@@ -39,8 +39,10 @@ export function useSound(
       show('');
       return;
     }
+    let opening: AudioContext | undefined;
     try {
       const ctx = new AudioContext();
+      opening = ctx;
       const audio = new AudioEngine(ctx, run, ({ text }) => {
         window.clearTimeout(timeout.current);
         show(text);
@@ -57,6 +59,9 @@ export function useSound(
         }
       });
     } catch {
+      void opening?.close();
+      current.current = null;
+      enable(false);
       fail(true);
     }
   }

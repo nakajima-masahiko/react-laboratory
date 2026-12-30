@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { frame, type Run } from '../engine';
-import { cameraPose } from '../routeGeometry';
+import { rail, cameraPose } from '../routeGeometry';
 
 export const clamp = (n: number) => Math.min(1, Math.max(0, n));
 export class Listener {
@@ -16,14 +16,16 @@ export class Listener {
     const t = run.trains[selected];
     this.vx = mode >= 1 && mode <= 3 ? (frame(t, time)?.v ?? 0) * (t.s.up ? -1 : 1) : 0;
     // The observer's speed comes from the vehicle, never a camera teleport.
-    this.vz = 0;
+    const x = this.camera.position.x;
+    this.vz = this.vx * (rail(t.s, x + 1) - rail(t.s, x));
   }
   at(x: number, z: number, vx = 0, vz = 0, y = 1) {
     const p = this.camera.position,
       dx = x - p.x,
       dz = z - p.z;
     const d = Math.hypot(dx, dz, y - p.y, 1);
-    const pan = (-this.forward.z * dx + this.forward.x * dz) / d;
+    // Reserve headroom for reflections and a source wider than a point.
+    const pan = (0.72 * (-this.forward.z * dx + this.forward.x * dz)) / d;
     const radial = ((this.vx - vx) * dx + (this.vz - vz) * dz) / d;
     return { d, pan, doppler: 343 / (343 - radial) };
   }

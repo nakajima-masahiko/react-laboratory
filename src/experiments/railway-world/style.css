@@ -770,3 +770,11 @@
     grid-column: 1/-1;
   }
 }
+@media (max-width: 390px) and (max-height: 690px) {
+  .railway .rw-sound input {
+    min-height: 35px;
+  }
+  .railway .rw-sound {
+    padding: 6px 10px;
+  }
+}

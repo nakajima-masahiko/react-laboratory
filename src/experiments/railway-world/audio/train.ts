@@ -30,7 +30,10 @@ export function trainVoice(m: Mixer, hits: Hits, t: Train, start: number) {
     };
     const center = source(40);
     const nearest = clamp(((front - listener.camera.position.x) * dir) / 80) * 80;
-    const { d, pan, doppler } = source(nearest);
+    const closest = source(nearest);
+    const { d } = closest;
+    const { doppler } = center;
+    const pan = closest.pan * 0.72 + center.pan * 0.28;
     const inside = own && listener.mode === 2;
     const level =
       ((inside ? 0.74 : 1) / (1 + d / 24) ** 1.16) * clamp((670 - d) / 190) * (rate >= 5 ? 0.48 : 1);
@@ -40,16 +43,16 @@ export function trainVoice(m: Mixer, hits: Hits, t: Train, start: number) {
     const speed = v / 30;
     const running = clamp(v / 2);
     const hz = (42 + v * (s.fast ? 10.6 : 9.6)) * doppler * (1 + 0.0028 * Math.sin(15 * time));
-    const force = level * running * (load > 0 ? 1 : load < 0 ? 0.69 : 0.19);
-    motor.set(at, hz, force * 0.055, pan, cut);
+    const force = level * running * (load > 0 ? 1 : load < 0 ? 0.78 : 0.3);
+    motor.set(at, hz, force * 0.068, pan, cut);
     drive.set(at, hz * (s.fast ? 3.01 : 2.01), force * (0.009 + 0.016 * clamp(1 - speed)), pan, cut);
     gear.set(at, 260 + hz * 2.62 + 32 * Math.sin(v * 0.6), force * (s.fast ? 0.014 : 0.011), pan, cut);
-    body.set(at, (54 + v * 0.82) * doppler, level * (0.009 + 0.026 * speed), pan, 170);
-    const pressure = 1 + 0.15 * Math.cos((travel * Math.PI) / 10);
+    body.set(at, (54 + v * 0.82) * doppler, level * (0.006 + 0.033 * speed), pan, 170);
+    const pressure = 1 + 0.17 * Math.cos(((front - listener.camera.position.x) * Math.PI) / 10);
     roll.set(
       at,
       (0.65 + speed) * doppler,
-      level * (0.035 + 0.54 * speed ** 0.72) * pressure,
+      level * (0.035 + 0.47 * speed ** 0.72) * pressure,
       pan,
       Math.min(cut, 310 + speed * 2000),
     );

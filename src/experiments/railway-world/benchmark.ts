@@ -121,7 +121,7 @@ export function benchmark(
 ) {
   const report: Report = {
     ...device(),
-    version: '0.4.1',
+    version: '0.5',
     periods,
     resized: false,
     build: import.meta.url.split('/').pop()!,

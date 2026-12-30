@@ -51,11 +51,11 @@ export class AudioEngine {
     at = this.mix.c.currentTime,
   ) {
     const dt = time - this.last;
-    if (rate !== this.rate || dt < 0 || dt > Math.min(1.5, (at - this.stamp) * rate + 0.25)) this.reset(at);
+    if (rate !== this.rate || dt < 0 || dt > Math.min(4, (at - this.stamp) * rate + 0.6)) this.reset(at);
     const prev = this.last < 0 ? time : this.last;
     this.rate = rate;
     this.last = time;
-    this.stamp = at;
+    if (dt !== 0 || this.stamp < 0) this.stamp = at;
     const l = this.listener;
     l.update(this.run, time, stationIndex, mode, selected);
     this.environment(at, time, minute, l);

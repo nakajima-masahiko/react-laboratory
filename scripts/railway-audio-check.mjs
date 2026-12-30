@@ -46,6 +46,7 @@ try {
     await expect(open).toBeInViewport({ ratio: 0.99 });
     expect(await page.getByRole('main').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
+  await page.setViewportSize({ width: 392, height: 779 });
   const preset = page.getByLabel('音響プリセット');
   for (const name of ['環境音のみ', '海辺の駅', '静かな夜', '鉄道ファン', '標準'])
     await preset.selectOption(name);

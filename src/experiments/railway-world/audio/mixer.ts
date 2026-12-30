@@ -20,7 +20,9 @@ export function mixer(c: BaseAudioContext) {
     wet = c.createGain();
   echo.delayTime.value = 0.081;
   wet.gain.value = 0.105;
-  echo.connect(wet).connect(buses.master);
+  const reflection = c.createStereoPanner();
+  reflection.pan.value = -0.24;
+  echo.connect(wet).connect(reflection).connect(buses.master);
   for (const k of keys) {
     buses[k].gain.value = k === 'master' ? 0 : presets.標準[k] / 100;
     if (k !== 'master') buses[k].connect(buses.master);
