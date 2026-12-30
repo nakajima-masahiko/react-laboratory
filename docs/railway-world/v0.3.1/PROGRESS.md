@@ -8,3 +8,5 @@
 - 最終計測はホームのStandardで三角形45.4%減、Calls 21.3%減、Lowで三角形35.8%減。12組の同条件画像を比較した。実機GPUは未計測。
 - Monitor.tsx、benchmark.ts、style.cssの調整でグラフと配置を改善し、準備完了後から10秒ずつ測るようにした。scripts/railway-monitor.mjsで中止、復元、コピー、JSON/CSV、前回比、全画質30行を確認。既存ブラウザ8件合格。
 - scripts/railway-soak.mjs相当の実時間30分で8970フレーム。soak.jsonlを保存。次は性能・画像の比較資料とPR。通常のprebuildはCandleCoreの環境変数未設定、既存パッケージを使用してビルド成功。
+- 追加試験でページロードから3秒以上経過するとAutoの初回差分を長時間停止と誤認することを発見。performance.tsで初回差分を0にして再開可能にし、scene.tsで下限適用後の倍率を表示。scripts/railway-auto.mjsの段階低下・復元試験が合格。単独再計測でも742×441から661×392への変更を確認。
+- 環境のCandleCore 66f5fe4を一時コピーに配置して標準ビルドまで完了。実験間の移動3回でRAFとリスナーの増加なし。次は端末用UIの再試験とPR。

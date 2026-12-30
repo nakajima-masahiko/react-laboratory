@@ -596,7 +596,10 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       });
     }
     factor = setting === 'Auto' ? auto.step(started, playing) : 1;
-    const scale = playing ? Math.max(0.48, [0.58, 0.8, 1, 1.2][quality] * factor) : 1;
+    const baseScale = [0.58, 0.8, 1, 1.2][quality];
+    const scale = playing ? Math.max(0.48, baseScale * factor) : 1;
+    if (!playing) factor = 1;
+    else if (scale === 0.48) factor = Math.round((scale / baseScale) * 1000) / 1000;
     const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
       h = Math.max(1, Math.round(canvas.clientHeight * scale));
     // Reusing a paused canvas after changing quality still creates a new camera.

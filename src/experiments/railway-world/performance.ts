@@ -16,7 +16,7 @@ export function governor() {
   return {
     restart,
     step(now: number, playing: boolean) {
-      const dt = now - last;
+      const dt = last ? now - last : 0;
       last = now;
       if (!playing || document.hidden || dt > 3000) {
         restart();
