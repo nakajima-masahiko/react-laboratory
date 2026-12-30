@@ -67,3 +67,15 @@ PC 1280×800、07:04:54を一時停止しAutoからUltraに切り替えて「駅
 |修正前|修正後|
 |---|---|
 |![横長の時計](screens/ellipse.webp)|![修正後の時計](screens/profile.webp)|
+
+## 6 信号と閉扉の補助撮影
+
+ホームから見えにくい箇所を臨時の固定視点で確認。フードが灯器を横切っていたので停止と進行の灯器を上下に分離した。斜め下からは進行灯の一部がフードに隠れる。07:05:03は進行現示と閉扉動作の開始で、扉が閉じきるのはその後。
+
+|修正前|07:05:02|07:05:03|
+|---|---|---|
+|![干渉](screens/hood.webp)|![停止](screens/detailFinal/red.webp)|![進行](screens/detailFinal/green.webp)|
+
+|07:05:02|07:05:04|
+|---|---|
+|![開扉](screens/detailFinal/doorOpen.webp)|![閉扉](screens/detailFinal/doorShut.webp)|

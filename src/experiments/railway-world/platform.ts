@@ -191,10 +191,11 @@ export function station(kit: Kit, quality: number) {
     for (let n = -15; n <= 15; n += 2) add(x, 10.19, n, 0.18, 1.61, 0.132, iron);
   }
   for (const z of [-15, 15]) add(4016, 3, z, 0.87, 10, 0.87, iron);
-  for (let j = 0; j < 3; j++) add(4002.54, 3.23 + j * 0.46, -14.1, 0.4, 0.08, 0.52, 0x202935, steel);
+  for (let j = 0; j < 3; j++) add(4002.54, 3.51 + j * 0.435, -14.1, 0.4, 0.08, 0.52, 0x202935, steel);
   add(4003, 3.68, -14.1, 0.46, 1.49, 0.77, 0x29343c, undefined, round);
   add(4003, 0.19, -14.1, 0.48, 0.95, 0.61, iron);
-  add(4002.77, 3.27, -14.1, 0.19, 0.21, 0.21, 0x101f24, undefined, ball);
+  for (const y of [3.27, 3.705, 4.14])
+    add(4002.77, y, -14.1, 0.107, 0.37, 0.37, 0x101f24, undefined, ball);
   // Station bicycles against the outside rail.
   for (const x of [3928, 3930]) {
     for (const side of [-1, 1])

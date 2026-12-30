@@ -39,3 +39,9 @@ npx playwright test tests/browser/railway-world.spec.ts
 ```
 
 既に外部ビルドの CandleCore をリンクしたクラウドでは上記 build を `npm --ignore-scripts run build` に置換。検査は `node_modules/.cache/railway/` に条件別の発着、信号、状態変化、乗客、集計をJSON出力する。失敗時は終了コードと failure.json を確認する。
+
+## v0.2 汐見駅の朝
+
+汐見ホームで07:04:34から再生すると到着、快速の通過、閉扉、発車を順に観察できます。「車両近景」「駅設備」で細部を確認できます。画質はAuto、Low、Standard、High、Ultraから選べます。
+
+[設計](../../../docs/railway-world/v0.2/DESIGN.md) · [画像比較](../../../docs/railway-world/v0.2/VISUAL-REVIEW.md) · [計測と再現方法](../../../docs/railway-world/v0.2/PERFORMANCE.md)

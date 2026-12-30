@@ -1,3 +1,4 @@
+import { trackSurface } from './trackSurface';
 import { station as buildStation } from './platform';
 import { coach } from './rollingStock';
 import { toolkit } from './detail';
@@ -50,8 +51,8 @@ function batch(geometry: T.BufferGeometry = new T.BoxGeometry()) {
     dummy.updateMatrix();
     items.push({ m: dummy.matrix.clone(), c });
   }
-  function mesh() {
-    const m = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), items.length);
+  function mesh(material: T.Material = new T.MeshLambertMaterial()) {
+    const m = new T.InstancedMesh(geometry, material, items.length);
     items.forEach(({ m: matrix, c }, i) => {
       m.setMatrixAt(i, matrix);
       m.setColorAt(i, new T.Color(c));
@@ -61,7 +62,10 @@ function batch(geometry: T.BufferGeometry = new T.BoxGeometry()) {
   }
   return { box, mesh };
 }
-function terrain(start: number, quality: number) {
+function terrain(start: number, quality: number, surface?: ReturnType<typeof trackSurface>) {
+  const fineTrack = surface && start >= 3400 && start <= 4400;
+  const gravel = fineTrack ? batch() : null;
+  const heads = fineTrack ? batch() : null;
   const { box, mesh } = batch();
   const leaves = batch(new T.IcosahedronGeometry(0.5, 0));
   for (let x = start; x < start + 200; x += 5) {
@@ -195,7 +199,18 @@ function terrain(start: number, quality: number) {
       const p = (u: number) => track(u, lane === 1, lane === 2, lane === 3);
       const mid = (p(x) + p(x + 5)) / 2,
         angle = -Math.atan((p(x + 5) - p(x)) / 5);
-      box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
+      if (gravel) {
+        gravel.box(
+          x + 2.5,
+          lane === 2 ? -0.282 : -0.28,
+          mid,
+          5.01 / Math.cos(angle),
+          0.32,
+          3.6,
+          0xffffff,
+          angle,
+        );
+      } else box(x + 2.5, -0.28, mid, 5.19, 0.32, 3.6, 0x625956, angle);
       if (lane === 0 && [3825, 4120].includes(x)) {
         for (const side of [-1, 1])
           box(x + 2.5, 0.037, mid + side * 0.58, 5.1, 0.064, 0.083, 0x47423f, angle);
@@ -211,7 +226,7 @@ function terrain(start: number, quality: number) {
       }
       for (const d of [-0.75, 0.75]) {
         box(x + 2.5, -0.017, mid + d, 5.12, 0.114, 0.065, 0x783f29, angle);
-        box(x + 2.5, 0.047, mid + d, 5.12, 0.047, 0.085, 0xd3d3d1, angle);
+        (heads?.box ?? box)(x + 2.5, 0.047, mid + d, 5.12, 0.047, 0.085, 0xd3d3d1, angle);
         if (fine) box(x + 2.5, -0.066, mid + d, 5.12, 0.03, 0.159, 0x674638, angle);
       }
       if (district) {
@@ -261,6 +276,7 @@ function terrain(start: number, quality: number) {
     }
   }
   const unit = mesh();
+  if (gravel && heads && surface) unit.add(gravel.mesh(surface.gravel), heads.mesh(surface.head));
   if (start >= 3000 && start < 5000) unit.add(leaves.mesh());
   else leaves.mesh().geometry.dispose();
   return unit;
@@ -312,8 +328,12 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     new T.MeshStandardMaterial({ color: glass }),
   );
   signal.position.set(4003, 3.7, -14.1);
-  const lamp = new T.Mesh(new T.SphereGeometry(0.22, 12, 8), new T.MeshBasicMaterial());
-  lamp.position.set(4002.76, 3.78, -14.1);
+  const lamp = new T.Mesh(
+    new T.SphereGeometry(0.149, 16, 10),
+    new T.MeshBasicMaterial({ toneMapped: false }),
+  );
+  lamp.scale.x = 0.38;
+  lamp.position.set(4002.735, 3.27, -14.1);
   const mast = new T.Mesh(
     new T.BoxGeometry(0.12, 3.4, 0.13),
     new T.MeshStandardMaterial({ color: metal }),
@@ -329,6 +349,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     world.add(blade);
     return blade;
   });
+  const surface = quality >= 2 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
   const shiomi = buildStation(kit, quality);
@@ -339,7 +360,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       if (o instanceof T.InstancedMesh) {
         o.dispose();
         o.geometry.dispose();
-        o.material.dispose();
+        if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
       }
     });
   }
@@ -347,7 +368,9 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let slowFrames = 0,
     lastDraw = performance.now();
   function draw(run: Run, time: number, station = 2, mode = 0, train = 0, playing = false) {
-    lamp.material.color.set(run.signals[Math.floor(time)] ? 0x37ff94 : 0xff3314);
+    const clear = run.signals[Math.floor(time)];
+    lamp.position.y = clear ? 4.14 : 3.27;
+    lamp.material.color.set(clear ? 0x35ff9c : 0xff3516);
     const t = run.trains[train],
       f = frame(t, time);
     for (const [i, blade] of blades.entries()) {
@@ -398,7 +421,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       }
     for (let k = base - range; k <= base + range; k += 200)
       if (!tiles.has(k)) {
-        const m = terrain(k, quality);
+        const m = terrain(k, quality, surface);
         tiles.set(k, m);
         world.add(m);
       }
@@ -481,9 +504,12 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         if (o instanceof T.Mesh) {
           o.geometry.dispose();
           o.material.map?.dispose();
-          o.material.dispose();
+          if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
         }
       });
+      surface?.gravel.map?.dispose();
+      surface?.gravel.dispose();
+      surface?.head.dispose();
       map.dispose();
       dawn.env.dispose();
       world.traverse((o) => {
