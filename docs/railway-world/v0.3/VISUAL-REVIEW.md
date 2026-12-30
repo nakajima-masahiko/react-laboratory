@@ -40,3 +40,9 @@ node scripts/railway-town.mjs /tmp/views 0-264 0-272 6-277 6-280 6-282 5-282 0-2
 FILM=1 node scripts/railway-town.mjs /tmp/frames
 ffmpeg -framerate 8 -i /tmp/frames/%04d.jpg -vf fps=24 -pix_fmt yuv420p -c:v libx264 -crf 15 -movflags +faststart shiomi-v03.mp4
 ```
+
+## 操作画面
+
+![縦・タブレット・横](mobile.jpg)
+
+Chromiumでスマートフォン縦、タブレット、スマートフォン横を模擬。縦では空と床が広く、横では手前の線路を操作部が覆う。小さい画面では乗降を確認しにくい。
