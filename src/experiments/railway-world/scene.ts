@@ -542,7 +542,14 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
           : 0;
         // The pair on the platform side opens. Up trains are rotated 180°.
         const island = !s.up && ((a.x === 4000 && !s.fast) || (a.x === 0 && s.fast));
-        unit.update(g.position.distanceTo(camera.position), a.v, gap, island);
+        unit.update(
+          g.position.distanceTo(camera.position),
+          a.v,
+          gap,
+          island,
+          a.x + a.v * (time % 1),
+          ((frame(tr, time + 1)?.v ?? a.v) - (frame(tr, time - 1)?.v ?? a.v)) * 0.5,
+        );
       });
     }
     // Limit fill cost during playback on slow GPUs, keep full resolution when paused.
