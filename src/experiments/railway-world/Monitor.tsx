@@ -127,7 +127,7 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
     let scene: View | null = null;
     const connect = requestAnimationFrame(() => {
       scene = view.current;
-      if (!scene) return;
+      if (!scene) return; const current=scene; publish({...snapshot(current),times:[]});
       scene.observe((now) => {
         if (last && playing) {
           times.push(now - last);
@@ -136,7 +136,7 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
         last = now;
         if (now - updated >= 450 || !updated || !playing) {
           updated = now;
-          publish({ ...snapshot(scene), times: times.slice() });
+          publish({ ...snapshot(current), times: times.slice() });
         }
       });
     });

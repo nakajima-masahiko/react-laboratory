@@ -195,8 +195,8 @@ export function station(kit: Kit, quality: number) {
   let previous = '';
   return {
     group: finish(),
-    update(run: Run, time: number) {
-      people(run, time);
+    update(run: Run, time: number, camera: T.Camera, frustum: T.Frustum, density: number) {
+      people(run, time, camera, frustum, density);
       hands[0].rotation.x = (2 * Math.PI * (time + 25200)) / 43200;
       hands[1].rotation.x = (2 * Math.PI * time) / 3600;
       const e = run.events.find(

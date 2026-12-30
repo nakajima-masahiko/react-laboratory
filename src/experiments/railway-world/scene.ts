@@ -503,7 +503,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const z = mode && mode < 4 && f ? rail(t.s, x) : coast(x);
     const dir = t.s.up ? -1 : 1;
     shiomi.group.visible = Math.abs(x - 4000) < 470;
-    if (shiomi.group.visible) shiomi.update(run, time);
+
     if (mode === 6) {
       camera.position.set(3932.8, 2.55, -7.86);
       camera.lookAt(3936, 2, -10.2);
@@ -604,6 +604,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
+    if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
     if (observer || measure) timer.begin(started);
     renderer.render(world, camera);
