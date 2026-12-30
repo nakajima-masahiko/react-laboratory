@@ -124,6 +124,7 @@ export function benchmark(
     raf = 0,
     index = 0,
     started = 0,
+    measuredFrom = 0,
     last = 0,
     previous: Sample | undefined,
     notified = 0;
@@ -132,7 +133,7 @@ export function benchmark(
     calls = 0,
     triangles = 0;
   function reset() {
-    started = last = notified = calls = triangles = 0;
+    started = measuredFrom = last = notified = calls = triangles = 0;
     times = [];
     history = [];
     previous = undefined;
@@ -146,7 +147,8 @@ export function benchmark(
     const quality = settings[Math.floor(index / itinerary.length)];
     if (!scene) scene = createScene(canvas, quality);
     if (!started) started = now;
-    const elapsed = now - started - 1200;
+    if (!measuredFrom && now - started >= 1200) measuredFrom = now;
+    const elapsed = measuredFrom ? now - measuredFrom : -1;
     if (now - notified > 240 || !notified) {
       progress(
         quality +
@@ -165,7 +167,7 @@ export function benchmark(
       times.push(now - last);
       calls += previous.calls;
       triangles += previous.triangles;
-      if (elapsed >= 10000 && now - last < elapsed) {
+      if (elapsed >= 10000) {
         report.rows.push({
           ...previous,
           ...distribution(times),

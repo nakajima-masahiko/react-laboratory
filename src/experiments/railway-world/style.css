@@ -284,7 +284,7 @@
   box-sizing: border-box;
 }
 .railway .rw-meter {
-  top: clamp(96px, 17vh, 160px);
+  top: clamp(150px, 21vh, 180px);
   max-height: calc(100% - 285px);
 }
 .railway .rw-report {

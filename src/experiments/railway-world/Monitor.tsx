@@ -28,9 +28,9 @@ function Results({ report, prior, close }: { report: Report; prior?: Report; clo
   }
   return (
     <div className="rw-report" role="dialog" aria-label="性能テスト結果">
-      <button onClick={close}>閉じる</button>　<b>性能テスト結果</b>
+      <button onClick={close}>閉じる</button> <b>性能テスト結果</b>
       <p>
-        推奨画質　{recommendation(report)}　{report.width}×{report.height}　DPR {report.dpr}
+        推奨画質 {recommendation(report)} {report.width}×{report.height} DPR {report.dpr}
       </p>
       <div className="rw-scroll">
         <table>
@@ -155,6 +155,7 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
     );
   if (result) return <Results report={result} prior={prior} close={() => setResult(undefined)} />;
   const times = data?.times ?? [],
+    peak = Math.max(5, ...times.slice(-60).map((t) => 1000 / t)),
     ms = times.at(-1),
     stats = ms ? distribution(times) : null;
   return (
@@ -171,11 +172,11 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
               <div>
                 {stats && ms
                   ? (1000 / ms).toFixed(1) +
-                    ' FPS　平均 ' +
+                    ' FPS  平均 ' +
                     stats.fps.toFixed(1) +
-                    '　' +
+                    '  ' +
                     ms.toFixed(1) +
-                    ' ms　p95 ' +
+                    ' ms  p95 ' +
                     stats.p95.toFixed(1)
                   : playing
                     ? '測定中'
@@ -183,17 +184,17 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
               </div>
               <div className="rw-graph">
                 {times.slice(-60).map((t, i) => (
-                  <i key={i} style={{ height: Math.min(100, 1500 / t) + '%' }} />
+                  <i key={i} style={{ height: Math.max(3, Math.min(100, 100000 / t / peak)) + '%' }} />
                 ))}
               </div>
               <div>
-                Calls {data.calls}　△ {data.triangles}　{data.resolution}　DPR {devicePixelRatio}
+                Calls {data.calls} △ {data.triangles} {data.resolution} DPR {devicePixelRatio}
               </div>
               <div>
-                Geometry {data.geometries}　Texture {data.textures}　GL {data.programs}
+                Geometry {data.geometries} Texture {data.textures} GL {data.programs}
               </div>
               <div>
-                {data.gpuMs != null ? 'GPU ' + data.gpuMs.toFixed(2) + ' ms　' : ''}
+                {data.gpuMs != null ? 'GPU ' + data.gpuMs.toFixed(2) + ' ms  ' : ''}
                 {device().heap ? 'Heap ' + Math.round(device().heap! / 1048576) + ' MB' : ''}
               </div>
               <div className="rw-gpu" title={data.gpu}>
