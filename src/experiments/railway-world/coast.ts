@@ -36,6 +36,7 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
     const h = stories * 3,
       facade = [0xe4d4bb, 0xeae4d7, 0xb2bcbd, 0xf6e8d0][Math.floor(rng() * 4)];
     box(a, h / 2 - 2, b, 9, h, 10, facade);
+    box(a, -1.82, b, 9.15, 0.39, 10.13, 0x716f67);
     const tile = roof[Math.floor(rng() * 4)];
     if (style > 0.37) {
       for (const side of [-1, 1]) {
@@ -67,7 +68,7 @@ export function town(box: Box, x: number, z: number, detail: number, leaves: Box
     if (k === 0 && ([3925, 3975, 4025].includes(x) || rng() > 0.4))
       box(a, 0.68, b + 5.55, 8, 0.23, 1.64, 0x984332);
   }
-  for (let row = 0; row < 6; row++) {
+  for (let row = 0; row < (detail ? 6 : 3); row++) {
     const b = z - 65 - row * 26,
       lot = rng();
     box(x, -2.06, b, 25.3, 0.21, 5, 0x797a77);

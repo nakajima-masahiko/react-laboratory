@@ -5,6 +5,11 @@ const dark = 0x202932,
   metal = 0x9fa9b0;
 export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quality: number) {
   const { parts, round, cube, steel, ball, glass, matte, lit, wheel, hoop } = kit;
+  const contact = new T.Mesh(
+    new T.PlaneGeometry(19.5, 2.8).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0x1d222c, transparent: true, opacity: 0.32, depthWrite: false }),
+  );
+  contact.position.y = 0.079;
   const root = new T.Group(),
     end = index === 0 ? 1 : index === 3 ? -1 : 0;
   const stripe = fast ? 0xe0411d : 0x008d85;
@@ -222,7 +227,7 @@ export function coach(kit: Kit, fast: boolean, index: number, up: boolean, quali
 
   const shell = new T.Group();
   shell.add(finish(), salon, detail, ...leaves);
-  root.add(shell);
+  root.add(shell, contact);
   for (const layer of [salon, detail, ...leaves])
     layer.children.forEach((m) => {
       m.castShadow = false;
