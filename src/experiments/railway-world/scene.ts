@@ -1,3 +1,4 @@
+import { illumination } from './illumination';
 import { spatial } from './spatial';
 import { governor, gpuTimer } from './performance';
 import { traffic } from './traffic';
@@ -459,6 +460,9 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   world.add(boards.finish());
   const shiomi = buildStation(kit, quality);
   world.add(shiomi.group);
+  const light = illumination(dawn.u);
+  light.attach(world);
+  let lastMinute = -1;
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
   function dispose(m: ReturnType<typeof terrain>) {
     m.traverse((o) => {
@@ -480,7 +484,16 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let lastView = '',
     factor = 1;
   let observer: ((now: number) => void) | null = null;
-  function draw(run: Run, time: number, station = 2, mode = 0, train = 0, playing = false, measure = false) {
+  function draw(
+    run: Run,
+    time: number,
+    station = 2,
+    mode = 0,
+    train = 0,
+    playing = false,
+    measure = false,
+    minute = 420,
+  ) {
     const started = performance.now();
     const view = mode + '/' + station + '/' + train;
     if (view !== lastView) {
@@ -545,13 +558,24 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     for (let k = base - range; k <= base + range; k += 200)
       if (!tiles.has(k)) {
         const m = terrain(k, quality, surface, wind);
+        light.attach(m);
         tiles.set(k, m);
         world.add(m);
       }
     drive(time);
     sail(time);
     wind.value = time;
-    dawn.update(x, z, time, camera);
+    dawn.update(x, z, time, camera, minute);
+    const night = dawn.u.night.value;
+    light.reset();
+    kit.cabin.emissive.setRGB(0.04 * night, 0.037 * night, 0.027 * night);
+    kit.glass.emissive.setRGB(1.05 * night, 0.74 * night, 0.34 * night);
+    kit.glass.opacity = 0.53 - 0.135 * night;
+    if (lastMinute !== minute) {
+      lastShadow = -Infinity;
+      lastMinute = minute;
+    }
+
     for (const tr of run.trains) {
       const a = frame(tr, time),
         s = tr.s;
@@ -561,6 +585,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       if (!cars && show) {
         cars = Array.from({ length: 4 }, (_, i) => {
           const unit = coach(kit, s.fast, i, s.up, quality);
+          light.attach(unit.root);
           world.add(unit.root);
           return unit;
         });
@@ -575,6 +600,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
           r = rail(s, mid + 6.8);
         g.position.set(mid, 0, (l + r) / 2);
         g.rotation.y = (s.up ? Math.PI : 0) - Math.atan((r - l) / 13.6);
+        if (i === 0) light.front(front, rail(s, front), g.rotation.y);
         const gap = a.door
           ? 0.73 *
             Math.min(
@@ -616,7 +642,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
-    if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density);
+    if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density, minute);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
     // Preserve moving shadows at simulation speed, cap redundant passes on high refresh displays.
     if (quality) {
@@ -640,6 +666,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     },
     info() {
       return {
+        lighting: {
+          night: dawn.u.night.value,
+          beams: light.count(),
+          shadowSize: quality ? [0, 1024, 2048, 3072][quality] : 0,
+        },
         programs: renderer.info.programs?.length ?? 0,
         gpu,
         gpuMs: timer.read(),
