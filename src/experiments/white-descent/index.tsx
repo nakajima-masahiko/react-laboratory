@@ -447,6 +447,15 @@ function CourseGame({
           {layout.name} <i /> {weather === "clear" ? "02" : weathers[weather].label}
           {layout.pace && ` · ${paces[pace].label}`}
         </span>
+        {atEntrance && (
+          <a
+            className="wd-guide-open"
+            data-testid="wd-guide-open"
+            href={`${import.meta.env.BASE_URL}white-descent-guide/index.html`}
+          >
+            参考マニュアル
+          </a>
+        )}
         {(view.phase === "ready" || finished) && !count && (
           <button
             className="wd-replays-open"

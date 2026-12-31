@@ -3521,6 +3521,29 @@
     white-space: nowrap;
   }
 }
+/* The guide to how the game works (public/white-descent-guide). */
+.white-descent .wd-guide-open {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--wd-ink) 25%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wd-white) 72%, transparent);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* No room in the row of a phone held upright: beside the name below it. */
+@media (max-width: 600px) and (min-height: 501px) {
+  .white-descent .wd-guide-open {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 6px);
+    right: 0;
+    padding: 0 8px;
+  }
+}
 /* The map of a group, in its own colour. */
 .wd-map-side,
 .wd-map-main {

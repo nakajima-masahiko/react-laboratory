@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WHITE DESCENTのしくみ</title>
+<meta name="description" content="スキーゲーム WHITE DESCENT のプログラムの仕組みを、動く図で説明する参考マニュアル">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b222b);--ink:light-dark(#153d48,#e6f3f5);--soft:light-dark(#4b6b75,#a4c0c8);--line:light-dark(#b9d0d8,#2c505c);--hot:light-dark(#c0431b,#ff9a78);--sky:light-dark(#c9ecfa,#123f52);--cream:light-dark(#fff3d6,#2b3130);--coral:#f07855;--pack:light-dark(#dfe9ec,#7f9aa4);--ice:light-dark(#4fb0e3,#4fb0e3);--pow:light-dark(#fff,#d9e8ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.15;margin:0;font-weight:900}
+h2{font-size:clamp(25px,4vw,36px);line-height:1.3;margin:0 0 12px;font-weight:900;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+h1 b,h2 b{display:inline-block;font-weight:900}.two small{display:block}
+#cg{grid-template-areas:"c m" "f m";grid-template-rows:auto 1fr;row-gap:20px}#cg>:nth-child(1){grid-area:c}#cg>:nth-child(2){grid-area:m}#cg>:nth-child(3){grid-area:f}@media(max-width:760px){#cg{grid-template:"c" "m" "f"/minmax(0,1fr)}}
+p{margin:0 0 14px;max-width:42em}
+code{font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--soft);overflow-wrap:anywhere}
+small{font-size:13px;color:var(--soft);line-height:1.6}
+.band{padding:clamp(40px,6vw,76px) max(5vw,18px)}
+.in{max-width:1160px;margin:auto}
+.skyb{background:var(--sky)}.cream{background:var(--cream)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+svg text{fill:currentColor;font-family:inherit}
+figure{margin:0}figcaption{font-size:14px;color:var(--soft);margin-top:10px;line-height:1.65}
+button,select{font:700 16px/1.2 inherit;font-family:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:light-dark(#153d48,#e6f3f5);color:light-dark(#fff,#0b222b);border-color:transparent}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>span{font-size:14px;font-weight:700;min-width:4.5em}
+input[type=range]{width:100%;height:44px;accent-color:var(--coral)}
+nav{background:#153d48;overflow-x:auto;display:flex;gap:4px;padding:4px max(5vw,14px)}
+nav a{flex:none;color:#fff;text-decoration:none;font-size:14px;font-weight:700;padding:11px 10px}
+/* hero */
+#top{position:relative;color:#153d48;background:#8fd6f3}
+#top canvas{display:block;width:100%;height:clamp(430px,68vh,620px);touch-action:pan-y}
+#top header{position:absolute;left:max(5vw,18px);top:14px;right:max(5vw,18px);pointer-events:none}
+#top .back{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;margin:0 0 10px;padding:0 14px;border-radius:8px;background:#fff;color:#153d48;font-size:14px;font-weight:700;text-decoration:none}
+#top header p{margin:8px 0 0;font-weight:700;max-width:26em;line-height:1.6}
+#ctl{background:#153d48;color:#fff;padding:14px max(5vw,18px)}
+#ctl .in{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+#ctl button{background:#fff;color:#153d48;border:0;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#ctl button[aria-pressed=true]{background:var(--coral);color:#2a0f05}
+#ctl dl{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;font-size:14px}#ctl dl div{display:flex;gap:6px;align-items:baseline}
+#ctl dt{opacity:.8}#ctl dd{margin:0;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;min-width:4.2em}
+#ctl p{font-size:13px;margin:10px auto 0;max-width:1160px;line-height:1.6;color:#cfe3e8}
+/* steps */
+ol.st{list-style:none;margin:0;padding:0}
+ol.st li{position:relative;padding:0 0 20px 34px}
+ol.st li::before{content:"";position:absolute;left:5px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--coral)}
+ol.st li:not(:last-child)::after{content:"";position:absolute;left:11px;top:22px;bottom:-6px;width:2px;background:var(--line)}
+ol.st b{display:block}ol.st li.often::before{width:19px;height:19px;left:2px;top:5px}
+#beat{display:flex;gap:4px;margin:18px 0 8px}
+#beat div{flex:1;border:2px solid currentColor;border-radius:6px;height:74px;display:flex;align-items:center;justify-content:center;gap:clamp(2px,.8vw,8px)}
+#beat i{width:clamp(4px,1.4vw,12px);height:44px;background:var(--coral);border-radius:2px}
+#beat div.none{border-style:dashed}
+.big{font-size:22px;font-weight:900}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;margin-bottom:16px}
+.bars i{height:14px;background:#379fdb;border-radius:2px;display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:start;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:1px 0}.stack td:first-child{font-weight:700}}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:14px 0;font-size:15px}.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:700}
+.lane{display:grid;grid-template-columns:5.6em repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;margin-bottom:8px;font-size:14px;line-height:1.45}
+.lane>*{padding:10px 8px;border-radius:6px;background:var(--bg)}.lane>b{background:none;padding-left:0;align-self:center}.lane .e{background:#f07855;color:#2a0f05;font-weight:700}.lane .n{background:none;border:1.5px dashed var(--soft)}
+@media(max-width:600px){.lane{grid-template-columns:repeat(3,minmax(0,1fr))}.lane>b{grid-column:1/-1;padding:6px 0 0}}
+.flow{display:flex;flex-wrap:wrap;gap:8px 0;margin:0 0 20px;padding:0;list-style:none}
+.flow li{display:flex;align-items:center;font-weight:700;font-size:15px}.flow li span{border:2px solid currentColor;border-radius:8px;padding:8px 12px;background:var(--bg);line-height:1.4}.flow small{display:block;font-weight:400}
+.flow li:not(:last-child)::after{content:"→";padding:0 8px;font-size:18px}
+.flow li.on span{background:var(--coral);color:#2a0f05;border-color:var(--coral)}.flow li.on small{color:#2a0f05}
+.tape{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:6px 0}.tape i{height:34px;background:var(--line);border-radius:2px}.tape i.k{background:var(--coral);height:46px;margin-top:-6px}
+.fbar{margin:0 0 20px}.fbar .h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.fbar .h span{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}.fbar i{display:block;height:16px;background:#379fdb;border-radius:2px;margin:3px 0 5px}.fbar small{display:block}
+footer{background:#153d48;color:#cfe3e8;font-size:14px;padding:28px max(5vw,18px)}footer p{margin:0 auto;max-width:1160px}
+</style></head><body>
+<div id="top"><header><a class="back" href="../#/experiments/white-descent">‹ ゲームへ戻る</a><h1><b>WHITE DESCENT</b><b>のしくみ</b></h1><p>計算が滑り、絵はそれを写すだけ。下のボタンで、本物の式で滑る模型を動かせます。</p></header>
+<canvas id="cv" role="img" aria-label="NORTH RIDGEの中央を横から見た断面。スキーヤーに重力と抵抗の矢印が付き、雪の斜面を滑り降りる"></canvas></div>
+<div id="ctl"><div class="in"><div class="row"><button id="tuck" aria-pressed="true">前傾</button><button id="brake" aria-pressed="false">ブレーキ</button><button id="jump">ジャンプ</button><button id="play" aria-pressed="false">止める</button></div>
+<dl><div><dt>速さ</dt><dd id="v">0 km/h</dd></div><div><dt>位置</dt><dd id="z">0 m</dd></div><div><dt>時刻</dt><dd id="t">0.0 秒</dd></div><div><dt>計算した回数</dt><dd id="n">0 回</dd></div></dl></div>
+<p>最初のコース NORTH RIDGE の中央をまっすぐ滑る場合だけを、横から見た模型です。地形・雪・速さの式はゲームと同じ数値です。斜面の点は、計算と3Dの絵が共有する10 m間隔の頂点です。</p></div>
+<nav aria-label="目次"><a href="#parts">全体の構成</a><a href="#frame">1コマの流れ</a><a href="#physics">滑る計算</a><a href="#course">17コース</a><a href="#trap">仕掛け</a><a href="#rival">相手</a><a href="#save">記録</a><a href="#files">ファイル</a><a href="#ship">公開まで</a></nav>
+
+<section class="band" id="parts"><div class="in"><h2><b>真ん中に物理、</b><b>まわりが</b><b>それを見ている</b></h2><div class="two"><figure>
+<svg viewBox="0 0 360 452" role="img" aria-label="操作とコースのデータが物理エンジンに入り、結果を描画、音、画面の表示、見ている係が受け取り、ゴールしたら保存する" font-size="13" style="width:100%;max-width:520px;height:auto;display:block">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+<rect x="1" y="1" width="358" height="450" rx="12" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".55"/>
+<text x="180" y="22" text-anchor="middle" font-size="12">全体をつなぐ係 use-descent.ts</text>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="14" y="36" width="150" height="50" rx="7"/><rect x="196" y="36" width="150" height="50" rx="7"/>
+<rect x="250" y="146" width="96" height="78" rx="7"/><rect x="14" y="290" width="92" height="56" rx="7"/><rect x="134" y="290" width="92" height="56" rx="7"/>
+<rect x="14" y="384" width="212" height="54" rx="7"/><rect x="250" y="384" width="96" height="54" rx="7"/>
+<g marker-end="url(#a)"><path d="M70 86V143"/><path d="M212 86V143"/><path d="M212 185H247"/><path d="M60 224V287"/><path d="M180 224V287"/><path d="M120 224V381"/><path d="M298 224V381"/></g></g>
+<rect x="14" y="146" width="198" height="78" rx="7" fill="#f07855"/>
+<g text-anchor="middle"><text x="89" y="57" font-weight="700">操作の受付</text><text x="89" y="75" font-size="12">session.ts</text>
+<text x="271" y="57" font-weight="700">コースのデータ</text><text x="271" y="75" font-size="12">courses.ts ほか</text>
+<g style="color:#2a0f05"><text x="113" y="172" font-weight="900" font-size="17">物理エンジン</text><text x="113" y="192" font-size="12">engine.ts の Descent</text><text x="113" y="211" font-size="12">1秒に120回計算</text></g>
+<text x="298" y="170" font-weight="700">見ている係</text><text x="298" y="189" font-size="12">相手・得点</text><text x="298" y="207" font-size="12">記録テープ</text>
+<text x="60" y="313" font-weight="700">3Dの絵</text><text x="60" y="332" font-size="12">scene.ts</text><text x="180" y="313" font-weight="700">音</text><text x="180" y="332" font-size="12">ski-audio.ts</text>
+<text x="120" y="407" font-weight="700">画面の文字とボタン</text><text x="120" y="426" font-size="12">index.tsx（React）</text><text x="298" y="407" font-weight="700">端末に保存</text><text x="298" y="426" font-size="12">records.ts ほか</text></g>
+<g font-size="12"><text x="78" y="112">曲がる・前傾・</text><text x="78" y="127">制動・跳ぶ</text><text x="220" y="112">地形・雪・木・</text><text x="220" y="127">ゲート・仕掛け</text><text x="20" y="254">毎コマ</text><text x="188" y="254">毎コマ</text><text x="126" y="368">最大で毎秒10回</text><text x="240" y="300" text-anchor="start" font-size="12">ゴール時</text></g>
+</svg><figcaption>矢印は情報が流れる向き。絵や音から物理へ戻る矢印がないので、画質を変えても滑りとタイムの計算は変わりません。</figcaption></figure>
+<div><p>ゲームの中心は、画面を持たない計算の部品 <code>Descent</code> です。位置、速さ、板の向き、転倒、ゲート、タイムをすべてここが決めます。</p>
+<p>3Dの絵は Three.js、文字とボタンは React が受け持ちます。画面の文字は毎秒10回までしか更新しないので、動きの滑らかさを邪魔しません。</p>
+<p>画面なしで計算だけを走らせられるため、試験でもAIスキーヤーでも、同じ部品をそのまま使っています。</p>
+<h3 style="margin-top:26px">画面のどこを、どのファイルが作るか</h3>
+<figure><svg viewBox="0 0 360 430" role="img" aria-label="滑走中の画面と、それぞれの部分を作るファイル" font-size="13" style="width:100%;max-width:520px;height:auto;display:block"><image href="play.jpg" x="0" y="0" width="195" height="422"/>
+<g id="call"></g></svg><figcaption>スマホの滑走画面（結晶をONにした状態）。</figcaption></figure></div></div></div></section>
+
+<section class="band skyb" id="frame"><div class="in"><h2>絵が1枚変わる間に、計算は何度か進む</h2><div class="two"><div>
+<p>計算の1回は、いつも同じ120分の1秒です。端末が速ければ1コマあたりの計算は少なく、遅ければ多くなります。だから、どの端末でも同じように滑ります。</p>
+<div class="row" id="fps" style="margin-bottom:8px"><span>画面</span></div><div class="row" id="rate"><span>滑る速さ</span></div>
+<div id="beat" role="img" aria-label="0.1秒間のコマと計算の回数"></div><p id="beatt" class="big" aria-live="polite"></p>
+<small>枠が絵の1コマ、橙の棒が計算1回。0.1秒分です。高速・超高速は、式を変えずに同じ時間で進める回数だけを1.25倍・1.5倍にします。ジャンプや仕掛けの場所が動かないのはこのためです。絵が長く止まったときは0.1秒分までしか取り戻さず、急に先へ飛ぶのを防ぎます。</small></div>
+<ol class="st"><li><b>前のコマからの時間を測る</b><code>scene.ts</code> の <code>animate</code>。重ければ画質もここで自動調整</li><li class="often"><b>物理を必要な回数だけ進める</b>操作 → 板の向き → 速さ → 位置 → 衝突と着地 → 仕掛け → ゲートとゴール</li><li class="often"><b>1回ごとに、見ている係へ知らせる</b>AIスキーヤーを同じ回数だけ進め、技・見せ場・結晶を数え、0.1秒おきに記録テープを残す</li><li><b>スキーヤー、仕掛け、カメラを今の位置に置く</b>視点は追従・アクション・一人称・ドローン</li><li><b>3Dの絵を描く</b>描き終えたら滑る音と風の音を今の速さに合わせる</li><li><b>前回から0.1秒を過ぎていれば、文字を更新</b>速度、順位、残り距離、小さな地図</li></ol></div></div></section>
+
+<section class="band" id="physics"><div class="in"><h2>坂が押し、雪と空気が止める</h2><div class="two"><div>
+<p>速さは「坂に沿った重力」から「雪の抵抗・空気の抵抗・横滑り・ブレーキ」を引いて決まります。前傾すると空気の抵抗が約3分の2になり、上限速度も上がります。NORTH RIDGE では時速約83 km が約101 km になります。</p>
+<h3>雪の種類で変わる3つの数</h3><div id="snowbars"></div>
+<h3>転ぶ条件</h3><p>岩や木にぶつかる、秒速9 mを超える勢いで雪面に落ちる、板が斜面と約60度（上級操作は約37度）より大きくずれて着地する。どれも1.4秒で自動復帰します。ジャンプ台の先など、基準を緩めた場所もあります。</p></div>
+<figure><h3>同じ操作でも、雪で曲がり方が違う</h3><svg id="turn" style="width:100%;height:330px;display:block" role="img" aria-label="圧雪、粉雪、氷で右に曲がり続けた2.5秒間の道すじ"></svg>
+<label for="sp">曲がり始めの速さ <b id="spv"></b></label><input type="range" id="sp" min="20" max="100" step="5" value="80">
+<figcaption>右を押し続けた2.5秒間を真上から見た道すじ。ゲームの式で計算しています。比べやすいよう平らな雪面で、速さは一定としました。操作はすぐには効かず、体の傾き → エッジ → 板の向き → 進む向き、の順に遅れて伝わります。氷ではその最後が効きません。</figcaption></figure></div></div></section>
+
+<section class="band cream" id="course"><div class="in"><h2>コースは1つのデータ。天気と速さを重ねて使う</h2><p>17コースは、同じエンジンに渡す別々のデータです。コースを足すときは、地形の式、雪の配置、木や岩、ゲート、仕掛けの一覧を書きます。天気と速さは元のデータを写して一部だけを差し替えるので、選ぶと下の地図と基準タイムが変わります。</p>
+<div class="two" id="cg"><div><div class="row"><span>コース</span><select id="cs" aria-label="コース" style="max-width:100%"></select></div><div class="row" id="we" style="margin-top:10px"><span>天気</span></div><div class="row" id="pa" style="margin-top:10px"><span>速さ</span></div></div>
+<figure><canvas id="map" style="width:100%;height:640px;display:block" role="img" aria-label="選んだコースを真上から見た地図"></canvas></figure>
+<div><p id="cn" class="big" style="margin:0"></p><dl class="facts" id="cf"></dl><p id="ch"></p>
+<small>地図の幅は長さより大きく広げてあります。仕掛けの点は、出会う場所か動き回る中心の目安です。</small></div></div></div></section>
+
+<section class="band" id="trap"><div class="in"><h2>仕掛けに偶然はない</h2><div class="two"><figure><svg id="bear" style="width:100%;height:320px;display:block" role="img" aria-label="滑る人が近づくとクマが横へ動いて道をふさぐ"></svg>
+<label for="bd">クマまでの距離 <b id="bdv"></b></label><input type="range" id="bd" min="0" max="90" value="40"><label for="bx">滑る人の左右の位置 <b id="bxv"></b></label><input type="range" id="bx" min="-15" max="15" value="4">
+<figcaption>BEAR HOLLOW の最初のクマ。75 mに近づくと動き始め、30 mで完全に追いつきます。ただし動ける幅は左右 <b id="reach"></b> mまで。それより外を通れば抜けられます。</figcaption></figure>
+<div><p>クマの居場所は、滑る人の位置から毎回計算します。乱数を使わないので、リトライでもリプレイでも、同じ滑りには同じ動きを返します。決め方は大きく3通りです。</p>
+<table class="stack"><thead><tr><th>何で決まるか</th><th>例</th></tr></thead><tbody>
+<tr><td>滑る人の位置</td><td>道をふさぐクマ、落とし穴、すれ違うトナカイ。雪玉・雪崩・イヌワシも位置に合わせるが、動き出した後は止まっても秒速14 m分は進む</td></tr>
+<tr><td>滑り始めてからの時間</td><td>歩き回る親子グマ、はねる魚、滑るキツネのペア</td></tr>
+<tr><td>きっかけの後の時間</td><td>通過すると跳び出す湖の主、72 m手前で進み方を読んで投げるサルの雪玉</td></tr></tbody></table></div></div></div></section>
+
+<section class="band skyb" id="rival"><div class="in"><h2><b>AIスキーヤーも、</b><b>同じ山を</b><b>同じ計算で滑る</b></h2><p>AIだけ速くする裏の計算はありません。あなたと同じエンジンを1人に1つずつ持ち、操作の値だけを自分で決めます。ゴーストは計算をせず、記録した道すじの上を動きます。</p>
+<div class="lane"><b>あなた</b><span>指やキーで操作</span><span>曲がる・前傾・制動・跳ぶ</span><span class="e">物理エンジン</span></div>
+<div class="lane"><b>Falcon<br>Fox<br>Swan</b><span>次のゲートと障害物を見て判断</span><span>曲がる・前傾・制動・跳ぶ</span><span class="e">物理エンジン（1人に1つ）</span></div>
+<div class="lane"><b>ゴースト</b><span>自己ベストの記録テープ</span><span>その時刻の位置と姿勢</span><span class="n">計算なし</span></div>
+<div class="two" style="margin-top:26px"><p>3人の違いは <code>rivals.ts</code> の数値です。自分に許す最高速度は、Falcon がコース上限の97%、Fox が82%、Swan が67%。Falcon と Fox は速い道、Swan は安全な道を選びます。</p><p>グランプリではこの割合をレースごとに変えます。得意な1人は後半に伸び、残る2人は前半に飛ばして後半に疲れるので、毎回同じ人が勝つことはありません。</p></div></div></section>
+
+<section class="band" id="save"><div class="in"><h2><b>始まりから記録まで、</b><b>状態は4つ</b></h2>
+<ul class="flow"><li><span>待機<small>入口・設定</small></span></li><li><span>3・2・1<small>待機のまま</small></span></li><li class="on"><span>滑走<small>計算が進む</small></span></li><li><span>完走<small>結果・分析</small></span></li><li><span>もう一度<small>または次のコース</small></span></li></ul>
+<p>残る1つは「一時停止」です。滑走からだけ入れて、自動では再開しません。画面の回転、別のアプリへの切り替えでも止まり、押していた操作はすべて離した扱いになります。</p>
+<div class="two" style="margin-top:28px"><div><h3>残すのは操作ではなく道すじ</h3><p>滑っている間、120分の1秒の計算12回に1回、位置と姿勢を書き留めます。1秒に10点です。</p><div class="tape" id="tape" aria-hidden="true"></div><small>0.2秒分。橙の時点だけを記録します。</small>
+<p style="margin-top:14px">1点は、横位置・雪面からの高さ・下った距離・板の向き・体の傾き・状態の6つの数です。リプレイはこの道すじに同じ3Dの絵を重ねます。後で物理を直しても、昔の滑りは滑ったとおりに見えます。</p></div>
+<div><h3>保存先は、遊んでいる端末のブラウザーの中だけ</h3><table class="stack"><thead><tr><th>場所</th><th>中身</th></tr></thead><tbody><tr><td>localStorage</td><td>自己ベストとゴースト（コース・天気・速さごと）、設定、技の最高点、見つけた場所、スタンプ、今日の一本、トロフィー、ウェア</td></tr><tr><td>IndexedDB</td><td>リプレイ用の滑り。新しい順に50本まで。レースとフリーライドが対象</td></tr></tbody></table><p style="margin-top:14px">レースの順位は「タイム＋通り損ねたゲート1本につき3秒」で決まります。ブラウザーのデータを消すと記録も消え、別の端末には移りません。</p></div></div></div></section>
+
+<section class="band cream" id="files"><div class="in"><h2><b>いちばん大きいのは</b><b>絵を作る部分</b></h2><div class="two"><div id="fb"></div><div><h3>変えたいことから、開くファイルを探す</h3>
+<table class="stack"><thead><tr><th>変えたいこと</th><th>開くファイル</th></tr></thead><tbody id="ed"></tbody></table></div></div></div></section>
+
+<section class="band" id="ship"><div class="in"><h2><b>直したら、</b><b>試験を通して公開する</b></h2>
+<ul class="flow"><li><span>コードを直す</span></li><li><span>検証する<small>core か full</small></span></li><li><span>PRを確認</span></li><li><span>main に取り込む</span></li><li><span>GitHub Actions<small>自動で組み立て</small></span></li><li class="on"><span>公開サイト<small>GitHub Pages</small></span></li></ul>
+<div class="two"><p>検証の入口は <code>npm run ski:verify</code>。計算だけの試験、AIの完走、ブラウザーでの操作などをまとめて流します。全体検証（full）は27段階です。</p><p>NORTH RIDGE は検証の物差しなので、地形と物理を変えません。検証の約束と基準データの8ファイルは <code>contract-lock.json</code> で守られ、変える前にオーナーの確認が必要です。</p></div></div></section>
+<footer><p><a href="../#/experiments/white-descent" style="color:#fff;display:inline-flex;min-height:44px;align-items:center;font-weight:700">‹ ゲームへ戻る</a></p><p>2026年12月30日時点の main（f51b432）のコードから作成。図の数値とコースの地図は、ゲームのコードから取り出しました。</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=n=>{const s=document.createElement('i');s.style.color=`var(${n})`;document.body.append(s);const c=getComputedStyle(s).color;s.remove();return c};
+// ---- hero: straight down the middle of NORTH RIDGE, the numbers of engine.ts
+const P=147*.013,STEP=1/120,LEN=1800,CR=[[488,492.5],[988,992.5]];
+const vh=(x,z)=>2400+(z>0&&z<1700&&z%500===480?1.15:0)-z*.29+Math.sin(z*.009+P)*5+Math.cos(x*.018+z*.004+P)*3+(Math.abs(x)/80)**2*9;
+const vert=[],side=[];for(let z=-300;z<=LEN+400;z+=10){vert.push(vh(0,z));side.push(vh(10,z))}
+const at=z=>{const k=Math.floor(z/10)+30,f=z/10-Math.floor(z/10);return{y:vert[k]+(vert[k+1]-vert[k])*f,dz:(vert[k+1]-vert[k])/10,dx:(side[k]-vert[k])/10}};
+const nrm=z=>{const a=at(z),l=Math.hypot(a.dx,1,a.dz);return{y:1/l,z:-a.dz/l}};
+const ice=z=>z%600>290&&z%600<370;
+let S;const fresh=()=>{S={z:0,y:at(0).y,v:0,t:0,n:0,air:false,vy:0,g:0,d:0,crack:false,end:0}};fresh();
+function step(q){S.t+=STEP;S.n++;const n=nrm(S.z),k=ice(S.z)?[.07,5.6]:[.19,10];
+ if(!S.air){S.g=9.81*n.y*n.z;S.d=k[0]+S.v**2*(q.tuck?.00285:.00435)+(q.brake?k[1]:0);S.v=Math.max(0,S.v+(S.g-S.d)*STEP)}else{S.g=S.d=0}
+ S.v=Math.min(S.v,q.tuck?28:23);S.z=Math.min(LEN,S.z+S.v*STEP);
+ if(!S.air){const ty=-S.v*n.z/n.y,a=nrm(S.z);if(q.jump||ty*a.y+S.v*a.z>5.6){S.air=true;S.vy=ty+(q.jump?4.95:0)}}
+ q.jump=false;const f=at(S.z);
+ if(S.air){S.y+=S.vy*STEP-4.905*STEP*STEP;S.vy-=9.81*STEP;if(S.y<=f.y){S.air=false;const m=nrm(S.z);S.v*=1-.08*Math.abs(.28-Math.atan2(m.z,m.y))}}
+ if(!S.air){S.y=f.y;const c=CR.some(c=>S.z>=c[0]&&S.z<c[1]);if(c&&!S.crack)S.v*=.3;S.crack=c}else S.crack=false}
+const Q={tuck:true,brake:false,jump:false};let run=!calm,prev=0,acc=0;
+const cv=$('cv'),g=cv.getContext('2d');
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;g.setTransform(d,0,0,d,0,0);draw()}
+function arrow(x,y,dx,dy,col,txt,tx,ty,al){const l=Math.hypot(dx,dy);if(l<5)return;const ux=dx/l,uy=dy/l;g.strokeStyle=g.fillStyle=col;g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.lineTo(x+dx-ux*8,y+dy-uy*8);g.stroke();g.beginPath();g.moveTo(x+dx,y+dy);g.lineTo(x+dx-ux*13-uy*8,y+dy-uy*13+ux*8);g.lineTo(x+dx-ux*13+uy*8,y+dy-uy*13-ux*8);g.fill();g.font='700 15px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';g.textAlign=al;g.fillText(txt,tx,ty)}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight,m=W<600?8.5:12,sx=W*.36,sy=H*.62,X=z=>sx+(z-S.z)*m,base=at(S.z).y,Y=y=>sy-(y-base)*m;
+ let s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'#63bdea');s.addColorStop(.6,'#c9eefa');s.addColorStop(1,'#fff3d6');g.fillStyle=s;g.fillRect(0,0,W,H);
+ for(const [par,hh,a,b,w] of [[.6,.5,'#b5d6e6','#dcecf3',330],[1.6,.36,'#9cc5da','#cfe5ee',240]]){const off=(S.z*par)%w;for(let i=-1;i<W/w+2;i++){const k=i+Math.floor(S.z*par/w),x=i*w-off,p=H*(.72-hh*(.75+.25*Math.sin(k*2.4))),pk=x+w*(.5+.12*Math.sin(k*1.7));g.fillStyle=b;g.beginPath();g.moveTo(x-w*.25,H);g.lineTo(pk,p);g.lineTo(x+w*1.2,H);g.fill();g.fillStyle=a;g.beginPath();g.moveTo(pk,p);g.lineTo(pk+w*.1,p+H*.13);g.lineTo(pk+w*.02,p+H*.22);g.lineTo(pk+w*.12,H);g.lineTo(x+w*1.2,H);g.fill()}}
+ const z0=Math.floor((S.z-sx/m)/10)*10-10,z1=S.z+(W-sx)/m+10;
+ for(let z=z0;z<z1;z+=10){const r=Math.sin(z*12.9898)*43758.5453,f=r-Math.floor(r);if(f<.55)continue;const zz=z+f*7,x=X(zz),y=Y(at(zz).y)+3,h=(4+f*4)*m*.8;g.fillStyle='#6d7372';g.fillRect(x-2,y-h*.2,4,h*.2);for(let i=0;i<3;i++){const yy=y-h*(.15+i*.25),w=h*(.27-i*.06);g.fillStyle='#274b52';g.beginPath();g.moveTo(x-w,yy);g.lineTo(x,yy-h*.38);g.lineTo(x+w,yy);g.fill();g.fillStyle='#e9f5f7';g.beginPath();g.moveTo(x-w*.45,yy-h*.21);g.lineTo(x,yy-h*.38);g.lineTo(x+w*.45,yy-h*.21);g.lineTo(x,yy-h*.25);g.fill()}}
+ g.beginPath();g.moveTo(X(z0),H);for(let z=z0;z<=z1+10;z+=10)g.lineTo(X(z),Y(at(z).y));g.lineTo(X(z1+10),H);s=g.createLinearGradient(0,sy-60,0,H);s.addColorStop(0,'#fff');s.addColorStop(1,'#cfe4ec');g.fillStyle=s;g.fill();
+ for(let z=z0;z<z1;z+=2)if(z>=0&&ice(z)){g.strokeStyle='#379fdb';g.lineWidth=5;g.beginPath();g.moveTo(X(z),Y(at(z).y)+3);g.lineTo(X(z+2.1),Y(at(z+2.1).y)+3);g.stroke()}
+ for(const c of CR)if(c[1]>z0&&c[0]<z1){g.fillStyle='#14519b';g.beginPath();g.moveTo(X(c[0]),Y(at(c[0]).y)-1);g.lineTo(X(c[0]+1),Y(at(c[0]).y)+60);g.lineTo(X(c[1]-1),Y(at(c[1]).y)+60);g.lineTo(X(c[1]),Y(at(c[1]).y)-1);g.fill()}
+ g.fillStyle='#153d48';for(let z=z0;z<=z1;z+=10){g.beginPath();g.arc(X(z),Y(at(z).y),3.5,0,7);g.fill()}
+ if(LEN<z1){const x=X(LEN),y=Y(at(LEN).y);g.fillStyle='#c0431b';g.fillRect(x-2,y-60,4,60);g.fillRect(x,y-60,46,22);g.fillStyle='#fff';g.font='700 13px sans-serif';g.textAlign='left';g.fillText('GOAL',x+4,y-44)}
+ // skier
+ const an=S.air?.2:-Math.atan(at(S.z).dz),py=Y(S.y);g.save();g.translate(sx,py);g.rotate(an);const u=W<600?15:19,lo=Q.tuck?.62:1;g.lineCap=g.lineJoin='round';g.strokeStyle='#c0431b';g.lineWidth=5;g.beginPath();g.moveTo(-u*1.6,-2);g.lineTo(u*1.8,-2);g.lineTo(u*2.1,-u*.25);g.stroke();
+ const hip=[-u*.65*(2-lo),-u*1.25*lo-4],kn=[u*.4,-u*.75-2],sh=[u*.55*(2-lo),-u*2.45*lo-2];g.strokeStyle='#21353f';g.lineWidth=u*.5;g.beginPath();g.moveTo(-u*.1,-5);g.lineTo(...kn);g.lineTo(...hip);g.stroke();g.strokeStyle='#f07855';g.lineWidth=u*.85;g.beginPath();g.moveTo(...hip);g.lineTo(...sh);g.stroke();g.lineWidth=u*.36;g.beginPath();g.moveTo(...sh);g.lineTo(sh[0]+u*.7,sh[1]+u*.75);g.stroke();g.strokeStyle='#21353f';g.lineWidth=2.5;g.beginPath();g.moveTo(sh[0]+u*.7,sh[1]+u*.75);g.lineTo(Q.tuck?-u*1.3:u*.5,Q.tuck?sh[1]+u*.5:-2);g.stroke();
+ g.fillStyle='#fff';g.strokeStyle='#153d48';g.lineWidth=2;g.beginPath();g.arc(sh[0]+u*.5,sh[1]-u*.55,u*.55,0,7);g.fill();g.stroke();g.restore();
+ if(!S.air){const c=Math.cos(an),n=Math.sin(an),A=22,x=sx-n*-26,y=py+34;arrow(sx-8*n,y,c*S.g*A,n*S.g*A,'#14519b','坂に沿った重力',sx+c*S.g*A+10,y+n*S.g*A+16,'left');const d=Math.min(S.d*A,sx-46);arrow(sx-8*n,y,-c*d,-n*d,'#c0431b','抵抗',Math.max(8,sx-c*d-10),y-n*d+26,'left')}
+ else{g.fillStyle='#153d48';g.font='700 15px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';g.textAlign='left';g.fillText('空中は重力で落ちるだけ',sx+u*2.5,py-u*2.5)}
+ $('v').textContent=Math.round(S.v*3.6)+' km/h';$('z').textContent=Math.round(S.z)+' m';$('t').textContent=S.t.toFixed(1)+' 秒';$('n').textContent=S.n.toLocaleString()+' 回'}
+function tick(now){const dt=Math.min(.1,(now-prev)/1000);prev=now;if(run&&cv.getBoundingClientRect().bottom>0){if(S.z>=LEN){S.end+=dt;if(S.end>2)fresh()}else{acc+=dt;while(acc>=STEP&&S.z<LEN){step(Q);acc-=STEP}}draw()}requestAnimationFrame(tick)}
+const press=(b,v)=>b.setAttribute('aria-pressed',v);
+$('tuck').onclick=()=>{Q.tuck=!Q.tuck;if(Q.tuck)Q.brake=false;press($('tuck'),Q.tuck);press($('brake'),Q.brake);draw()};
+$('brake').onclick=()=>{Q.brake=!Q.brake;if(Q.brake)Q.tuck=false;press($('tuck'),Q.tuck);press($('brake'),Q.brake);draw()};
+$('jump').onclick=()=>{if(!S.air)Q.jump=true};
+const lab=()=>{$('play').textContent=run?'止める':'滑らせる'};$('play').onclick=()=>{run=!run;lab()};lab();$('play').removeAttribute('aria-pressed');
+const roCv=new ResizeObserver(size);roCv.observe(cv);requestAnimationFrame(t=>{prev=t;tick(t)});
+// ---- callouts
+$('call').innerHTML=[[172,52,34,'小さな地図','RideMap.tsx'],[140,78,82,'速さや順位','index.tsx'],[160,122,130,'空と遠くの山','sky.ts・ridge.ts'],[183,172,178,'雪の斜面と木','scene.ts'],[128,220,226,'雪の結晶','crystal-model.ts'],[114,254,274,'スキーヤー','skier-rig.ts'],[172,362,362,'操作ボタン','CrossPad.tsx']].map(([x,y,l,a,b])=>`<path d="M${x} ${y}L206 ${l}H214" fill="none" stroke="#c0431b" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="3.5" fill="#c0431b" stroke="#fff"/><text x="219" y="${l}" font-weight="700">${a}</text><text x="219" y="${l+16}" font-size="12">${b}</text>`).join('');
+// ---- choice rows
+function choose(id,list,start,on){const box=$(id);const bs=list.map(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>set(v);box.append(b);return[v,b]});const set=v=>{bs.forEach(([w,b])=>press(b,w===v));on(v)};set(start)}
+let F=60,R=1;const beat=()=>{let a=0,h='',c=[];for(let i=0;i<F/10;i++){a+=120/F*R;let n=0;while(a>=1-1e-9){a-=1;n++}c.push(n);h+=`<div${n?'':' class=none'}>${'<i></i>'.repeat(n)}</div>`}$('beat').innerHTML=h;const lo=Math.min(...c),hi=Math.max(...c);$('beatt').textContent=`1コマに計算 ${lo===hi?lo:lo+'〜'+hi} 回、1秒に ${120*R} 回`};
+choose('fps',[[30,'毎秒30コマ'],[60,'60コマ'],[120,'120コマ']],60,v=>{F=v;beat()});
+choose('rate',[[1,'標準'],[1.25,'高速'],[1.5,'超高速']],1,v=>{R=v;beat()});
+// ---- snow
+const SN={圧雪:[.19,10,1,'--pack'],粉雪:[.64,12,.83,'--pow'],氷:[.07,5.6,.49,'--ice']};
+$('snowbars').innerHTML=[['滑りにくさ（抵抗）',0,.64],['ブレーキの効き',1,12],['曲がる力の伝わり方',2,1]].map(([t,i,m])=>`<p style="margin:0 0 2px;font-size:14px;font-weight:700">${t}</p><div class="bars">${Object.entries(SN).map(([n,v])=>`<span>${n}</span><i style="width:${v[i]/m*100}%"></i><b>${v[i]}</b>`).join('')}</div>`).join('');
+function path(v,grip){let st=0,e=0,h=0,t=0,x=0,z=0;const o=[[0,0]],p=.88;for(let i=0;i<300;i++){st+=(1-st)*(1-Math.exp(-STEP*7));e+=(st*(.27+p*.78)-e)*(1-Math.exp(-STEP*9));h+=(st*(.66+p*.17)-h)*(1-Math.exp(-STEP*7));const s=h-t,l=grip*16/Math.max(6,v);t=cl(t+cl(grip*(v*Math.sin(Math.abs(e))/15*Math.tanh(s*9)+s*2.9),-l,l)*STEP,-1.12,1.12);x+=Math.sin(t)*v*STEP;z+=Math.cos(t)*v*STEP;if(i%5==4)o.push([x,z])}return o}
+function turn(){const s=$('turn'),W=s.clientWidth,H=330,v=+$('sp').value/3.6;$('spv').textContent=$('sp').value+' km/h';const ps=Object.entries(SN).map(([n,a])=>[n,path(v,a[2])]);const mx=Math.max(...ps.flatMap(p=>p[1].map(q=>q[0]))),mz=Math.max(...ps.flatMap(p=>p[1].map(q=>q[1]))),k=Math.min((W-130)/mx,(H-50)/mz),X=x=>26+x*k,Y=z=>H-22-z*k;
+ const e=ps.map(([n,p])=>({n,x:X(p.at(-1)[0]),y:Y(p.at(-1)[1])})).sort((a,b)=>b.y-a.y);let last=1e9;for(const q of e){q.ly=Math.min(q.y+5,last-20);last=q.ly}
+ const col={圧雪:'currentColor',粉雪:'#8aa9bf',氷:'#379fdb'};let h=`<line x1="26" y1="${H-22}" x2="26" y2="16" stroke="currentColor" stroke-dasharray="3 5" opacity=".5"/><text x="34" y="26" font-size="13">まっすぐ</text><circle cx="26" cy="${H-22}" r="6" fill="#f07855"/><text x="38" y="${H-6}" font-size="13">ここから右を押す</text>`;
+ for(const [n,p] of ps)h+=`<polyline points="${p.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col[n]}" stroke-width="4" stroke-linecap="round"/>`;
+ for(const q of e)h+=`<circle cx="${q.x}" cy="${q.y}" r="5" fill="${col[q.n]}"/><text x="${Math.max(...e.map(a=>a.x))+12}" y="${q.ly}" font-size="15" font-weight="700">${q.n}</text>`;s.innerHTML=h}
+$('sp').oninput=turn;const roT=new ResizeObserver(turn);roT.observe($('turn'));
+// ---- bear
+const REACH=4.2,sm=v=>{const t=cl(v,0,1);return t*t*(3-2*t)};$('reach').textContent=REACH;
+function bear(){const s=$('bear'),W=s.clientWidth,d=+$('bd').value,x=+$('bx').value,k=Math.min(W/52,11),X=v=>W/2+v*k,by=52,Y=v=>by+v*2.55,b=cl(x,-REACH,REACH)*sm((75-d)/45);$('bdv').textContent=d+' m';$('bxv').textContent=x?(x<0?'左 ':'右 ')+Math.abs(x)+' m':'中央';
+ s.innerHTML=`<rect width="${W}" height="320" fill="var(--sky)"/><rect x="${X(-REACH)}" y="${by-22}" width="${2*REACH*k}" height="44" rx="22" fill="#f07855" opacity=".3"/><text x="${X(0)}" y="18" font-size="13" text-anchor="middle">クマが動ける幅</text><line x1="${X(-26)}" x2="${X(26)}" y1="${Y(75)}" y2="${Y(75)}" stroke="currentColor" stroke-dasharray="4 5"/><text x="8" y="${Y(75)-6}" font-size="13">75 m 動き始め</text><line x1="${X(-26)}" x2="${X(26)}" y1="${Y(30)}" y2="${Y(30)}" stroke="currentColor" stroke-dasharray="4 5"/><text x="8" y="${Y(30)-6}" font-size="13">30 m 追いつく</text>
+ <g transform="translate(${X(b)} ${by})"><circle cx="-10" cy="-12" r="6" fill="#452d20"/><circle cx="10" cy="-12" r="6" fill="#452d20"/><circle r="16" fill="#74492d"/><ellipse cy="5" rx="8" ry="6" fill="#d0a87e"/><circle cx="-6" cy="-4" r="2" fill="#111"/><circle cx="6" cy="-4" r="2" fill="#111"/><ellipse cy="3" rx="3" ry="2" fill="#111"/></g>
+ <g transform="translate(${X(x)} ${Y(d)})"><path d="M-6 -18V16M6 -18V16" stroke="#c0431b" stroke-width="4" stroke-linecap="round"/><ellipse rx="11" ry="8" fill="#f07855"/><circle r="6" fill="#fff" stroke="#153d48" stroke-width="1.5"/></g>`}
+$('bd').oninput=$('bx').oninput=bear;const roB=new ResizeObserver(bear);roB.observe($('bear'));
+$('tape').innerHTML=Array.from({length:24},(_,i)=>`<i${i%12?'':' class=k'}></i>`).join('');
+// ---- files
+const FB=[["3Dの絵と動き", 70, 15688, "scene.ts を中心に、動物・建物・空・天気の形と、体の動かし方"], ["画面と操作", 32, 10490, "入口、コース図、結果、地図、ボタン、見た目の指定（styles.css だけで3,661行）"], ["コースのデータ", 20, 4738, "17コースの地形と配置、天気、速さ、結晶の場所"], ["物理と仕掛けの動き", 11, 2819, "engine.ts、carving.ts、traps.ts、comers.ts など"], ["相手・得点・記録", 17, 2656, "AI、ゴースト、技、スタンプ、グランプリ、リプレイ、動画"], ["比較用の試験ページ", 9, 1770, "滑り心地を比べるための別画面。一部の計算と設定は本編でも使用"], ["音", 5, 919, "滑る音・風・音楽を、録音なしでその場で合成"]],mxf=Math.max(...FB.map(f=>f[2]));
+$('fb').innerHTML=`<p>${(39080).toLocaleString()} 行、164ファイル。棒は行数です。分け方はこの資料のためのもので、フォルダーは1つにまとまっています。</p>`+FB.map(([t,c,n,w])=>`<div class="fbar"><div class="h"><b>${t}</b><span>${n.toLocaleString()} 行・${c}個</span></div><i style="width:${n/mxf*100}%"></i><small>${w}</small></div>`).join('');
+$('ed').innerHTML=[['滑り心地、曲がり方','carving.ts（雪の数値）、engine.ts の move'],['コースを足す、形を変える','コース名のファイルと courses.ts。コース図は CourseMap.tsx'],['天気による雪と見通し','weather.ts、weather-scene.ts'],['速さの3段階','pace.ts'],['仕掛けの動き','traps.ts、comers.ts、monkeys.ts、bear-tricks.ts など'],['動物や建物の形','〜-model.ts、〜-scene.ts'],['スキーヤーの体と姿勢','skier-rig.ts、skier-pose.ts'],['カメラの視点','camera.ts、scene.ts'],['AIスキーヤーの強さ','rivals.ts、グランプリは cups.ts'],['最初の画面とコースの分け方','Entrance.tsx、groups.ts'],['ボタンと色','Controls.tsx、CrossPad.tsx、styles.css、palette.ts'],['音楽と効果音','ski-audio.ts、music.ts'],['スタンプ、今日の一本','goals.ts、daily.ts'],['リプレイと動画の保存','replay.ts、film.ts、mp4.ts']].map(([a,b])=>`<tr><td>${a}</td><td><code>${b}</code></td></tr>`).join('');
+// ---- courses
+let D=[],C,WE='clear',PA=1;const GN={open:'通常コース',world:'世界の山めぐり',secret:'裏コース'},WN={clear:['快晴','見通し良好（最大820 m）','もとの雪のまま'],snowfall:['降雪','見通し約240 m','新雪が積もり、氷は隠れる。基準タイムは2秒ゆるくなる'],dusk:['夕暮れ','見通し約560 m','雪は快晴と同じで、光だけが変わる'],night:['ナイター','見通し約420 m','圧雪の一部が帯のように凍る']};
+function map(){if(!C)return;const c=$('map'),W=c.clientWidth,H=640,d=Math.min(2,devicePixelRatio||1);c.width=W*d;c.height=H*d;const q=c.getContext('2d');q.scale(d,d);const L=52,w=Math.min(W-L-62,430),X=x=>L+(x+C.half)/(2*C.half)*w,Y=z=>14+z/C.len*(H-32),col={p:css('--pack'),w:css('--pow'),i:css('--ice')},ink=css('--ink');
+ let z=0;for(const [r,n] of C.snow[WE==='dusk'?'clear':WE]){for(let i=0;i<16;i++){q.fillStyle=col[r[i]];q.fillRect(L+i*w/16,Y(z*10),w/16+.6,Y((z+n)*10)-Y(z*10)+.6)}z+=n}
+ q.strokeStyle=ink;q.lineWidth=1.5;q.strokeRect(L,Y(0),w,Y(C.len)-Y(0));
+ for(const [a,b,l,r] of C.cracks){q.fillStyle='#14519b';q.fillRect(X(Math.max(-C.half,l)),Y(a)-1,X(Math.min(C.half,r))-X(Math.max(-C.half,l)),4)}
+ for(const [r,x,z] of C.obs){q.fillStyle=r?'#6d7372':'#2c6b58';if(r)q.fillRect(X(x)-2.5,Y(z)-2.5,5,5);else{q.beginPath();q.moveTo(X(x)-3,Y(z)+3);q.lineTo(X(x),Y(z)-4);q.lineTo(X(x)+3,Y(z)+3);q.fill()}}
+ for(const [x,z] of C.things){q.fillStyle='#f07855';q.strokeStyle='#5c1d08';q.lineWidth=.8;q.beginPath();q.arc(X(x),Y(z),3.6,0,7);q.fill();q.stroke()}
+ q.strokeStyle='#c0431b';q.lineWidth=4;for(const [x,z,h] of C.gates){q.beginPath();q.moveTo(X(x-h),Y(z));q.lineTo(X(x+h),Y(z));q.stroke()}
+ q.fillStyle=ink;q.font='700 13px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';q.textAlign='right';q.fillText('スタート',L-3,Y(0)+10);for(let z=500;z<C.len-120;z+=500)q.fillText(z+' m',L-6,Y(z)+4);q.fillText('ゴール',L-6,Y(C.len));q.textAlign='left';for(const z of C.kick)q.fillText('◀ 台',L+w+5,Y(z)+4);
+}
+function course(){const k={gold:'金',silver:'銀',bronze:'銅'},m=C.medals.map(([n,t])=>{t+=WE==='snowfall'?2:0;return k[n]+' '+(PA===1?t:Math.round(t/PA*10)/10).toFixed(1)+' 秒'}),tr=C.obs.filter(o=>!o[0]).length;
+ $('cn').textContent=C.name;$('cf').innerHTML=[['種類',GN[C.group]+'・'+C.diff],['長さと標高差',C.len.toLocaleString()+' m・'+C.drop+' m'],['最高速度の目安',Math.round(C.cap.tuck*3.6*PA)+' km/h（前傾）'],['メダルの基準',m.join('、')],['置いてある物',`ゲート ${C.gates.length}、木など ${tr}、岩 ${C.obs.length-tr}`+(C.cracks.length?`、割れ目 ${C.cracks.length}`:'')+(C.kick.length?`、ジャンプ台 ${C.kick.length}`:'')],['仕掛け',Object.entries(C.n).map(([a,b])=>a+' '+b).join('、')||'なし'],['天気の効果',WN[WE][2]+'。'+WN[WE][1]]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+ $('ch').innerHTML='赤い線がゲート、三角が木など、灰色の四角が岩、橙の点が仕掛け、紺の線が割れ目。地面は、水色が氷、白が粉雪、灰色が圧雪です。';map()}
+choose('we',Object.entries(WN).map(([k,v])=>[k,v[0]]),'clear',v=>{WE=v;if(C)course()});choose('pa',[[1,'標準'],[1.25,'高速'],[1.5,'超高速']],1,v=>{PA=v;if(C)course()});
+fetch('courses.json').then(r=>r.json()).then(j=>{D=j;for(const [k,n] of Object.entries(GN)){const o=document.createElement('optgroup');o.label=n;for(const c of j.filter(c=>c.group===k)){const p=new Option(c.name,c.id);o.append(p)}$('cs').append(o)}$('cs').value='bear-hollow';C=j.find(c=>c.id==='bear-hollow');course();$('cs').onchange=()=>{C=j.find(c=>c.id===$('cs').value);course()}}).catch(()=>{$('cn').textContent='コースのデータを読み込めませんでした。ページを開き直してください。'});
+const roM=new ResizeObserver(map);roM.observe($('map'));const mo=new MutationObserver(map);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts?.ready.then(()=>{draw();map()});
+}
+</script></body></html>
