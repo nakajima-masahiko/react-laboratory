@@ -1,0 +1,376 @@
+.railway .city {
+  --paper: #fffdf4;
+  --map-ink: #123f50;
+  --route: #b53e27;
+  --spruce: #075563;
+  --pad: 12px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--night);
+}
+.city-tools,
+.city-body,
+.city-actions,
+.city-list button {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.city-tools {
+  padding: 6px var(--pad);
+  border-top: 1px solid var(--edge);
+  justify-content: center;
+}
+.city-tools strong {
+  letter-spacing: 0.12em;
+  margin-right: auto;
+}
+.railway .city-tools select,
+.railway .city-tools button {
+  min-height: 40px;
+  border-color: var(--edge);
+}
+.city-body {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  gap: 0;
+}
+.city-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  isolation: isolate;
+  background: var(--paper);
+  color: var(--map-ink);
+}
+.city-area:active {
+  cursor: grabbing;
+}
+.railway .city-area canvas,
+.city-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.railway .city-area canvas {
+  z-index: 0;
+}
+.city-area:focus-visible {
+  outline: 3px solid var(--lagoon);
+  outline-offset: -3px;
+}
+.railway .city-stop,
+.railway .city-facility {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border: none;
+  padding: 0;
+  background: none;
+  font-size: clamp(12px, 1.2vw, 16px);
+  font-weight: 750;
+  min-height: 44px;
+  min-width: 44px;
+}
+.city-stop i {
+  font-style: normal;
+  border: 3px solid var(--spruce);
+  border-radius: 50%;
+  color: var(--spruce);
+  background: var(--paper);
+  width: 23px;
+  line-height: 17px;
+  font-size: 11px;
+}
+.city-stop span,
+.city-facility span,
+.city-facility svg {
+  background: var(--paper);
+  box-shadow: 0 2px 5px #153a4733;
+  border-radius: 5px;
+  padding: 4px 7px;
+}
+.city-stop span {
+  position: absolute;
+  top: 38px;
+  background: var(--spruce);
+  color: var(--paper);
+  font-size: 0.94em;
+}
+.city-stop.vertical span {
+  top: auto;
+  right: 38px;
+}
+.railway .city-facility {
+  font-size: clamp(11px, 1vw, 14px);
+  gap: 2px;
+}
+.city-facility svg {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 50%;
+  color: var(--spruce);
+}
+.city-area button:is(:hover, :focus-visible, [data-hot='true']) :is(span, i, svg) {
+  background: var(--route);
+  color: var(--paper);
+  border-color: var(--route);
+}
+.city-zoom,
+.city-scale,
+.city-bay {
+  position: absolute;
+  bottom: var(--pad);
+  left: var(--pad);
+}
+.city-zoom {
+  left: auto;
+  right: var(--pad);
+  display: grid;
+  gap: 3px;
+}
+.railway .city-zoom button {
+  background: var(--paper);
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+}
+.city-scale {
+  font-size: 11px;
+  background: var(--paper);
+  padding: 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.city-scale div {
+  border: solid currentColor;
+  border-width: 0 1px 2px;
+  height: 5px;
+}
+.city-bay {
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  letter-spacing: 0.25em;
+  font: 600 21px serif;
+  color: var(--spruce);
+  text-align: center;
+  opacity: 0.76;
+  pointer-events: none;
+}
+.city-bay small {
+  font: 10px sans-serif;
+  letter-spacing: 0.3em;
+}
+.city-card {
+  position: relative;
+  width: min(312px, 32vw);
+  overflow: auto;
+  padding: 18px;
+  line-height: 1.6;
+  background: var(--night);
+  color: var(--ink);
+  font-size: 14px;
+}
+.city-card h2,
+.city-card p {
+  margin: 8px 0;
+}
+.city-card small,
+.city-card strong {
+  color: var(--lagoon);
+}
+.city-card .city-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 20px;
+  width: 38px;
+  min-height: 38px;
+}
+.city-actions {
+  gap: 4px;
+}
+.railway .city-actions button {
+  font-size: 12px;
+  flex: 1;
+  padding: 4px;
+  min-height: 42px;
+}
+.city-list,
+.city-steps {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.railway .city-list button,
+.railway .city-steps button {
+  text-align: left;
+  min-height: 40px;
+}
+.city-list svg {
+  color: var(--lagoon);
+}
+@media (max-width: 760px) {
+  .railway header select[aria-label='描画品質'] {
+    max-width: 56px;
+    padding-inline: 1px;
+  }
+  .city-tools strong {
+    display: none;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .city-body {
+    flex-direction: column;
+  }
+  .city-card {
+    width: 100%;
+    max-height: 32%;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .city-card h2 {
+    margin: 3px 0;
+    font-size: 18px;
+  }
+  .city-bay {
+    left: 14%;
+    bottom: 40%;
+    font-size: 15px;
+    writing-mode: vertical-rl;
+  }
+  .city-bay small {
+    display: none;
+  }
+  .city-steps {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .railway .city-steps button {
+    padding: 3px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 510px) {
+  .city-tools {
+    padding: 3px;
+  }
+  .railway .city-tools :is(button, select) {
+    min-height: 32px;
+  }
+  .city-card {
+    font-size: 12px;
+    padding: 10px;
+    width: 252px;
+  }
+  .city-bay {
+    bottom: 4%;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-motion {
+    display: none;
+  }
+}
+.city,
+.city * {
+  box-sizing: border-box;
+}
+.city-card h2 {
+  color: var(--ink);
+}
+.city-area {
+  --glass: #8ebdca;
+  --tile: #ea9271;
+  --leaf: #87b477;
+  --shadow: #315d5738;
+}
+.city-area .city-art {
+  width: 94px;
+  height: 64px;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 0 var(--paper));
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.city-area.tall .city-art,
+.city-area.compact .city-art {
+  width: 64px;
+  height: 44px;
+}
+.city-area.compact .city-facility span {
+  font-size: 10px;
+  padding: 3px;
+}
+.railway .city-area.tall .city-bay {
+  left: 14%;
+  bottom: 40%;
+  font-size: 15px;
+  writing-mode: vertical-rl;
+}
+.city-area.tall .city-bay small {
+  display: none;
+}
+.city-area.tall .city-stop span {
+  right: 37px;
+}
+.city-stop i {
+  box-sizing: content-box;
+}
+.city-area.compact .city-stop span {
+  font-size: 11px;
+  padding: 4px;
+}
+.city-area.compact .city-facility {
+  min-width: 36px;
+}
+@media (max-height: 510px) {
+  .city-area .city-art {
+    width: 60px;
+    height: 40px;
+  }
+  .city-zoom {
+    bottom: 6px;
+    right: 6px;
+  }
+  .city-area.compact .city-stop span {
+    font-size: 10px;
+  }
+}
+.city-tools small {
+  color: var(--lagoon);
+}
+.railway .city-overview {
+  margin-top: 8px;
+  color: var(--lagoon);
+}
+@media (max-width: 760px) {
+  .city-tools small {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .railway header select[aria-label='描画品質'] {
+    max-width: 42px;
+  }
+  .railway header .rw-sky {
+    padding-inline: 1px;
+  }
+}
