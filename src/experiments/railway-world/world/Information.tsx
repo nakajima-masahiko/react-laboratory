@@ -40,6 +40,7 @@ export function Information({
   visit,
   focus,
   choose,
+  showWalk,
   overview,
   nearby,
 }: {
@@ -49,6 +50,7 @@ export function Information({
   close: () => void;
   visit: Visit;
   focus: (p: Point) => void;
+  showWalk: (f: Facility) => void;
   choose: (f: Facility) => void;
 }) {
   const j = state.trip === undefined ? null : journeys[state.trip];
@@ -84,15 +86,19 @@ export function Information({
             {f.kind} ／ {s.title}駅
           </small>
           <h2>{f.name}</h2>
+
+          <strong>
+            徒歩 約{Math.ceil(f.metres / 80)}分（推定） · {Math.round(f.metres)} m
+          </strong>
+          <div className="city-list">
+            <button onClick={() => showWalk(f)}>徒歩経路を見る</button>
+            <button onClick={() => nearby(s.station)}>駅周辺を見る · {s.title}駅</button>
+          </div>
           <p>{f.description}</p>
-          <strong>徒歩 約{Math.ceil(f.metres / 80)}分（推定）</strong>
           <p>
             {f.users} · {f.hours} · {f.week}
           </p>
           <small>3D {f.model}</small>
-          <div className="city-list">
-            <button onClick={() => nearby(s.station)}>周辺を見る · {s.title}駅</button>
-          </div>
         </>
       ) : (
         <>
