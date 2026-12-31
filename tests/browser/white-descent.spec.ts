@@ -3897,7 +3897,7 @@ test("the first screen leads to the guide, which draws every course, and back", 
     await expect(link, at).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: `${artifactRoot}/guide-link-${at}.png` });
     await link.click();
-    await expect(page.getByRole("heading", { level: 1, name: "WHITE DESCENTのしくみ" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /WHITE DESCENT\s*のしくみ/ })).toBeVisible();
     await expect(page.locator("#cs option")).toHaveCount(courses.length);
     await page.getByLabel("コース", { exact: true }).selectOption("mirror-lake");
     await expect(page.locator("#cn")).toHaveText("MIRROR LAKE");
