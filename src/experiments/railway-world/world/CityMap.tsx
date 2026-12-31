@@ -64,6 +64,26 @@ export default function CityMap({
   function choose(f: Facility) {
     set({ view: { x: f.point[0], z: f.point[1] + 110, zoom: 11 }, site: f.id });
   }
+  function showWalk(f: Facility) {
+    const xs = f.walk.map((p) => p[0]),
+      zs = f.walk.map((p) => p[1]);
+    xs.push(f.point[0]);
+    zs.push(f.point[1]);
+    const w = Math.max(...xs) - Math.min(...xs),
+      h = Math.max(...zs) - Math.min(...zs);
+    const fit = Math.min(
+      ((tall ? size.h : size.w) - 150) / (w + 10),
+      (tall ? size.w - 192 : size.h - 148) / (h + 10),
+    );
+    set({
+      site: f.id,
+      view: {
+        x: Math.min(...xs) + w / 2,
+        z: Math.min(...zs) + h / 2 + (tall ? 18 / fit : 0),
+        zoom: Math.max(1, Math.min(19, fit / projection(initial, size).scale)),
+      },
+    });
+  }
   function showTrip(id: number) {
     const { from, to } = journeys[id];
     const distance = Math.abs(from - to);
@@ -214,11 +234,17 @@ export default function CityMap({
             const guide = overview && !j;
             const [sx, sy] = project(districts[f.station].point);
             const distance = j?.stop && i === 2 ? 2 : 1;
+            const offset =
+              site && view.zoom >= 6 && u > 140 && u < size.w - 140
+                ? tall
+                  ? 0
+                  : Math.min(179, size.w / 4)
+                : 0;
             const x = overview
               ? tall
                 ? sx + (j ? Math.min(88, size.w * 0.21) * distance : Math.min(size.w * 0.25, 145))
                 : sx
-              : u;
+              : u + offset;
             const top = overview
               ? tall
                 ? sy
@@ -226,7 +252,7 @@ export default function CityMap({
                   (j?.stop
                     ? Math.min(size.h * 0.25, 106) + (distance - 1) * 64
                     : Math.min(size.h * 0.28, 180))
-              : y;
+              : y - (site && tall && y > 124 && y < size.h - 80 ? 85 : 0);
             const w = overview ? (tall ? 75 : 82) : 102;
             if (
               x < 34 ||
@@ -240,7 +266,7 @@ export default function CityMap({
             used.push([x, top]);
             return (
               <div key={f.id} className="city-pin">
-                {overview && (
+                {(overview || x !== u || y !== top) && (
                   <svg className="city-motion" width="100%" height="100%" aria-hidden="true">
                     <line
                       x1={x}
@@ -314,6 +340,7 @@ export default function CityMap({
             overview={() => trip !== undefined && showTrip(trip)}
             close={clear}
             focus={focus}
+            showWalk={showWalk}
             choose={choose}
           />
         )}

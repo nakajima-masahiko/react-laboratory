@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { stations } from '../src/experiments/railway-world/engine.ts';
+import { facilities, landmarks } from '../src/experiments/railway-world/world/city.ts';
 import { journeys } from '../src/experiments/railway-world/world/journeys.ts';
 const out = process.argv[2] ?? '/tmp/map-tests';
 fs.mkdirSync(out, { recursive: true });
@@ -51,6 +52,16 @@ try {
         await expect(card.getByRole('heading')).toHaveText(name + '駅');
         await expect(btn('選択解除')).toBeInViewport({ ratio: 0.98 });
         await shot('station' + id);
+        await btn('拡大').tap();
+        await btn('拡大').tap();
+        await shot('block' + id);
+        const f = landmarks[id];
+        await card.getByRole('button', { name: f.name, exact: true }).tap();
+        await expect(card).toContainText(Math.round(f.metres) + ' m');
+        await expect(card).toContainText(Math.ceil(f.metres / 80) + '分');
+        await shot('site' + id);
+        await btn('徒歩経路を見る').tap();
+        await shot('route' + id);
         await btn('全域表示').tap();
       }
       await btn('汐見高校').tap();
@@ -108,6 +119,14 @@ try {
     await btn('鑑賞').click();
     await expect(btn('一時停止')).toBeVisible();
   } else {
+    await btn('全域表示').tap();
+    for (const f of facilities) {
+      await page.getByLabel('駅周辺').selectOption(String(f.station));
+      await card.getByRole('button', { name: f.name, exact: true }).tap();
+      await expect(card).toContainText(Math.round(f.metres) + ' m');
+      await btn('徒歩経路を見る').tap();
+      await expect(card.getByRole('heading')).toHaveText(f.name);
+    }
     await btn('全域表示').tap();
     const rect = await map.boundingBox();
     const x = Math.round(rect.width * 0.36),

@@ -1,9 +1,9 @@
+import { buildings, parcels, edges } from './buildings.ts';
 import { coast, track } from '../routeGeometry.ts';
 import {
-  avenues,
-  columns,
+  roads,
   districts,
-  facilities,
+  elevation,
   geography,
   river,
   samples,
@@ -166,157 +166,216 @@ export function paint(
   line(banks, ink.white, 263);
   line(banks, ink.river, 250);
   c.lineCap = 'round';
-  // Curving ridge road and feeder streets between neighbourhoods.
-  for (let x = -1000; x < 12000; x += 1000) {
-    if (!visible(x, -1300, 800) || Math.abs(x - 5525) < 410) continue;
-    const path: Point[] = [
-      [x, -560],
-      [x + 80, -710],
-      [x + 110, -915],
-      [x, geography.ridgeRoad(x)],
-    ];
-    if (Math.abs(x - Math.round(x / 2000) * 2000) > 855) line(path, ink.white, width(13, 1));
-  }
-  const arterial = [
-    ...avenues.slice(0, 3).map(
-      (z) =>
-        [
-          [left, z],
-          [right, z],
-        ] as Point[],
-    ),
-    xs(geography.ridgeRoad),
-    xs(geography.quayRoad),
-  ];
-  for (const road of arterial) {
-    line(road, '#d1bea3', width(23, 2.5));
-    line(road, ink.road, width(17, 1.6));
-  }
-  for (const { z, from, to } of geography.roadBridges)
-    line(
-      [
-        [from, z],
-        [to, z],
-      ],
-      ink.wall,
-      width(11, 1),
-    );
-  // Street blocks are deterministic even when individual parcels are culled.
-  for (const {
-    station: s,
-    point: [x],
-    density,
-  } of districts) {
-    const roads = columns(s);
-    const depth = 4;
-    for (const col of roads)
-      line(
-        [
-          [col, geography.quayRoad(col)],
-          [col, geography.ridgeRoad(col)],
-        ],
-        ink.road,
-        width(col === x ? 21 : 9, 1),
+  // Relief on the inland side of the harbour and hill estates.
+  for (const x of [4100, 8000]) {
+    for (let i = 0; i < 7; i++) {
+      const rim = samples(
+        x - 1050,
+        x + 1050,
+        (u) => -250 - i * 125 - (u - x) ** 2 / 1350 + 45 * Math.sin(u / 140),
       );
-    for (const z of avenues.slice(3))
-      line(
-        [
-          [roads[0], z],
-          [roads.at(-1)!, z],
-        ],
-        ink.road,
-        width(10, 1),
-      );
-    box(x, -51, 110, 44, ink.sand);
-    for (let i = 0; i < roads.length - 1; i++)
-      for (let row = 0; row < depth; row++) {
-        const u = roads[i] + 140,
-          z = -200 - row * 240;
-        if (!visible(u, z) || facilities.some((f) => f.point[0] === u && f.point[1] === z)) continue;
-        seed = 100003 + (s + 1) * 13421 + i * 231 + row * 53;
-        // Mix the parcel seed before sampling to avoid correlated adjacent lots.
-        rand();
-        rand();
-        const garden = s === 5 ? rand() > 0.25 : rand() > 0.65 + density * 0.28;
-        box(u, z, 251, 214, garden ? ink.park : blocks[s]);
-        if (garden) {
-          line(
-            [
-              [u - 120, z - 80],
-              [u - 45, z - 70],
-              [u + 10, z],
-              [u + 120, z + 42],
-            ],
-            ink.sand,
-            width(12, 1.5),
-          );
-          for (let j = 0; j < 19; j++) tree(u + rand() * 192 - 96, z + rand() * 164 - 82, 8 + rand() * 14);
-          continue;
-        }
-        const n = s === 0 ? 2 : s === 3 ? 4 : s === 4 && row > 1 ? 2 : 6;
-        for (let j = 0; j < n; j++)
-          for (let l = 0; l < 4; l++) {
-            const xx = u + ((j + 0.5 - n / 2) * 240) / n,
-              zz = z + (l - 1.5) * 52;
-            if (rand() > 0.58 + density * 0.5) {
-              tree(xx, zz, 12);
-              continue;
-            }
-            const bw = ((0.53 + rand() * 0.32) * 240) / n,
-              bh = 17 + rand() * 21;
-            box(xx + (s === 0 ? 9 : 3), zz + (s === 0 ? 8 : 4), bw, bh, '#bfae95');
-            box(xx, zz, bw, bh, s === 0 || s === 3 ? ink.office : rand() > 0.6 ? ink.wall : '#f5e9d4');
-            if (k > 0.24) box(xx, zz, bw, 2, ink.white);
-          }
-        if (k > 0.14)
-          line(
-            [
-              [u - 126, z],
-              [u + 126, z],
-            ],
-            ink.white,
-            5,
-          );
-        if (s === 1 || s === 2)
-          line(
-            [
-              [u, z - 111],
-              [u, z + 111],
-            ],
-            ink.white,
-            width(5, 0.8),
-          );
-      }
-    for (let j = 0; j < 13; j++) tree(x - 23, -110 - j * 68, 9);
-  }
-  // Old lanes on the inter-station flats follow the toe of the slope.
-  for (const u of [-1050, 1000, 3000, 5000, 7000, 9000, 11000]) {
-    if (!visible(u, -460, 750)) continue;
-    seed = 63000 + u;
-    for (const z of [-80, -320, -560]) {
-      const bend: Point[] = [];
-      for (let i = 0; i <= 12; i++) {
-        const x = u + 50 * Math.sin(i * 0.49),
-          y = z - 20 * i;
-        bend.push([x, y]);
-        if (i < 2 || i > 10) continue;
-        if (u === 9000 || i % 4 === 0) {
-          tree(x - 34, y, 13);
-          tree(x + 38, y, 12);
-        } else {
-          const roof = rand() > 0.52 ? ink.roof : ink.wall;
-          for (const sign of [-1, 1]) {
-            c.save();
-            c.translate(x + sign * 34, y);
-            c.rotate(Math.atan(1.1 * Math.cos(i * 0.49)));
-            box(0, 0, 26, 14, roof);
-            box(0, 0, 23, 2, ink.white);
-            c.restore();
-          }
-        }
-      }
-      line(bend, ink.road, width(10, 1));
+      c.globalAlpha = 0.13;
+      line([...rim, [x + 1050, -2150], [x - 1050, -2150]], ink.park, 0, true);
+      if (k > 0.23) line(rim, ink.tree, width(2, 1));
+      c.globalAlpha = 1;
     }
+  }
+  // Woodland frames the park paths. Reserve space around gates and road edges.
+  const groves: Point[] = [
+    [1320, -750],
+    [2240, -700],
+    [3750, -820],
+    [4470, -685],
+    [3430, -510],
+    [6290, -728],
+    [8050, -666],
+    [7620, -924],
+    [8750, -570],
+    [7760, -340],
+    [10450, -730],
+    [9830, -340],
+    [9650, -700],
+    [10290, -198],
+    [9830, -830],
+    [10810, -415],
+  ];
+  for (const [u, y] of groves) {
+    const park = u > 9000;
+    if (!visible(u, y)) continue;
+    seed = u * 21 + y;
+    for (let i = 0; i < (park ? 85 : 26); i++) {
+      const angle = rand() * Math.PI * 2,
+        r = rand() * (park ? 228 : 118);
+      const x = u + Math.cos(angle) * r,
+        z = y + Math.sin(angle) * r * 0.78;
+      tree(x, z, 6 + rand() * (park ? 19 : 10));
+    }
+  }
+  for (const x of [2000, 4000, 8000]) {
+    if (!visible(x, -500, 950)) continue;
+    for (let i = 0; i < 90; i++) {
+      const u = x + 870 * Math.sin(i * 20.6),
+        y = -1020 + 132 * Math.sin(i * 7.5);
+      tree(u, y, 10 + (i % 9));
+    }
+  }
+  // A wide beach beyond the terminus, away from the marina.
+  for (let i = 0; i < 105; i++) {
+    const x = 10110 + i * 9;
+    dot(x, shore(x) - 2, 12 + 44 * Math.sin((i / 105) * Math.PI), ink.sand);
+  }
+  for (const outer of [true, false])
+    for (const road of roads) {
+      const { kind, width: m, points } = road;
+      if (k < 0.18 && m < 8) continue;
+      if (
+        !points.some((p) => visible(p[0], p[1], 300)) &&
+        points.every((p) => p[0] < left || p[0] > right) &&
+        (points[0][0] - v.x) * (points.at(-1)![0] - v.x) > 0
+      )
+        continue;
+      const green = kind === '緑道' || kind === '堤防',
+        main = m >= 12;
+      line(
+        points,
+        outer
+          ? green
+            ? ink.tree
+            : kind === '橋'
+              ? ink.office
+              : ink.wall
+          : kind === '旧街道'
+            ? ink.sand
+            : ink.road,
+        width(m, main ? 1.7 : 0.85) + (outer ? width(green ? 24 : 3, 0.8) : 0),
+      );
+      if (!outer && kind === '階段' && k > 0.45) {
+        c.setLineDash([2, 4]);
+        line(points, ink.roof, 7);
+        c.setLineDash([]);
+      }
+    }
+  for (let x = 0; x <= 10000; x += 2000) box(x, -47, x ? 98 : 190, 47, ink.sand);
+  for (const { x, z, w: bw, h: bh, f } of parcels) {
+    if (!visible(x, z)) continue;
+    line(
+      f.site,
+      f.kind === '公園'
+        ? ink.park
+        : f.kind === '教育'
+          ? '#efd399'
+          : f.kind === '商業'
+            ? '#f2c19e'
+            : '#d8dfd8',
+      0,
+      true,
+    );
+    if (f.id === 'mall' || f.id === 'dept' || f.id === 'resort' || f.id === 'bus') {
+      box(x, z + bh * 0.28, bw * 0.74, bh * 0.28, ink.office);
+      if (k > 0.4)
+        for (let i = -8; i <= 8; i++) {
+          box(x + i * bw * 0.042, z + bh * 0.28, 1.4, bh * 0.26, ink.white);
+          if (i % 3)
+            box(
+              x + (i + 0.5) * bw * 0.042,
+              z + bh * 0.24,
+              bw * 0.026,
+              bh * 0.14,
+              i % 2 ? ink.white : ink.rail,
+            );
+        }
+    }
+    if (f.id === 'shrine') {
+      for (const side of [-1, 1]) for (let i = -3; i <= 3; i++) tree(x + side * 39, z + i * 13, 11);
+      box(x, z - 18, 45, 28, ink.roof);
+      box(x, z - 19, 54, 10, ink.rail);
+      box(x, z + 24, 9, 74, ink.sand);
+      box(x, z + 40, 29, 6, ink.red);
+    }
+    if (f.id === 'aqua') {
+      c.beginPath();
+      c.ellipse(x, z - 13, 109, 64, 0, 0, 7);
+      c.fillStyle = ink.river;
+      c.fill();
+      c.strokeStyle = ink.white;
+      c.lineWidth = 7;
+      c.stroke();
+    }
+    if (f.id === 'beach' || f.id === 'park') {
+      c.beginPath();
+      c.ellipse(x, z, bw * 0.35, bh * 0.37, 0, 0, 7);
+      c.strokeStyle = ink.white;
+      c.lineWidth = 6;
+      c.stroke();
+      dot(x, z, 25, ink.river);
+      for (let i = -2; i < 3; i++) tree(x + i * 15, z - 35, 10);
+    }
+    if (f.id === 'estate') for (let i = -5; i <= 5; i++) tree(x, z + i * 13, 7);
+    if (f.kind === '教育') {
+      c.beginPath();
+      c.ellipse(x + bw * 0.075, z + bh * 0.18, bw * 0.235, bh * 0.19, 0, 0, 7);
+      c.strokeStyle = ink.white;
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    if (k > 0.58 && f.kind === '教育') {
+      for (let i = 0; i < 2; i++) {
+        const u = x + bw * 0.36,
+          y = z + bh * (i * 0.18 - 0.27);
+        box(u, y, 35, 21, ink.tree);
+        box(u, y, 31, 17, ink.white);
+        box(u, y, 29, 15, ink.tree);
+        box(u, y, 1, 19, ink.white);
+      }
+      box(x + bw * 0.075, z + bh * 0.18, 62, 29, ink.white);
+      box(x + bw * 0.075, z + bh * 0.18, 60, 27, ink.park);
+    }
+    if (k > 0.42) {
+      box(f.entry[0], f.entry[1], 12, 6, ink.rail);
+    }
+  }
+  for (const house of buildings) {
+    const { x, z, w: bw, h: bh, angle, role, height } = house;
+    if (!visible(x, z, 85) || (k < 0.14 && bw < 23) || house.owner === 'aqua' || house.owner === 'shrine')
+      continue;
+    if (k < 0.33) {
+      box(
+        x,
+        z,
+        bw,
+        bh,
+        role === '業務' ? ink.office : role === '店' ? ink.shop : role === '瓦' ? ink.roof : ink.white,
+      );
+      continue;
+    }
+    c.save();
+    c.translate(x, z);
+    c.rotate(angle);
+    const shade = height * 0.23;
+
+    box(shade, shade, bw, bh, '#0003');
+    const roof =
+      role === '業務' || role === '倉庫'
+        ? ink.office
+        : role === '店' || role === '商業'
+          ? ink.shop
+          : role === '瓦'
+            ? ink.roof
+            : role === '校舎'
+              ? ink.school
+              : role === '住宅'
+                ? ink.white
+                : '#a3b6b0';
+    box(0, 0, bw, bh, roof);
+    if (k > 0.9 && role === '店')
+      for (let j = -2; j <= 2; j++) box(j * bw * 0.17, bh * 0.43, bw * 0.17, 4, j % 2 ? ink.white : ink.red);
+    if (k > 0.9 && role === '住棟')
+      for (let j = -3; j <= 3; j++) box(j * bw * 0.13, bh * 0.3, bw * 0.08, 3, ink.white);
+    if (k > 0.37) {
+      box(0, 0, bw, 1.6, role === '住宅' ? ink.wall : ink.white);
+      if (height > 12) box(-bw * 0.21, bh * 0.2, bw * 0.24, bh * 0.24, ink.white);
+    }
+    c.restore();
   }
   // Ferries, jetties and harbour entrances
   for (const { x } of geography.ports) {
@@ -386,61 +445,55 @@ export function paint(
     box(x, z, r * 1.4, r * 0.58, ink.rail);
     box(x - r * 0.8, z, r * 0.35, r * 0.5, ink.red);
   }
-  for (const f of facilities) {
-    const [x, z] = f.point;
-    if (!visible(x, z)) continue;
-    const school = f.kind === '教育',
-      shop = f.kind === '商業';
-    line(f.site, f.kind === '公園' ? ink.park : school ? '#efd399' : shop ? '#f2c19e' : '#d8dfd8', 0, true);
-    if (f.kind === '公園') {
-      c.beginPath();
-      c.ellipse(x, z, 82, 63, 0, 0, 7);
-      c.strokeStyle = ink.sand;
-      c.lineWidth = 12;
-      c.stroke();
-      if (f.id === 'beach') dot(x, z, 41, ink.river);
-      for (let j = 0; j < 6; j++)
-        for (let l = 0; l < 3; l++) if (j !== 3) tree(x - 91 + j * 36, z - 60 + l * 57, 16);
-    } else if (f.id === 'aqua') {
-      c.beginPath();
-      c.ellipse(x, z - 13, 99, 63, 0, 0, 7);
-      c.fillStyle = ink.river;
-      c.fill();
-      c.lineWidth = 10;
-      c.strokeStyle = ink.white;
-      c.stroke();
-      box(x, z + 57, 134, 28, ink.office);
-    } else if (f.kind === '住宅') {
-      for (const dz of [-53, 0, 53]) for (const dx of [-53, 53]) box(x + dx, z + dz, 85, 33, ink.roof);
-    } else {
-      box(x - 5, z - 25, 191, 92, ink.white);
-      box(x - 5, z - 26, 177, 78, school ? ink.school : shop ? ink.shop : ink.office);
-      box(x - 80, z + 18, 35, 74, ink.white);
-      if (school) {
-        c.beginPath();
-        c.ellipse(x + 30, z + 57, 68, 24, 0, 0, 7);
-        c.strokeStyle = ink.white;
-        c.lineWidth = 4;
-        c.stroke();
-      }
-      if (shop) {
-        box(x + 28, z + 54, 141, 55, ink.office);
-        for (let i = 0; i < 12; i++) box(x - 36 + i * 12, z + 54, 2, 45, ink.white);
-      }
-      if (f.kind === '医療') {
-        box(x, z - 27, 50, 14, ink.red);
-        box(x, z - 27, 14, 50, ink.red);
+  if (k > 0.14) {
+    for (const edge of edges) {
+      const {
+        road: { kind },
+        a: [x, y],
+        b: [u, v],
+      } = edge;
+      if (kind !== '大道' && kind !== '旧街道' && kind !== '生活') continue;
+      const n = Math.floor(Math.hypot(x - u, y - v) / (kind === '生活' ? 72 : 32));
+      if (kind === '大道')
+        line(
+          [
+            [x, y],
+            [u, v],
+          ],
+          ink.park,
+          6,
+        );
+      for (let i = 1; i < n; i++) {
+        const px = x + ((u - x) * i) / n,
+          py = y + ((v - y) * i) / n;
+        if (!visible(px, py, 10)) continue;
+        if (kind === '旧街道' && px < 3100) {
+          dot(px, py - 10, 8, '#d99789');
+          dot(px - 2, py - 12, 7, '#ffd4c5');
+        } else tree(px + (kind === '大道' ? 0 : 7), py, kind === '大道' ? 6 : 4);
       }
     }
+    for (const x of [0, 6000]) {
+      c.beginPath();
+      c.ellipse(x, -45, x ? 37 : 68, 16, 0, 0, 7);
+      c.strokeStyle = ink.white;
+      c.lineWidth = 8;
+      c.stroke();
+      for (let j = 0; j < 3; j++) box(x - 27 + j * 27, -45, 17, 7, ink.rail);
+    }
+    for (const { x } of geography.ports) {
+      const z = shore(x);
+      dot(x + 376, z + 258, 14, ink.white);
+      dot(x + 376, z + 258, 9, ink.red);
+      for (let i = 0; i < 5; i++) {
+        const u = x + 35 + i * 71;
+        box(u, z + 175, 38, 13, ink.rail);
+        box(u + 1, z + 172, 36, 11, ink.white);
+        box(u - 6, z + 172, 8, 8, i % 2 ? ink.red : ink.office);
+      }
+    }
+    for (const x of [7410, 7550, 7710, 8170, 8440, 8770]) dot(x - 36, -235, 10, ink.road);
   }
-  line(
-    [
-      [geography.crossing.x, -80],
-      [geography.crossing.x, 15],
-    ],
-    ink.road,
-    10,
-  );
   const bridge = geography.riverBridge;
   line(samples(bridge.from, bridge.to, coast, 5), ink.red, width(17, 9));
   const rails = k > 0.5 ? [false, true] : [false];
@@ -470,6 +523,20 @@ export function paint(
     if (walk) c.setLineDash([2 / k, 7 / k]);
     line(points, ink.red, 4 / k);
     c.setLineDash([]);
+  }
+  if (k > 0.68 && visible(4140, -587))
+    label('正門 · 標高' + Math.round(elevation([4140, -587])) + 'm', 4213, -602, ink.print, 11);
+  if (k > 0.63) {
+    for (const [x, z, name] of [
+      [2090, -247, '桜街道'],
+      [4112, -512, '石段'],
+      [3790, -103, '魚河岸通り'],
+      [5830, -538, '病院前'],
+      [7950, -526, '中央緑道'],
+      [9940, -205, '潮風の道'],
+      [-140, -315, '市役所通り'],
+    ] as const)
+      if (visible(x, z)) label(name, x, z, ink.print, 11);
   }
   if (journey) {
     path(journey.rail, false);
