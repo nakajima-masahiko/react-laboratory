@@ -93,7 +93,21 @@ try {
       }
     }
   }
-  if (!webgl) {
+  if (webgl) {
+    for (const [id, name] of stations.entries()) {
+      await btn('全域表示').tap();
+      await btn(name + '駅').tap();
+      await btn('ホームから見る').tap();
+      await expect(page.getByTestId('station-sign')).toContainText('0' + (id + 1) + name);
+      await btn('地図').click();
+    }
+    await btn('鑑賞').click();
+    await btn('再生').tap();
+    await btn('地図').click();
+    await expect(map).toBeVisible();
+    await btn('鑑賞').click();
+    await expect(btn('一時停止')).toBeVisible();
+  } else {
     await btn('全域表示').tap();
     const rect = await map.boundingBox();
     const x = Math.round(rect.width * 0.36),

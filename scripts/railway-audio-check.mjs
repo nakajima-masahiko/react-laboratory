@@ -74,6 +74,11 @@ try {
     await expect(btn('車両近景')).toHaveAttribute('aria-pressed', 'true');
     expect(await states()).toEqual(['running']);
   }
+  await btn('地図').tap();
+  await expect.poll(states).toEqual(['suspended']);
+  await btn('汐見駅').tap();
+  await btn('ホームから見る').tap();
+  await expect.poll(states).toEqual(['running']);
   await btn('指令').tap();
   await expect.poll(states).toEqual(['suspended']);
   await btn('鑑賞').tap();
