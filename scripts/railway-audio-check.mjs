@@ -64,6 +64,16 @@ try {
   await btn('再生').tap();
   await expect(page.getByRole('status').filter({ hasText: '快速列車' })).toBeVisible({ timeout: 30000 });
   await shot('notice');
+  const station = page.getByLabel('駅', { exact: true });
+  await station.selectOption('3');
+  await expect(page.getByRole('status').filter({ hasText: '快速列車' })).toHaveCount(0);
+  await btn('一時停止').tap();
+  await btn('車両近景').tap();
+  for (const id of ['5', '4', '3', '1', '0', '2']) {
+    await station.selectOption(id);
+    await expect(btn('車両近景')).toHaveAttribute('aria-pressed', 'true');
+    expect(await states()).toEqual(['running']);
+  }
   await btn('指令').tap();
   await expect.poll(states).toEqual(['suspended']);
   await btn('鑑賞').tap();
