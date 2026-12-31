@@ -1,6 +1,6 @@
-import { daylight } from './day';
+import { daylight } from './day.ts';
 import * as T from 'three';
-export { levels, type Quality } from './quality';
+export { levels, type Quality } from './quality.ts';
 export function random(seed: number) {
   return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -52,6 +52,7 @@ export function morning(world: T.Scene, quality: number) {
     new T.SphereGeometry(1500, 32, 16),
     new T.ShaderMaterial({
       side: T.BackSide,
+      depthWrite: false,
       uniforms: u,
       vertexShader: `
 varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -83,7 +84,7 @@ void main(){
     }),
   );
   const water = new T.Mesh(
-    new T.PlaneGeometry(2600, 2600),
+    new T.PlaneGeometry(4000, 4000),
     new T.ShaderMaterial({
       uniforms: u,
       vertexShader: `varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -99,6 +100,7 @@ void main(){
  float crossWave=noise(p.xz*vec2(.38,2.6)+vec2(clock*.37,-clock*.64));
  r=mix(r,crossWave,.29);
  float horizon=exp(min(0.,eye.y)*13.);
+ float farSea=smoothstep(660.,1340.,length(cameraPosition-p));
  vec3 mirror=reflect(eye,vec3(0.,1.,0.));
  float along=max(0.,dot(normalize(eye.xz),normalize(lightDir.xz)));
  float glint=pow(along,90.)*exp(-abs(mirror.y-lightDir.y)*3.7);
@@ -114,7 +116,8 @@ void main(){
  sea+=vec3(.32,.12,.022)*glint*night*daylight;
  sea=mix(sea,shine,clamp(glint*(.12+.88*smoothstep(.32,.68,f+r*.22))*(.46+.54*daylight),0.,1.));
  sea+=night*vec3(.6,.31,.12)*pow(max(0.,cos(p.x*.251+r*1.4)),16.)*exp(-.044*abs(shore))*smoothstep(.36,.63,f);
-  gl_FragColor=vec4(sea,1.);
+ sea=mix(sea,mix(haze,middle,.15),farSea*.97);
+ gl_FragColor=vec4(sea,1.);
 }`,
     }),
   );
@@ -132,7 +135,8 @@ void main(){
   const mist = world.fog;
   const ridgeColors = [0x78919b, 0xa5b2bc, 0xd2c9c4];
   const twilight = new T.Color(0x849ffe);
-  let last = -1;
+  let last = -1,
+    distant = false;
   // Three irregular ridgelines, including a low headland on the open water side.
   const ranges = new T.Group();
   world.add(ranges);
@@ -150,7 +154,8 @@ void main(){
         0.004 * Math.sin(a * 141) +
         0.018 * Math.sin(a * 34 + j) +
         0.04 * Math.cos(a * 3 + j);
-      const height = radius * (profile + 0.038 * j) + rand() * 6;
+      const headland = Math.max(0, 1 - Math.abs(a - 1.32) / 0.3) + Math.max(0, 1 - Math.abs(a - 2.24) / 0.34);
+      const height = Math.max(-32, radius * (profile + 0.038 * j + 0.13 * headland) + rand() * 6);
       const x = radius * Math.cos(a),
         z = radius * Math.sin(a);
       points.push(x, -32, z, x, height, z);
@@ -173,8 +178,9 @@ void main(){
   return {
     env,
     u,
-    update(x: number, z: number, time: number, camera: T.Camera, minute: number) {
-      if (minute !== last) {
+    update(x: number, z: number, time: number, camera: T.Camera, minute: number, vista = false) {
+      if (minute !== last || distant !== vista) {
+        distant = vista;
         last = minute;
         sample(minute);
         sun.color.copy(tint);
@@ -182,7 +188,7 @@ void main(){
         ambient.intensity = values[12];
         ambient.color.setHex(0xd0e3ff).lerp(twilight, u.night.value);
         mist.color.copy(fog);
-        mist.density = 0.00365 + 0.002 * Math.max(0, 1 - Math.abs(minute - 300) / 100);
+
         world.environmentIntensity = values[13];
         world.environmentRotation.y = ((19.48 - values[1]) * Math.PI) / 180;
         world.environmentRotation.z = ((values[2] - 10.43) * Math.PI) / 180;
@@ -191,10 +197,14 @@ void main(){
           (ranges.children[i] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>).material.color
             .setHex(ridgeColors[i])
             .lerp(fog, blend)
-            .multiplyScalar(1 - blend * (0.76 - 0.27 * i));
+            .multiplyScalar(1 - blend * (0.76 - 0.27 * i))
+            .lerp(fog, vista ? 0.35 : 0.0);
       }
+      mist.density = (vista ? 0.00089 : 0.00365) * (1 + 0.55 * Math.max(0, 1 - Math.abs(minute - 300) / 100));
+      if (vista) ranges.scale.set(2.28, 0.59, 2.28);
+      else ranges.scale.setScalar(1);
       ranges.position.x = x;
-      ranges.position.z = z;
+      ranges.position.z = vista ? -230 : z;
       const focus = camera.position.x < x - 80 ? x - 67 : x;
       sun.position.set(focus, 0, z).addScaledVector(u.lightDir.value, 120);
       sun.target.position.set(focus, 0, z);

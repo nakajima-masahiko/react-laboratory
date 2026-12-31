@@ -91,6 +91,21 @@ try {
       await page.keyboard.press('Home');
       await expect(map).toHaveAttribute('data-view', '5000,-350,1');
     } else {
+      await btn('汐見高校').tap();
+      await btn('徒歩経路を見る').tap();
+      const walk = await view();
+      await shot('walk');
+      await btn('3D · 高台から').tap();
+      const town = page.getByLabel('汐見の街並み');
+      await expect(town).toHaveValue('7');
+      await expect(town).toBeInViewport();
+      await shot('hill');
+      await town.selectOption('9');
+      await shot('port');
+      await btn('地図').click();
+      await expect(map).toHaveAttribute('data-view', walk);
+      await expect(card.getByRole('heading')).toHaveText('汐見高校');
+      await btn('全域表示').tap();
       await btn('汐見駅').tap();
       for (const name of ['ホームから見る', '車両近景', '駅設備']) {
         const saved = await view();

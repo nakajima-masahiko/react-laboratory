@@ -1,3 +1,4 @@
+import { vistas } from './views.ts';
 import { frame, position, type Run, type Service } from './engine.ts';
 import type { PerspectiveCamera } from 'three';
 const smooth = (x: number) => {
@@ -50,7 +51,11 @@ export function cameraPose(
   const z = f ? rail(t.s, x) : coast(x);
   const dir = t.s.up ? -1 : 1;
 
-  if (mode === 6) {
+  const vista = vistas[mode - 7];
+  if (vista) {
+    camera.position.fromArray(vista.eye);
+    camera.lookAt(vista.aim[0], vista.aim[1], vista.aim[2]);
+  } else if (mode === 6) {
     camera.position.set(3932.8, 2.55, -7.86);
     camera.lookAt(3936, 2, -10.2);
   } else if (mode === 4 || mode === 5) {

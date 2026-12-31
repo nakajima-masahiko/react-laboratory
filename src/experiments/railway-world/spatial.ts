@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // Pack contiguous visible cells into the original draw. Rebuild only at a
 // visibility or LOD transition, without allocating a draw call per cell.
-export function spatial(mesh: T.InstancedMesh, foliage: boolean) {
+export function spatial(mesh: T.InstancedMesh, foliage: boolean, city = false) {
   const cells = new Map<string, { box: T.Box3; limit: number; indices: number[]; visible: boolean }>();
   const matrix = new T.Matrix4(),
     extent = new T.Box3(),
@@ -17,7 +17,11 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean) {
     const minor = Math.max(Math.min(size.x, size.y), Math.min(size.z, Math.max(size.x, size.y)));
     // Distance in metres at a 600px focal length. Keep silhouettes and wires.
     let limit = Infinity;
-    if (foliage) {
+    if (city) {
+      if (Math.abs(size.y - 1.67) < 0.001 || Math.abs(size.y - 1.38) < 0.001) limit = 520;
+      else if (minor < 0.35) limit = 172;
+      else if (y < 0 && size.y < 0.4) limit = 440;
+    } else if (foliage) {
       if (size.x < 1.1) limit = 54;
       else if (size.x < 3 && y > 0 && i % 3 === 1) limit = 157;
     } else if (Math.abs(y + 0.042) < 0.001) limit = 48;
@@ -45,12 +49,28 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean) {
     colors = mesh.instanceColor!.array.slice();
   const groups = Array.from(cells.values(), (cell) => ({ ...cell, box: cell.box.expandByScalar(0.35) }));
   mesh.matrixAutoUpdate = false;
-  return (camera: T.PerspectiveCamera, frustum: T.Frustum, projection: number) => {
+  // Trains and sky keep moving during a fixed-camera shot. Visibility does not.
+  const eye = new T.Matrix4(),
+    lens = new T.Matrix4();
+  let lastRange = -1,
+    lastProjection = -1;
+  return (camera: T.PerspectiveCamera, frustum: T.Frustum, projection: number, range = Infinity) => {
+    if (
+      lastRange === range &&
+      lastProjection === projection &&
+      eye.equals(camera.matrixWorld) &&
+      lens.equals(camera.projectionMatrix)
+    )
+      return;
+    eye.copy(camera.matrixWorld);
+    lens.copy(camera.projectionMatrix);
+    lastRange = range;
+    lastProjection = projection;
     let changed = false;
     for (const cell of groups) {
       const d = cell.box.distanceToPoint(camera.position);
       const visible =
-        d < cell.limit * projection * (cell.visible ? 1.12 : 1) &&
+        d < Math.min(range, cell.limit * projection) * (cell.visible ? 1.12 : 1) &&
         (d < 33 || frustum.intersectsBox(cell.box));
       if (cell.visible !== visible) {
         changed = true;
@@ -67,7 +87,10 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean) {
           count++;
         }
     mesh.count = count;
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor!.needsUpdate = true;
+    for (const attr of [mesh.instanceMatrix, mesh.instanceColor!]) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0, count * attr.itemSize);
+      attr.needsUpdate = true;
+    }
   };
 }

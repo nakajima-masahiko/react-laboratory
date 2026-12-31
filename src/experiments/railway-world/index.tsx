@@ -1,3 +1,4 @@
+import { vistas } from './views';
 import { lazy, Suspense } from 'react';
 import type { MapState } from './world/CityMap';
 import { isTrainCamera } from './routeGeometry';
@@ -17,7 +18,16 @@ import { clock, label, late, names, status, type Case } from './presentation';
 import './style.css';
 
 const CityMap = lazy(() => import('./world/CityMap'));
-const cameras = ['ホーム', '編成追尾', '運転席', '上空俯瞰', '車両近景', '駅設備'];
+const cameras = [
+  'ホーム',
+  '編成追尾',
+  '運転席',
+  '上空俯瞰',
+  '車両近景',
+  '駅設備',
+  '乗降',
+  ...vistas.map((v) => v.name),
+];
 const tabs = ['鑑賞', '指令', '比較', '地図'];
 const opening = 259;
 export default function Railway() {
@@ -316,7 +326,28 @@ export default function Railway() {
           </div>
           {unsupported && <p>3D表示には WebGL 2 が必要です。指令・比較は利用できます。</p>}
           {!follows && station === 2 && (
-            <div className="rw-signal">{run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線</div>
+            <div className="rw-town">
+              <select
+                aria-label="汐見の街並み"
+                value={mode >= 7 ? mode : ''}
+                onChange={(e) => {
+                  resetSound();
+                  setMode(Number(e.target.value));
+                }}
+              >
+                <option value="">街並み</option>
+                {vistas.map((v, i) => (
+                  <option key={v.name} value={i + 7}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+              {mode < 7 && (
+                <div className="rw-signal">
+                  {run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線
+                </div>
+              )}
+            </div>
           )}
         </section>
       ) : tab === 3 ? (
@@ -382,7 +413,7 @@ export default function Railway() {
                     onChange={(e) => {
                       resetSound();
                       setStation(+e.target.value);
-                      if (follows) setMode(0);
+                      if (follows || mode >= 7) setMode(0);
                     }}
                   >
                     {follows && (

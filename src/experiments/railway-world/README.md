@@ -77,3 +77,11 @@ npx playwright test tests/browser/railway-world.spec.ts
 「地図」→「駅周辺」→「汐見」→「汐見高校」→「徒歩経路を見る」で、駅前通りから石段を上る約679mの道をたどれる。全25施設の距離は街路網から計算し、所要時間は毎分80mの概算。「移動の例」の帰宅では桜町商店街に立ち寄る。
 
 [都市・街路の設計](../../../docs/railway-world/v0.6.1/DESIGN.md) ／ [変更前後の地図](../../../docs/railway-world/v0.6.1/VISUAL-REVIEW.md) ／ [検証手順](../../../docs/railway-world/v0.6.1/TEST-RESULTS.md)
+
+## 汐見の街並み（v0.6.2）
+
+汐見でホーム・車両近景・駅設備のいずれかを開き、右上の「街並み」で高台、駅前、港、校庭、石段、魚市場、食堂街へ。07:04:50 前後の「港から」では快速が街の手前を横切る。地図の汐見高校・汐見漁港・魚市場・汐見食堂街にも対応する3Dボタンがある。
+
+[設計と比較画像](../../../docs/railway-world/v0.6.2/VISUAL-REVIEW.md)。
+地図データの変更後は Node 24 で `node scripts/railway-bake.mjs` を実行し、
+`node --test scripts/railway-hill.test.mjs` で抽出と接地を確認する。
