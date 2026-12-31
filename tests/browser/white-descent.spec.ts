@@ -3896,6 +3896,10 @@ test("the first screen leads to the guide, which draws every course, and back", 
     await page.goto("./#/experiments/white-descent");
     const link = page.getByRole("link", { name: "参考マニュアル" });
     await expect(link, at).toBeInViewport({ ratio: 1 });
+    // Clear of the name of the game, where that is on show.
+    const name = (await page.locator("#wd-entrance-title em").boundingBox())!,
+      box = (await link.boundingBox())!;
+    expect(box.x >= name.x + name.width || box.y + box.height <= name.y, at).toBe(true);
     await page.screenshot({ path: `${artifactRoot}/guide-link-${at}.png` });
     await link.click();
     await expect(page.getByRole("heading", { level: 1, name: /WHITE DESCENT\s*のしくみ/ })).toBeVisible();
