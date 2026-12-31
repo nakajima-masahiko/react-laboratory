@@ -68,7 +68,7 @@ export function Information({
           <div className="city-steps">
             {steps(j).map((item, i) => (
               <button key={item.id} onClick={() => focus(item.point)}>
-                {i === 0 ? '出発' : i === 2 ? '鉄道' : '徒歩'}
+                <small>{i === 0 ? '出発' : i === 2 ? '鉄道' : '徒歩'}</small>{' '}
                 {'title' in item ? item.title + '駅' : item.name}
               </button>
             ))}
@@ -98,7 +98,7 @@ export function Information({
         <>
           <small>
             汐見線 {String(s.station + 1).padStart(2, '0')} ／ {s.station * 2} km
-            {s.express ? '快速停車' : ''}
+            {s.express ? ' · 快速停車' : ''}
           </small>
           <h2>{s.title}駅</h2>
           <div className="city-actions">

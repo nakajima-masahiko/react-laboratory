@@ -76,7 +76,7 @@ export default function CityMap({
     set({ view });
   }
   function nearby(id: number) {
-    set({ station: id, view: { x: id * 2000, z: -400, zoom: 5 } });
+    set({ station: id, view: { x: id * 2000, z: -330, zoom: 5 } });
   }
   function local(e: PointerEvent): Point {
     const rect = e.currentTarget.getBoundingClientRect();

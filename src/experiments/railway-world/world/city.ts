@@ -511,3 +511,16 @@ export const landmarks = ['office', 'arcade', 'school', 'mall', 'estate', 'aqua'
 export const avenues = [-80, -320, -560, -800, -1040];
 export const columns = (s: number) =>
   Array.from({ length: s === 3 ? 5 : 7 }, (_, i) => s * 2000 + 280 * (i - (s === 3 ? 1 : 3)));
+
+// Common geographic features used by both the atlas and future scene tiles.
+export const geography = {
+  riverBridge: { id: 'aoba-rail', from: 5400, to: 5650 },
+  crossing: { id: 'sakura-crossing', x: 1900 },
+  roadBridges: avenues.slice(0, 3).map((z) => ({ z, from: 5390, to: 5660 })),
+  ports: [
+    { station: 2, x: 3710 },
+    { station: 5, x: 9550 },
+  ],
+  ridgeRoad: (x: number) => -1110 + 53 * Math.sin(x / 290),
+  quayRoad: (x: number) => coast(x) - 24,
+};

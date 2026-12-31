@@ -374,3 +374,11 @@
     padding-inline: 1px;
   }
 }
+.city-area.tall .city-zoom {
+  left: var(--pad);
+  right: auto;
+  bottom: 64px;
+}
+.city-steps small {
+  font-size: 0.88em;
+}

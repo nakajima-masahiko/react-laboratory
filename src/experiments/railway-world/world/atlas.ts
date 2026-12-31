@@ -4,6 +4,7 @@ import {
   columns,
   districts,
   facilities,
+  geography,
   river,
   samples,
   shore,
@@ -118,7 +119,8 @@ export function paint(
   for (let i = 0; i < 1100; i++) {
     const x = rand() * 14000 - 2000,
       z = 180 + rand() * 3500;
-    if (visible(x, z)) box(x, z, 15 + rand() * 78, width(2, 1), ink.white);
+    const length = 15 + rand() * 78;
+    if (visible(x, z)) box(x, z, length, width(2, 1), ink.white);
   }
   c.globalAlpha = 1;
   const edge = xs(shore);
@@ -171,7 +173,7 @@ export function paint(
       [x, -560],
       [x + 80, -710],
       [x + 110, -915],
-      [x, -1110 + 53 * Math.sin(x / 290)],
+      [x, geography.ridgeRoad(x)],
     ];
     if (Math.abs(x - Math.round(x / 2000) * 2000) > 855) line(path, ink.white, width(13, 1));
   }
@@ -183,18 +185,18 @@ export function paint(
           [right, z],
         ] as Point[],
     ),
-    xs((x) => -1110 + 53 * Math.sin(x / 290)),
-    xs((x) => coast(x) - 24),
+    xs(geography.ridgeRoad),
+    xs(geography.quayRoad),
   ];
   for (const road of arterial) {
     line(road, '#d1bea3', width(23, 2.5));
     line(road, ink.road, width(17, 1.6));
   }
-  for (const z of [-80, -320, -560])
+  for (const { z, from, to } of geography.roadBridges)
     line(
       [
-        [5390, z],
-        [5660, z],
+        [from, z],
+        [to, z],
       ],
       ink.wall,
       width(11, 1),
@@ -210,8 +212,8 @@ export function paint(
     for (const col of roads)
       line(
         [
-          [col, coast(col) - 24],
-          [col, -1110 + 53 * Math.sin(col / 290)],
+          [col, geography.quayRoad(col)],
+          [col, geography.ridgeRoad(col)],
         ],
         ink.road,
         width(col === x ? 21 : 9, 1),
@@ -287,9 +289,38 @@ export function paint(
       }
     for (let j = 0; j < 13; j++) tree(x - 23, -110 - j * 68, 9);
   }
+  // Old lanes on the inter-station flats follow the toe of the slope.
+  for (const u of [-1050, 1000, 3000, 5000, 7000, 9000, 11000]) {
+    if (!visible(u, -460, 750)) continue;
+    seed = 63000 + u;
+    for (const z of [-80, -320, -560]) {
+      const bend: Point[] = [];
+      for (let i = 0; i <= 12; i++) {
+        const x = u + 50 * Math.sin(i * 0.49),
+          y = z - 20 * i;
+        bend.push([x, y]);
+        if (i < 2 || i > 10) continue;
+        if (u === 9000 || i % 4 === 0) {
+          tree(x - 34, y, 13);
+          tree(x + 38, y, 12);
+        } else {
+          const roof = rand() > 0.52 ? ink.roof : ink.wall;
+          for (const sign of [-1, 1]) {
+            c.save();
+            c.translate(x + sign * 34, y);
+            c.rotate(Math.atan(1.1 * Math.cos(i * 0.49)));
+            box(0, 0, 26, 14, roof);
+            box(0, 0, 23, 2, ink.white);
+            c.restore();
+          }
+        }
+      }
+      line(bend, ink.road, width(10, 1));
+    }
+  }
   // Ferries, jetties and harbour entrances
-  for (const x of [3710, 9550]) {
-    const z = shore(x) + 5;
+  for (const { x } of geography.ports) {
+    const z = shore(x);
     line(
       [
         [x, z],
@@ -362,8 +393,23 @@ export function paint(
       shop = f.kind === '商業';
     line(f.site, f.kind === '公園' ? ink.park : school ? '#efd399' : shop ? '#f2c19e' : '#d8dfd8', 0, true);
     if (f.kind === '公園') {
+      c.beginPath();
+      c.ellipse(x, z, 82, 63, 0, 0, 7);
+      c.strokeStyle = ink.sand;
+      c.lineWidth = 12;
+      c.stroke();
+      if (f.id === 'beach') dot(x, z, 41, ink.river);
       for (let j = 0; j < 6; j++)
         for (let l = 0; l < 3; l++) if (j !== 3) tree(x - 91 + j * 36, z - 60 + l * 57, 16);
+    } else if (f.id === 'aqua') {
+      c.beginPath();
+      c.ellipse(x, z - 13, 99, 63, 0, 0, 7);
+      c.fillStyle = ink.river;
+      c.fill();
+      c.lineWidth = 10;
+      c.strokeStyle = ink.white;
+      c.stroke();
+      box(x, z + 57, 134, 28, ink.office);
     } else if (f.kind === '住宅') {
       for (const dz of [-53, 0, 53]) for (const dx of [-53, 53]) box(x + dx, z + dz, 85, 33, ink.roof);
     } else {
@@ -389,12 +435,14 @@ export function paint(
   }
   line(
     [
-      [1900, -80],
-      [1900, 15],
+      [geography.crossing.x, -80],
+      [geography.crossing.x, 15],
     ],
     ink.road,
     10,
   );
+  const bridge = geography.riverBridge;
+  line(samples(bridge.from, bridge.to, coast, 5), ink.red, width(17, 9));
   const rails = k > 0.5 ? [false, true] : [false];
   for (const up of rails) {
     const route = samples(0, 10000, (x) => (k > 0.5 ? track(x, up) : coast(x)), 10);
