@@ -1,4 +1,5 @@
-import { findSite, rideLine, type Point } from './city.ts';
+import { shortest } from './routing.ts';
+import { walkingGraph, findSite, rideLine, type Point } from './city.ts';
 function journey(purpose: string, day: string, period: string, a: string, b: string, via?: string) {
   const origin = findSite(a),
     destination = findSite(b),
@@ -7,7 +8,7 @@ function journey(purpose: string, day: string, period: string, a: string, b: str
     to = destination.station;
   const access = [...origin.walk].reverse();
   const exit: Point[] = stop
-    ? [...stop.walk, stop.walk[2], stop.walk[1], ...destination.walk.slice(1)]
+    ? [...stop.walk, ...shortest(walkingGraph, stop.entry, destination.entry).slice(1)]
     : destination.walk;
   return {
     purpose,

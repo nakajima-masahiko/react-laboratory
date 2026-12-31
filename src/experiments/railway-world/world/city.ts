@@ -3,7 +3,9 @@ import { coast, track } from '../routeGeometry.ts';
 
 export type Point = [number, number];
 export const shore = (x: number) => coast(x) + 17;
-export const river = (z: number) => 5525 + (z < -320 ? 95 * Math.sin((z + 320) / 320) : 0);
+export { river, elevation } from './streets.ts';
+import { network } from './streets.ts';
+import { approach, graph, shortest, lengthOf } from './routing.ts';
 export const stationPoint = (id: number): Point => [id * 2000, coast(id * 2000)];
 export function samples(a: number, b: number, fn: (x: number) => number, spacing = 20): Point[] {
   const count = Math.ceil(Math.abs(b - a) / spacing);
@@ -128,7 +130,36 @@ export type Facility = {
   description: string;
   model: Model;
 };
-// Column and row identify a parcel between the street axes, not a label position.
+// Half extents in metres. The southern gate fronts a real street.
+const lots: Record<string, Point> = {
+  office: [108, 72],
+  hall: [115, 85],
+  hotel: [62, 45],
+  dept: [90, 70],
+  bus: [87, 57],
+  home: [64, 56],
+  arcade: [77, 22],
+  primary: [108, 90],
+  shrine: [72, 61],
+  school: [128, 93],
+  port: [64, 40],
+  market: [90, 47],
+  shops: [68, 30],
+  mall: [158, 94],
+  hospital: [94, 82],
+  college: [175, 94],
+  east: [83, 56],
+  estate: [156, 95],
+  suburb: [90, 65],
+  middle: [103, 79],
+  park: [64, 92],
+  aqua: [127, 85],
+  beach: [92, 71],
+  marina: [88, 45],
+  resort: [87, 51],
+};
+export const roads = network();
+const base = [...roads];
 function site(
   id: string,
   name: string,
@@ -145,24 +176,28 @@ function site(
 ): Facility {
   const x = station * 2000 + 280 * column + 140,
     z = -200 - 240 * row;
-  const entry: Point = [x, z + 94];
-  const walk: Point[] = [stationPoint(station), [station * 2000, z + 120], [x, z + 120], entry];
-  const metres = walk.slice(1).reduce((d, [a, b], i) => d + Math.hypot(a - walk[i][0], b - walk[i][1]), 0);
+  const [w, h] = lots[id];
+  const entry: Point = [x, z + h];
+  roads.push(approach(entry, base, name));
+  const cut = Math.min(w, h) * 0.38;
+  const site: Point[] = [
+    [x - w, z - h + cut],
+    [x - w + cut, z - h],
+    [x + w, z - h],
+    [x + w, z + h - cut],
+    [x + w - cut, z + h],
+    [x - w, z + h],
+  ];
   return {
     id,
     name,
     kind,
     station,
     point: [x, z],
-    site: [
-      [x - 118, z - 94],
-      [x + 118, z - 94],
-      [x + 118, z + 94],
-      [x - 118, z + 94],
-    ],
+    site,
     entry,
-    walk,
-    metres,
+    walk: [],
+    metres: 0,
     daily,
     hours,
     week,
@@ -302,7 +337,7 @@ export const facilities = [
     900,
     '8時・16時',
     '平日中心',
-    '高校生',
+    '高校生・教職員',
     '港を見下ろす高台。水産実習の授業もある。',
   ),
   site(
@@ -508,15 +543,16 @@ export const facilities = [
 ];
 export const findSite = (id: string) => facilities.find((f) => f.id === id)!;
 export const landmarks = ['office', 'arcade', 'school', 'mall', 'estate', 'aqua'].map(findSite);
-export const avenues = [-80, -320, -560, -800, -1040];
-export const columns = (s: number) =>
-  Array.from({ length: s === 3 ? 5 : 7 }, (_, i) => s * 2000 + 280 * (i - (s === 3 ? 1 : 3)));
-
+export const walkingGraph = graph(roads);
+for (const f of facilities) {
+  f.walk = shortest(walkingGraph, stationPoint(f.station), f.entry);
+  f.metres = lengthOf(f.walk);
+}
 // Common geographic features used by both the atlas and future scene tiles.
 export const geography = {
   riverBridge: { id: 'aoba-rail', from: 5400, to: 5650 },
   crossing: { id: 'sakura-crossing', x: 1900 },
-  roadBridges: avenues.slice(0, 3).map((z) => ({ z, from: 5390, to: 5660 })),
+
   ports: [
     { station: 2, x: 3710 },
     { station: 5, x: 9550 },

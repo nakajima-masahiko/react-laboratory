@@ -1,10 +1,21 @@
+import {
+  bounds,
+  buildings,
+  generate,
+  touches,
+  edges,
+  parcels,
+  overlaps,
+} from '../src/experiments/railway-world/world/buildings.ts';
+import { street } from '../src/experiments/railway-world/world/streets.ts';
+import { graph, shortest, distance } from '../src/experiments/railway-world/world/routing.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stations, stops, pair } from '../src/experiments/railway-world/engine.ts';
 import { track, coast } from '../src/experiments/railway-world/routeGeometry.ts';
 import {
-  avenues,
-  columns,
+  elevation,
+  walkingGraph,
   districts,
   facilities,
   river,
@@ -24,38 +35,93 @@ test('施設・地区の一意性と6駅の対応', () => {
     assert.ok(facilities.some((f) => f.station === s));
   }
 });
-test('施設敷地は海・河川・線路と他の敷地の外', () => {
-  for (const f of facilities) {
-    const [x, z] = f.point;
-    assert.equal(f.station, Math.max(0, Math.round(x / 2000)));
-    for (let a = x - 118; a <= x + 118; a += 2)
-      assert.ok(z + 94 < Math.min(shore(a), track(a, false, true, true)));
-    for (let b = z - 94; b <= z + 94; b += 2) assert.ok(Math.abs(x - river(b)) > 118 + 125);
-    for (const g of facilities)
-      if (f !== g) assert.ok(Math.abs(g.point[0] - x) > 236 || Math.abs(g.point[1] - z) > 188);
+test('用途ごとの敷地が陸上にあり道路・施設と干渉しない', () => {
+  assert.equal(facilities.length, 25);
+  assert.ok(new Set(parcels.map((p) => p.w * p.h)).size > 15);
+  for (const p of parcels) {
+    for (const q of parcels) if (p !== q) assert.ok(!overlaps(p, q), p.f.id);
+    for (const { a, b, road } of edges)
+      if (!(road.kind === '入口' && road.name === p.f.name))
+        assert.ok(!touches(p, a, b, road.width / 2), p.f.id + road.name);
+    for (const [x, z] of p.f.site) assert.ok(z < coast(x) - 16 && Math.abs(x - river(z)) > 125);
   }
 });
-function checkWalk(points, s) {
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = points[i - 1],
-      [x, z] = points[i];
-    assert.ok(x === a || z === b);
-    assert.ok(avenues.includes(z) || columns(s).includes(x) || Math.hypot(a - x, b - z) === 26);
-    for (let j = 0; j <= 100; j++) {
-      const u = a + ((x - a) * j) / 100,
-        v = b + ((z - b) * j) / 100;
-      assert.ok(v < shore(u) && Math.abs(u - river(v)) > 125);
-      for (const f of facilities)
-        assert.ok(Math.abs(u - f.point[0]) >= 118 || Math.abs(v - f.point[1]) >= 94);
+test('建物外接矩形、固定シード、線路・水域・街路との離隔', () => {
+  assert.deepEqual(generate(), buildings);
+  const boxes = buildings.map(bounds);
+  for (const [i, q] of boxes.entries()) {
+    for (let j = 0; j < i; j++) assert.ok(!overlaps(q, boxes[j]));
+    for (const p of parcels) if (buildings[i].owner !== p.f.id) assert.ok(!overlaps(p, q));
+    for (const { a, b, road } of edges)
+      assert.ok(!touches(q, a, b, road.width / 2), buildings[i].role + road.name);
+    for (const x of [q.x - q.w / 2, q.x, q.x + q.w / 2]) {
+      const z = q.z + q.h / 2;
+      assert.ok(z < shore(x) && z < coast(x) - 16);
+      for (const v of [q.z - q.h / 2, z]) assert.ok(Math.abs(x - river(v)) > 125);
     }
   }
-}
-test('全施設の徒歩経路は街路と入口を接続', () => {
-  for (const f of facilities) {
-    assert.deepEqual(f.walk[0], stationPoint(f.station));
-    assert.deepEqual(f.walk.at(-1), f.entry);
-    checkWalk(f.walk, f.station);
+});
+test('全道路が接続し、川は橋、鉄道は踏切と駅口だけで横断', () => {
+  const seen = new Set([walkingGraph.keys().next().value]);
+  for (const id of seen) for (const e of walkingGraph.get(id).links) seen.add(e.to);
+  assert.equal(seen.size, walkingGraph.size);
+  for (const { a, b, road } of edges) {
+    let wet = false;
+    const n = Math.ceil(distance(a, b) / 3);
+    for (let i = 0; i <= n; i++) {
+      const x = a[0] + ((b[0] - a[0]) * i) / n,
+        z = a[1] + ((b[1] - a[1]) * i) / n;
+      assert.ok(z < shore(x));
+      if (Math.abs(x - river(z)) < 125) wet = true;
+      if (z >= coast(x) - 14) assert.ok(['踏切', '駅口'].includes(road.kind));
+    }
+    assert.equal(wet, road.kind === '橋', road.name);
   }
+});
+test('最短経路と孤立点、立体交差、歩行不可', () => {
+  const a = [0, -20],
+    b = [20, -20],
+    c = [10, -30],
+    d = [10, -10];
+  const detour = street('生活', '迂回', [a, [0, -40], [20, -40], b]);
+  const straight = street('生活', '直通', [a, b]);
+  const over = street('生活', '橋上', [c, d], 1);
+  assert.deepEqual(shortest(graph([detour, straight]), a, b), [a, b]);
+  assert.throws(() => shortest(graph([straight, over]), a, d), /接続なし/);
+  assert.throws(() => shortest(graph([{ ...straight, walk: false }]), a, b), /接続なし/);
+  assert.deepEqual(shortest(graph([straight, { ...over, level: 0 }]), a, d), [a, [10, -20], d]);
+});
+function checkWalk(points) {
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1],
+      q = points[i];
+    assert.ok(
+      edges.some(
+        ({ a, b, road }) =>
+          road.walk && [p, q].every((x) => distance(a, x) + distance(b, x) - distance(a, b) < 0.002),
+      ),
+    );
+  }
+}
+test('全施設を駅から正門へ。実長と経路の決定性', () => {
+  for (const f of facilities) {
+    const start = stationPoint(f.station);
+    assert.deepEqual(f.walk[0], start);
+    assert.deepEqual(f.walk.at(-1), f.entry);
+    assert.deepEqual(f.walk, shortest(walkingGraph, start, f.entry));
+    assert.ok(
+      Math.abs(
+        f.walk.slice(1).reduce((s, [x, z], i) => s + Math.hypot(x - f.walk[i][0], z - f.walk[i][1]), 0) -
+          f.metres,
+      ) < 1e-6,
+    );
+    checkWalk(f.walk);
+  }
+  const school = facilities.find((f) => f.id === 'school');
+  assert.ok(elevation(school.entry) > 35);
+  assert.ok(school.walk.some((p) => p[0] === 4170 && p[1] === -495));
+  assert.equal(journeys.length, 5);
+  assert.equal(journeys[2].stop.id, 'arcade');
 });
 for (const j of journeys)
   test(j.purpose + 'の徒歩区間と複線の方向', () => {
@@ -64,8 +130,8 @@ for (const j of journeys)
     assert.deepEqual(j.access[0], j.origin.entry);
     assert.deepEqual(j.exit.at(-1), j.destination.entry);
     if (j.stop) assert.ok(j.exit.includes(j.stop.entry));
-    checkWalk(j.access, j.from);
-    checkWalk(j.exit, j.to);
+    checkWalk(j.access);
+    checkWalk(j.exit);
     const up = j.from > j.to;
     assert.equal(j.rail[0][0], j.access.at(-1)[0]);
     assert.equal(j.rail.at(-1)[0], j.exit[0][0]);
