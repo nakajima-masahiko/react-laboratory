@@ -10,7 +10,7 @@ import { toolkit } from './detail';
 import { morning, type Quality, levels } from './morning';
 import { town } from './coast';
 import * as T from 'three';
-import { frame, position, type Run } from './engine.ts';
+import { stations, frame, position, type Run } from './engine.ts';
 
 import { track, rail, coast, cameraPose } from './routeGeometry';
 const metal = 0x425267,
@@ -293,6 +293,7 @@ function terrain(
       for (const d of [-1, 1]) {
         const a = z + d * 7.5;
         if (x === 0 && d < 0) {
+          box(-36, 2.55, -6, 0.12, 3.1, 0.12, metal);
           box(x - 44, 0.35, -6, 88, 1.35, 2.7, 0xafa99f);
           continue;
         }
@@ -449,8 +450,9 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
   function dispose(m: ReturnType<typeof terrain>) {
     m.traverse((o) => {
-      if (o instanceof T.InstancedMesh) {
-        o.dispose();
+      if (o instanceof T.Mesh) {
+        if (o instanceof T.InstancedMesh) o.dispose();
+        else o.material.map?.dispose();
         o.geometry.dispose();
         if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
       }
@@ -506,6 +508,26 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     for (let k = base - range; k <= base + range; k += 200)
       if (!tiles.has(k)) {
         const m = terrain(k, quality, surface, wind);
+        const id = k / 2000;
+        if (Number.isInteger(id) && stations[id] && id !== 2) {
+          const board = kit.sign(id === 0 ? 2.4 : 3.4, 0.87, (c) => {
+            c.fillStyle = '#fffcf0';
+            c.fillRect(0, 0, 768, 192);
+            c.fillStyle = '#102635';
+            c.font = 'bold 90px sans-serif';
+            c.textAlign = 'center';
+            c.fillText(stations[id], 384, 97);
+            c.fillStyle = '#06847f';
+            c.fillRect(0, 120, 768, 72);
+            c.fillStyle = 'white';
+            c.font = 'bold 40px sans-serif';
+            c.fillText('0' + (id + 1) + '   汐見線', 384, 170);
+          });
+          board.material.side = T.FrontSide;
+          board.rotation.y = -Math.PI / 2;
+          board.position.set(k - 36.08, 3.65, id === 0 ? -6 : -7.5);
+          m.add(board);
+        }
         light.attach(m);
         tiles.set(k, m);
         world.add(m);

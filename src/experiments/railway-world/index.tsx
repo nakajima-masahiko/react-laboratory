@@ -1,3 +1,4 @@
+import { isTrainCamera } from './routeGeometry';
 import { useSound } from './audio/useSound';
 import { Speaker, SoundPanel } from './SoundPanel';
 import { TrainPicker } from './TrainPicker';
@@ -48,16 +49,22 @@ export default function Railway() {
   const sound = useSound(run, cursor, skyTime, station, mode, selected, playing ? rate : 0, !!tab || !!job);
   const train = run.trains[selected];
   const f = frame(train, time);
-  const shownStation = mode && !f ? (time < train.begin !== train.s.up ? 0 : 5) : station;
+  const follows = isTrainCamera(mode);
+  const shownStation = follows && !f ? (time < train.begin !== train.s.up ? 0 : 5) : station;
   const go = useCallback((value: number) => {
     cursor.current = value;
     display(value);
   }, []);
-  const pick = useCallback((i: number) => {
-    setSelected(i);
-    setMode(1);
-    setTab(0);
-  }, []);
+  const resetSound = sound.seek;
+  const pick = useCallback(
+    (i: number) => {
+      resetSound();
+      setSelected(i);
+      setMode(1);
+      setTab(0);
+    },
+    [resetSound],
+  );
   const openBoard = useCallback(() => {
     setPanel(false);
     setSoundPanel(false);
@@ -285,10 +292,10 @@ export default function Railway() {
       )}
       {!tab ? (
         <section className="rw-landscape">
-          <div className="rw-sign">
-            <b>{mode >= 4 ? '03' : mode && f ? (train.s.up ? '上' : '下') : '0' + (shownStation + 1)}</b>
+          <div className="rw-sign" data-testid="station-sign">
+            <b>{follows && f ? (train.s.up ? '上' : '下') : '0' + (shownStation + 1)}</b>
             <div>
-              {mode >= 4 ? '汐見' : mode && f ? label(train) : stations[shownStation]}
+              {follows && f ? label(train) : stations[shownStation]}
               <small>
                 {names[key]}
                 {minute === 420 && !running ? ' · ' + clock(time) : ''}
@@ -296,7 +303,9 @@ export default function Railway() {
             </div>
           </div>
           {unsupported && <p>3D表示には WebGL 2 が必要です。指令・比較は利用できます。</p>}
-          <div className="rw-signal">{run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線</div>
+          {!follows && station === 2 && (
+            <div className="rw-signal">{run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線</div>
+          )}
         </section>
       ) : (
         <article>
@@ -341,24 +350,39 @@ export default function Railway() {
               )}
             </div>
             {!tab && (
-              <div className="rw-row">
+              <div className="rw-row rw-cameras">
                 <select
                   aria-label="駅"
-                  value={station}
+                  value={follows ? '' : station}
                   onChange={(e) => {
+                    resetSound();
                     setStation(+e.target.value);
-                    setMode(0);
+                    if (follows) setMode(0);
                   }}
                 >
+                  {follows && (
+                    <option value="" disabled>
+                      駅を選択
+                    </option>
+                  )}
                   {stations.map((s, i) => (
                     <option key={s} value={i}>
                       {s}
                     </option>
                   ))}
                 </select>
-                {cameras.map((s, i) => (
-                  <button key={s} aria-pressed={mode === i} onClick={() => setMode(i)}>
-                    {s}
+                {[0, 4, 5, 1, 2, 3].map((i) => (
+                  <button
+                    key={i}
+                    title={(isTrainCamera(i) ? '列車' : '駅') + '視点・' + cameras[i]}
+                    className={i === 1 ? 'rw-train-group' : undefined}
+                    aria-pressed={mode === i}
+                    onClick={() => {
+                      if (follows !== isTrainCamera(i)) resetSound();
+                      setMode(i);
+                    }}
+                  >
+                    {cameras[i]}
                   </button>
                 ))}
               </div>

@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { frame, type Run } from '../engine';
-import { rail, cameraPose } from '../routeGeometry';
+import { frame, type Run } from '../engine.ts';
+import { rail, cameraPose, isTrainCamera } from '../routeGeometry.ts';
 
 export const clamp = (n: number) => Math.min(1, Math.max(0, n));
 export class Listener {
@@ -14,7 +14,7 @@ export class Listener {
     cameraPose(this.camera, run, time, station, mode, selected);
     this.camera.getWorldDirection(this.forward);
     const t = run.trains[selected];
-    this.vx = mode >= 1 && mode <= 3 ? (frame(t, time)?.v ?? 0) * (t.s.up ? -1 : 1) : 0;
+    this.vx = isTrainCamera(mode) ? (frame(t, time)?.v ?? 0) * (t.s.up ? -1 : 1) : 0;
     // The observer's speed comes from the vehicle, never a camera teleport.
     const x = this.camera.position.x;
     this.vz = this.vx * (rail(t.s, x + 1) - rail(t.s, x));

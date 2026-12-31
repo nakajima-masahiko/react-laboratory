@@ -17,7 +17,7 @@ export function station(
 
   return (at: number, prev: number, time: number, l: Listener, rate: number) => {
     const vending = l.at(3933, -6);
-    hum.set(at, 98, 0.008 / (1 + vending.d / 5), vending.pan, 180);
+    hum.set(at, 98, vending.d > 180 ? 0 : 0.008 / (1 + vending.d / 5), vending.pan, 180);
     if (!rate || rate >= 5 || prev === time || vending.d > 180) return;
     const passes = (v: number) => prev < v && time >= v;
     for (const e of events) {

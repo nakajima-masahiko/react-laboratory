@@ -778,3 +778,21 @@
     padding: 6px 10px;
   }
 }
+
+/* In a narrow footer each camera family gets one row beside the station selector. */
+@media (max-width: 540px), (max-height: 550px) and (orientation: landscape) {
+  .railway .rw-row.rw-cameras {
+    display: grid;
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .railway .rw-row.rw-cameras select {
+    grid-row: span 2;
+    height: 100%;
+  }
+}
+@media (min-width: 541px) and (min-height: 551px) {
+  .railway .rw-train-group {
+    margin-inline-start: var(--gap);
+  }
+}
