@@ -1,3 +1,4 @@
+import { siteView, vistas } from '../views';
 import { districts, facilities, findSite, type Point, type Facility } from './city';
 import { journeys, type Journey } from './journeys';
 import type { MapState, Visit } from './CityMap';
@@ -91,6 +92,11 @@ export function Information({
             徒歩 約{Math.ceil(f.metres / 80)}分（推定） · {Math.round(f.metres)} m
           </strong>
           <div className="city-list">
+            {siteView[f.id] && (
+              <button onClick={() => visit(f.station, siteView[f.id])}>
+                3D · {vistas[siteView[f.id] - 7].name}
+              </button>
+            )}
             <button onClick={() => showWalk(f)}>徒歩経路を見る</button>
             <button onClick={() => nearby(s.station)}>駅周辺を見る · {s.title}駅</button>
           </div>

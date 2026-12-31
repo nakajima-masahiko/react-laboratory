@@ -2,7 +2,7 @@ import type { Kit } from './detail';
 import { type Scene, IcosahedronGeometry } from 'three';
 export function shipping(kit: Kit, world: Scene) {
   const foam = new IcosahedronGeometry(0.5, 0);
-  const boats = [112, 158, 257].map((z, i) => {
+  const boats = [319, 353, 423].map((z, i) => {
     const { add, finish } = kit.parts();
     add(-2, 5, 0, 0.4, 0.39, 0.39, 0xffc889, kit.lit);
     const white = 0xeee9d6;

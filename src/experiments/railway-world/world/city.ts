@@ -1,3 +1,4 @@
+import { ports } from './harbour.ts';
 import { stations, stops, pair } from '../engine.ts';
 import { coast, track } from '../routeGeometry.ts';
 
@@ -339,6 +340,7 @@ export const facilities = [
     '平日中心',
     '高校生・教職員',
     '港を見下ろす高台。水産実習の授業もある。',
+    '実装済み',
   ),
   site(
     'port',
@@ -352,7 +354,7 @@ export const facilities = [
     '平日中心',
     '漁業者',
     '沖の防波堤に戻った船を受け入れる漁協の陸側窓口。',
-    '近似表現',
+    '実装済み',
   ),
   site(
     'market',
@@ -366,6 +368,7 @@ export const facilities = [
     '土曜増',
     '仲買人・観光客',
     '朝食の食堂と鮮魚店が並ぶ。',
+    '実装済み',
   ),
   site(
     'shops',
@@ -379,7 +382,7 @@ export const facilities = [
     '毎日',
     '住民・旅行客',
     '海岸散策の帰りに立ち寄れる路地。',
-    '近似表現',
+    '実装済み',
   ),
   site(
     'mall',
@@ -553,10 +556,7 @@ export const geography = {
   riverBridge: { id: 'aoba-rail', from: 5400, to: 5650 },
   crossing: { id: 'sakura-crossing', x: 1900 },
 
-  ports: [
-    { station: 2, x: 3710 },
-    { station: 5, x: 9550 },
-  ],
+  ports,
   ridgeRoad: (x: number) => -1110 + 53 * Math.sin(x / 290),
   quayRoad: (x: number) => coast(x) - 24,
 };

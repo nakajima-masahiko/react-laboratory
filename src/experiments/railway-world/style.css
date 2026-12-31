@@ -796,3 +796,12 @@
     margin-inline-start: var(--gap);
   }
 }
+.railway .rw-town {
+  display: grid;
+  justify-items: end;
+  gap: var(--gap);
+}
+.railway .rw-town select {
+  background: var(--shade);
+  min-height: 40px;
+}

@@ -1,3 +1,4 @@
+import { harbour } from './harbour.ts';
 import { campuses, buildings, parcels, edges } from './buildings.ts';
 import { coast, track } from '../routeGeometry.ts';
 import {
@@ -378,36 +379,18 @@ export function paint(
   }
   // Ferries, jetties and harbour entrances
   for (const { x } of geography.ports) {
-    const z = shore(x);
-    line(
-      [
-        [x, z],
-        [x, z + 258],
-        [x + 380, z + 258],
-      ],
-      ink.office,
-      width(23, 3),
-    );
-    line(
-      [
-        [x + 520, shore(x + 520)],
-        [x + 520, z + 160],
-        [x + 462, z + 160],
-      ],
-      ink.office,
-      width(21, 3),
-    );
-    for (let j = 1; j <= 4; j++) {
-      const u = x + j * 82;
+    const { walls, piers } = harbour(x, shore);
+    walls.forEach((wall, i) => line(wall, ink.office, width(i ? 21 : 23, 3)));
+    for (const p of piers) {
       line(
         [
-          [u, shore(u)],
-          [u, z + 123],
+          [p.x, p.start],
+          [p.x, p.end],
         ],
         ink.roof,
         width(12, 1),
       );
-      for (let l = 0; l < 3; l++) box(u + 18, z + 48 + l * 27, 31, 13, ink.white);
+      for (const boat of p.boats) box(boat.x, boat.z, 31, 13, ink.white);
     }
   }
   for (const [x, z] of [
