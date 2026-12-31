@@ -68,7 +68,7 @@ export function illumination(u: ReturnType<typeof daylight>['u']) {
             `
  if(rwNight>.001){
  vec3 p=rwPosition;
- float center=p.z<0.?3964.:4036.;
+ float center=2000.*floor((p.x+1000.)/2000.)+(p.z<0.?-36.:36.);
  float edge=abs(abs(p.z)-7.5);
  float platform=(1.-smoothstep(29.,45.,abs(p.x-center)))*(1.-smoothstep(2.,6.,edge))*(1.-smoothstep(2.,3.4,abs(p.y-2.)));
  float strip=.64+.36*cos((p.x-center+2.8)*.6981317);

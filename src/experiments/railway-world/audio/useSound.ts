@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Run } from '../engine';
 import { AudioEngine } from './AudioEngine';
 import { loadSettings, storage, type Levels } from './settings';
@@ -105,9 +105,9 @@ export function useSound(
     change,
     error,
     message: levels.announcement && levels.master && rate && !blocked ? message : '',
-    seek() {
+    seek: useCallback(() => {
       current.current?.audio.reset();
       show('');
-    },
+    }, []),
   };
 }
