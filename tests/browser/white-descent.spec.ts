@@ -3879,3 +3879,37 @@ test("the first screen: three doors, each to its own courses, the way back, and 
     await context.close();
   }
 });
+
+test("the first screen leads to the guide, which draws every course, and back", async ({ browser }, info) => {
+  const { courses } = await import("../../src/experiments/white-descent/courses");
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    const at = `${width}x${height}`;
+    const context = await browser.newContext({ viewport: { width, height }, baseURL: info.project.use.baseURL });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("./#/experiments/white-descent");
+    const link = page.getByRole("link", { name: "参考マニュアル" });
+    await expect(link, at).toBeInViewport({ ratio: 1 });
+    // Clear of the name of the game, where that is on show.
+    const name = (await page.locator("#wd-entrance-title em").boundingBox())!,
+      box = (await link.boundingBox())!;
+    expect(box.x >= name.x + name.width || box.y + box.height <= name.y, at).toBe(true);
+    await page.screenshot({ path: `${artifactRoot}/guide-link-${at}.png` });
+    await link.click();
+    await expect(page.getByRole("heading", { level: 1, name: /WHITE DESCENT\s*のしくみ/ })).toBeVisible();
+    await expect(page.locator("#cs option")).toHaveCount(courses.length);
+    await page.getByLabel("コース", { exact: true }).selectOption("mirror-lake");
+    await expect(page.locator("#cn")).toHaveText("MIRROR LAKE");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at).toBeLessThanOrEqual(0);
+    await page.getByRole("link", { name: "ゲームへ戻る" }).first().click();
+    await expect(page.getByTestId("wd-entrance")).toBeVisible();
+    expect(errors, at).toEqual([]);
+    await context.close();
+  }
+});
