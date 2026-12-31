@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import type { MapState } from './world/CityMap';
 import { isTrainCamera } from './routeGeometry';
 import { useSound } from './audio/useSound';
 import { Speaker, SoundPanel } from './SoundPanel';
@@ -14,8 +16,9 @@ import { Comparison, Control } from './panels';
 import { clock, label, late, names, status, type Case } from './presentation';
 import './style.css';
 
+const CityMap = lazy(() => import('./world/CityMap'));
 const cameras = ['ホーム', '編成追尾', '運転席', '上空俯瞰', '車両近景', '駅設備'];
-const tabs = ['鑑賞', '指令', '比較'];
+const tabs = ['鑑賞', '指令', '比較', '地図'];
 const opening = 259;
 export default function Railway() {
   const [monitor, setMonitor] = useState(() =>
@@ -33,6 +36,15 @@ export default function Railway() {
   const [unsupported, setUnsupported] = useState(false);
   const [key, setKey] = useState<Case>('normal');
   const [tab, setTab] = useState(0);
+  const [atlas] = useState(() => {
+    let saved: MapState | undefined;
+    return {
+      read: () => saved,
+      write: (state: MapState) => {
+        saved = state;
+      },
+    };
+  });
   const [mode, setMode] = useState(0);
   const [station, setStation] = useState(2);
   const [selected, setSelected] = useState(0);
@@ -122,7 +134,7 @@ export default function Railway() {
     };
   }, [quality, job]);
   useEffect(() => {
-    if (job) return;
+    if (job || tab === 3) return;
     let previous = performance.now(),
       id = 0;
     function draw(now: number) {
@@ -187,9 +199,9 @@ export default function Railway() {
           RAILWAY WORLD <small>汐見線の一日</small>
         </strong>
         <nav>
-          {tabs.map((s, i) => (
+          {[0, 3, 1, 2].map((i) => (
             <button
-              key={s}
+              key={i}
               aria-pressed={tab === i}
               onClick={() => {
                 setTab(i);
@@ -197,7 +209,7 @@ export default function Railway() {
                 setSoundPanel(false);
               }}
             >
-              {s}
+              {tabs[i]}
             </button>
           ))}
         </nav>
@@ -307,6 +319,18 @@ export default function Railway() {
             <div className="rw-signal">{run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線</div>
           )}
         </section>
+      ) : tab === 3 ? (
+        <Suspense fallback={<p>地図を準備中…</p>}>
+          <CityMap
+            memory={atlas}
+            visit={(id, camera) => {
+              sound.seek();
+              setStation(id);
+              setMode(camera);
+              setTab(0);
+            }}
+          />
+        </Suspense>
       ) : (
         <article>
           {tab === 1 ? (
@@ -316,127 +340,129 @@ export default function Railway() {
           )}
         </article>
       )}
-      <footer inert={!!job}>
-        {tab !== 2 && (
-          <>
-            <div className="rw-row">
-              <TrainPicker
-                trains={run.trains}
-                plan={options.normal.run.trains}
-                selected={selected}
-                time={time}
-                pick={pick}
-                onOpen={openBoard}
-              />
-              <b>{Math.round((f?.v ?? 0) * 3.6)} km/h</b>
-              <span>
-                次 {f && f.next >= 0 ? stations[f.next] : '—'} +
-                {late(train, options.normal.run.trains[selected], time)}秒
-              </span>
-              <span className="rw-reason">{status(train, time)}</span>
-              {!f && <button onClick={() => seek(train.begin)}>入線時刻へ</button>}
-              {key === 'hold' && time < 1180 && (
-                <button
-                  onClick={() => {
-                    setStation(2);
-                    setMode(0);
-                    setSelected(0);
-                    setTab(0);
-                    seek(1188);
-                  }}
-                >
-                  遅延通過へ
-                </button>
-              )}
-            </div>
-            {!tab && (
-              <div className="rw-row rw-cameras">
-                <select
-                  aria-label="駅"
-                  value={follows ? '' : station}
-                  onChange={(e) => {
-                    resetSound();
-                    setStation(+e.target.value);
-                    if (follows) setMode(0);
-                  }}
-                >
-                  {follows && (
-                    <option value="" disabled>
-                      駅を選択
-                    </option>
-                  )}
-                  {stations.map((s, i) => (
-                    <option key={s} value={i}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                {[0, 4, 5, 1, 2, 3].map((i) => (
+      {tab !== 3 && (
+        <footer inert={!!job}>
+          {tab !== 2 && (
+            <>
+              <div className="rw-row">
+                <TrainPicker
+                  trains={run.trains}
+                  plan={options.normal.run.trains}
+                  selected={selected}
+                  time={time}
+                  pick={pick}
+                  onOpen={openBoard}
+                />
+                <b>{Math.round((f?.v ?? 0) * 3.6)} km/h</b>
+                <span>
+                  次 {f && f.next >= 0 ? stations[f.next] : '—'} +
+                  {late(train, options.normal.run.trains[selected], time)}秒
+                </span>
+                <span className="rw-reason">{status(train, time)}</span>
+                {!f && <button onClick={() => seek(train.begin)}>入線時刻へ</button>}
+                {key === 'hold' && time < 1180 && (
                   <button
-                    key={i}
-                    title={(isTrainCamera(i) ? '列車' : '駅') + '視点・' + cameras[i]}
-                    className={i === 1 ? 'rw-train-group' : undefined}
-                    aria-pressed={mode === i}
                     onClick={() => {
-                      if (follows !== isTrainCamera(i)) resetSound();
-                      setMode(i);
+                      setStation(2);
+                      setMode(0);
+                      setSelected(0);
+                      setTab(0);
+                      seek(1188);
                     }}
                   >
-                    {cameras[i]}
+                    遅延通過へ
+                  </button>
+                )}
+              </div>
+              {!tab && (
+                <div className="rw-row rw-cameras">
+                  <select
+                    aria-label="駅"
+                    value={follows ? '' : station}
+                    onChange={(e) => {
+                      resetSound();
+                      setStation(+e.target.value);
+                      if (follows) setMode(0);
+                    }}
+                  >
+                    {follows && (
+                      <option value="" disabled>
+                        駅を選択
+                      </option>
+                    )}
+                    {stations.map((s, i) => (
+                      <option key={s} value={i}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  {[0, 4, 5, 1, 2, 3].map((i) => (
+                    <button
+                      key={i}
+                      title={(isTrainCamera(i) ? '列車' : '駅') + '視点・' + cameras[i]}
+                      className={i === 1 ? 'rw-train-group' : undefined}
+                      aria-pressed={mode === i}
+                      onClick={() => {
+                        if (follows !== isTrainCamera(i)) resetSound();
+                        setMode(i);
+                      }}
+                    >
+                      {cameras[i]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="rw-row">
+                <button
+                  aria-label={playing ? '一時停止' : '再生'}
+                  onClick={() => {
+                    if (time >= run.time) go(0);
+                    play(!playing);
+                  }}
+                >
+                  {playing ? 'Ⅱ' : '▶'}
+                </button>
+                {[1, 2.5, 5, 30].map((r) => (
+                  <button key={r} aria-pressed={r === rate} onClick={() => setRate(r)}>
+                    {r}×
                   </button>
                 ))}
+                <input
+                  aria-label="運行時刻"
+                  type="range"
+                  min="0"
+                  max={run.time}
+                  value={time}
+                  onChange={(e) => seek(+e.target.value)}
+                />
               </div>
-            )}
-            <div className="rw-row">
-              <button
-                aria-label={playing ? '一時停止' : '再生'}
-                onClick={() => {
-                  if (time >= run.time) go(0);
-                  play(!playing);
-                }}
-              >
-                {playing ? 'Ⅱ' : '▶'}
-              </button>
-              {[1, 2.5, 5, 30].map((r) => (
-                <button key={r} aria-pressed={r === rate} onClick={() => setRate(r)}>
-                  {r}×
-                </button>
-              ))}
-              <input
-                aria-label="運行時刻"
-                type="range"
-                min="0"
-                max={run.time}
-                value={time}
-                onChange={(e) => seek(+e.target.value)}
-              />
-            </div>
-          </>
-        )}
-        <div className="rw-row">
-          <button onClick={() => restart('normal', 0, 5)}>朝の始発から</button>
-          <button onClick={() => restart('normal', opening, 2.5)}>追い越しをもう一度</button>
-          <button
-            onClick={() => {
-              restart('hold', 0, 30);
-              setSelected(1);
-            }}
-          >
-            15分遅延
-          </button>
-          <button
-            onClick={() => {
-              restart('hold', decision, 5);
-              setSoundPanel(false);
-              setTab(2);
-              play(false);
-            }}
-          >
-            判断へ
-          </button>
-          <button onClick={() => restart('normal', opening, 2.5)}>リセット</button>
-        </div>
-      </footer>
+            </>
+          )}
+          <div className="rw-row">
+            <button onClick={() => restart('normal', 0, 5)}>朝の始発から</button>
+            <button onClick={() => restart('normal', opening, 2.5)}>追い越しをもう一度</button>
+            <button
+              onClick={() => {
+                restart('hold', 0, 30);
+                setSelected(1);
+              }}
+            >
+              15分遅延
+            </button>
+            <button
+              onClick={() => {
+                restart('hold', decision, 5);
+                setSoundPanel(false);
+                setTab(2);
+                play(false);
+              }}
+            >
+              判断へ
+            </button>
+            <button onClick={() => restart('normal', opening, 2.5)}>リセット</button>
+          </div>
+        </footer>
+      )}
     </main>
   );
 }
