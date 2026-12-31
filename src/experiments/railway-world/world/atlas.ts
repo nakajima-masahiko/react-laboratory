@@ -1,4 +1,4 @@
-import { buildings, parcels, edges } from './buildings.ts';
+import { campuses, buildings, parcels, edges } from './buildings.ts';
 import { coast, track } from '../routeGeometry.ts';
 import {
   roads,
@@ -311,27 +311,26 @@ export function paint(
       for (let i = -2; i < 3; i++) tree(x + i * 15, z - 35, 10);
     }
     if (f.id === 'estate') for (let i = -5; i <= 5; i++) tree(x, z + i * 13, 7);
-    if (f.kind === '教育') {
-      c.beginPath();
-      c.ellipse(x + bw * 0.075, z + bh * 0.18, bw * 0.235, bh * 0.19, 0, 0, 7);
-      c.strokeStyle = ink.white;
-      c.lineWidth = 3;
-      c.stroke();
-    }
-    if (k > 0.58 && f.kind === '教育') {
-      for (let i = 0; i < 2; i++) {
-        const u = x + bw * 0.36,
-          y = z + bh * (i * 0.18 - 0.27);
-        box(u, y, 35, 21, ink.tree);
-        box(u, y, 31, 17, ink.white);
-        box(u, y, 29, 15, ink.tree);
-        box(u, y, 1, 19, ink.white);
-      }
-      box(x + bw * 0.075, z + bh * 0.18, 62, 29, ink.white);
-      box(x + bw * 0.075, z + bh * 0.18, 60, 27, ink.park);
-    }
     if (k > 0.42) {
       box(f.entry[0], f.entry[1], 12, 6, ink.rail);
+    }
+  }
+  for (const { field, courts } of campuses) {
+    if (!visible(field.x, field.z)) continue;
+    c.beginPath();
+    c.ellipse(field.x, field.z, field.w / 2, field.h / 2, 0, 0, Math.PI * 2);
+    c.strokeStyle = ink.white;
+    c.lineWidth = 3;
+    c.stroke();
+    if (k > 0.58) {
+      for (const { x, z, w, h } of courts) {
+        box(x, z, w, h, ink.tree);
+        box(x, z, w - 4, h - 4, ink.white);
+        box(x, z, w - 6, h - 6, ink.tree);
+        box(x, z, w - 2, 1, ink.white);
+      }
+      box(field.x, field.z, 62, 29, ink.white);
+      box(field.x, field.z, 60, 27, ink.park);
     }
   }
   for (const house of buildings) {

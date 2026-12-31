@@ -124,3 +124,20 @@ export function generate() {
   return buildings;
 }
 export const buildings = generate();
+
+// Reserve the sports ground and courts as usable 3D footprints too.
+export const campuses = parcels
+  .filter((p) => p.f.kind === '教育')
+  .map(({ x, z, w, h, f }) => {
+    const college = f.id === 'college';
+    const field = {
+      x: x + (college ? 0 : 0.075) * w,
+      z: z + 0.18 * h,
+      w: w * (college ? 0.34 : 0.47),
+      h: h * 0.38,
+    };
+    const courts = college
+      ? []
+      : [-0.12, 0.11].map((dz) => ({ x: x + w * 0.41, z: z + dz * h, w: 18, h: 32 }));
+    return { owner: f.id, gate: f.entry, field, courts };
+  });

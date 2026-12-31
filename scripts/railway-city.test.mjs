@@ -1,4 +1,5 @@
 import {
+  campuses,
   bounds,
   buildings,
   generate,
@@ -159,3 +160,16 @@ for (const [w, h] of [
     assert.equal(bound.x, -700);
     assert.equal(move(initial, size, finger, finger, 0.1).zoom, 1);
   });
+
+test('学校の運動施設を建物・他のコートから離す', () => {
+  assert.equal(campuses.length, 4);
+  for (const { owner, field, courts, gate } of campuses) {
+    const facility = facilities.find((f) => f.id === owner);
+    assert.deepEqual(facility.entry, gate);
+    const plots = [field, ...courts];
+    for (const plot of plots) {
+      for (const b of buildings) assert.ok(!overlaps(plot, bounds(b)), owner + b.role);
+      for (const other of plots) if (plot !== other) assert.ok(!overlaps(plot, other));
+    }
+  }
+});

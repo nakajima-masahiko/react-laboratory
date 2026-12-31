@@ -13,15 +13,23 @@ try {
       start = 0;
     window.paints = [];
     proto.save = function () {
-      if (this.canvas.closest('.city-area') && !depth++) start = performance.now();
+      if (depth || this.canvas.closest('.city-area')) {
+        if (!depth++) start = performance.now();
+      }
       save.call(this);
     };
     proto.restore = function () {
       restore.call(this);
-      if (this.canvas.closest('.city-area') && !--depth) window.paints.push(performance.now() - start);
+      if (depth && !--depth) {
+        const end = performance.now();
+        window.paints.push(end - start);
+        window.firstPaint ??= end - window.begin;
+      }
     };
   });
-  await page.goto(process.env.RAILWAY_ORIGIN + '#/experiments/railway-world');
+  await page.goto(
+    (process.env.RAILWAY_ORIGIN ?? 'http://localhost:5260/react-laboratory/') + '#/experiments/railway-world',
+  );
   const click = (name) => page.getByRole('button', { name, exact: true }).click();
   await click('一時停止');
   await page.getByLabel('描画品質').selectOption('Low');
@@ -34,7 +42,8 @@ try {
   await click('地図');
   const m = page.getByTestId('city-map');
   await m.waitFor();
-  console.log('open ms', await page.evaluate(() => performance.now() - window.begin));
+  await page.waitForFunction(() => window.firstPaint > 0);
+  console.log('open ms', await page.evaluate(() => window.firstPaint));
   await click('汐見駅');
   console.log(
     await m.evaluate(async (el) => {
@@ -63,6 +72,7 @@ try {
       await click('鑑賞');
       await click('地図');
       await m.waitFor();
+      await m.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     }
     if (i % 4 === 0) {
       await client.send('HeapProfiler.collectGarbage');

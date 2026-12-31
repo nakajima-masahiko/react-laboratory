@@ -67,6 +67,11 @@ try {
       await btn('汐見高校').tap();
       await expect(card).toContainText('推定');
       await shot('school');
+      for (const name of ['汐見漁港', '魚市場']) {
+        await page.getByLabel('駅周辺').selectOption('2');
+        await card.getByRole('button', { name, exact: true }).tap();
+        await shot(name === '魚市場' ? 'market' : 'port');
+      }
       for (const [id, j] of journeys.entries()) {
         await page.getByLabel('移動の例').selectOption(String(id));
         await expect(card).toContainText(j.destination.name);
@@ -126,6 +131,22 @@ try {
       await expect(card).toContainText(Math.round(f.metres) + ' m');
       await btn('徒歩経路を見る').tap();
       await expect(card.getByRole('heading')).toHaveText(f.name);
+    }
+    await btn('全域表示').tap();
+    await btn('汐見高校').tap();
+    await btn('徒歩経路を見る').tap();
+    for (const [width, height] of [
+      [392, 779],
+      [844, 390],
+      [820, 1180],
+    ]) {
+      const saved = await view();
+      await page.setViewportSize({ width, height });
+      await frame();
+      await expect(map).toHaveAttribute('data-view', saved);
+      await expect(card.getByRole('heading')).toHaveText('汐見高校');
+      await btn('徒歩経路を見る').tap();
+      await expect(btn('汐見駅')).toBeInViewport();
     }
     await btn('全域表示').tap();
     const rect = await map.boundingBox();
