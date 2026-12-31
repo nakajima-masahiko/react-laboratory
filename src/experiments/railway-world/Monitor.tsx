@@ -9,7 +9,8 @@ const storageKey = 'railway-benchmark-031';
 function previous() {
   try {
     const item = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-    if (['0.3.1', '0.4', '0.4.1'].includes(item?.version) && Array.isArray(item.rows)) return item as Report;
+    if (['0.3.1', '0.4', '0.4.1', '0.5'].includes(item?.version) && Array.isArray(item.rows))
+      return item as Report;
   } catch {
     /* Private browsing may block storage. */
   }

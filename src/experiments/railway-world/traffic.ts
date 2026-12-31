@@ -1,3 +1,4 @@
+import { roadX } from './travel';
 import type { Kit } from './detail';
 import type { Scene } from 'three';
 export function traffic(kit: Kit, world: Scene, coast: (x: number) => number) {
@@ -69,10 +70,7 @@ export function traffic(kit: Kit, world: Scene, coast: (x: number) => number) {
     world.add(model);
     return (time: number) => {
       const dir = i % 2 ? -1 : 1;
-      const speed = walk ? 1.26 : bike ? 4.2 : 8.3;
-      const x =
-        4000 +
-        dir * ((((time - 280) * speed + [674, 843, 1150, 1250, 308, 860, 719][i] + 16000) % 1600) - 800);
+      const x = roadX(i, time);
       const z = coast(x);
       model.position.set(x, walk ? -1.91 : -2.04, z + (walk ? -18.8 : bike ? -20.77 : -24 - dir * 2));
       model.rotation.y = (dir > 0 ? 0 : Math.PI) - Math.atan((coast(x + 1) - coast(x - 1)) * 0.5);

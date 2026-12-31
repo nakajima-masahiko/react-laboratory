@@ -1,3 +1,4 @@
+import { travel } from './travel';
 import * as T from 'three';
 import { frame, type Run } from './engine';
 import type { Kit } from './detail';
@@ -5,17 +6,6 @@ import { paint } from './morning';
 
 const ease = (x: number) => T.MathUtils.smootherstep(x, 0, 1);
 const { sin, cos, PI } = Math;
-// Integrated linear speed ramp, measured in metres.
-function travel(t: number, length: number, speed: number) {
-  const ramp = 0.48,
-    end = length / speed + ramp;
-  if (t <= 0) return 0;
-  if (t >= end) return length;
-  if (t < ramp) return (speed * t * t) / (2 * ramp);
-  if (t > end - ramp) return length - (speed * (end - t) ** 2) / (2 * ramp);
-  return (t - ramp / 2) * speed;
-}
-
 export function commuters(kit: Kit, world: T.Group) {
   const cloth = new T.MeshLambertMaterial();
   function pool(geo: T.BufferGeometry) {
