@@ -18,7 +18,7 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean, city = false) {
     // Distance in metres at a 600px focal length. Keep silhouettes and wires.
     let limit = Infinity;
     if (city) {
-      if (size.y === 1.67 || size.y === 1.38) limit = 388;
+      if (Math.abs(size.y - 1.67) < 0.001 || Math.abs(size.y - 1.38) < 0.001) limit = 520;
       else if (minor < 0.35) limit = 172;
       else if (y < 0 && size.y < 0.4) limit = 440;
     } else if (foliage) {
@@ -49,7 +49,23 @@ export function spatial(mesh: T.InstancedMesh, foliage: boolean, city = false) {
     colors = mesh.instanceColor!.array.slice();
   const groups = Array.from(cells.values(), (cell) => ({ ...cell, box: cell.box.expandByScalar(0.35) }));
   mesh.matrixAutoUpdate = false;
+  // Trains and sky keep moving during a fixed-camera shot. Visibility does not.
+  const eye = new T.Matrix4(),
+    lens = new T.Matrix4();
+  let lastRange = -1,
+    lastProjection = -1;
   return (camera: T.PerspectiveCamera, frustum: T.Frustum, projection: number, range = Infinity) => {
+    if (
+      lastRange === range &&
+      lastProjection === projection &&
+      eye.equals(camera.matrixWorld) &&
+      lens.equals(camera.projectionMatrix)
+    )
+      return;
+    eye.copy(camera.matrixWorld);
+    lens.copy(camera.projectionMatrix);
+    lastRange = range;
+    lastProjection = projection;
     let changed = false;
     for (const cell of groups) {
       const d = cell.box.distanceToPoint(camera.position);

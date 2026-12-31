@@ -1,5 +1,5 @@
 import { grove, specimen } from './vegetation';
-import { neighbourhood, hillside } from './neighbourhood';
+import { neighbourhood, hillside, railwaySlopeStart } from './neighbourhood';
 import { vistas } from './views';
 import { illumination } from './illumination';
 import { spatial } from './spatial';
@@ -420,6 +420,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   }
   const district = new T.Group();
   world.add(district);
+  let panels: T.Group | undefined;
   let slope: ReturnType<typeof hillside> | undefined;
   let selectDistrict: ReturnType<typeof spatial> | undefined;
   const boards = kit.parts();
@@ -501,7 +502,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     district.visible = Math.abs(x - 4000) < 1310;
     if (district.visible && !selectDistrict) {
       const blocks = batch();
-      neighbourhood(blocks.box, forest.plant, kit, district);
+      panels = neighbourhood(blocks.box, forest.plant, kit, district);
       const buildings = blocks.mesh();
       slope = hillside();
       district.add(buildings, slope);
@@ -631,7 +632,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
     if (district.visible && slope) {
-      slope.geometry.setDrawRange(vista ? 0 : 60 * 160 * 6, Infinity);
+      if (panels) panels.visible = !!vista || mode === 3;
+      slope.geometry.setDrawRange(vista ? 0 : railwaySlopeStart, Infinity);
       selectDistrict?.(camera, frustum, density, reach);
     }
     if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density, minute);

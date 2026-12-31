@@ -12,10 +12,16 @@ const stone = 0x958f84,
   iron = 0x485762,
   glass = 0x425767;
 type Plant = ReturnType<typeof grove>['plant'];
+const width = district.radius * 2,
+  depth = 1100,
+  spacing = 10;
+const north = -depth - 30;
+const columns = width / spacing;
+export const railwaySlopeStart = 60 * columns * 6;
 export function hillside() {
-  const geometry = new T.PlaneGeometry(1600, 1100, 160, 110)
+  const geometry = new T.PlaneGeometry(width, depth, columns, depth / spacing)
     .rotateX(-Math.PI / 2)
-    .translate(district.station[0], 0, -580);
+    .translate(district.station[0], 0, north + depth / 2);
   const pos = geometry.attributes.position,
     colors = [];
   for (let i = 0; i < pos.count; i++) {
@@ -31,15 +37,20 @@ export function hillside() {
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
   // Contact shade and small gardens are baked into one regional ground texture.
-  const map = paint(2048, 1408, (ctx) => {
+  const map = paint(1280, 880, (ctx) => {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 2048, 1408);
-    ctx.scale(1.28, 1.28);
-    ctx.translate(800 - district.station[0], 1130);
+    ctx.fillRect(0, 0, 1280, 880);
+    ctx.scale(1280 / width, 880 / depth);
+    ctx.translate(district.radius - district.station[0], -north);
     const r = random(191);
     for (let j = 0; j < 21000; j++) {
       ctx.fillStyle = j % 2 ? '#34471813' : '#5538110a';
-      ctx.fillRect(3200 + 1600 * r(), -1130 + r() * 1100, 2 + r() * 9, 2 + r() * 12);
+      ctx.fillRect(
+        district.station[0] - district.radius + width * r(),
+        north + r() * depth,
+        2 + r() * 9,
+        2 + r() * 12,
+      );
     }
     for (const { x, z, w, h, angle } of district.houses) {
       ctx.save();
@@ -60,6 +71,8 @@ export function hillside() {
 }
 export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) {
   const rand = random(230);
+  const panels = new T.Group();
+  group.add(panels);
   function sign(x: number, y: number, z: number, w: number, h: number, name: string) {
     const panel = kit.sign(w, h, (c) => {
       c.fillStyle = '#254458';
@@ -70,7 +83,7 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
       c.fillText(name, 384, 137, 722);
     });
     panel.position.set(x, y, z);
-    group.add(panel);
+    panels.add(panel);
   }
   for (const b of district.houses) {
     const { x, z, w, h, height: H, angle, owner } = b;
@@ -262,7 +275,11 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
   sign(sx - 2.88, sy + 2.7, sz + 0.1, 1.88, 0.54, '潮見坂　汐見高校 ↑');
   streets(box, plant);
   docks(box);
-  for (let x = 3220; x < 4790; x += 9) {
+  for (
+    let x = district.station[0] - district.radius + 20;
+    x < district.station[0] + district.radius - 10;
+    x += 9
+  ) {
     const z = coast(x) - 41 - rand() * 22;
     if (openGround(x, z, 4))
       plant(specimen(x, ground(x, z), z, rand() < 0.42 ? 'pine' : 'zelkova', 6 + rand() * 5));
@@ -274,6 +291,7 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
     if (!openGround(x, z, h * 0.46)) continue;
     plant(specimen(x, ground(x, z) - 0.14, z, rand() < 0.57 ? 'evergreen' : 'zelkova', h));
   }
+  return panels;
 }
 function streets(box: Box, plant: Plant) {
   for (const { a, b, width, kind } of district.streets) {

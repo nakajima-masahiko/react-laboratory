@@ -24,10 +24,29 @@ export function foundation(b: House) {
     }
   return { top: Math.max(...heights) + 0.14, bottom: Math.min(...heights) - 0.4 };
 }
+// Reject distant blocks once per 100 m strip, not once per seedling.
+const strips = new Map<number, { houses: typeof district.houses; streets: typeof district.streets }>();
+function strip(x: number) {
+  const key = Math.floor(x / 100);
+  let local = strips.get(key);
+  if (!local) {
+    const lo = key * 100 - 48,
+      hi = lo + 196;
+    local = {
+      houses: district.houses.filter((b) => b.x >= lo && b.x <= hi),
+      streets: district.streets.filter(
+        ({ a, b }) => Math.max(a[0], b[0]) >= lo && Math.min(a[0], b[0]) <= hi,
+      ),
+    };
+    strips.set(key, local);
+  }
+  return local;
+}
 export function openGround(x: number, z: number, r: number) {
   for (const p of district.plots)
     if (Math.abs(x - p.x) < p.w / 2 + r && Math.abs(z - p.z) < p.h / 2 + r) return false;
-  for (const b of district.houses) {
+  const local = strip(x);
+  for (const b of local.houses) {
     const dx = x - b.x,
       dz = z - b.z;
     if (Math.abs(dx) > 45 || Math.abs(dz) > 45) continue;
@@ -35,7 +54,7 @@ export function openGround(x: number, z: number, r: number) {
       s = Math.sin(b.angle);
     if (Math.abs(dx * c + dz * s) < b.w / 2 + r && Math.abs(dz * c - dx * s) < b.h / 2 + r) return false;
   }
-  for (const { a, b, width } of district.streets) {
+  for (const { a, b, width } of local.streets) {
     const u = b[0] - a[0],
       v = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v)));

@@ -55,7 +55,9 @@ try {
             g.plant(specimen(3, -2, -9, 'pine', 7));
             g.update(cam, new Frustum(), 1, 420);
             const [wood, leaves] = g.group.children;
-            const anchor = Array.from(wood.instanceMatrix.array.slice(12, 15));
+            const m = wood.instanceMatrix.array;
+            const half = (1 - 0.04 / Math.hypot(m[4], m[5], m[6])) / 2;
+            const anchor = [0, 1, 2].map((k) => +(m[12 + k] - half * m[4 + k]).toFixed(4));
             for (const m of [wood, leaves]) {
               m.dispose();
               m.geometry.dispose();
