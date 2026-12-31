@@ -3881,6 +3881,7 @@ test("the first screen: three doors, each to its own courses, the way back, and 
 });
 
 test("the first screen leads to the guide, which draws every course, and back", async ({ browser }, info) => {
+  const { courses } = await import("../../src/experiments/white-descent/courses");
   for (const [width, height] of [
     [390, 844],
     [320, 568],
