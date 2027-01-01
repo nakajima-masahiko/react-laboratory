@@ -8,18 +8,19 @@ const featured = 'railway-world';
 const galleryIds = new Set([featured, ...recent, ...immersive]);
 const technical = experiments.filter(e => !galleryIds.has(e.id));
 const raw = 'https://raw.githubusercontent.com/nakajima-masahiko/react-laboratory/main/';
+const gallery = import.meta.env.BASE_URL + 'gallery/';
 const visuals: Record<string, { image?: string; symbol: string; color: string }> = {
   'railway-world': { image: raw + 'docs/railway-world/v0.2/screens/final/sea.webp', symbol: '🚆', color: '#315d72' },
-  'western-race': { image: import.meta.env.BASE_URL + 'western-race/title.webp', symbol: '🏇', color: '#99623b' },
-  'real-tennis': { symbol: '🎾', color: '#39745a' },
-  'dog-chase-park': { symbol: '🐕', color: '#59764b' },
+  'western-race': { image: gallery + 'western-race.webp', symbol: '🏇', color: '#99623b' },
+  'real-tennis': { image: gallery + 'real-tennis.webp', symbol: '🎾', color: '#39745a' },
+  'dog-chase-park': { image: gallery + 'dog-chase-park.webp', symbol: '🐕', color: '#59764b' },
   'white-descent': { image: raw + 'artifacts/white-descent-acceptance/pc-summit.jpg', symbol: '⛷', color: '#527a9a' },
   'kart-rush': { image: raw + 'artifacts/demos/2026-10-07/kart-rush.png', symbol: '🏎', color: '#164c70' },
   'sea-turtle': { image: raw + 'artifacts/demos/2026-10-07/sea-turtle.png', symbol: '🐢', color: '#176c76' },
   'aquarium-walk': { image: import.meta.env.BASE_URL + 'aquarium-walk/open-ocean.webp', symbol: '🐋', color: '#17446b' },
-  'skytree-visualizer': { symbol: '🗼', color: '#54627f' },
+  'skytree-visualizer': { image: gallery + 'skytree-visualizer.webp', symbol: '🗼', color: '#54627f' },
   'shiro-yado': { image: raw + 'artifacts/demos/2026-10-07/shiro-yado.png', symbol: '🏨', color: '#82745d' },
-  'aquarium-ux': { symbol: '🐠', color: '#175c72' },
+  'aquarium-ux': { image: gallery + 'aquarium-ux.webp', symbol: '🐠', color: '#175c72' },
 };
 
 function Work({ id, hero = false }: { id: string; hero?: boolean }) {
