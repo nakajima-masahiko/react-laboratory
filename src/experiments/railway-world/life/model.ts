@@ -138,8 +138,12 @@ export function population(data: District) {
   });
 }
 export type Flow = ReturnType<typeof population>[number];
-export function direction(flow: Flow, m: number) {
-  return flow.sign * ((flow.purpose === 'work' || flow.purpose === 'school') && m >= 810 ? -1 : 1);
+// Turn over the outbound cohort gradually between noon and 15:00.
+export function returning(minute: number, seed: number) {
+  return minute >= 720 + ((seed * 71) % 181);
+}
+export function direction(flow: Flow, m: number, seed = 0) {
+  return flow.sign * ((flow.purpose === 'work' || flow.purpose === 'school') && returning(m, seed) ? -1 : 1);
 }
 export function position(flow: Flow, i: number, t: number, dir: number) {
   const { path } = flow,

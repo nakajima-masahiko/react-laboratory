@@ -59,6 +59,8 @@ test('朝夕は同じ道を逆方向、学校・漁港・商店のピークと�
     assert.equal(direction(f, 420), -direction(f, 1065));
     assert.equal(direction(f, 420), ['home', 'estate'].includes(id) ? -1 : 1);
   }
+  const office = get('office');
+  assert.equal(new Set(office.agents.map((a) => direction(office, 810, a.seed))).size, 2);
   assert.equal(activity('school', 1260), 0);
   assert.ok(activity('fish', 300) > activity('fish', 720));
   assert.ok(activity('retail', 1065) > activity('retail', 420));

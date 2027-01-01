@@ -2,7 +2,7 @@ import { traffic, streets } from '../traffic';
 import { places } from './places';
 import * as T from 'three';
 import { studio, type Role, type Action } from './character';
-import { intensity, population, activity, direction, position, sample } from './model';
+import { intensity, population, returning, activity, direction, position, sample } from './model';
 import type { District } from '../world/grade';
 export function residents(data: District) {
   return { data, roads: streets(data), locals: places(data), flows: population(data) };
@@ -75,7 +75,7 @@ export function living(world: T.Scene) {
           continue;
         const m = t - changed < (a.seed % 47) / 14 ? old : minute;
         if (factor * activity(a.purpose, m) <= a.threshold) continue;
-        const back = a.purpose === 'work' && (data.id === 4) !== m >= 810;
+        const back = a.purpose === 'work' && (data.id === 4) !== returning(m, a.seed);
         const s = a.span ? (a.speed * t + (a.span * ((a.seed * 11) % 97)) / 97) % a.span : 0;
         const d = back ? a.span - s : s;
         const x = a.x + Math.cos(a.yaw) * d,
@@ -89,7 +89,7 @@ export function living(world: T.Scene) {
         for (const [i, a] of flow.agents.entries()) {
           const m = t >= changed && t - changed < (a.seed % 47) / 14 ? old : minute;
           if (factor * activity(a.purpose, m) <= a.threshold) continue;
-          const p = position(flow, i, t, direction(flow, m));
+          const p = position(flow, i, t, direction(flow, m, a.seed));
           if (Math.abs(p.z - camera.position.z) > 290 || Math.abs(p.x - camera.position.x) > 290) continue;
           const cell = Math.round(p.x) * 10000 + Math.round(p.z);
           const other = occupied.get(cell);
