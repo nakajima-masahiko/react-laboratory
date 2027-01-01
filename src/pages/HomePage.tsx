@@ -3,7 +3,7 @@ import { experiments } from '../experiments/registry';
 import './HomePage.css';
 
 const recent = ['western-race', 'real-tennis', 'dog-chase-park', 'white-descent', 'kart-rush'];
-const immersive = ['sea-turtle', 'aquarium-walk', 'skytree-visualizer', 'shiro-yado', 'aquarium-ux'];
+const immersive = ['sea-turtle', 'aquarium-walk', 'skytree-visualizer', 'shiro-yado', 'aquarium-ux', 'pterosaur-launch'];
 const featured = 'railway-world';
 const galleryIds = new Set([featured, ...recent, ...immersive]);
 const technical = experiments.filter(e => !galleryIds.has(e.id));
@@ -21,6 +21,7 @@ const visuals: Record<string, { image?: string; symbol: string; color: string }>
   'skytree-visualizer': { image: gallery + 'skytree-visualizer.webp', symbol: '🗼', color: '#54627f' },
   'shiro-yado': { image: raw + 'artifacts/demos/2026-10-07/shiro-yado.png', symbol: '🏨', color: '#82745d' },
   'aquarium-ux': { image: gallery + 'aquarium-ux.webp', symbol: '🐠', color: '#175c72' },
+  'pterosaur-launch': { image: gallery + 'pterosaur-launch.webp', symbol: '🦴', color: '#a8794f' },
 };
 
 function Work({ id, hero = false }: { id: string; hero?: boolean }) {

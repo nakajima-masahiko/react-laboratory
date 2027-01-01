@@ -82,6 +82,13 @@ export const experiments: ExperimentEntry[] = [
     component: lazy(() => import('./aquarium-ux')),
   },
   {
+    id: 'pterosaur-launch',
+    title: '翼竜の離陸 — 四肢跳躍の3D再現',
+    description:
+      '翼幅約5mの翼竜アンハングエラが、四肢で跳んで飛び立つ動きを論文と標本の寸法から再現。スロー再生、視点の回転、骨格の透視に対応し、根拠と仮定を分けて示す',
+    component: lazy(() => import('./pterosaur-launch')),
+  },
+  {
     id: 'counter',
     title: 'カウンター',
     description: 'useStateの基本的な使い方を確認するシンプルなカウンター',

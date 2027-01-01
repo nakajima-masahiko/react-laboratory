@@ -20,6 +20,7 @@ React のさまざまなパターンやライブラリを試す実験場です�
 | **Timer Progress Toast** | Radix UI Progress でプログレスバー付きタイマーを表示し、終了を Toast で通知する実験 |
 | **Toast Notifications** | 登録フォームの成功・入力エラー・通信エラーに加え、お知らせや警告など代表的なトースト通知を試す実験 |
 | **SMA WASM Benchmark** | JavaScript 版と Rust/WASM 版の計算速度比較。単一 SMA に加え、SMA / EMA / RSI / Bollinger Bands / 移動最小最大の 13 系列を 1 回の WASM 呼び出しでまとめて計算するマルチインジケータベンチも内蔵 |
+| **[翼竜の離陸 — 四肢跳躍の3D再現](src/experiments/pterosaur-launch/README.md)** | 翼幅約5mの翼竜が四肢で跳んで飛び立つ動きを、論文と標本の寸法から再現。ライブラリなしの WebGL2 で描画し、スロー再生・視点の回転・骨格の透視に対応 |
 
 ## 技術スタック
 
