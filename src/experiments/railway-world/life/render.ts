@@ -2,7 +2,7 @@ import { traffic, streets } from '../traffic';
 import { places } from './places';
 import * as T from 'three';
 import { studio, type Role, type Action } from './character';
-import { population, activity, direction, position, sample } from './model';
+import { intensity, population, activity, direction, position, sample } from './model';
 import type { District } from '../world/grade';
 export function residents(data: District) {
   return { data, roads: streets(data), locals: places(data), flows: population(data) };
@@ -24,7 +24,10 @@ export function living(world: T.Scene) {
     minute: number,
     night: number,
     playing: boolean,
+    setting: number,
+    quality: number,
   ) {
+    const factor = intensity(setting, quality);
     const start = performance.now();
     if (!playing || last < 0 || changed > t) {
       old = minute;
@@ -56,12 +59,22 @@ export function living(world: T.Scene) {
       rig.place(x, y, z, yaw, size);
       rig.person(role, seed, action, distance / size, t, range < 34 ? 0 : range < 82 ? 1 : 2, floor);
     }
+    if (!factor) {
+      rig.end();
+      metrics.lifeMs = 0;
+      return;
+    }
     const occupied = new Map<number, number[]>();
     for (const { flows, locals, data, roads } of regions) {
-      drive(data, roads, camera, frustum, density, t, minute, night, person, metrics);
+      drive(data, roads, camera, frustum, density, t, minute, night, person, metrics, factor);
       for (const a of locals) {
+        if (
+          Math.abs(a.x - camera.position.x) > 300 + a.span ||
+          Math.abs(a.z - camera.position.z) > 300 + a.span
+        )
+          continue;
         const m = t - changed < (a.seed % 47) / 14 ? old : minute;
-        if (activity(a.purpose, m) <= a.threshold) continue;
+        if (factor * activity(a.purpose, m) <= a.threshold) continue;
         const back = a.purpose === 'work' && (data.id === 4) !== m >= 810;
         const s = a.span ? (a.speed * t + (a.span * ((a.seed * 11) % 97)) / 97) % a.span : 0;
         const d = back ? a.span - s : s;
@@ -72,9 +85,10 @@ export function living(world: T.Scene) {
           person(x + 0.61, a.y, z, a.yaw, 'child', a.seed + 7, 'walk', s, 0.71);
       }
       for (const flow of flows) {
+        if (Math.abs(camera.position.x - data.station[0]) > 1060 || camera.position.z > 255) continue;
         for (const [i, a] of flow.agents.entries()) {
           const m = t >= changed && t - changed < (a.seed % 47) / 14 ? old : minute;
-          if (activity(a.purpose, m) <= a.threshold) continue;
+          if (factor * activity(a.purpose, m) <= a.threshold) continue;
           const p = position(flow, i, t, direction(flow, m));
           if (Math.abs(p.z - camera.position.z) > 290 || Math.abs(p.x - camera.position.x) > 290) continue;
           const cell = Math.round(p.x) * 10000 + Math.round(p.z);

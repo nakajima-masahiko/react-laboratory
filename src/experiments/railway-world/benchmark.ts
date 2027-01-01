@@ -77,6 +77,12 @@ export function serialize(report: Report) {
     'textures',
     'programs',
     'gpuMs',
+    'people',
+    'updated',
+    'cars',
+    'bicycles',
+    'lifeMs',
+    'districtMs',
   ] as const;
   const quote = (s: string) => '"' + s.replaceAll('"', '""') + '"';
   return [
@@ -137,7 +143,7 @@ export function benchmark(
 ) {
   const report: Report = {
     ...device(),
-    version: '0.6.3',
+    version: '0.6.4',
     city,
     periods,
     resized: false,
@@ -234,7 +240,17 @@ export function benchmark(
         return;
       }
     }
-    scene.draw(run, start + Math.max(0, elapsed) / 1000, stationId, mode, 0, true, true, minute);
+    scene.draw(
+      run,
+      start + Math.max(0, elapsed) / 1000,
+      stationId,
+      mode,
+      0,
+      true,
+      true,
+      minute,
+      Math.max(0, elapsed) / 1000,
+    );
     const current = snapshot(scene);
     if (history.at(-1)?.effective !== current.effective || history.at(-1)?.resolution !== current.resolution)
       history.push({

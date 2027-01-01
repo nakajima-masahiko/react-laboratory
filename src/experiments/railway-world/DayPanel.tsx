@@ -32,6 +32,8 @@ export function SkyLabel({ minute }: { minute: number }) {
   );
 }
 type Props = {
+  crowd: number;
+  setCrowd: (n: number) => void;
   minute: number;
   speed: number;
   running: boolean;
@@ -43,6 +45,8 @@ type Props = {
   hide: () => void;
 };
 export function DayPanel({
+  crowd,
+  setCrowd,
   minute,
   speed,
   running,
@@ -97,6 +101,16 @@ export function DayPanel({
           ))}
         </select>
         <button onClick={hide}>映像のみ</button>
+      </div>
+      <div>
+        <label htmlFor="rw-crowd">街の人と交通</label>
+        <select id="rw-crowd" value={crowd} onChange={(e) => setCrowd(+e.target.value)}>
+          {['自動', '非表示', '少ない', '標準', '多い'].map((name, i) => (
+            <option key={name} value={i - 1}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
     </section>
   );

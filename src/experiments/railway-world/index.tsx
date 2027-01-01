@@ -35,6 +35,7 @@ export default function Railway() {
   const [monitor, setMonitor] = useState(() =>
     [location.search, location.hash.split('?')[1]].some((s) => new URLSearchParams(s).get('perf') === '1'),
   );
+  const [crowd, setCrowd] = useState(-1);
   const streetTime = useRef(0);
   const skyTime = useRef(420);
   const [minute, showMinute] = useState(420);
@@ -174,6 +175,7 @@ export default function Railway() {
           false,
           skyTime.current,
           streetTime.current,
+          crowd,
         );
       if ((playing && tab !== 2) || (!tab && running)) id = requestAnimationFrame(draw);
     }
@@ -190,7 +192,7 @@ export default function Railway() {
       surface?.removeEventListener('districtready', refresh);
       window.removeEventListener('resize', refresh);
     };
-  }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
+  }, [crowd, quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
     sound.seek();
     play(false);
@@ -206,6 +208,7 @@ export default function Railway() {
         false,
         skyTime.current,
         streetTime.current,
+        crowd,
       );
   }
   function setMinute(m: number) {
@@ -213,7 +216,18 @@ export default function Railway() {
     skyTime.current = m;
     showMinute(m);
     if (!playing)
-      view.current?.draw(run, cursor.current, station, mode, selected, false, false, m, streetTime.current);
+      view.current?.draw(
+        run,
+        cursor.current,
+        station,
+        mode,
+        selected,
+        false,
+        false,
+        m,
+        streetTime.current,
+        crowd,
+      );
   }
   return (
     <main className={job ? 'railway rw-testing' : hidden ? 'railway rw-film' : 'railway'}>
@@ -321,6 +335,8 @@ export default function Railway() {
       )}
       {panel && !tab && !job && !hidden && (
         <DayPanel
+          crowd={crowd}
+          setCrowd={setCrowd}
           minute={minute}
           operation={clock(time)}
           running={running}

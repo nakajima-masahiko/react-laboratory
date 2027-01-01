@@ -22,6 +22,9 @@ export function activity(p: Purpose, min: number) {
 }
 export const advance = (t: number, delta: number, playing: boolean, running: boolean, tab: number) =>
   !tab && (playing || running) ? t + Math.max(0, delta) : t;
+export function intensity(setting: number, quality: number) {
+  return setting < 0 ? (quality === 0 ? 0.88 : 1) : ([0, 0.53, 1, 1.36][setting] ?? 1);
+}
 type Edge = District['streets'][number];
 export function route(edges: Edge[]) {
   let total = 0;
@@ -95,6 +98,8 @@ export function population(data: District) {
       return {
         id: id + '-' + i,
         district: data.id,
+        origin: path.legs[0].a,
+        destination: path.legs.at(-1)!.b,
         facility: id === 'return' ? 'home' : id,
         role,
         seed,

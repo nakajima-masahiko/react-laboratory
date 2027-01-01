@@ -485,8 +485,10 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     factor = 1;
   let observer: ((now: number) => void) | null = null;
   const life = living(world);
+  let districtMs = 0;
   const regions = stream(
     (data) => {
+      const begin = performance.now();
       const group = new T.Group(),
         blocks = batch(),
         trees = grove(wind, quality);
@@ -497,7 +499,16 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       world.add(group);
       light.attach(group);
       lastShadow = -Infinity;
-      return { ...residents(data), group, panels, slope, trees, select: spatial(buildings, false, true) };
+      const region = {
+        ...residents(data),
+        group,
+        panels,
+        slope,
+        trees,
+        select: spatial(buildings, false, true),
+      };
+      districtMs = performance.now() - begin;
+      return region;
     },
     ({ group }) => {
       world.remove(group);
@@ -515,6 +526,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     measure = false,
     minute = 420,
     seconds = time,
+    crowd = -1,
   ) {
     const started = performance.now();
     const view = mode + '/' + station + '/' + train;
@@ -659,7 +671,18 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
-    life.update(regions.active.values(), camera, frustum, density, seconds, minute, night, playing);
+    life.update(
+      regions.active.values(),
+      camera,
+      frustum,
+      density,
+      seconds,
+      minute,
+      night,
+      playing,
+      crowd,
+      quality,
+    );
     for (const { panels, slope, select, trees } of regions.active.values()) {
       panels.visible = !!vista || mode === 3;
       slope.geometry.setDrawRange(vista ? 0 : slope.userData.slopeStart, Infinity);
@@ -692,6 +715,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     info() {
       return {
         ...life.metrics,
+        districtMs,
         lighting: {
           night: dawn.u.night.value,
           beams: light.count(),

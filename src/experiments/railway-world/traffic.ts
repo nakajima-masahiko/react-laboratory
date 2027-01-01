@@ -47,9 +47,10 @@ export function traffic(rig: Studio) {
     night: number,
     person: Person,
     metrics: { cars: number; bicycles: number },
+    factor: number,
   ) {
     const focus = camera.position.x,
-      amount = activity('traffic', minute);
+      amount = factor * activity('traffic', minute);
     function vehicle(
       x: number,
       y: number,
