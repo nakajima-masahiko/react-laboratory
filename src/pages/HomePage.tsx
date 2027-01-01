@@ -10,7 +10,7 @@ const technical = experiments.filter(e => !galleryIds.has(e.id));
 const raw = 'https://raw.githubusercontent.com/nakajima-masahiko/react-laboratory/main/';
 const visuals: Record<string, { image?: string; symbol: string; color: string }> = {
   'railway-world': { image: raw + 'docs/railway-world/v0.2/screens/final/sea.webp', symbol: '🚆', color: '#315d72' },
-  'western-race': { symbol: '🏇', color: '#99623b' },
+  'western-race': { image: import.meta.env.BASE_URL + 'western-race/title.webp', symbol: '🏇', color: '#99623b' },
   'real-tennis': { symbol: '🎾', color: '#39745a' },
   'dog-chase-park': { symbol: '🐕', color: '#59764b' },
   'white-descent': { image: raw + 'artifacts/white-descent-acceptance/pc-summit.jpg', symbol: '⛷', color: '#527a9a' },
