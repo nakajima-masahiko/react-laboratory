@@ -1,9 +1,10 @@
+import { places } from './places';
 import * as T from 'three';
 import { studio, type Role, type Action } from './character';
 import { population, activity, direction, position, sample } from './model';
 import type { District } from '../world/grade';
 export function residents(data: District) {
-  return { data, flows: population(data) };
+  return { data, locals: places(data), flows: population(data) };
 }
 export function living(world: T.Scene) {
   const rig = studio(world),
@@ -49,13 +50,38 @@ export function living(world: T.Scene) {
       rig.place(x, y, z, yaw, size);
       rig.person(role, seed, action, distance / size, t, range < 34 ? 0 : range < 82 ? 1 : 2, floor);
     }
-    for (const { flows } of regions) {
+    const occupied = new Map<number, number[]>();
+    for (const { flows, locals, data } of regions) {
+      for (const a of locals) {
+        const m = t - changed < (a.seed % 47) / 14 ? old : minute;
+        if (activity(a.purpose, m) <= a.threshold) continue;
+        const back = a.purpose === 'work' && (data.id === 4) !== m >= 810;
+        const s = a.span ? (a.speed * t + (a.span * ((a.seed * 11) % 97)) / 97) % a.span : 0;
+        const d = back ? a.span - s : s;
+        const x = a.x + Math.cos(a.yaw) * d,
+          z = a.z - Math.sin(a.yaw) * d;
+        person(x, a.y, z, a.yaw + (back ? Math.PI : 0), a.role, a.seed, a.action, s);
+        if (a.role === 'parent' && a.span)
+          person(x + 0.61, a.y, z, a.yaw, 'child', a.seed + 7, 'walk', s, 0.71);
+      }
       for (const flow of flows) {
-        if (flow.id !== 'school') continue;
         for (const [i, a] of flow.agents.entries()) {
           const m = t >= changed && t - changed < (a.seed % 47) / 14 ? old : minute;
           if (activity(a.purpose, m) <= a.threshold) continue;
           const p = position(flow, i, t, direction(flow, m));
+          if (Math.abs(p.z - camera.position.z) > 290 || Math.abs(p.x - camera.position.x) > 290) continue;
+          const cell = Math.round(p.x) * 10000 + Math.round(p.z);
+          const other = occupied.get(cell);
+          if (other && Math.hypot(other[0] - p.x, other[1] - p.z) < 0.72) {
+            const q = sample(flow.path, p.d, -p.lane);
+            p.x = q.x;
+            p.z = q.z;
+          }
+          occupied.set(cell, [p.x, p.z]);
+          if (flow.id === 'school' && i % 3 === 0) {
+            const q = sample(flow.path, p.d, -p.lane);
+            person(q.x, q.y, q.z, p.yaw, a.role, a.seed + 22, p.action, p.distance, 0.94);
+          }
           person(
             p.x,
             p.y,

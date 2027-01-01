@@ -351,6 +351,7 @@ export function neighbourhood(district: District, box: Box, plant: Plant, kit: K
     for (let x = 10005; x <= 10380; x += 5) box(x, -3.65, coast(x) + 21, 5.2, 1.21, 16, 0xe0c588);
   if (district.id === 2 || district.id === 5) docks(box, district.id === 5);
   streets(box, plant, district, openGround);
+  if (district.id === 3) box(5657, -2.32, -49, 6, 0.38, 37, 0xb3a488);
   for (
     let x = district.station[0] - district.radius + 20;
     x < district.station[0] + district.radius - 10;
