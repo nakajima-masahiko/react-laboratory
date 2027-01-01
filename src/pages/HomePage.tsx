@@ -14,7 +14,7 @@ const visuals: Record<string, { image?: string; symbol: string; color: string }>
   'western-race': { image: gallery + 'western-race.webp', symbol: '🏇', color: '#99623b' },
   'real-tennis': { image: gallery + 'real-tennis.webp', symbol: '🎾', color: '#39745a' },
   'dog-chase-park': { image: gallery + 'dog-chase-park.webp', symbol: '🐕', color: '#59764b' },
-  'white-descent': { image: raw + 'artifacts/white-descent-acceptance/pc-summit.jpg', symbol: '⛷', color: '#527a9a' },
+  'white-descent': { image: gallery + 'white-descent.webp', symbol: '⛷', color: '#527a9a' },
   'kart-rush': { image: raw + 'artifacts/demos/2026-10-07/kart-rush.png', symbol: '🏎', color: '#164c70' },
   'sea-turtle': { image: raw + 'artifacts/demos/2026-10-07/sea-turtle.png', symbol: '🐢', color: '#176c76' },
   'aquarium-walk': { image: import.meta.env.BASE_URL + 'aquarium-walk/open-ocean.webp', symbol: '🐋', color: '#17446b' },
