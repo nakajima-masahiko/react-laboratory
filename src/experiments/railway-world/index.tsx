@@ -326,10 +326,10 @@ export default function Railway() {
             </div>
           </div>
           {unsupported && <p>3D表示には WebGL 2 が必要です。指令・比較は利用できます。</p>}
-          {!follows && station === 2 && (
+          {!follows && (
             <div className="rw-town">
               <select
-                aria-label="汐見の街並み"
+                aria-label={stations[station]+"の街並み"}
                 value={mode >= 7 ? mode : ''}
                 onChange={(e) => {
                   resetSound();
@@ -337,13 +337,13 @@ export default function Railway() {
                 }}
               >
                 <option value="">街並み</option>
-                {vistas.map((v, i) => (
-                  <option key={v.name} value={i + 7}>
+                {vistas.filter(v=>v.station===station).map((v) => (
+                  <option key={v.name} value={v.id}>
                     {v.name}
                   </option>
                 ))}
               </select>
-              {mode < 7 && (
+              {station===2 && mode < 7 && (
                 <div className="rw-signal">
                   {run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線
                 </div>

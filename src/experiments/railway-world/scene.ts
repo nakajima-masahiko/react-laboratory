@@ -493,7 +493,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const { x, z } = cameraPose(camera, run, time, station, mode, train);
     shiomi.group.visible = Math.abs(x - 4000) < 470;
     const base = Math.floor(x / 200) * 200;
-    const vista = vistas[mode - 7];
+    const vista = vistas.find(v=>v.id===mode);
     regions.update(nearby(x,!!vista))
     const range = vista ? 800 : quality < 2 ? 200 : 400;
     for (const [k, m] of tiles)

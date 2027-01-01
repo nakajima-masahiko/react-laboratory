@@ -1,3 +1,4 @@
+import {landmarks} from './landmarks';
 import * as T from 'three';
 import { type District, ground, foundation, clearance } from './world/grade.ts';
 import { ports, harbour } from './world/harbour.ts';
@@ -108,7 +109,7 @@ export function neighbourhood(district:District,box: Box, plant: Plant, kit: Kit
     const variant=b.id%7;const facade = [0xe2d5bf, 0xbfc7c7, 0xece7d6, 0xc9b7a7, 0xf1dfcb][Math.floor(b.id/7)%5];
     const roof = [0x505660, 0x7f594d, 0x486273, 0x71706a, 0x475259][b.id%5];
     part(0, (bottom - top) / 2, 0, w + 0.6, top - bottom, h + 0.6, stone);
-    part(0, H / 2, 0, w, H, h, owner ? 0xe0dbc9 : facade);
+    part(0,H/2,0,w,H,h,owner==='shrine'?0x653e30:owner==='arcade'?facade:owner?0xe0dbc9:facade);
     const office=b.role==='業務', apartment=b.role==='住棟';
     if (!owner && b.role==='住宅' && variant===3){
       part(0,H+.81,0,w+.5,.34,h+.55,roof,Math.atan2(1.6,w))
@@ -125,6 +126,7 @@ export function neighbourhood(district:District,box: Box, plant: Plant, kit: Kit
           part(0, H + i * 0.32, side * h * 0.5, w * (1 - i * 0.25), 0.39, 0.25, facade);
     } else part(0, H, 0, w + 1, 0.48, h + 1, owner ? 0x70808a : roof);
     const floors = schoolhouse ? 4 : market||b.role==='倉庫' ? 1 : Math.max(1,Math.round(H/3.6));
+    if(office){for(let j=0;j<floors;j++)for(const k of [-1,1])part(0,H*(j+.56)/floors,k*(h*.5+.01),w+.2,H*.78/floors,.13,[0x3f6579,0x59808e,0x537089][variant%3]);for(let i=-4;i<=4;i++)part(i*w*.115,H*.5,h*.5+.3,.43,H,.48,white)}
     if(office||apartment||H>=16){
       part(-w*.23,H+1.5,0,w*.23,3,h*.36,stone)
       for(let k=0;k<4;k++)part(w*.19+k*2,H+.7,0,1.7,1.4,2.8,white)
@@ -228,8 +230,9 @@ export function neighbourhood(district:District,box: Box, plant: Plant, kit: Kit
       sign(x, top + 4, z + h / 2 + 0.2, 4, 1.2, ['浜食堂', '寿し', '干物'][Math.round(x) % 3]);
     }
   }
+  landmarks(district,box,plant,sign)
   for (const plot of district.plots) {
-    if (plot.id === 'school') continue;
+    if (district.id!==2||plot.id === 'school') continue;
     const [x, z] = plot.entry;
     const height = ground(x, z);
     const width = plot.w * 0.76;

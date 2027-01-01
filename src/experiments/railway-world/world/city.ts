@@ -173,7 +173,7 @@ function site(
   week: string,
   users: string,
   description: string,
-  model: Model = '将来実装',
+  model: Model = '実装済み',
 ): Facility {
   const x = station * 2000 + 280 * column + 140,
     z = -200 - 240 * row;
