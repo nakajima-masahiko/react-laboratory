@@ -54,13 +54,47 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
         const tint = [0x32635c, 0x743e38, 0xbd7345, 0x314b66][i % 4];
         part(u, 2, d + 0.2, 13, 4, 0.36, 0x624639);
         for (let j = -3; j <= 3; j++) {
-          part(u + j * 1.69, 1.6, d + 0.42, 1.52, 2.85, 0.15, j === -2 ? 0x363331 : 0x4a5d5a);
+          part(u + j * 1.69, 1.6, d + 0.42, 1.52, 2.85, 0.15, j === -2 ? 0x363331 : 0x975e36);
           part(u + j * 1.69, 2.86, d + 2, 1.68, 0.51, 0.1, i % 2 || j % 2 ? tint : ivory);
         }
         part(u, 3.31, d + 1.1, 13.8, 0.42, 2, tint);
         sign(x + u, y + 4.25, z + d + 0.26, 6.4, 1.43, names[i]);
         for (let k = 0; k < 3; k++)
           part(u + 2 + k * 1.21, 0.55, d + 1.4, 1.15, 1, 0.91, k === 0 ? tint : 0xba9460);
+        // Produce, wrapped sweets, loaves, and a café with a counter.
+        const stock = [
+          [0x86ac37, 0xdf633a, 0xf8aa3b],
+          [0xe6b3ae, 0xf0e5b8, 0x995356],
+          [0xd08941, 0xf7cf83, 0xa25c2f],
+          [ivory, 0x7a4927, 0xa5c4c6],
+        ][i % 4];
+        for (let k = 0; k < 3; k++) {
+          const shelf = u + 2 + k * 1.21;
+          part(shelf, 1.04, d + 1.4, 1.18, 0.13, 0.94, 0x91633e);
+          for (let l = 0; l < 4; l++)
+            part(
+              shelf + (l - 1.5) * 0.26,
+              1.21,
+              d + 1.53,
+              0.21,
+              i % 4 === 3 ? 0.33 : 0.21,
+              i % 4 === 2 ? 0.51 : 0.29,
+              stock[k],
+              l * 0.14,
+            );
+          part(shelf, 1.08, d + 1.91, 0.34, 0.22, 0.03, ivory);
+          part(u - 4.18 + 1.04 * k, 2.23, d + 0.84, 1, 0.74, 0.08, tint);
+          part(u - 4.18 + 1.04 * k, 2.28, d + 0.89, 0.18, 0.41, 0.04, ivory);
+          part(u + 1.7 * k, 1.88, d + 0.55, 1.66, 0.07, 0.16, 0x7e5238);
+        }
+        for (let j = -3; j <= 3; j++)
+          if (j !== -2)
+            for (let k = 0; k < 3; k++) {
+              part(u + j * 1.69, 1 + k * 0.68, d + 0.6, 1.49, 0.068, 0.23, 0x67412b);
+              for (let a = -1; a <= 1; a++)
+                part(u + j * 1.69 + a * 0.41, 1.15 + k * 0.68, d + 0.63, 0.32, 0.215, 0.18, stock[a + 1]);
+            }
+        part(u, 2.98, d + 1, 10, 0.16, 0.22, ivory);
         if (i % 2) {
           tree(u + 6, 18, 6);
           bench(u + 3, 18);
@@ -134,6 +168,15 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
         for (let j = 0; j < 6; j++) {
           const b = data.houses.filter((b) => b.owner === id)[j];
           sign(b.x + w * 0.13, y + 14, b.z + b.h / 2 + 0.35, 5, 2.9, j + 1 + '号棟');
+        }
+        for (const b of data.houses.filter((b) => b.owner === id)) {
+          for (let j = -2; j <= 2; j++) {
+            const u = b.x - x + 13 * j,
+              d = b.z - z + b.h / 2 + 1;
+            part(u, 5.97, d, 5, 0.05, 0.07, iron);
+            for (let k = -1; k <= 1; k++)
+              part(u + k * 1.18, 5.32, d, 1.04, 1.33, 0.09, [ivory, blue, 0xedc69a][k + 1]);
+          }
         }
         for (let i = -2; i <= 2; i++) bench(8, i * 12);
         part(-10, 1.6, 30, 7, 0.25, 1.6, vermilion, 0, 0.43);

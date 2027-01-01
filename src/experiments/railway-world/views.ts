@@ -221,8 +221,8 @@ export const vistas = [
     station: 0,
     site: '',
     name: '４番のりば',
-    eye: [171.2, 0.18, -214],
-    aim: [173.4, -0.52, -201],
+    eye: [170.92, 0.05, -211],
+    aim: [173.8, -0.39, -203],
     fov: 43,
   },
   { id: 39, station: 0, site: '', name: '出勤の道', eye: [143, 4.6, -623], aim: [140, 3.6, -605], fov: 36 },
@@ -231,8 +231,8 @@ export const vistas = [
     station: 1,
     site: '',
     name: '夕市の店先',
-    eye: [1792, 0.24, -183],
-    aim: [1802, -0.18, -188],
+    eye: [1791, 0.31, -181],
+    aim: [1802, 0.51, -188],
     fov: 48,
   },
   {
@@ -297,6 +297,15 @@ export const vistas = [
     eye: [1800, -0.19, -71],
     aim: [1820, -1, -80],
     fov: 40,
+  },
+  {
+    id: 48,
+    station: 1,
+    site: '',
+    name: '自転車の通り道',
+    eye: [1800, -0.88, -70],
+    aim: [1801, -1.42, -78],
+    fov: 39,
   },
 ].sort((a, b) => a.id - b.id);
 export const siteView: Record<string, number> = Object.fromEntries(

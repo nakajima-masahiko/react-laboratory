@@ -31,6 +31,7 @@ export function illumination(u: ReturnType<typeof daylight>['u']) {
  #ifdef USE_INSTANCING
  rwLocal=instanceMatrix*rwLocal;
  #ifdef USE_INSTANCING_COLOR
+ if(abs(rwLocal.z+190.48)<.1 && abs(instanceMatrix[1].y-2.85)<.01)rwLamp=vec3(.48,.22,.055);
  if(rwNight>0.){
    vec3 center=instanceMatrix[3].xyz;
    vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
@@ -80,6 +81,7 @@ export function illumination(u: ReturnType<typeof daylight>['u']) {
  float street=1.-smoothstep(1.,9.,length(vec3(lampX,p.y+1.8,streetZ)));
  float head=smoothstep(.25,.92,rwNight)*(beam(p,rwBeams[0])+beam(p,rwBeams[1]));
  vec3 glow=vec3(1.,.84,.61)*street*.73+vec3(1.,.91,.73)*light+vec3(1.,.94,.78)*head*1.28;
+ if(abs(p.z+188.)<7. && abs(p.x-1860.)<75.)glow+=vec3(1.,.52,.19)*.41*(1.-smoothstep(1.,7.,abs(p.z+188.)));
  float reflection=pow(max(0.,cos((p.x-3.2)*.698)),8.)*platform;
  outgoingLight+=rwNight*(rwLamp+glow*(diffuseColor.rgb+.012)+reflection*vec3(.14,.1,.06));
  #ifdef STANDARD

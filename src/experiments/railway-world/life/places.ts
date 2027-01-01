@@ -48,6 +48,9 @@ export function places(data: District) {
     }
     const north = Math.PI / 2;
     if (id === 'arcade') {
+      add(-64, 14.67, 0, 'shopper', 'walk', 'retail', 0.12, 119, 1.13, surface + 0.065);
+      add(-60, 13.3, 2.8, 'staff', 'talk', 'retail', 0.1, 0, 0, surface + 0.065);
+      add(-61.1, 13.1, -0.2, 'shopper', 'talk', 'retail', 0.1, 0, 0, surface + 0.065);
       for (let j = 0; j < 9; j++) {
         const u = ((j - 4) * w) / 10;
         add(u + 2, 12, north, 'shopper', 'browse', 'retail', 0.13 + j * 0.055, 0, 0, surface + 0.065);
@@ -123,11 +126,11 @@ export function places(data: District) {
       const sea = id === 'marina';
       for (let i = 0; i < 4; i++) {
         add(
-          pier + 2.76,
-          133 - z - i * 1.3,
-          -0.42,
-          sea ? 'tourist' : 'fisher',
-          sea ? (i === 2 ? 'photo' : 'sea') : 'wait',
+          pier + [2.86, 2.44, 1.19, 3.09][i],
+          134 - z - [0, 1.14, 3.82, 6.22][i],
+          sea ? [-0.32, -0.55, -0.64, -0.1][i] : [1.15, 0.36, -0.18, -2.2][i],
+          sea ? (i === 1 ? 'staff' : 'tourist') : i === 2 ? 'delivery' : 'fisher',
+          sea ? (i === 2 ? 'photo' : 'sea') : i === 2 ? 'carry' : 'wait',
           sea ? 'park' : 'fish',
           0.09 + i * 0.19,
           0,

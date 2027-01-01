@@ -88,9 +88,11 @@ export function studio(world: T.Scene) {
       hair = seed % 4 ? ink : 0x58372b;
     const shirt =
       role === 'student'
-        ? 0xeaf0f4
+        ? seed % 4
+          ? 0xeaf0f4
+          : 0x34435b
         : role === 'suit'
-          ? 0x2c374b
+          ? [0x2c374b, 0x38373a, 0x273951][seed % 3]
           : role === 'fisher'
             ? 0x316989
             : role === 'delivery'
@@ -127,6 +129,8 @@ export function studio(world: T.Scene) {
       soft,
     );
     if (!lod) {
+      if (seed % 3 === 1) add(lean - 0.105, hip + 0.68, 0, 0.116, 0.216, 0.219, hair, 0, soft);
+      for (const k of [-1, 1]) add(lean + 0.101, hip + 0.697, 0.047 * k, 0.018, 0.018, 0.018, dark, 0, soft);
       add(lean, hip + 0.54, 0, 0.113, 0.16, 0.118, skin, 0, joint);
       if (['runner', 'child', 'fisher', 'delivery', 'tourist'].includes(role))
         add(lean + 0.055, hip + 0.777, 0, 0.342, 0.058, 0.251, role === 'child' ? 0xffbc25 : shirt, 0, soft);

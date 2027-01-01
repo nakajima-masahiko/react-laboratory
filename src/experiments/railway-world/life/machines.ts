@@ -47,14 +47,14 @@ export function motor(
     h = bus ? 3.14 : truck ? 2.35 : van ? 2.04 : kei ? 1.69 : 1.5;
   add(0, 0.02, 0, l * 1.36, 1, w * 1.48, 0, 0, shadow);
   const cab = truck ? 1.89 : bus ? 0 : -0.09,
-    r = truck ? 1.92 : bus ? l : van || kei ? l * 0.86 : l * 0.63;
+    r = truck ? 1.92 : bus ? l - 0.06 : van || kei ? l * 0.86 : l * 0.63;
   add(0, 0.66, 0, l, 0.83, w, body);
   add(cab, (h + 1) / 2, 0, r, h - 1, w - 0.08, glass);
   add(cab, h, 0, r - 0.11, 0.13, w, body);
   if (truck) add(-1.06, 1.75, 0, 3.65, 2.11, 1.94, white);
   if (bus) {
-    add(0, 1.34, 0, l, 1.04, w, body);
-    add(0, 1.23, 0, l + 0.01, 0.37, w + 0.03, 0x168783);
+    add(0, 1.34, 0, l + 0.025, 1.04, w, body);
+    add(0, 1.23, 0, l + 0.056, 0.37, w + 0.03, 0x168783);
     for (let i = -4; i <= 4; i++) add(i, 2.35, 0, 0.083, 1.36, w, body);
     add(3.61, 1.57, -1.25, 1.14, 2.52, 0.07, 0x191f2a);
     for (const k of [-1, 1]) {
@@ -89,14 +89,28 @@ export function motor(
       brake || night > 0.34 ? lamp : undefined,
     );
     if (!near) continue;
+    if (bus) {
+      add(k * 5.04, 2.855, 0, 0.06, 0.32, 2.17, 0x212434);
+      add(k * 5.08, 2.855, 0, 0.05, 0.085, 1.29, 0xffbd52, 0, lamp);
+    }
     add(cab, h * 0.68, k * w * 0.49, 0.12, h * 0.56, 0.08, body);
     add(cab + r * 0.38, h * 0.78, k * (w * 0.5 + 0.08), 0.2, 0.15, 0.23, rubber);
     add(k * l * 0.5, 0.42, 0, 0.15, 0.16, w, rubber);
     for (const side of [-1, 1]) {
       const radius = bus ? 0.49 : 0.341;
-      add(l * 0.317 * k, radius, side * w * 0.475, radius * 2, radius * 2, 0.283, rubber, 0, rig.soft);
       add(
-        l * 0.317 * k,
+        l * (bus ? 0.277 : 0.317) * k,
+        radius,
+        side * w * 0.475,
+        radius * 2,
+        radius * 2,
+        0.283,
+        rubber,
+        0,
+        rig.soft,
+      );
+      add(
+        l * (bus ? 0.277 : 0.317) * k,
         radius,
         side * (w * 0.475 + 0.124),
         radius * 1.12,
