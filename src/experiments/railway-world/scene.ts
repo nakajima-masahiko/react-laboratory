@@ -1,6 +1,6 @@
-import {stream,nearby} from './streaming';
+import { stream, nearby } from './streaming';
 import { grove, specimen } from './vegetation';
-import { neighbourhood, hillside, railwaySlopeStart } from './neighbourhood';
+import { neighbourhood, hillside } from './neighbourhood';
 import { vistas } from './views';
 import { illumination } from './illumination';
 import { spatial } from './spatial';
@@ -85,7 +85,7 @@ function terrain(
     }
     const river = x > 5400 && x < 5650;
     if (!river) {
-      box(x, -5.8, z - 285, 6, 7, 605, 0x93a477);
+      box(x, -5.8, z / 2 - 8, 6, 7, z + 51, 0x93a477);
       box(x, -3.6, z + 17, 6, 3.8, 1.5, 0x84796e);
     }
     if (district) {
@@ -164,7 +164,6 @@ function terrain(
       const spread = (x >= 3775 && x <= 4175) || x <= 75;
       box(x, 7.46, z - (spread ? 4.6 : 0), 0.18, 0.14, spread ? 21 : 12, metal);
       if (district) town(box, x, z);
-
     }
     if (district) {
       box(x, 0.08, z + 5.22, 5.03, 0.36, 0.34, 0xb6afa4, ang);
@@ -270,12 +269,20 @@ function terrain(
       for (const d of [-1, 1]) {
         const a = z + d * 7.5;
         if (x === 0 && d < 0) {
+          box(-46, 6.25, -6.3, 70, 0.39, 2.85, 0x315271);
+          for (const u of [-78, -60, -40, -20]) box(u, 3.6, -7.14, 0.19, 5, 0.21, metal);
           box(-36, 2.55, -6, 0.12, 3.1, 0.12, metal);
           box(x - 44, 0.35, -6, 88, 1.35, 2.7, 0xafa99f);
           continue;
         }
         const center = x + 36 * d;
         if (x !== 4000) {
+          const fascia = [0x315271, 0x99473c, 0x267d72, 0x407494, 0x537153, 0x1b8087][x / 2000];
+          const canopy = x === 0 || x === 6000 ? 71 : x === 2000 ? 33 : 52;
+          box(center, 6.16, a, canopy, 0.24, 4.44, ivory);
+          for (const side of [-1, 1]) box(center, 6.16, a + side * 2.2, canopy, 0.36, 0.12, fascia);
+          for (const k of [-1, 1]) box(center + k * canopy * 0.43, 3.6, a, 0.18, 5, 0.18, fascia);
+
           for (let n = -55; n <= 55; n += 2) box(center + n, 1.031, a, 0.017, 0.01, 5.2, metal);
           for (let n = -25; n <= 50; n += 25) {
             box(center + n, 3.4, a, 0.12, 4.8, 0.12, metal);
@@ -437,7 +444,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     m.traverse((o) => {
       if (o instanceof T.Mesh) {
         if (o instanceof T.InstancedMesh) o.dispose();
-        if(o.material !== surface?.gravel)o.material.map?.dispose();
+        if (o.material !== surface?.gravel) o.material.map?.dispose();
         o.geometry.dispose();
         if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
       }
@@ -454,16 +461,26 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let lastView = '',
     factor = 1;
   let observer: ((now: number) => void) | null = null;
-  const regions=stream(data=>{
-    const group=new T.Group(), blocks=batch(), trees=grove(wind,quality)
-    const panels=neighbourhood(data,blocks.box,trees.plant,kit,group)
-    const buildings=blocks.mesh(), slope=hillside(data)
-    group.add(buildings,slope,trees.group)
-    world.add(group)
-    light.attach(group)
-    lastShadow=-Infinity
-    return {group,panels,slope,trees,select:spatial(buildings,false,true)}
-  },({group})=>{world.remove(group);dispose(group)},()=>canvas.dispatchEvent(new Event('districtready')))
+  const regions = stream(
+    (data) => {
+      const group = new T.Group(),
+        blocks = batch(),
+        trees = grove(wind, quality);
+      const panels = neighbourhood(data, blocks.box, trees.plant, kit, group);
+      const buildings = blocks.mesh(),
+        slope = hillside(data);
+      group.add(buildings, slope, trees.group);
+      world.add(group);
+      light.attach(group);
+      lastShadow = -Infinity;
+      return { group, panels, slope, trees, select: spatial(buildings, false, true) };
+    },
+    ({ group }) => {
+      world.remove(group);
+      dispose(group);
+    },
+    () => canvas.dispatchEvent(new Event('districtready')),
+  );
   function draw(
     run: Run,
     time: number,
@@ -493,8 +510,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const { x, z } = cameraPose(camera, run, time, station, mode, train);
     shiomi.group.visible = Math.abs(x - 4000) < 470;
     const base = Math.floor(x / 200) * 200;
-    const vista = vistas.find(v=>v.id===mode);
-    regions.update(nearby(x,!!vista))
+    const vista = vistas.find((v) => v.id === mode);
+    regions.update(nearby(x, !!vista));
     const range = vista ? 800 : quality < 2 ? 200 : 400;
     for (const [k, m] of tiles)
       if (Math.abs(k - base) > range) {
@@ -514,7 +531,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
             c.font = 'bold 90px sans-serif';
             c.textAlign = 'center';
             c.fillText(stations[id], 384, 97);
-            c.fillStyle = ['#355778','#a15254','#06847f','#28659b','#49724b','#147e91'][id];
+            c.fillStyle = ['#355778', '#a15254', '#06847f', '#28659b', '#49724b', '#147e91'][id];
             c.fillRect(0, 120, 768, 72);
             c.fillStyle = 'white';
             c.font = 'bold 40px sans-serif';
@@ -617,11 +634,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
-    for(const {panels,slope,select,trees} of regions.active.values()){
-      panels.visible=!!vista||mode===3
-      slope.geometry.setDrawRange(vista?0:railwaySlopeStart,Infinity)
-      select(camera,frustum,density,reach)
-      trees.update(camera,frustum,density,reach)
+    for (const { panels, slope, select, trees } of regions.active.values()) {
+      panels.visible = !!vista || mode === 3;
+      slope.geometry.setDrawRange(vista ? 0 : slope.userData.slopeStart, Infinity);
+      select(camera, frustum, density, reach);
+      trees.update(camera, frustum, density, reach);
     }
     if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density, minute);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
@@ -640,7 +657,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     observer?.(started);
   }
   return {
-    draw,ready:regions.ready,
+    draw,
+    ready: regions.ready,
     observe(callback: typeof observer) {
       observer = callback;
       if (!callback) timer.dispose();
@@ -669,7 +687,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         canvas.height,
       ];
     },
-    destroy() {regions.update([]);
+    destroy() {
+      regions.update([]);
       timer.dispose();
       world.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();

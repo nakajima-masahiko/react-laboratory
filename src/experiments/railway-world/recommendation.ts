@@ -10,7 +10,17 @@ export const itinerary = [
   ['俯瞰', 289, 3],
 ] as const;
 
-export function recommendation({ rows, settings, periods, resized }: Report) {
+export const cityTour = [
+  ['星川オフィス街', 259, 14, 0],
+  ['桜町商店街', 137, 20, 1],
+  ['汐見の高台', 289, 7, 2],
+  ['青葉川鉄道橋', 419, 25, 3],
+  ['松ヶ丘団地', 590, 30, 4],
+  ['海浜マリーナ', 720, 36, 5],
+  ['地区境界', 358, 1, 2],
+] as const;
+export function recommendation({ rows, settings, periods, resized, city }: Report) {
+  const scenes = city ? cityTour : itinerary;
   const retry = '測定が無効または不完全です。再測定してください';
   if (
     resized ||
@@ -18,7 +28,7 @@ export function recommendation({ rows, settings, periods, resized }: Report) {
     !periods.length ||
     new Set(periods).size !== periods.length ||
     new Set(settings).size !== settings.length ||
-    rows.length !== settings.length * periods.length * itinerary.length
+    rows.length !== settings.length * periods.length * scenes.length
   )
     return retry;
   for (const quality of settings) {
@@ -27,7 +37,7 @@ export function recommendation({ rows, settings, periods, resized }: Report) {
       const group = rows.filter(
         (r) => r.quality === quality && r.sceneryTime === hhmm(minute) && r.period === period,
       );
-      if (!period || !itinerary.every(([name]) => group.some((row) => row.name === name))) return retry;
+      if (!period || !scenes.every(([name]) => group.some((row) => row.name === name))) return retry;
     }
   }
   if (

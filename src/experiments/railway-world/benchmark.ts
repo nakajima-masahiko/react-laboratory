@@ -3,7 +3,7 @@ import type { Quality } from './morning';
 import { createScene } from './scene';
 import type { Run } from './engine';
 
-import { itinerary } from './recommendation';
+import { itinerary as railway, cityTour } from './recommendation';
 export { recommendation, itinerary } from './recommendation';
 type Scene = ReturnType<typeof createScene>;
 export function distribution(times: number[]) {
@@ -36,6 +36,8 @@ export function snapshot(scene: Scene) {
 type Sample = ReturnType<typeof snapshot>;
 type Row = Sample &
   ReturnType<typeof distribution> & {
+    stationId: number;
+    viewId: number;
     sceneryTime: string;
     period: string;
     quality: Quality;
@@ -45,6 +47,7 @@ type Row = Sample &
     history: { ms: number; effective: string; resolution: string }[];
   };
 export type Report = ReturnType<typeof device> & {
+  city?: boolean;
   version: string;
   build: string;
   date: string;
@@ -77,9 +80,19 @@ export function serialize(report: Report) {
   ] as const;
   const quote = (s: string) => '"' + s.replaceAll('"', '""') + '"';
   return [
-    [...keys, 'version', 'sceneryTime', 'period', 'history', 'night', 'beams', 'shadowSize', 'resized'].join(
-      ',',
-    ),
+    [
+      ...keys,
+      'version',
+      'sceneryTime',
+      'period',
+      'history',
+      'night',
+      'beams',
+      'shadowSize',
+      'resized',
+      'stationId',
+      'viewId',
+    ].join(','),
     ...report.rows.map((r) =>
       [
         ...keys.map((k) => r[k]),
@@ -91,6 +104,8 @@ export function serialize(report: Report) {
         r.lighting.beams,
         r.lighting.shadowSize,
         report.resized,
+        r.stationId,
+        r.viewId,
       ].join(','),
     ),
   ].join('\r\n');
@@ -118,10 +133,12 @@ export function benchmark(
   periods: number[],
   progress: (s: string) => void,
   done: (report: Report) => void,
+  city = false,
 ) {
   const report: Report = {
     ...device(),
-    version: '0.5',
+    version: '0.6.3',
+    city,
     periods,
     resized: false,
     build: import.meta.url.split('/').pop()!,
@@ -129,6 +146,7 @@ export function benchmark(
     settings,
     rows: [],
   };
+  const itinerary = city ? cityTour : railway;
   const total = periods.length * settings.length * itinerary.length;
   function onResize() {
     report.resized = true;
@@ -157,7 +175,7 @@ export function benchmark(
       reset();
       return;
     }
-    const [name, start, mode] = itinerary[index % itinerary.length];
+    const [name, start, mode, stationId = 2] = itinerary[index % itinerary.length];
     const block = Math.floor(index / itinerary.length);
     const quality = settings[Math.floor(block / periods.length)];
     const minute = periods[block % periods.length];
@@ -190,6 +208,8 @@ export function benchmark(
         report.rows.push({
           ...previous,
           ...distribution(times),
+          stationId,
+          viewId: mode,
           quality,
           sceneryTime: hhmm(minute),
           period,
@@ -214,7 +234,7 @@ export function benchmark(
         return;
       }
     }
-    scene.draw(run, start + Math.max(0, elapsed) / 1000, 2, mode, 0, true, true, minute);
+    scene.draw(run, start + Math.max(0, elapsed) / 1000, stationId, mode, 0, true, true, minute);
     const current = snapshot(scene);
     if (history.at(-1)?.effective !== current.effective || history.at(-1)?.resolution !== current.resolution)
       history.push({

@@ -169,11 +169,13 @@ export default function Railway() {
       id = requestAnimationFrame(draw);
     }
     refresh();
-    const surface=canvas.current;surface?.addEventListener('districtready',refresh);
+    const surface = canvas.current;
+    surface?.addEventListener('districtready', refresh);
     window.addEventListener('resize', refresh);
     return () => {
       cancelAnimationFrame(id);
-      surface?.removeEventListener('districtready',refresh);window.removeEventListener('resize', refresh);
+      surface?.removeEventListener('districtready', refresh);
+      window.removeEventListener('resize', refresh);
     };
   }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
@@ -329,7 +331,7 @@ export default function Railway() {
           {!follows && (
             <div className="rw-town">
               <select
-                aria-label={stations[station]+"の街並み"}
+                aria-label={stations[station] + 'の街並み'}
                 value={mode >= 7 ? mode : ''}
                 onChange={(e) => {
                   resetSound();
@@ -337,13 +339,15 @@ export default function Railway() {
                 }}
               >
                 <option value="">街並み</option>
-                {vistas.filter(v=>v.station===station).map((v) => (
-                  <option key={v.name} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
+                {vistas
+                  .filter((v) => v.station === station)
+                  .map((v) => (
+                    <option key={v.name} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
               </select>
-              {station===2 && mode < 7 && (
+              {station === 2 && mode < 7 && (
                 <div className="rw-signal">
                   {run.signals[Math.floor(time)] ? '◯ 進行' : '× 停止'} 汐見 待避線
                 </div>

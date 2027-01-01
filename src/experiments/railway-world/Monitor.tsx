@@ -9,7 +9,7 @@ const storageKey = 'railway-benchmark-031';
 function previous() {
   try {
     const item = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-    if (['0.3.1', '0.4', '0.4.1', '0.5'].includes(item?.version) && Array.isArray(item.rows))
+    if (['0.3.1', '0.4', '0.4.1', '0.5', '0.6.3'].includes(item?.version) && Array.isArray(item.rows))
       return item as Report;
   } catch {
     /* Private browsing may block storage. */
@@ -113,6 +113,7 @@ type Props = {
   playing: boolean;
 };
 export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hide, playing }: Props) {
+  const [city, setCity] = useState(false);
   const [period, setPeriod] = useState(420);
   const [target, select] = useState('current'),
     [small, fold] = useState(false),
@@ -123,18 +124,26 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
   const [data, publish] = useState<ReturnType<typeof snapshot> & { times: number[] }>();
   useEffect(() => {
     if (!job || !canvas.current) return;
-    return benchmark(canvas.current, normal, job, period ? [period] : [420, 1065, 1260], show, (r) => {
-      setPrior(last.current);
-      last.current = r;
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(r));
-      } catch {
-        /* Keep the in-memory result. */
-      }
-      setResult(r);
-      setJob(null);
-    });
-  }, [canvas, normal, job, setJob, period]);
+    return benchmark(
+      canvas.current,
+      normal,
+      job,
+      period ? [period] : [420, 1065, 1260],
+      show,
+      (r) => {
+        setPrior(last.current);
+        last.current = r;
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(r));
+        } catch {
+          /* Keep the in-memory result. */
+        }
+        setResult(r);
+        setJob(null);
+      },
+      city,
+    );
+  }, [canvas, normal, job, setJob, period, city]);
   useEffect(() => {
     if (job || small || result) return;
     const times: number[] = [];
@@ -218,6 +227,14 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
               </div>
             </>
           )}
+          <select
+            aria-label="測定コース"
+            value={city ? 'city' : 'rail'}
+            onChange={(e) => setCity(e.target.value === 'city')}
+          >
+            <option value="rail">鉄道 6場面</option>
+            <option value="city">街並みと境界 7場面</option>
+          </select>
           <select aria-label="測定時間帯" value={period} onChange={(e) => setPeriod(+e.target.value)}>
             <option value={420}>朝</option>
             <option value={1065}>夕暮れ</option>
