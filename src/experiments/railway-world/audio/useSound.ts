@@ -7,6 +7,7 @@ export function useSound(
   run: Run,
   cursor: RefObject<number>,
   sky: RefObject<number>,
+  streetTime: RefObject<number>,
   station: number,
   mode: number,
   selected: number,
@@ -79,7 +80,17 @@ export function useSound(
     const { ctx, audio } = active;
     audio.scenario(run);
     let timer = 0;
-    const tick = () => audio.update(cursor.current, station, mode, selected, rate, sky.current);
+    const tick = () =>
+      audio.update(
+        cursor.current,
+        station,
+        mode,
+        selected,
+        rate,
+        sky.current,
+        ctx.currentTime,
+        280 + streetTime.current,
+      );
     function sync() {
       window.clearInterval(timer);
       if (blocked || document.hidden) {
@@ -97,7 +108,7 @@ export function useSound(
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [enabled, blocked, run, cursor, sky, station, mode, selected, rate]);
+  }, [enabled, blocked, run, cursor, sky, streetTime, station, mode, selected, rate]);
   return {
     enabled,
     levels,

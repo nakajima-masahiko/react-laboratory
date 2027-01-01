@@ -71,7 +71,17 @@ export default function Railway() {
   const run = options[key].run;
   const [soundPanel, setSoundPanel] = useState(false);
   const speaker = useRef<HTMLButtonElement>(null);
-  const sound = useSound(run, cursor, skyTime, station, mode, selected, playing ? rate : 0, !!tab || !!job);
+  const sound = useSound(
+    run,
+    cursor,
+    skyTime,
+    streetTime,
+    station,
+    mode,
+    selected,
+    playing ? rate : 0,
+    !!tab || !!job,
+  );
   const train = run.trains[selected];
   const f = frame(train, time);
   const follows = isTrainCamera(mode);

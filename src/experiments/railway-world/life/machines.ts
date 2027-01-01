@@ -12,7 +12,7 @@ export function cycle(rig: Studio, d: number, student: boolean) {
     for (let i = 0; i < 4; i++) add(x, 0.34, 0, 0.59, 0.013, 0.018, 0xa0a6ae, (i * Math.PI) / 4 - d / 0.31);
     add(x * 0.5, 0.54, 0, 0.73, 0.046, 0.044, tint, -k * 0.58);
     add(x * 0.5, 0.34, 0, 0.58, 0.05, 0.05, tint);
-    const phase = (2 * Math.PI * d) / 4.1 + (k > 0 ? 0 : Math.PI);
+    const phase = (-2 * Math.PI * d) / 4.1 + (k > 0 ? 0 : Math.PI);
     add(0.18 * Math.cos(phase), 0.32 + 0.18 * Math.sin(phase), k * 0.11, 0.17, 0.04, 0.12, rubber);
   }
   add(-0.045, 0.61, 0, 0.061, 0.61, 0.074, tint, 0.11);

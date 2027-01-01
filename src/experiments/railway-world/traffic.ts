@@ -1,8 +1,8 @@
 import { roadX } from './travel';
 import { coast } from './routeGeometry';
 import { ground, type District } from './world/grade';
-import { lanes, roadTraffic, busAt, vehicles, type Vehicle } from './life/transit';
-import { activity } from './life/model';
+import { crossingControl, lanes, roadTraffic, busAt, vehicles, type Vehicle } from './life/transit';
+import { activity, route, sample } from './life/model';
 import { cycle, motor } from './life/machines';
 import type { Studio, Action, Role } from './life/character';
 import * as T from 'three';
@@ -22,7 +22,17 @@ export function streets(data: District) {
             });
     }
   }
-  return { lanes: lanes(data), parking };
+  const downhill =
+    data.id === 4
+      ? data.streets.find((e) => e.car && e.kind === '生活' && e.a[0] === 8700 && e.a[1] === -80)
+      : undefined;
+  return {
+    hill: downhill ? route([downhill]) : null,
+    lanes: lanes(data),
+    parking,
+    control: crossingControl(),
+    crossings: [] as { x: number; z: number; vz: number }[],
+  };
 }
 type Person = (
   x: number,
@@ -80,9 +90,20 @@ export function traffic(rig: Studio) {
     for (const p of roads.parking)
       vehicle(p.x, p.y, p.z, Math.PI / 2, vehicles[p.seed % 5], p.seed, 0, 0, false, true);
     if (Math.abs(camera.position.z + 80) < 350) {
-      for (const p of roadTraffic(roads.lanes, focus, t, amount)) {
+      for (const p of roads.control(roadTraffic(roads.lanes, focus, t, amount), roads.crossings, t)) {
         if (Math.min(5, Math.max(0, Math.round(p.x / 2000))) !== data.id) continue;
-        vehicle(p.x, -2.19, p.z, p.yaw, p.bike ? 'cycle' : p.kind, p.seed, p.distance);
+        vehicle(p.x, -2.19, p.z, p.yaw, p.bike ? 'cycle' : p.kind, p.seed, p.distance, 0, p.brake);
+      }
+    }
+    if (roads.hill && activity('school', minute) * factor > 0.16) {
+      const path = roads.hill;
+      const dir = minute < 810 ? -1 : 1,
+        speed = dir < 0 ? 5.2 : 3.1;
+      for (let i = 0; i < 4; i++) {
+        const length = path.total - 32;
+        const d = (t * speed + (length * (i + 0.14)) / 4) % length;
+        const p = sample(path, 16 + (dir < 0 ? length - d : d), dir * 0.48);
+        vehicle(p.x, p.y, p.z, p.yaw + (dir < 0 ? Math.PI : 0), 'cycle', 2 * i, d);
       }
     }
     if (data.id === 2) {

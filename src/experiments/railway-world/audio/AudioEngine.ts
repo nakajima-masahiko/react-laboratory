@@ -49,6 +49,7 @@ export class AudioEngine {
     rate: number,
     minute: number,
     at = this.mix.c.currentTime,
+    roadTime = time,
   ) {
     const dt = time - this.last;
     if (rate !== this.rate || dt < 0 || dt > Math.min(4, (at - this.stamp) * rate + 0.6)) this.reset(at);
@@ -58,7 +59,7 @@ export class AudioEngine {
     if (dt !== 0 || this.stamp < 0) this.stamp = at;
     const l = this.listener;
     l.update(this.run, time, stationIndex, mode, selected);
-    this.environment(at, time, minute, l);
+    this.environment(at, time, minute, l, roadTime);
     this.station(at, prev, time, l, rate);
     if (!rate || rate >= 30) return;
     const nearby: Train[] = [];

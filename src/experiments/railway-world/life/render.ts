@@ -66,7 +66,7 @@ export function living(world: T.Scene) {
     }
     const occupied = new Map<number, number[]>();
     for (const { flows, locals, data, roads } of regions) {
-      drive(data, roads, camera, frustum, density, t, minute, night, person, metrics, factor);
+      roads.crossings.length = 0;
       for (const a of locals) {
         if (
           Math.abs(a.x - camera.position.x) > 300 + a.span ||
@@ -95,13 +95,27 @@ export function living(world: T.Scene) {
           const other = occupied.get(cell);
           if (other && Math.hypot(other[0] - p.x, other[1] - p.z) < 0.72) {
             const q = sample(flow.path, p.d, -p.lane);
+            p.lane = -p.lane;
             p.x = q.x;
             p.z = q.z;
           }
           occupied.set(cell, [p.x, p.z]);
+          if (Math.abs(p.z + 80) < 42)
+            roads.crossings.push({ x: p.x, z: p.z, vz: -Math.sin(p.yaw) * a.speed });
           if (flow.id === 'school' && i % 3 === 0) {
             const q = sample(flow.path, p.d, -p.lane);
-            person(q.x, q.y, q.z, p.yaw, a.role, a.seed + 22, p.action, p.distance, 0.94);
+            person(
+              q.x,
+              q.y,
+              q.z,
+              p.yaw,
+              a.role,
+              a.seed + 22,
+              p.action,
+              p.distance,
+              0.94,
+              (x) => (sample(flow.path, p.d + x * 0.94 * p.dir, -p.lane).y - q.y) / 0.94,
+            );
           }
           person(
             p.x,
@@ -117,6 +131,7 @@ export function living(world: T.Scene) {
           );
         }
       }
+      drive(data, roads, camera, frustum, density, t, minute, night, person, metrics, factor);
     }
     rig.end();
     metrics.lifeMs = performance.now() - start;

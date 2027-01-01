@@ -77,3 +77,50 @@ export function roadTraffic(edges: ReturnType<typeof lanes>, focus: number, t: n
     }
   return result;
 }
+
+// District-local, bounded to the vehicles around the camera. Predict conflicts
+// on the boulevard only. A new visit or a seek starts from the analytic pose.
+type Traveller = { x: number; z: number; vz: number };
+type Car = ReturnType<typeof roadTraffic>[number];
+export function crossingControl() {
+  let previous = new Map<string, { x: number; t: number; speed: number }>();
+  return (cars: Car[], walkers: Traveller[], t: number) => {
+    const next = new Map<string, { x: number; t: number; speed: number }>();
+    const leading = new Map<string, number>();
+    const moving = cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
+    const controlled = moving.map((p) => {
+      const lane = p.dir + '/' + p.bike,
+        key = lane + '/' + p.seed;
+      const prior = previous.get(key);
+      const dt = prior ? t - prior.t : 0;
+      const resume = prior && dt >= 0 && dt <= 1.5;
+      const nominal = p.bike ? 4.3 : 8.2;
+      const x = resume ? prior.x : p.x;
+      const v = resume ? prior.speed : nominal;
+      let room = (leading.get(lane) ?? Infinity) - x * p.dir - (p.bike ? 3 : 9);
+      for (const w of walkers) {
+        const ahead = (w.x - x) * p.dir;
+        if (ahead < 0 || ahead > 28) continue;
+        const dz = w.z - p.z;
+        if (Math.abs(dz) < (p.bike ? 0.86 : 1.5) || Math.abs(dz + (w.vz * ahead) / nominal) < 1.8)
+          room = Math.min(room, ahead - (p.bike ? 2 : 5));
+      }
+      const speed = Math.min(nominal, v + dt * 3, Math.sqrt(6 * Math.max(0, room)));
+      const target = resume
+        ? x + p.dir * Math.max(0, Math.min(speed * dt, room))
+        : x + p.dir * Math.min(0, room);
+      const delta = target - p.x;
+      leading.set(lane, target * p.dir);
+      next.set(key, { x: target, t, speed });
+      return {
+        ...p,
+        x: target,
+        z: p.z - delta * Math.tan(p.yaw),
+        distance: p.distance + delta * p.dir,
+        brake: speed < v - 0.01 || speed === 0,
+      };
+    });
+    previous = next;
+    return controlled;
+  };
+}

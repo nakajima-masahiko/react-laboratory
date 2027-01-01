@@ -15,17 +15,15 @@ export function bake(id = 2) {
         Math.max(a[0], b[0]) >= station[0] - radius && Math.min(a[0], b[0]) <= station[0] + radius,
     )
     .map(({ a, b, road }) => ({ a, b, width: road.width, kind: road.kind, car: road.car }));
-  const plots = parcels
-    .filter((p) => p.f.station === id)
-    .map(({ f, ...rect }) => ({
-      ...rect,
-      name: f.name,
-      id: f.id,
-      entry: f.entry,
-      site: f.site,
-      walk: f.walk,
-    }));
-  const routes = plots.map((p) => ({ id: p.id, points: p.walk }));
+  const local = parcels.filter((p) => p.f.station === id);
+  const plots = local.map(({ f, ...rect }) => ({
+    ...rect,
+    name: f.name,
+    id: f.id,
+    entry: f.entry,
+    site: f.site,
+  }));
+  const routes = local.map(({ f }) => ({ id: f.id, points: f.walk }));
   if (id === 1) routes.push({ id: 'return', points: journeys.find((j) => j.stop).exit });
   const walks = routes.map(({ id, points }) => ({
     id,

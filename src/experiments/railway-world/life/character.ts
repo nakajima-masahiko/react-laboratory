@@ -100,7 +100,7 @@ export function studio(world: T.Scene) {
               : palette[seed % palette.length];
     const pants = role === 'fisher' ? 0xd28139 : seed % 3 ? dark : 0x514953;
     const stride = running ? 1.92 : 1.28;
-    const phase = metres / (bike ? 4.1 : stride) + (bike ? 0 : seed * 0.317);
+    const phase = bike ? -metres / 4.1 : metres / stride + seed * 0.317;
     const hip = bike
       ? 0.94
       : sit
@@ -166,7 +166,8 @@ export function studio(world: T.Scene) {
         bone(kx, ky, foot, ankle, z, 0.137, pants);
         add(foot + 0.053, ankle - 0.035, z, 0.268, 0.117, 0.143, running ? 0xfaf8ed : ink, 0, soft);
       }
-      const raised = action === 'photo' || action === 'phone' || (action === 'talk' && side > 0);
+      const raised =
+        action === 'photo' || action === 'phone' || ((action === 'talk' || action === 'browse') && side > 0);
       const wrist = bike
         ? 0.527
         : raised || sit || action === 'carry'
@@ -185,7 +186,7 @@ export function studio(world: T.Scene) {
       bone(ex, ey, wrist, height, side * 0.218, 0.103, shirt);
       if (lod) continue;
       add(wrist, height, side * 0.218, 0.098, 0.137, 0.094, skin, 0, soft);
-      if (raised && side === 1 && action !== 'talk')
+      if (raised && side === 1 && (action === 'photo' || action === 'phone'))
         add(wrist, height + 0.047, 0.15, 0.063, 0.145, 0.11, dark);
       if (side < 0 && !raised && !bike && !sit && (role === 'shopper' || role === 'suit'))
         add(wrist, height - 0.2, -0.294, 0.354, 0.339, 0.135, role === 'suit' ? 0x543733 : 0xe9c185);

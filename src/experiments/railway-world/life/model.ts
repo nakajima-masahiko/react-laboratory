@@ -28,13 +28,32 @@ export function intensity(setting: number, quality: number) {
 type Edge = District['streets'][number];
 export function route(edges: Edge[]) {
   let total = 0;
-  const legs = edges.map(({ a, b, width, car, kind }) => {
+  const legs = edges.map(({ a, b, width, car, kind }, i) => {
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
       length = Math.hypot(dx, dz),
       start = total;
     total += length;
-    return { a, b, width, car, kind, start, length, end: total, ux: dx / length, uz: dz / length };
+    const continues = (e?: Edge) =>
+      e &&
+      width === e.width &&
+      (e.b[0] - e.a[0]) * dx + (e.b[1] - e.a[1]) * dz >
+        0.96 * length * Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+    // Graph junctions split long streets. Keep walkers on their pavement through a straight junction.
+    return {
+      a,
+      b,
+      width,
+      car,
+      kind,
+      start,
+      length,
+      end: total,
+      ux: dx / length,
+      uz: dz / length,
+      openStart: continues(edges[i - 1]),
+      openEnd: continues(edges[i + 1]),
+    };
   });
   return { legs, total };
 }
@@ -43,7 +62,11 @@ export function sample(path: Path, d: number, side = 0) {
   const leg = path.legs.find((l) => l.end >= d) ?? path.legs.at(-1)!;
   const { ux, uz, a, start, length, kind, width, car } = leg;
   const s = Math.max(0, Math.min(d - start, length));
-  const inset = Math.min(1, s / 4, (length - s) / 4);
+  const inset = Math.min(
+    1,
+    leg.openStart ? 1 : s / Math.max(4, width * 0.6),
+    leg.openEnd ? 1 : (length - s) / Math.max(4, width * 0.6),
+  );
   const lane =
     Math.sign(side) * Math.min(width / 2 - 0.62, Math.abs(side) + (car ? width / 2 - 1.65 : 0)) * inset;
   const x = a[0] + ux * s + uz * lane,

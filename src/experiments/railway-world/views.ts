@@ -307,6 +307,15 @@ export const vistas = [
     aim: [1801, -1.42, -78],
     fov: 39,
   },
+  {
+    id: 49,
+    station: 4,
+    site: '',
+    name: '東坂の自転車',
+    eye: [8632, 6.54, -236],
+    aim: [8633, 6.15, -248],
+    fov: 47,
+  },
 ].sort((a, b) => a.id - b.id);
 export const siteView: Record<string, number> = Object.fromEntries(
   vistas.filter((v) => v.site).map((v) => [v.site, v.id]),
