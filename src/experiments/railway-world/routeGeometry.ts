@@ -51,7 +51,7 @@ export function cameraPose(
   const z = f ? rail(t.s, x) : coast(x);
   const dir = t.s.up ? -1 : 1;
 
-  const vista = vistas[mode - 7];
+  const vista = vistas.find((v) => v.id === mode);
   if (vista) {
     camera.position.fromArray(vista.eye);
     camera.lookAt(vista.aim[0], vista.aim[1], vista.aim[2]);

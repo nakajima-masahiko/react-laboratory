@@ -62,11 +62,13 @@ try {
   await button('中止').click();
   await restore();
   console.log('abort ok');
-  for (const target of ['current', 'Auto']) {
+  const city = !!process.env.CITY;
+  if (city) await page.getByLabel('測定コース').selectOption('city');
+  for (const target of city ? ['Low'] : ['current', 'Auto']) {
     await start(target);
     const report = page.getByRole('dialog');
     await report.waitFor({ timeout: 240000 });
-    await expect(report.locator('tbody tr')).toHaveCount(6);
+    await expect(report.locator('tbody tr')).toHaveCount(city ? 7 : 6);
     await shot('results-' + target);
     for (const ext of ['JSON', 'CSV']) {
       const dl = page.waitForEvent('download');
@@ -82,6 +84,11 @@ try {
       data.build,
     );
     if (data.rows.some((r) => !(r.fps > 0 && r.triangles > 0))) throw Error('bad metrics');
+    if (city) {
+      expect(data.rows.map((r) => r.viewId)).toEqual([14, 20, 7, 25, 30, 36, 1]);
+      expect(data.rows.map((r) => r.stationId)).toEqual([0, 1, 2, 3, 4, 5, 2]);
+      expect(fs.readFileSync(path + target + '.csv', 'utf8')).toContain('stationId,viewId');
+    }
     if (target === 'Auto') await expect(report.locator('tbody')).toContainText('%');
     await button('閉じる').click();
     await restore();

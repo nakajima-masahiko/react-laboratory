@@ -94,7 +94,7 @@ export function Information({
           <div className="city-list">
             {siteView[f.id] && (
               <button onClick={() => visit(f.station, siteView[f.id])}>
-                3D · {vistas[siteView[f.id] - 7].name}
+                3D · {vistas.find((v) => v.id === siteView[f.id])?.name}
               </button>
             )}
             <button onClick={() => showWalk(f)}>徒歩経路を見る</button>

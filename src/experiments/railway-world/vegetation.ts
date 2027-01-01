@@ -1,19 +1,44 @@
 import * as T from 'three';
 import { paint, random } from './morning.ts';
 
-export type Species = 'pine' | 'zelkova' | 'evergreen' | 'hedge' | 'grass';
+export type Species = 'pine' | 'cherry' | 'zelkova' | 'evergreen' | 'hedge' | 'grass';
 export function specimen(x: number, y: number, z: number, species: Species, height: number) {
   const seed = Math.imul(Math.round(x * 100), 7919) ^ Math.round(z * 100);
   const r = random(seed),
     pine = species === 'pine',
     age = 0.78 + 0.42 * r();
   const width =
-    height * (pine ? 0.8 : species === 'evergreen' ? 0.54 : species === 'hedge' ? 1.55 : 0.68) * age;
-  const depth = height * (pine ? 0.53 : species === 'evergreen' ? 0.81 : species === 'hedge' ? 1 : 0.65);
+    height *
+    (species === 'cherry'
+      ? 1.09
+      : pine
+        ? 0.8
+        : species === 'evergreen'
+          ? 0.54
+          : species === 'hedge'
+            ? 1.55
+            : 0.68) *
+    age;
+  const depth =
+    height *
+    (species === 'cherry'
+      ? 0.52
+      : pine
+        ? 0.53
+        : species === 'evergreen'
+          ? 0.81
+          : species === 'hedge'
+            ? 1
+            : 0.65);
   const lean = height * (pine ? -0.24 + r() * 0.17 : (r() - 0.5) * 0.16);
-  const hue = { pine: 0x3a684c, zelkova: 0x82a344, evergreen: 0x396445, hedge: 0x647e32, grass: 0x7e933e }[
-    species
-  ];
+  const hue = {
+    cherry: 0x768e48,
+    pine: 0x3a684c,
+    zelkova: 0x82a344,
+    evergreen: 0x396445,
+    hedge: 0x647e32,
+    grass: 0x7e933e,
+  }[species];
   return {
     id: x + '/' + z,
     seed,

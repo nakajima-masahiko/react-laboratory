@@ -1,3 +1,4 @@
+import { siteView } from '../views.ts';
 import { ports } from './harbour.ts';
 import { stations, stops, pair } from '../engine.ts';
 import { coast, track } from '../routeGeometry.ts';
@@ -204,7 +205,7 @@ function site(
     week,
     users,
     description,
-    model,
+    model: siteView[id] && model === '将来実装' ? '実装済み' : model,
   };
 }
 export const facilities = [

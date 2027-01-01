@@ -1,5 +1,6 @@
+import { stream, nearby } from './streaming';
 import { grove, specimen } from './vegetation';
-import { neighbourhood, hillside, railwaySlopeStart } from './neighbourhood';
+import { neighbourhood, hillside } from './neighbourhood';
 import { vistas } from './views';
 import { illumination } from './illumination';
 import { spatial } from './spatial';
@@ -83,8 +84,21 @@ function terrain(
       if (x % 50 === 0) box(x, 2.82, z - 16.35, 0.086, 0.41, 0.53, ivory);
     }
     const river = x > 5400 && x < 5650;
+    if (!river && !district && Math.abs(x - 1900) > 10 && Math.abs(x - Math.round(x / 2000) * 2000) > 8) {
+      const side = z - (x < 90 ? 15 : 11.7);
+      const style =
+        x < 950 ? 0x647483 : x < 3000 ? 0x987360 : x < 6900 ? 0x889391 : x < 8900 ? 0x8c8778 : 0xcfc5a5;
+      box(x, -1.49, side, 5.1, 1.57, 0.53, style, ang);
+      box(x, -0.12, side, 0.11, 1.4, 0.11, metal);
+      box(x, 0.52, side, 5.16, 0.089, 0.08, metal, ang);
+      if (x % 40 === 0) {
+        box(x, 0.8, side - 1, 0.19, 6.3, 0.19, metal);
+        box(x, 4, side - 1, 1.16, 0.16, 1.16, ivory);
+      }
+      if (x > 8970 || x < 1000) box(x, -2.18, side - 3.7, 5.15, 0.2, 5, style, ang);
+    }
     if (!river) {
-      box(x, -5.8, z - 285, 6, 7, 605, 0x93a477);
+      box(x, -5.8, z / 2 - 8, 6, 7, z + 51, 0x93a477);
       box(x, -3.6, z + 17, 6, 3.8, 1.5, 0x84796e);
     }
     if (district) {
@@ -163,18 +177,6 @@ function terrain(
       const spread = (x >= 3775 && x <= 4175) || x <= 75;
       box(x, 7.46, z - (spread ? 4.6 : 0), 0.18, 0.14, spread ? 21 : 12, metal);
       if (district) town(box, x, z);
-      else if (!river) {
-        const h = (x < 900 ? 36 : x > 7500 ? 7 : 10) + 4 * Math.cos(x * 0.3);
-        for (let i = 1; i < 5; i++) {
-          const a = z - 16 - i * 24,
-            b = h + 4 * i * Math.sin(x + i) ** 2;
-          box(x, b / 2 - 2, a, 17, b, 17, [0xe8cbb2, 0xb7cacb, 0xf8e5cb, 0x9ea9b9][i - 1]);
-          box(x, b - 1.8, a, 18, 0.5, 18, metal);
-          box(x + 2, b - 0.6, a, 5, 2, 4, 0xa1aaa7);
-          for (let n = -6; n <= 6; n += 3) box(x + n, b / 2 - 1, a + 8.7, 0.46, b - 2, 0.28, ivory);
-          for (let j = 1; j < b - 2; j += 3) box(x, j, a + 8.55, 14, 1, 0.12, 0x526981);
-        }
-      }
     }
     if (district) {
       box(x, 0.08, z + 5.22, 5.03, 0.36, 0.34, 0xb6afa4, ang);
@@ -280,12 +282,20 @@ function terrain(
       for (const d of [-1, 1]) {
         const a = z + d * 7.5;
         if (x === 0 && d < 0) {
+          box(-46, 6.25, -6.3, 70, 0.39, 2.85, 0x315271);
+          for (const u of [-78, -60, -40, -20]) box(u, 3.6, -7.14, 0.19, 5, 0.21, metal);
           box(-36, 2.55, -6, 0.12, 3.1, 0.12, metal);
           box(x - 44, 0.35, -6, 88, 1.35, 2.7, 0xafa99f);
           continue;
         }
         const center = x + 36 * d;
         if (x !== 4000) {
+          const fascia = [0x315271, 0x99473c, 0x267d72, 0x407494, 0x537153, 0x1b8087][x / 2000];
+          const canopy = x === 0 || x === 6000 ? 71 : x === 2000 ? 33 : 52;
+          box(center, 6.16, a, canopy, 0.24, 4.44, ivory);
+          for (const side of [-1, 1]) box(center, 6.16, a + side * 2.2, canopy, 0.36, 0.12, fascia);
+          for (const k of [-1, 1]) box(center + k * canopy * 0.43, 3.6, a, 0.18, 5, 0.18, fascia);
+
           for (let n = -55; n <= 55; n += 2) box(center + n, 1.031, a, 0.017, 0.01, 5.2, metal);
           for (let n = -25; n <= 50; n += 25) {
             box(center + n, 3.4, a, 0.12, 4.8, 0.12, metal);
@@ -404,25 +414,29 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     if ((x >= 5400 && x <= 5650) || Math.abs(x - 1900) < 14) continue;
     const z = coast(x);
     const local = Math.abs(x - 4000) < 950;
-    const h = 6.1 + 1.44 * Math.sin(x * 1.29);
+    const boulevard = Math.abs(x) < 860;
+    const oldTown = Math.abs(x - 2000) < 610;
+    const park = x > 8840;
+    const h = (boulevard ? 8 : oldTown ? 5 : 6.1) + 1.44 * Math.sin(x * 1.29);
     forest.plant(
       specimen(
         x + 1.5 * Math.sin(x),
         -2.3,
         z - (local ? 17.3 : 19),
-        Math.sin(x * 0.32) < 0.14 ? 'pine' : 'zelkova',
+        oldTown
+          ? 'cherry'
+          : boulevard
+            ? 'zelkova'
+            : Math.sin(x * 0.32) < (park ? 0.84 : x > 7000 ? 0.49 : 0.14)
+              ? 'pine'
+              : 'zelkova',
         h,
       ),
     );
-    if (local)
+    if (local || boulevard || park || (x > 6800 && x % 30 !== 0))
       for (let j = 0; j < 4; j++)
         forest.plant(specimen(x + j * 2.45, -2.3, z - 16.8, 'hedge', 1.48 + 0.18 * Math.sin(x + j)));
   }
-  const district = new T.Group();
-  world.add(district);
-  let panels: T.Group | undefined;
-  let slope: ReturnType<typeof hillside> | undefined;
-  let selectDistrict: ReturnType<typeof spatial> | undefined;
   const boards = kit.parts();
   for (let km = 36; km <= 44; km++) {
     const x = km * 100,
@@ -448,11 +462,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   light.attach(world);
   let lastMinute = -1;
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
-  function dispose(m: ReturnType<typeof terrain>) {
+  function dispose(m: T.Object3D) {
     m.traverse((o) => {
       if (o instanceof T.Mesh) {
         if (o instanceof T.InstancedMesh) o.dispose();
-        else o.material.map?.dispose();
+        if (o.material !== surface?.gravel) o.material.map?.dispose();
         o.geometry.dispose();
         if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
       }
@@ -469,6 +483,26 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let lastView = '',
     factor = 1;
   let observer: ((now: number) => void) | null = null;
+  const regions = stream(
+    (data) => {
+      const group = new T.Group(),
+        blocks = batch(),
+        trees = grove(wind, quality);
+      const panels = neighbourhood(data, blocks.box, trees.plant, kit, group);
+      const buildings = blocks.mesh(),
+        slope = hillside(data);
+      group.add(buildings, slope, trees.group);
+      world.add(group);
+      light.attach(group);
+      lastShadow = -Infinity;
+      return { group, panels, slope, trees, select: spatial(buildings, false, true) };
+    },
+    ({ group }) => {
+      world.remove(group);
+      dispose(group);
+    },
+    () => canvas.dispatchEvent(new Event('districtready')),
+  );
   function draw(
     run: Run,
     time: number,
@@ -498,17 +532,8 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const { x, z } = cameraPose(camera, run, time, station, mode, train);
     shiomi.group.visible = Math.abs(x - 4000) < 470;
     const base = Math.floor(x / 200) * 200;
-    const vista = vistas[mode - 7];
-    district.visible = Math.abs(x - 4000) < 1310;
-    if (district.visible && !selectDistrict) {
-      const blocks = batch();
-      panels = neighbourhood(blocks.box, forest.plant, kit, district);
-      const buildings = blocks.mesh();
-      slope = hillside();
-      district.add(buildings, slope);
-      selectDistrict = spatial(buildings, false, true);
-      light.attach(district);
-    }
+    const vista = vistas.find((v) => v.id === mode);
+    regions.update(nearby(x, !!vista));
     const range = vista ? 800 : quality < 2 ? 200 : 400;
     for (const [k, m] of tiles)
       if (Math.abs(k - base) > range) {
@@ -528,7 +553,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
             c.font = 'bold 90px sans-serif';
             c.textAlign = 'center';
             c.fillText(stations[id], 384, 97);
-            c.fillStyle = '#06847f';
+            c.fillStyle = ['#355778', '#a15254', '#06847f', '#28659b', '#49724b', '#147e91'][id];
             c.fillRect(0, 120, 768, 72);
             c.fillStyle = 'white';
             c.font = 'bold 40px sans-serif';
@@ -631,10 +656,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
-    if (district.visible && slope) {
-      if (panels) panels.visible = !!vista || mode === 3;
-      slope.geometry.setDrawRange(vista ? 0 : railwaySlopeStart, Infinity);
-      selectDistrict?.(camera, frustum, density, reach);
+    for (const { panels, slope, select, trees } of regions.active.values()) {
+      panels.visible = !!vista || mode === 3;
+      slope.geometry.setDrawRange(vista ? 0 : slope.userData.slopeStart, Infinity);
+      select(camera, frustum, density, reach);
+      trees.update(camera, frustum, density, reach);
     }
     if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density, minute);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
@@ -654,6 +680,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   }
   return {
     draw,
+    ready: regions.ready,
     observe(callback: typeof observer) {
       observer = callback;
       if (!callback) timer.dispose();
@@ -683,6 +710,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       ];
     },
     destroy() {
+      regions.update([]);
       timer.dispose();
       world.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();
