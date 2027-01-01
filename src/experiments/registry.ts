@@ -30,7 +30,7 @@ export const experiments: ExperimentEntry[] = [
   {
     id: 'white-descent',
     title: 'WHITE DESCENT — 白銀の滑降',
-    description: '朝の雪山を山頂から麓まで滑る3Dダウンヒルスキー。1.8kmの斜面・カービング・PCと全端末タッチ操作対応',
+    description: '雪山を滑り降りる3Dスキー。タイムを競う通常6コース、スイスや日本など5か国の景色をめぐる「世界の山めぐり」、動物や仕掛けが待つ裏6コース。キーボード・タッチ操作対応',
     component: lazy(() => import('./white-descent')),
   },
   {
