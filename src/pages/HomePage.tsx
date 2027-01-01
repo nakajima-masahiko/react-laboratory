@@ -7,18 +7,20 @@ const immersive = ['sea-turtle', 'aquarium-walk', 'skytree-visualizer', 'shiro-y
 const featured = 'railway-world';
 const galleryIds = new Set([featured, ...recent, ...immersive]);
 const technical = experiments.filter(e => !galleryIds.has(e.id));
-const raw = 'https://raw.githubusercontent.com/nakajima-masahiko/react-laboratory/main/';
-const visuals: Record<string, { image?: string; symbol: string; color: string }> = {
-  'railway-world': { image: raw + 'docs/railway-world/v0.2/screens/final/sea.webp', symbol: '🚆', color: '#315d72' },
+// Shots of the works as they are now (public/gallery, 16:9, no on-screen controls).
+// Retake one when its work changes its look: see docs/home-gallery.md.
+const shot = (id: string) => `${import.meta.env.BASE_URL}gallery/${id}.webp`;
+const visuals: Record<string, { symbol: string; color: string }> = {
+  'railway-world': { symbol: '🚆', color: '#315d72' },
   'western-race': { symbol: '🏇', color: '#99623b' },
   'real-tennis': { symbol: '🎾', color: '#39745a' },
   'dog-chase-park': { symbol: '🐕', color: '#59764b' },
-  'white-descent': { image: raw + 'artifacts/white-descent-acceptance/pc-summit.jpg', symbol: '⛷', color: '#527a9a' },
-  'kart-rush': { image: raw + 'artifacts/demos/2026-10-07/kart-rush.png', symbol: '🏎', color: '#164c70' },
-  'sea-turtle': { image: raw + 'artifacts/demos/2026-10-07/sea-turtle.png', symbol: '🐢', color: '#176c76' },
-  'aquarium-walk': { image: import.meta.env.BASE_URL + 'aquarium-walk/open-ocean.webp', symbol: '🐋', color: '#17446b' },
+  'white-descent': { symbol: '⛷', color: '#527a9a' },
+  'kart-rush': { symbol: '🏎', color: '#164c70' },
+  'sea-turtle': { symbol: '🐢', color: '#176c76' },
+  'aquarium-walk': { symbol: '🐋', color: '#17446b' },
   'skytree-visualizer': { symbol: '🗼', color: '#54627f' },
-  'shiro-yado': { image: raw + 'artifacts/demos/2026-10-07/shiro-yado.png', symbol: '🏨', color: '#82745d' },
+  'shiro-yado': { symbol: '🏨', color: '#82745d' },
   'aquarium-ux': { symbol: '🐠', color: '#175c72' },
 };
 
@@ -30,7 +32,7 @@ function Work({ id, hero = false }: { id: string; hero?: boolean }) {
     <Link className={hero ? 'lab-work lab-hero' : 'lab-work'} to={`/experiments/${id}`}>
       <div className="lab-visual" style={{ backgroundColor: visual.color }}>
         <span aria-hidden="true">{visual.symbol}</span>
-        {visual.image && <img src={visual.image} alt="" loading={hero ? 'eager' : 'lazy'} onError={e => { e.currentTarget.hidden = true; }} />}
+        <img src={shot(id)} alt="" loading={hero ? 'eager' : 'lazy'} onError={e => { e.currentTarget.hidden = true; }} />
       </div>
       <div className="lab-copy">
         {hero && <small>FEATURED PROJECT / 最新の作品</small>}
