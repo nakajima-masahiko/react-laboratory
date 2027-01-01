@@ -128,6 +128,9 @@ export function position(flow: Flow, i: number, t: number, dir: number) {
   const scale = (flow.agents[i].role === 'child' ? 0.76 : 0.95) + (seed % 9) * 0.012;
   return {
     ...p,
+    d,
+    dir,
+    lane,
     yaw: -Math.atan2(b.z - a.z, b.x - a.x),
     scale,
     distance,

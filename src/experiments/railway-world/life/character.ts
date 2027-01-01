@@ -71,7 +71,15 @@ export function studio(world: T.Scene) {
       joint,
     );
   }
-  function person(role: Role, seed: number, action: Action, metres: number, t: number, lod: number) {
+  function person(
+    role: Role,
+    seed: number,
+    action: Action,
+    metres: number,
+    t: number,
+    lod: number,
+    floor?: (foot: number) => number,
+  ) {
     const bike = action === 'cycle',
       sit = action === 'sit',
       walking = action === 'walk' || action === 'carry',
@@ -142,7 +150,7 @@ export function studio(world: T.Scene) {
         ? 0.4 + 0.18 * Math.sin(2 * Math.PI * p)
         : sit
           ? 0.16
-          : 0.093 + swing * (running ? 0.24 : 0.14);
+          : 0.093 + (floor?.(foot) ?? 0) + swing * (running ? 0.24 : 0.14);
       const l = Math.hypot(foot, hip - ankle),
         bend = Math.sqrt(Math.max(0.001, 0.427 ** 2 - l * l * 0.25));
       const kx = foot / 2 + ((hip - ankle) * bend) / l,

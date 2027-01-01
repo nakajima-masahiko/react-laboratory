@@ -1,3 +1,4 @@
+import { advance } from './life/model';
 import { vistas } from './views';
 import { lazy, Suspense } from 'react';
 import type { MapState } from './world/CityMap';
@@ -34,6 +35,7 @@ export default function Railway() {
   const [monitor, setMonitor] = useState(() =>
     [location.search, location.hash.split('?')[1]].some((s) => new URLSearchParams(s).get('perf') === '1'),
   );
+  const streetTime = useRef(0);
   const skyTime = useRef(420);
   const [minute, showMinute] = useState(420);
   const [speed, setSpeed] = useState(8);
@@ -150,6 +152,7 @@ export default function Railway() {
     function draw(now: number) {
       const delta = Math.max(0, now - previous) / 1000;
       previous = now;
+      streetTime.current = advance(streetTime.current, delta, playing, running, tab);
       if (playing && tab !== 2) {
         cursor.current = Math.min(run.time, cursor.current + delta * rate);
         if (cursor.current >= run.time) play(false);
@@ -161,7 +164,17 @@ export default function Railway() {
       const value = cursor.current;
       display(Math.floor(value));
       if (tab === 0)
-        view.current?.draw(run, value, station, mode, selected, playing || running, false, skyTime.current);
+        view.current?.draw(
+          run,
+          value,
+          station,
+          mode,
+          selected,
+          playing || running,
+          false,
+          skyTime.current,
+          streetTime.current,
+        );
       if ((playing && tab !== 2) || (!tab && running)) id = requestAnimationFrame(draw);
     }
     function refresh() {
@@ -182,13 +195,25 @@ export default function Railway() {
     sound.seek();
     play(false);
     go(value);
-    if (!tab) view.current?.draw(run, value, station, mode, selected, false, false, skyTime.current);
+    if (!tab)
+      view.current?.draw(
+        run,
+        value,
+        station,
+        mode,
+        selected,
+        false,
+        false,
+        skyTime.current,
+        streetTime.current,
+      );
   }
   function setMinute(m: number) {
     setRunning(false);
     skyTime.current = m;
     showMinute(m);
-    if (!playing) view.current?.draw(run, cursor.current, station, mode, selected, false, false, m);
+    if (!playing)
+      view.current?.draw(run, cursor.current, station, mode, selected, false, false, m, streetTime.current);
   }
   return (
     <main className={job ? 'railway rw-testing' : hidden ? 'railway rw-film' : 'railway'}>

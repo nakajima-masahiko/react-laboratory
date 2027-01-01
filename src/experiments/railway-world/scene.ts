@@ -1,3 +1,4 @@
+import { living, residents } from './life/render';
 import { stream, nearby } from './streaming';
 import { grove, specimen } from './vegetation';
 import { neighbourhood, hillside } from './neighbourhood';
@@ -483,6 +484,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let lastView = '',
     factor = 1;
   let observer: ((now: number) => void) | null = null;
+  const life = living(world);
   const regions = stream(
     (data) => {
       const group = new T.Group(),
@@ -495,7 +497,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       world.add(group);
       light.attach(group);
       lastShadow = -Infinity;
-      return { group, panels, slope, trees, select: spatial(buildings, false, true) };
+      return { ...residents(data), group, panels, slope, trees, select: spatial(buildings, false, true) };
     },
     ({ group }) => {
       world.remove(group);
@@ -512,6 +514,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     playing = false,
     measure = false,
     minute = 420,
+    seconds = time,
   ) {
     const started = performance.now();
     const view = mode + '/' + station + '/' + train;
@@ -656,6 +659,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
+    life.update(regions.active.values(), camera, frustum, density, seconds, minute);
     for (const { panels, slope, select, trees } of regions.active.values()) {
       panels.visible = !!vista || mode === 3;
       slope.geometry.setDrawRange(vista ? 0 : slope.userData.slopeStart, Infinity);
@@ -687,6 +691,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     },
     info() {
       return {
+        ...life.metrics,
         lighting: {
           night: dawn.u.night.value,
           beams: light.count(),
