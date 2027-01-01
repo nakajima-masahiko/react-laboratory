@@ -84,6 +84,19 @@ function terrain(
       if (x % 50 === 0) box(x, 2.82, z - 16.35, 0.086, 0.41, 0.53, ivory);
     }
     const river = x > 5400 && x < 5650;
+    if (!river && !district && Math.abs(x - 1900) > 10 && Math.abs(x - Math.round(x / 2000) * 2000) > 8) {
+      const side = z - (x < 90 ? 15 : 11.7);
+      const style =
+        x < 950 ? 0x647483 : x < 3000 ? 0x987360 : x < 6900 ? 0x889391 : x < 8900 ? 0x8c8778 : 0xcfc5a5;
+      box(x, -1.49, side, 5.1, 1.57, 0.53, style, ang);
+      box(x, -0.12, side, 0.11, 1.4, 0.11, metal);
+      box(x, 0.52, side, 5.16, 0.089, 0.08, metal, ang);
+      if (x % 40 === 0) {
+        box(x, 0.8, side - 1, 0.19, 6.3, 0.19, metal);
+        box(x, 4, side - 1, 1.16, 0.16, 1.16, ivory);
+      }
+      if (x > 8970 || x < 1000) box(x, -2.18, side - 3.7, 5.15, 0.2, 5, style, ang);
+    }
     if (!river) {
       box(x, -5.8, z / 2 - 8, 6, 7, z + 51, 0x93a477);
       box(x, -3.6, z + 17, 6, 3.8, 1.5, 0x84796e);
@@ -401,17 +414,26 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     if ((x >= 5400 && x <= 5650) || Math.abs(x - 1900) < 14) continue;
     const z = coast(x);
     const local = Math.abs(x - 4000) < 950;
-    const h = 6.1 + 1.44 * Math.sin(x * 1.29);
+    const boulevard = Math.abs(x) < 860;
+    const oldTown = Math.abs(x - 2000) < 610;
+    const park = x > 8840;
+    const h = (boulevard ? 8 : oldTown ? 5 : 6.1) + 1.44 * Math.sin(x * 1.29);
     forest.plant(
       specimen(
         x + 1.5 * Math.sin(x),
         -2.3,
         z - (local ? 17.3 : 19),
-        Math.sin(x * 0.32) < 0.14 ? 'pine' : 'zelkova',
+        oldTown
+          ? 'cherry'
+          : boulevard
+            ? 'zelkova'
+            : Math.sin(x * 0.32) < (park ? 0.84 : x > 7000 ? 0.49 : 0.14)
+              ? 'pine'
+              : 'zelkova',
         h,
       ),
     );
-    if (local)
+    if (local || boulevard || park || (x > 6800 && x % 30 !== 0))
       for (let j = 0; j < 4; j++)
         forest.plant(specimen(x + j * 2.45, -2.3, z - 16.8, 'hedge', 1.48 + 0.18 * Math.sin(x + j)));
   }

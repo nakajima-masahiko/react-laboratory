@@ -238,7 +238,8 @@ export function neighbourhood(district: District, box: Box, plant: Plant, kit: K
     if (schoolhouse) {
       part(0, 2, h / 2 + 2, 24, 4, 5, iron);
       part(0, 4.1, h / 2 + 3, 27, 0.28, 7, white);
-      for (let i = -8; i <= 8; i++) part(i * 10, H * 0.5, h / 2 + 0.44, 0.36, H, 0.5, white);
+      for (let i = -8; i <= 8; i++)
+        part(i * Math.min(w / 17, 10), H * 0.5, h / 2 + 0.44, 0.36, H, 0.5, white);
       sign(x, top + H + 1.7, z + h / 2 + 0.3, 15, 3.6, district.plots.find((p) => p.id === owner)!.name);
       for (const side of [-1, 1]) {
         part(side * w * 0.4, H + 1.6, 0, 11, 3.2, 8, white);
@@ -290,9 +291,16 @@ export function neighbourhood(district: District, box: Box, plant: Plant, kit: K
     const terrace = ground(gx, gz);
     const { field, courts } = district.campus;
     const y = terrace + 0.21;
+    const fence = (school.w / 2 - 7) / 121;
+    const onCampus = (u: number, v: number, r: number) =>
+      district.houses.some(
+        (b) => b.owner === school.id && Math.abs(u - b.x) < b.w / 2 + r && Math.abs(v - b.z) < b.h / 2 + r,
+      );
+
     for (let i = -10; i <= 10; i++) {
       const x = gx + i * 10;
-      if (Math.abs(i) > 1) plant(specimen(x, y, gz - 111, 'zelkova', 5 + 0.9 * Math.sin(i)));
+      if (Math.abs(i) > 1 && !onCampus(x, gz - 111, 4))
+        plant(specimen(x, y, gz - 111, 'zelkova', 5 + 0.9 * Math.sin(i)));
     }
     for (const court of courts) box(court.x, y + 0.6, court.z, court.w, 1.1, 0.08, iron);
     for (let i = -3; i <= 3; i++) {
@@ -318,11 +326,12 @@ export function neighbourhood(district: District, box: Box, plant: Plant, kit: K
     }
     for (const side of [-1, 1]) {
       box(gx + side * 5, y + 1.45, gz, 1.2, 3, 1.2, iron);
-      box(gx + side * 66, y - 1, gz, 121, 3, 1, stone);
-      for (let i = 0; i < 30; i++) box(gx + side * (6 + 4 * i), y + 1.4, gz, 0.12, 2.5, 0.12, iron);
-      for (let i = 0; i < 4; i++) box(gx + side * 66, y + 0.8 + i * 0.5, gz, 121, 0.07, 0.07, iron);
+      box(gx + side * (5.5 + 60.5 * fence), y - 1, gz, 121 * fence, 3, 1, stone);
+      for (let i = 0; i < 30; i++) box(gx + side * (6 + 4 * i * fence), y + 1.4, gz, 0.12, 2.5, 0.12, iron);
+      for (let i = 0; i < 4; i++)
+        box(gx + side * (5.5 + 60.5 * fence), y + 0.8 + i * 0.5, gz, 121 * fence, 0.07, 0.07, iron);
       for (let i = 0; i < 13; i++)
-        plant(specimen(gx + side * (11 + i * 9), y, gz - 7, 'zelkova', 6 + rand() * 5));
+        plant(specimen(gx + side * (11 + i * 9 * fence), y, gz - 7, 'zelkova', 6 + rand() * 5));
     }
     sign(gx + 9, y + 1.54, gz + 0.7, 6, 1.5, school.name);
   }

@@ -26,7 +26,7 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
       box(x + u, y + v, z + d, a, b, c, tint, yaw, tilt);
     }
     function tree(u: number, d: number, height: number, pine = false) {
-      plant(specimen(x + u, y, d + z, pine ? 'pine' : 'zelkova', height));
+      plant(specimen(x + u, y, d + z, pine ? 'pine' : data.id === 1 ? 'cherry' : 'zelkova', height));
     }
     function bench(u: number, d: number) {
       part(u, 0.54, d, 3, 0.16, 1, 0x975c3c);
@@ -167,6 +167,8 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
         part(j * w * 0.08, 2.13, face + 0.61, 1, 4.4, 1.1, ivory);
         if (j !== 0) part(j * w * 0.096, 0.16, h * 0.42, 6, 0.28, 6, 0x727e46);
       }
+      for (let j = -4; j <= 4; j++)
+        part(j * w * 0.025, 2.6, face + 2.61, w * 0.023, 4.4, 0.17, j === 0 ? 0x272e34 : blue);
       part(0, 2.5, face + 1, w * 0.25, 5, 3, iron);
       part(0, 5, face + 4, w * 0.29, 0.61, 10, civic ? stone : medical ? vermilion : blue);
       if (civic) for (let j = -6; j <= 6; j++) part(j * 9, 8, face + 1, 1.6, 16, 2.8, ivory);
@@ -180,8 +182,16 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
         for (let i = -15; i <= 15; i++)
           for (const k of [1, 2]) {
             part(i * 5, 0.11, face + 10 + k * 14, 0.15, 0.06, 10, ivory);
-            if ((i + k) % 3)
-              part(i * 5 + 2, 0.88, face + 10 + k * 14, 2.7, 1.62, 6, [iron, ivory, blue][Math.abs(i) % 3]);
+            if ((i + k) % 3) {
+              const d = face + 10 + k * 14,
+                u = i * 5 + 2,
+                color = [iron, ivory, blue][Math.abs(i) % 3];
+              part(u, 0.68, d, 2.7, 1.03, 5.6, color);
+              part(u, 1.46, d, 2.5, 0.67, 3.69, 0x334454);
+              part(u, 1.82, d, 2.58, 0.15, 3.4, color);
+              for (const l of [-1, 1])
+                for (const r of [-1, 1]) part(u + l * 1.27, 0.42, d + r * 1.66, 0.32, 0.76, 0.87, 0x292828);
+            }
           }
       }
     }

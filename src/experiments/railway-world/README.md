@@ -85,3 +85,9 @@ npx playwright test tests/browser/railway-world.spec.ts
 [設計と比較画像](../../../docs/railway-world/v0.6.2/VISUAL-REVIEW.md)。
 地図データの変更後は Node 24 で `node scripts/railway-bake.mjs` を実行し、
 `node --test scripts/railway-hill.test.mjs` で抽出と接地を確認する。
+
+## 6つの駅、6つの街（v0.6.3）
+
+駅視点で「駅」を選び、右上の「街並み」から各駅の景色を選ぶ。全31視点。地図で施設の徒歩経路を表示し「3D」から移動した後も、地図に戻ると探索を続けられる。青葉川の「河川敷・鉄道橋」は運行07:07:04、海浜公園の「マリーナ」は景観17:45がおすすめ。
+
+性能モニター（P）の「測定コース」で鉄道6場面と街並み・境界7場面を切り替える。地図更新後の再抽出は上記と同じ。検証は `node --test scripts/railway*.test.mjs`。[設計](../../../docs/railway-world/v0.6.3/DESIGN.md)・[6駅比較](../../../docs/railway-world/v0.6.3/VISUAL-REVIEW.md)

@@ -14,6 +14,7 @@ export function stream<T>(build: (d: District) => T, drop: (item: T) => void, re
   const active = new Map<number, T>(),
     pending = new Map<number, Promise<void>>();
   let wanted: number[] = [];
+  const failed = new Set<number>();
   function mount(data: District) {
     if (!wanted.includes(data.id) || active.has(data.id)) return;
     const start = performance.now();
@@ -26,13 +27,14 @@ export function stream<T>(build: (d: District) => T, drop: (item: T) => void, re
     ready: () => Promise.all(pending.values()),
     update(ids: number[]) {
       wanted = ids;
+      for (const id of failed) if (!ids.includes(id)) failed.delete(id);
       for (const [i, item] of active)
         if (!ids.includes(i)) {
           drop(item);
           active.delete(i);
         }
       for (const i of ids) {
-        if (active.has(i) || pending.has(i)) continue;
+        if (active.has(i) || pending.has(i) || failed.has(i)) continue;
         if (i === 2) {
           mount(district);
           continue;
@@ -44,6 +46,11 @@ export function stream<T>(build: (d: District) => T, drop: (item: T) => void, re
               if (!wanted.includes(i)) return;
               mount(d);
               refresh();
+            })
+            .catch((error: unknown) => {
+              // Avoid retrying on every animation frame when a chunk is unavailable.
+              if (wanted.includes(i)) failed.add(i);
+              console.error('街並みを読み込めません', i, error);
             })
             .finally(() => pending.delete(i)),
         );
