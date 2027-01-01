@@ -1,3 +1,4 @@
+import {stream,nearby} from './streaming';
 import { grove, specimen } from './vegetation';
 import { neighbourhood, hillside, railwaySlopeStart } from './neighbourhood';
 import { vistas } from './views';
@@ -163,18 +164,7 @@ function terrain(
       const spread = (x >= 3775 && x <= 4175) || x <= 75;
       box(x, 7.46, z - (spread ? 4.6 : 0), 0.18, 0.14, spread ? 21 : 12, metal);
       if (district) town(box, x, z);
-      else if (!river) {
-        const h = (x < 900 ? 36 : x > 7500 ? 7 : 10) + 4 * Math.cos(x * 0.3);
-        for (let i = 1; i < 5; i++) {
-          const a = z - 16 - i * 24,
-            b = h + 4 * i * Math.sin(x + i) ** 2;
-          box(x, b / 2 - 2, a, 17, b, 17, [0xe8cbb2, 0xb7cacb, 0xf8e5cb, 0x9ea9b9][i - 1]);
-          box(x, b - 1.8, a, 18, 0.5, 18, metal);
-          box(x + 2, b - 0.6, a, 5, 2, 4, 0xa1aaa7);
-          for (let n = -6; n <= 6; n += 3) box(x + n, b / 2 - 1, a + 8.7, 0.46, b - 2, 0.28, ivory);
-          for (let j = 1; j < b - 2; j += 3) box(x, j, a + 8.55, 14, 1, 0.12, 0x526981);
-        }
-      }
+
     }
     if (district) {
       box(x, 0.08, z + 5.22, 5.03, 0.36, 0.34, 0xb6afa4, ang);
@@ -418,11 +408,6 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
       for (let j = 0; j < 4; j++)
         forest.plant(specimen(x + j * 2.45, -2.3, z - 16.8, 'hedge', 1.48 + 0.18 * Math.sin(x + j)));
   }
-  const district = new T.Group();
-  world.add(district);
-  let panels: T.Group | undefined;
-  let slope: ReturnType<typeof hillside> | undefined;
-  let selectDistrict: ReturnType<typeof spatial> | undefined;
   const boards = kit.parts();
   for (let km = 36; km <= 44; km++) {
     const x = km * 100,
@@ -448,11 +433,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   light.attach(world);
   let lastMinute = -1;
   const fleet = new Map<string, ReturnType<typeof coach>[]>();
-  function dispose(m: ReturnType<typeof terrain>) {
+  function dispose(m: T.Object3D) {
     m.traverse((o) => {
       if (o instanceof T.Mesh) {
         if (o instanceof T.InstancedMesh) o.dispose();
-        else o.material.map?.dispose();
+        if(o.material !== surface?.gravel)o.material.map?.dispose();
         o.geometry.dispose();
         if (o.material !== surface?.gravel && o.material !== surface?.head) o.material.dispose();
       }
@@ -469,6 +454,16 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   let lastView = '',
     factor = 1;
   let observer: ((now: number) => void) | null = null;
+  const regions=stream(data=>{
+    const group=new T.Group(), blocks=batch(), trees=grove(wind,quality)
+    const panels=neighbourhood(data,blocks.box,trees.plant,kit,group)
+    const buildings=blocks.mesh(), slope=hillside(data)
+    group.add(buildings,slope,trees.group)
+    world.add(group)
+    light.attach(group)
+    lastShadow=-Infinity
+    return {group,panels,slope,trees,select:spatial(buildings,false,true)}
+  },({group})=>{world.remove(group);dispose(group)},()=>canvas.dispatchEvent(new Event('districtready')))
   function draw(
     run: Run,
     time: number,
@@ -499,16 +494,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     shiomi.group.visible = Math.abs(x - 4000) < 470;
     const base = Math.floor(x / 200) * 200;
     const vista = vistas[mode - 7];
-    district.visible = Math.abs(x - 4000) < 1310;
-    if (district.visible && !selectDistrict) {
-      const blocks = batch();
-      panels = neighbourhood(blocks.box, forest.plant, kit, district);
-      const buildings = blocks.mesh();
-      slope = hillside();
-      district.add(buildings, slope);
-      selectDistrict = spatial(buildings, false, true);
-      light.attach(district);
-    }
+    regions.update(nearby(x,!!vista))
     const range = vista ? 800 : quality < 2 ? 200 : 400;
     for (const [k, m] of tiles)
       if (Math.abs(k - base) > range) {
@@ -528,7 +514,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
             c.font = 'bold 90px sans-serif';
             c.textAlign = 'center';
             c.fillText(stations[id], 384, 97);
-            c.fillStyle = '#06847f';
+            c.fillStyle = ['#355778','#a15254','#06847f','#28659b','#49724b','#147e91'][id];
             c.fillRect(0, 120, 768, 72);
             c.fillStyle = 'white';
             c.font = 'bold 40px sans-serif';
@@ -631,10 +617,11 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
-    if (district.visible && slope) {
-      if (panels) panels.visible = !!vista || mode === 3;
-      slope.geometry.setDrawRange(vista ? 0 : railwaySlopeStart, Infinity);
-      selectDistrict?.(camera, frustum, density, reach);
+    for(const {panels,slope,select,trees} of regions.active.values()){
+      panels.visible=!!vista||mode===3
+      slope.geometry.setDrawRange(vista?0:railwaySlopeStart,Infinity)
+      select(camera,frustum,density,reach)
+      trees.update(camera,frustum,density,reach)
     }
     if (shiomi.group.visible) shiomi.update(run, time, camera, frustum, density, minute);
     for (const tile of tiles.values()) for (const select of tile.selectors) select(camera, frustum, density);
@@ -653,7 +640,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     observer?.(started);
   }
   return {
-    draw,
+    draw,ready:regions.ready,
     observe(callback: typeof observer) {
       observer = callback;
       if (!callback) timer.dispose();
@@ -682,7 +669,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         canvas.height,
       ];
     },
-    destroy() {
+    destroy() {regions.update([]);
       timer.dispose();
       world.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();

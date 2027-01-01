@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { district, ground, terrace, school, foundation, openGround } from './world/grade.ts';
+import { type District, ground, foundation, clearance } from './world/grade.ts';
 import { ports, harbour } from './world/harbour.ts';
 import { coast } from './routeGeometry.ts';
 import { paint, random } from './morning';
@@ -12,13 +12,13 @@ const stone = 0x958f84,
   iron = 0x485762,
   glass = 0x425767;
 type Plant = ReturnType<typeof grove>['plant'];
-const width = district.radius * 2,
-  depth = 1100,
+const width = 2000,
+  depth = 1200,
   spacing = 10;
 const north = -depth - 30;
 const columns = width / spacing;
-export const railwaySlopeStart = 60 * columns * 6;
-export function hillside() {
+export const railwaySlopeStart = 70 * columns * 6;
+export function hillside(district:District) {
   const geometry = new T.PlaneGeometry(width, depth, columns, depth / spacing)
     .rotateX(-Math.PI / 2)
     .translate(district.station[0], 0, north + depth / 2);
@@ -69,8 +69,8 @@ export function hillside() {
   mesh.receiveShadow = true;
   return mesh;
 }
-export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) {
-  const rand = random(230);
+export function neighbourhood(district:District,box: Box, plant: Plant, kit: Kit, group: T.Group) {
+  const rand = random(230+district.id),openGround=clearance(district);
   const panels = new T.Group();
   group.add(panels);
   function sign(x: number, y: number, z: number, w: number, h: number, name: string) {
@@ -105,11 +105,17 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
     const schoolhouse = b.role === '校舎',
       market = owner === 'market' || owner === 'port',
       shop = owner === 'shops';
-    const facade = [0xe2d5bf, 0xbfc7c7, 0xece7d6, 0xc9b7a7, 0xf1dfcb][Math.floor(rand() * 5)];
-    const roof = [0x505660, 0x7f594d, 0x486273, 0x71706a, 0x475259][Math.floor(rand() * 5)];
+    const variant=b.id%7;const facade = [0xe2d5bf, 0xbfc7c7, 0xece7d6, 0xc9b7a7, 0xf1dfcb][Math.floor(b.id/7)%5];
+    const roof = [0x505660, 0x7f594d, 0x486273, 0x71706a, 0x475259][b.id%5];
     part(0, (bottom - top) / 2, 0, w + 0.6, top - bottom, h + 0.6, stone);
     part(0, H / 2, 0, w, H, h, owner ? 0xe0dbc9 : facade);
-    if (!owner && (b.role === '瓦' || rand() < 0.65)) {
+    const office=b.role==='業務', apartment=b.role==='住棟';
+    if (!owner && b.role==='住宅' && variant===3){
+      part(0,H+.81,0,w+.5,.34,h+.55,roof,Math.atan2(1.6,w))
+      for(let k=0;k<6;k++)part(w*(k-2.5)/6,.14*k+H,0,w/6,.29*k+.12,h,facade)
+    }else if(!owner&&b.role==='住宅'&&variant===4){
+      for(let k=0;k<5;k++)part(0,H+.32*k,0,w*(1.05-.18*k),.36,h*(1.05-.13*k),roof)
+    }else if (owner==='shrine'||(!owner && (b.role === '瓦' || (b.role==='住宅'&&variant<3)))) {
       for (const side of [-1, 1]) {
         part(side * w * 0.25, H + 0.64, 0, w * 0.52 + 0.52, 0.37, h + 1, roof, -side * Math.atan(2.85 / w));
       }
@@ -118,7 +124,14 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
         for (let i = 0; i < 4; i++)
           part(0, H + i * 0.32, side * h * 0.5, w * (1 - i * 0.25), 0.39, 0.25, facade);
     } else part(0, H, 0, w + 1, 0.48, h + 1, owner ? 0x70808a : roof);
-    const floors = schoolhouse ? 4 : market ? 1 : 2;
+    const floors = schoolhouse ? 4 : market||b.role==='倉庫' ? 1 : Math.max(1,Math.round(H/3.6));
+    if(office||apartment||H>=16){
+      part(-w*.23,H+1.5,0,w*.23,3,h*.36,stone)
+      for(let k=0;k<4;k++)part(w*.19+k*2,H+.7,0,1.7,1.4,2.8,white)
+      for(const side of [-1,1])for(let j=0;j<floors;j++)part(side*(w/2+.03),(j+.55)*H/floors,0,.18,1.67,h*.85,glass)
+    }
+    if(!owner&&b.role==='店')part(0,3,h/2+.4,w,.25,1.1,[0x923731,0x416659,0xb47946][variant%3])
+
     const count = owner ? Math.floor(w / 4.6) : Math.max(2, Math.floor(w / 5));
     for (let floor = 0; floor < floors; floor++) {
       const y = (H * (floor + 0.55)) / floors;
@@ -129,18 +142,19 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
         if (schoolhouse) part(u, y, h / 2 + 0.15, 0.1, 1.78, 0.12, white);
       }
       for (const side of [-1, 1]) part(0, y - 1.05, side * (h / 2 + 0.38), w * 0.94, 0.2, 0.94, stone);
-      if (!owner) {
+      if (!owner && !office) {
         for (const side of [-1, 1])
           for (const v of [-0.26, 0, 0.26]) part(side * (w / 2 + 0.05), y, h * v, 0.13, 1.38, 2, glass);
-        if (floor === 1) part(0, y - 0.66, h / 2 + 0.85, w * 0.94, 0.8, 0.12, iron);
+        if (floor === 1 && variant%2) part(0, y - 0.66, h / 2 + 0.85, w * 0.94, 0.8, 0.12, iron);
       }
     }
-    if (!owner) {
+    if (!owner && !office) {
+      part(w*.22,1.2,h/2+.1,1.4,2.4,.22,iron); if(variant>3)part(-w*.18,2.8,-h/2-.3,w*.46,.16,.92,roof);
       if (Math.round(x) % 4 === 0) {
         part(w * 0.34, H + 2, 0, 0.09, 4, 0.09, iron);
         part(w * 0.34, H + 3.7, 0, 2, 0.08, 0.08, iron);
       }
-      part(-w * 0.21, H + 1.13, 1, 1.9, 1.9, 2.38, stone);
+      if(variant>4)part(-w * 0.21, H + 1.13, 1, 1.9, 1.9, 2.38, stone);
       part(w * 0.47, H / 2, h / 2 + 0.1, 0.13, H, 0.14, iron);
       part(-w * 0.34, 0.56, h / 2 + 0.48, 1.3, 1, 0.7, white);
       part(0, 1.15, h / 2 + 0.1, 1.4, 2.3, 0.24, iron);
@@ -153,7 +167,7 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
           if (openGround(a, d, 1)) plant(specimen(a, ground(a, d), d, 'hedge', 1.42));
         }
     }
-    if (owner && owner !== 'school') {
+    if (market || shop) {
       const lot = district.plots.find((p) => p.id === owner)!;
       const front = lot.entry[1] - z;
       const pavementDepth = front - h / 2;
@@ -183,7 +197,7 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
       part(0, 2, h / 2 + 2, 24, 4, 5, iron);
       part(0, 4.1, h / 2 + 3, 27, 0.28, 7, white);
       for (let i = -8; i <= 8; i++) part(i * 10, H * 0.5, h / 2 + 0.44, 0.36, H, 0.5, white);
-      sign(x, top + H + 1.7, z + h / 2 + 0.3, 15, 3.6, '汐 見 高 校');
+      sign(x, top + H + 1.7, z + h / 2 + 0.3, 15, 3.6, district.plots.find(p=>p.id===owner)!.name);
       for (const side of [-1, 1]) {
         part(side * w * 0.4, H + 1.6, 0, 11, 3.2, 8, white);
         part(side * w * 0.4, H + 3.2, 0, 12, 0.24, 9, iron);
@@ -227,10 +241,10 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
       box(u, height + 2.1, z + 0.2, 1.16, 0.16, 0.46, white);
     }
   }
-  const {
+  if(district.campus){const school=district.plots.find(p=>p.id===district.campus!.owner)!;const [gx,gz]=school.entry;const terrace=ground(gx,gz); const {
     field,
     courts,
-    gate: [gx, gz],
+
   } = district.campus;
   const y = terrace + 0.21;
   for (let i = -10; i <= 10; i++) {
@@ -267,14 +281,17 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
     for (let i = 0; i < 13; i++)
       plant(specimen(gx + side * (11 + i * 9), y, gz - 7, 'zelkova', 6 + rand() * 5));
   }
-  sign(gx + 9, y + 1.54, gz + 0.7, 6, 1.5, '汐見高校');
+  sign(gx + 9, y + 1.54, gz + 0.7, 6, 1.5, school.name);
+  }
+  if(district.id===2){
   // Wayfinding at the last turn on the actual walk from the station.
   const [sx, sz] = district.path.at(-3)!;
   const sy = ground(sx - 2.88, sz);
   box(sx - 2.88, sy + 1.6, sz, 0.11, 3.4, 0.11, iron);
   sign(sx - 2.88, sy + 2.7, sz + 0.1, 1.88, 0.54, '潮見坂　汐見高校 ↑');
-  streets(box, plant);
-  docks(box);
+
+  }
+  if(district.id===2||district.id===5)docks(box,district.id===5); streets(box, plant,district,openGround);
   for (
     let x = district.station[0] - district.radius + 20;
     x < district.station[0] + district.radius - 10;
@@ -284,8 +301,8 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
     if (openGround(x, z, 4))
       plant(specimen(x, ground(x, z), z, rand() < 0.42 ? 'pine' : 'zelkova', 6 + rand() * 5));
   }
-  for (let i = 0; i < 8500; i++) {
-    const x = district.station[0] + (rand() - 0.5) * 1580,
+  for (let i = 0; i < (district.id===2 ? 8500 : 4400); i++) {
+    const x = district.station[0] + (rand() - 0.5) * 1990,
       z = -41 - rand() * 1070;
     const h = (4 + rand() * 9) * (z < -800 ? 1.6 : 1);
     if (!openGround(x, z, h * 0.46)) continue;
@@ -293,7 +310,7 @@ export function neighbourhood(box: Box, plant: Plant, kit: Kit, group: T.Group) 
   }
   return panels;
 }
-function streets(box: Box, plant: Plant) {
+function streets(box: Box, plant: Plant,district:District,openGround:ReturnType<typeof clearance>) {
   for (const { a, b, width, kind } of district.streets) {
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
@@ -306,7 +323,7 @@ function streets(box: Box, plant: Plant) {
       const t = (i + 0.5) / n,
         x = a[0] + dx * t,
         z = a[1] + dz * t;
-      if (Math.abs(x - district.station[0]) > district.radius || z > coast(x) - 27) continue;
+      if (x<district.station[0]-1000||x>=district.station[0]+1000 || z > coast(x) - 27) continue;
       const start = ground(x - dx / (2 * n), z - dz / (2 * n)),
         end = ground(x + dx / (2 * n), z + dz / (2 * n));
       const y = (start + end) / 2 + (stairs ? 0.27 : 0.11),
@@ -377,8 +394,8 @@ function streets(box: Box, plant: Plant) {
     }
   }
 }
-function docks(box: Box) {
-  const { walls, piers } = harbour(ports[0].x, (x) => coast(x) + 17);
+function docks(box: Box,marina:boolean) {
+  const { walls, piers } = harbour(ports[marina?1:0].x, (x) => coast(x) + 17);
   for (const wall of walls)
     for (let i = 1; i < wall.length; i++) {
       const [a, b] = wall[i - 1],
@@ -398,7 +415,10 @@ function docks(box: Box) {
     }
     for (const p of boats) {
       box(x + 5, -2.8, p.z, 0.45, 0.6, 0.45, iron);
-      box(p.x, -4.65, p.z, 19, 1.85, 6, 0x214961);
+      const seed=Math.floor(p.z+p.x)%3;
+      box(p.x, -4.65, p.z, 19, 1.85, 6, [0x214961,0x823e32,0x38665e][seed]);
+      if(marina){box(p.x,-3.6,p.z,20,.8,6.5,white);box(p.x,-2.5,p.z,9,2,4,glass);box(p.x,9,p.z,.24,26,.24,white);for(let i=0;i<19;i++)box(p.x+5-i*.25,i+1,p.z,9.6-i*.5,1.05,.12,i===3?0x397894:white);continue}
+      if(seed)box(p.x+4,-1,p.z,5,.19,5,seed===1?0x296488:0x994733);
       box(p.x, -3.5, p.z, 19, 0.54, 6.3, white);
       box(p.x - 3, -2, p.z, 6, 3, 5, white);
       box(p.x - 3, -1.5, p.z, 6.12, 0.96, 5.1, glass);

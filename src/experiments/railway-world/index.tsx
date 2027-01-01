@@ -169,10 +169,11 @@ export default function Railway() {
       id = requestAnimationFrame(draw);
     }
     refresh();
+    const surface=canvas.current;surface?.addEventListener('districtready',refresh);
     window.addEventListener('resize', refresh);
     return () => {
       cancelAnimationFrame(id);
-      window.removeEventListener('resize', refresh);
+      surface?.removeEventListener('districtready',refresh);window.removeEventListener('resize', refresh);
     };
   }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
