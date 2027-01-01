@@ -6,7 +6,7 @@ import { vistas } from './views';
 import { illumination } from './illumination';
 import { spatial } from './spatial';
 import { governor, gpuTimer } from './performance';
-import { traffic } from './traffic';
+
 import { shipping } from './shipping';
 import { trackSurface } from './trackSurface';
 import { station as buildStation } from './platform';
@@ -406,7 +406,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
   const surface = quality >= 1 ? trackSurface() : undefined;
   const tiles = new Map<number, ReturnType<typeof terrain>>();
   const kit = toolkit(quality);
-  const drive = traffic(kit, world, coast);
+
   const sail = shipping(kit, world);
   const wind = { value: 0 };
   const forest = grove(wind, quality);
@@ -571,7 +571,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
         tiles.set(k, m);
         world.add(m);
       }
-    drive(time);
+
     sail(time);
     wind.value = time;
     dawn.update(x, z, time, camera, minute, !!vista);
@@ -659,7 +659,7 @@ export function createScene(canvas: HTMLCanvasElement, setting: Quality = 'Auto'
     const density = Math.max(0.75, Math.min(1.65, (h * camera.projectionMatrix.elements[5]) / 1200));
     const reach = vista ? 1290 : 438;
     forest.update(camera, frustum, density, reach);
-    life.update(regions.active.values(), camera, frustum, density, seconds, minute);
+    life.update(regions.active.values(), camera, frustum, density, seconds, minute, night, playing);
     for (const { panels, slope, select, trees } of regions.active.values()) {
       panels.visible = !!vista || mode === 3;
       slope.geometry.setDrawRange(vista ? 0 : slope.userData.slopeStart, Infinity);

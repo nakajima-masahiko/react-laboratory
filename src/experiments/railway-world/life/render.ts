@@ -1,14 +1,16 @@
+import { traffic, streets } from '../traffic';
 import { places } from './places';
 import * as T from 'three';
 import { studio, type Role, type Action } from './character';
 import { population, activity, direction, position, sample } from './model';
 import type { District } from '../world/grade';
 export function residents(data: District) {
-  return { data, locals: places(data), flows: population(data) };
+  return { data, roads: streets(data), locals: places(data), flows: population(data) };
 }
 export function living(world: T.Scene) {
   const rig = studio(world),
     bounds = new T.Sphere(new T.Vector3(), 1.2);
+  const drive = traffic(rig);
   const metrics = { people: 0, updated: 0, bicycles: 0, cars: 0, lifeMs: 0 };
   let last = -1,
     old = -1,
@@ -20,10 +22,14 @@ export function living(world: T.Scene) {
     density: number,
     t: number,
     minute: number,
+    night: number,
+    playing: boolean,
   ) {
     const start = performance.now();
-    if (last < 0 || changed > t) old = minute;
-    else if (Math.abs(last - minute) > 40) {
+    if (!playing || last < 0 || changed > t) {
+      old = minute;
+      changed = -10;
+    } else if (Math.abs(last - minute) > 40) {
       old = last;
       changed = t;
     }
@@ -51,7 +57,8 @@ export function living(world: T.Scene) {
       rig.person(role, seed, action, distance / size, t, range < 34 ? 0 : range < 82 ? 1 : 2, floor);
     }
     const occupied = new Map<number, number[]>();
-    for (const { flows, locals, data } of regions) {
+    for (const { flows, locals, data, roads } of regions) {
+      drive(data, roads, camera, frustum, density, t, minute, night, person, metrics);
       for (const a of locals) {
         const m = t - changed < (a.seed % 47) / 14 ? old : minute;
         if (activity(a.purpose, m) <= a.threshold) continue;

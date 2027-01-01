@@ -182,16 +182,6 @@ export function landmarks(data: District, box: Box, plant: ReturnType<typeof gro
         for (let i = -15; i <= 15; i++)
           for (const k of [1, 2]) {
             part(i * 5, 0.11, face + 10 + k * 14, 0.15, 0.06, 10, ivory);
-            if ((i + k) % 3) {
-              const d = face + 10 + k * 14,
-                u = i * 5 + 2,
-                color = [iron, ivory, blue][Math.abs(i) % 3];
-              part(u, 0.68, d, 2.7, 1.03, 5.6, color);
-              part(u, 1.46, d, 2.5, 0.67, 3.69, 0x334454);
-              part(u, 1.82, d, 2.58, 0.15, 3.4, color);
-              for (const l of [-1, 1])
-                for (const r of [-1, 1]) part(u + l * 1.27, 0.42, d + r * 1.66, 0.32, 0.76, 0.87, 0x292828);
-            }
           }
       }
     }

@@ -98,7 +98,7 @@ export function studio(world: T.Scene) {
               : palette[seed % palette.length];
     const pants = role === 'fisher' ? 0xd28139 : seed % 3 ? dark : 0x514953;
     const stride = running ? 1.92 : 1.28;
-    const phase = metres / (bike ? 4.1 : stride) + seed * 0.317;
+    const phase = metres / (bike ? 4.1 : stride) + (bike ? 0 : seed * 0.317);
     const hip = bike
       ? 0.94
       : sit
