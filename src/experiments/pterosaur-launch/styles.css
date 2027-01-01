@@ -1,0 +1,73 @@
+/* 夕方の砂浜を舞台にした画面。明暗どちらのテーマでも同じ配色を使う */
+.ptero {
+  --ptero-deep: #0d343b;
+  --ptero-mid: #16474f;
+  --ptero-step: #28646e;
+  --ptero-sand: #f3dfc0;
+  --ptero-ink: #f7f1e6;
+  --ptero-shade: #12333a;
+  --ptero-hot: #ff7a50;
+  --ptero-hot-ink: #2b0d02;
+  --ptero-gutter: clamp(16px, 4vw, 40px);
+  color-scheme: dark;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ptero-deep);
+  color: var(--ptero-ink);
+  line-height: 1.75;
+}
+.ptero *, .ptero *::before { box-sizing: border-box; min-width: 0; }
+.ptero h1, .ptero h2, .ptero h3, .ptero p { margin: 0; color: inherit; }
+.ptero h2 { font-size: clamp(1.4rem, 3.4vw, 1.9rem); font-weight: 800; line-height: 1.35; }
+.ptero h3 { font-size: 1.1rem; font-weight: 800; line-height: 1.4; }
+.ptero a { color: inherit; }
+.ptero ul { margin: 8px 0 0; padding-left: 1.2em; }
+.ptero li { margin-bottom: 8px; }
+.ptero :focus-visible { outline: 3px solid var(--ptero-hot); outline-offset: 2px; }
+.ptero button { min-height: 44px; border: 0; border-radius: 0; font-weight: 700; color: var(--ptero-ink); }
+
+.ptero-stage { position: relative; height: min(66vh, 620px); min-height: 360px; background: var(--ptero-sand); color: var(--ptero-shade); }
+.ptero-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.ptero-stage header { position: absolute; top: 16px; left: var(--ptero-gutter); pointer-events: none; }
+.ptero-stage h1 { font-size: clamp(1.9rem, 5.4vw, 3rem); font-weight: 900; line-height: 1.1; }
+.ptero-stage header p { font-size: 0.9rem; font-weight: 500; line-height: 1.5; }
+.ptero-readout { position: absolute; top: 18px; right: var(--ptero-gutter); text-align: right; white-space: pre-line; font-size: 0.85rem; font-weight: 700; line-height: 1.6; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ptero-zoom { position: absolute; right: var(--ptero-gutter); bottom: 14px; display: grid; gap: 6px; }
+.ptero .ptero-zoom button { width: 44px; padding: 0; border-radius: 50%; background: var(--ptero-deep); font-size: 1.35rem; line-height: 1; }
+.ptero .ptero-unsupported { padding: 160px var(--ptero-gutter) 0; }
+
+.ptero-controls { padding: 14px var(--ptero-gutter) 22px; background: var(--ptero-mid); }
+.ptero-caption { min-height: 92px; }
+.ptero-caption h2 { display: inline-block; margin-right: 10px; font-size: 1.3rem; }
+.ptero-caption span { padding: 2px 9px; border-radius: 99px; background: var(--ptero-sand); color: var(--ptero-shade); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.ptero-caption span[data-assumed='true'] { background: var(--ptero-hot); color: var(--ptero-hot-ink); }
+.ptero-phases { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-top: 6px; }
+.ptero .ptero-phases button { padding: 4px 2px; background: var(--ptero-step); font-size: 0.8rem; line-height: 1.25; }
+.ptero .ptero-phases button[aria-current], .ptero .ptero-choice button[aria-pressed='true'] { background: var(--ptero-sand); color: var(--ptero-shade); }
+.ptero-controls input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ptero-hot); }
+.ptero-row { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.ptero-choice { display: flex; overflow: hidden; border-radius: 8px; }
+.ptero .ptero-choice button { padding: 0 12px; background: var(--ptero-deep); font-size: 0.88rem; }
+.ptero .ptero-choice button:focus-visible { outline-offset: -3px; }
+.ptero .ptero-play { width: 112px; border-radius: 8px; background: var(--ptero-hot); color: var(--ptero-hot-ink); }
+
+.ptero-band { padding: clamp(28px, 5vw, 48px) var(--ptero-gutter); }
+.ptero-why { background: var(--ptero-sand); color: var(--ptero-shade); }
+.ptero-limits { background: var(--ptero-mid); }
+.ptero-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 24px 32px; margin-top: 20px; }
+.ptero-bones { margin: 20px 0 0; font-size: 0.94rem; }
+.ptero-bones div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4.6em; gap: 12px; align-items: center; }
+.ptero-bones dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ptero i[data-source] { display: block; height: 20px; background: var(--ptero-sand); }
+.ptero i[data-source='scaled'] { background: repeating-linear-gradient(115deg, var(--ptero-sand) 0 4px, var(--ptero-step) 4px 8px); }
+.ptero i[data-source='estimated'] { border: 2px dashed var(--ptero-hot); background: none; }
+.ptero .ptero-key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 16px 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.ptero .ptero-key i { display: inline-block; width: 34px; height: 13px; margin-right: 7px; vertical-align: -1px; }
+
+@media (max-width: 600px) {
+  .ptero-stage { height: 56vh; min-height: 340px; }
+  .ptero-stage header p { max-width: 13em; font-size: 0.85rem; }
+  .ptero-readout { font-size: 0.8rem; }
+  .ptero-caption { min-height: 150px; }
+  .ptero-phases { grid-template-columns: repeat(3, 1fr); }
+}
