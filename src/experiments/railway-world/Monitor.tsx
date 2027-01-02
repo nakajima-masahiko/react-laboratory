@@ -222,6 +222,10 @@ export function Monitor({ view, canvas, normal, camera, quality, job, setJob, hi
                 {data.gpuMs != null ? 'GPU ' + data.gpuMs.toFixed(2) + ' ms  ' : ''}
                 {device().heap ? 'Heap ' + Math.round(device().heap! / 1048576) + ' MB' : ''}
               </div>
+              <div>
+                街 {data.people}人（関節 {data.updated}人）自転車 {data.bicycles} 車 {data.cars} ·{' '}
+                {data.lifeMs.toFixed(2)} ms
+              </div>
               <div className="rw-gpu" title={data.gpu}>
                 {data.gpu}
               </div>

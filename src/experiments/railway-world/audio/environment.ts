@@ -28,7 +28,7 @@ export function environment(m: Mixer) {
   const road = m.source('traffic', 'noise', 0),
     engine = m.source('traffic', 'triangle', 0),
     town = m.source('traffic', 'noise', 0);
-  return (at: number, time: number, minute: number, l: Listener) => {
+  return (at: number, time: number, minute: number, l: Listener, roadTime = time) => {
     const i = weather.findIndex((row) => row[0] > minute);
     const a = weather[i - 1],
       b = weather[i];
@@ -83,7 +83,7 @@ export function environment(m: Mixer) {
       pan = 0,
       kind = 0;
     for (let j = 0; j < 6; j++) {
-      const rx = roadX(j, time),
+      const rx = roadX(j, roadTime),
         p = l.at(rx, coast(rx) - (j === 5 ? 20.77 : 24 + (j % 2 ? -2 : 2)));
       if (p.d < nearest) {
         nearest = p.d;

@@ -1,3 +1,4 @@
+import { advance } from './life/model';
 import { vistas } from './views';
 import { lazy, Suspense } from 'react';
 import type { MapState } from './world/CityMap';
@@ -34,6 +35,8 @@ export default function Railway() {
   const [monitor, setMonitor] = useState(() =>
     [location.search, location.hash.split('?')[1]].some((s) => new URLSearchParams(s).get('perf') === '1'),
   );
+  const [crowd, setCrowd] = useState(-1);
+  const streetTime = useRef(0);
   const skyTime = useRef(420);
   const [minute, showMinute] = useState(420);
   const [speed, setSpeed] = useState(8);
@@ -68,7 +71,17 @@ export default function Railway() {
   const run = options[key].run;
   const [soundPanel, setSoundPanel] = useState(false);
   const speaker = useRef<HTMLButtonElement>(null);
-  const sound = useSound(run, cursor, skyTime, station, mode, selected, playing ? rate : 0, !!tab || !!job);
+  const sound = useSound(
+    run,
+    cursor,
+    skyTime,
+    streetTime,
+    station,
+    mode,
+    selected,
+    playing ? rate : 0,
+    !!tab || !!job,
+  );
   const train = run.trains[selected];
   const f = frame(train, time);
   const follows = isTrainCamera(mode);
@@ -150,6 +163,7 @@ export default function Railway() {
     function draw(now: number) {
       const delta = Math.max(0, now - previous) / 1000;
       previous = now;
+      streetTime.current = advance(streetTime.current, delta, playing, running, tab);
       if (playing && tab !== 2) {
         cursor.current = Math.min(run.time, cursor.current + delta * rate);
         if (cursor.current >= run.time) play(false);
@@ -161,7 +175,18 @@ export default function Railway() {
       const value = cursor.current;
       display(Math.floor(value));
       if (tab === 0)
-        view.current?.draw(run, value, station, mode, selected, playing || running, false, skyTime.current);
+        view.current?.draw(
+          run,
+          value,
+          station,
+          mode,
+          selected,
+          playing || running,
+          false,
+          skyTime.current,
+          streetTime.current,
+          crowd,
+        );
       if ((playing && tab !== 2) || (!tab && running)) id = requestAnimationFrame(draw);
     }
     function refresh() {
@@ -177,18 +202,42 @@ export default function Railway() {
       surface?.removeEventListener('districtready', refresh);
       window.removeEventListener('resize', refresh);
     };
-  }, [quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
+  }, [crowd, quality, mode, selected, station, rate, playing, tab, run, job, running, speed, hidden]);
   function seek(value: number) {
     sound.seek();
     play(false);
     go(value);
-    if (!tab) view.current?.draw(run, value, station, mode, selected, false, false, skyTime.current);
+    if (!tab)
+      view.current?.draw(
+        run,
+        value,
+        station,
+        mode,
+        selected,
+        false,
+        false,
+        skyTime.current,
+        streetTime.current,
+        crowd,
+      );
   }
   function setMinute(m: number) {
     setRunning(false);
     skyTime.current = m;
     showMinute(m);
-    if (!playing) view.current?.draw(run, cursor.current, station, mode, selected, false, false, m);
+    if (!playing)
+      view.current?.draw(
+        run,
+        cursor.current,
+        station,
+        mode,
+        selected,
+        false,
+        false,
+        m,
+        streetTime.current,
+        crowd,
+      );
   }
   return (
     <main className={job ? 'railway rw-testing' : hidden ? 'railway rw-film' : 'railway'}>
@@ -296,6 +345,8 @@ export default function Railway() {
       )}
       {panel && !tab && !job && !hidden && (
         <DayPanel
+          crowd={crowd}
+          setCrowd={setCrowd}
           minute={minute}
           operation={clock(time)}
           running={running}
