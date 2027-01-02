@@ -145,12 +145,18 @@ export function returning(minute: number, seed: number) {
 export function direction(flow: Flow, m: number, seed = 0) {
   return flow.sign * ((flow.purpose === 'work' || flow.purpose === 'school') && returning(m, seed) ? -1 : 1);
 }
+export function walkingPeriod(flow: Flow, i: number) {
+  const { speed, dwell } = flow.agents[i];
+  return (flow.path.total - 32) / speed + 0.48 + dwell;
+}
 export function position(flow: Flow, i: number, t: number, dir: number) {
   const { path } = flow,
-    { speed, start, seed, dwell } = flow.agents[i];
+    { speed, start, seed } = flow.agents[i];
   const length = path.total - 32;
-  const period = length / speed + 0.48 + dwell;
-  const elapsed = (t + period * start) % period;
+  const period = walkingPeriod(flow, i);
+  const clock = t + period * start;
+  const elapsed = clock % period;
+
   const distance = travel(elapsed, length, speed);
   const d = dir > 0 ? 32 + distance : path.total - distance;
   const lane = dir * (0.49 + 0.27 * (i % 3));

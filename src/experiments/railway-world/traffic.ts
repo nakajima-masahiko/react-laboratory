@@ -1,3 +1,4 @@
+import { departure, hillTimetable } from './life/departures';
 import { roadX } from './travel';
 import { coast } from './routeGeometry';
 import { ground, type District } from './world/grade';
@@ -26,8 +27,10 @@ export function streets(data: District) {
     data.id === 4
       ? data.streets.find((e) => e.car && e.kind === '生活' && e.a[0] === 8700 && e.a[1] === -80)
       : undefined;
+  const path = downhill ? route([downhill]) : null;
   return {
-    hill: downhill ? route([downhill]) : null,
+    hill: path ? { path, departures: hillTimetable(path.total - 32) } : null,
+    busLoad: departure(),
     lanes: lanes(data),
     parking,
     control: crossingControl(),
@@ -95,15 +98,12 @@ export function traffic(rig: Studio) {
         vehicle(p.x, -2.19, p.z, p.yaw, p.bike ? 'cycle' : p.kind, p.seed, p.distance, 0, p.brake);
       }
     }
-    if (roads.hill && activity('school', minute) * factor > 0.16) {
-      const path = roads.hill;
-      const dir = minute < 810 ? -1 : 1,
-        speed = dir < 0 ? 5.2 : 3.1;
-      for (let i = 0; i < 4; i++) {
-        const length = path.total - 32;
-        const d = (t * speed + (length * (i + 0.14)) / 4) % length;
-        const p = sample(path, 16 + (dir < 0 ? length - d : d), dir * 0.48);
-        vehicle(p.x, p.y, p.z, p.yaw + (dir < 0 ? Math.PI : 0), 'cycle', 2 * i, d);
+    if (roads.hill) {
+      const { path, departures } = roads.hill;
+      for (const ride of departures(t, minute, activity('school', minute) * factor > 0.16)) {
+        const { dir, distance, along, seed } = ride;
+        const p = sample(path, 16 + along, dir * 0.48);
+        vehicle(p.x, p.y, p.z, p.yaw + (dir < 0 ? Math.PI : 0), 'cycle', seed, distance);
       }
     }
     if (data.id === 2) {
@@ -128,12 +128,14 @@ export function traffic(rig: Studio) {
     for (const p of data.plots) {
       if (Math.abs(p.x - focus) > 300) continue;
       const y = ground(p.x, p.z) + 0.17;
-      if (p.id === 'bus' && amount > 0.25) {
+      if (p.id === 'bus') {
+        const load = roads.busLoad(Math.floor(t / 32), t, minute, amount);
+        if (load <= 0.25) continue;
         const b = busAt(t),
           lane = p.x + 34.65;
         if (b.visible) vehicle(lane, y, p.z + b.offset, Math.PI / 2, 'bus', 31, 0, b.door, b.braking);
         b.queue.forEach(({ inside, ahead, distance, boarded }, i) => {
-          if (boarded || i > amount * 6) return;
+          if (boarded || i > load * 6) return;
           const k = Math.min(1, inside / 0.55);
           person(
             lane - 2.99 + inside,

@@ -1,11 +1,30 @@
+import { departure } from './departures';
 import { traffic, streets } from '../traffic';
 import { places } from './places';
 import * as T from 'three';
 import { studio, type Role, type Action } from './character';
-import { intensity, population, returning, activity, direction, position, sample } from './model';
+import {
+  intensity,
+  population,
+  walkingPeriod,
+  returning,
+  activity,
+  direction,
+  position,
+  sample,
+} from './model';
 import type { District } from '../world/grade';
 export function residents(data: District) {
-  return { data, roads: streets(data), locals: places(data), flows: population(data) };
+  return {
+    data,
+    roads: streets(data),
+    locals: places(data).map((a) => ({ ...a, heading: a.span && a.purpose === 'work' ? departure() : null })),
+    flows: population(data).map((flow) => ({
+      ...flow,
+      headings:
+        flow.purpose === 'work' || flow.purpose === 'school' ? flow.agents.map(() => departure()) : null,
+    })),
+  };
 }
 export function living(world: T.Scene) {
   const rig = studio(world),
@@ -75,8 +94,14 @@ export function living(world: T.Scene) {
           continue;
         const m = t - changed < (a.seed % 47) / 14 ? old : minute;
         if (factor * activity(a.purpose, m) <= a.threshold) continue;
-        const back = a.purpose === 'work' && (data.id === 4) !== returning(m, a.seed);
-        const s = a.span ? (a.speed * t + (a.span * ((a.seed * 11) % 97)) / 97) % a.span : 0;
+        const metres = a.speed * t + (a.span * ((a.seed * 11) % 97)) / 97;
+        const back = a.heading?.(
+          Math.floor(metres / a.span),
+          t,
+          m,
+          Number((data.id === 4) !== returning(m, a.seed)),
+        );
+        const s = a.span ? metres % a.span : 0;
         const d = back ? a.span - s : s;
         const x = a.x + Math.cos(a.yaw) * d,
           z = a.z - Math.sin(a.yaw) * d;
@@ -89,7 +114,12 @@ export function living(world: T.Scene) {
         for (const [i, a] of flow.agents.entries()) {
           const m = t >= changed && t - changed < (a.seed % 47) / 14 ? old : minute;
           if (factor * activity(a.purpose, m) <= a.threshold) continue;
-          const p = position(flow, i, t, direction(flow, m, a.seed));
+          let dir = direction(flow, m, a.seed);
+          if (flow.headings) {
+            const period = walkingPeriod(flow, i);
+            dir = flow.headings[i](Math.floor((t + period * a.start) / period), t, m, dir);
+          }
+          const p = position(flow, i, t, dir);
           if (Math.abs(p.z - camera.position.z) > 290 || Math.abs(p.x - camera.position.x) > 290) continue;
           const cell = Math.round(p.x) * 10000 + Math.round(p.z);
           const other = occupied.get(cell);

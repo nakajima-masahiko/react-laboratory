@@ -13,3 +13,4 @@
 - 主変更は life 配下、traffic、scene、index、views、DayPanel、landmarks、benchmark、音響の時計参照、地区JSON、railway-bake と railway-life 系スクリプト。街の更新は既存の描画ループを使う。
 - 引継ぎ時は git log -1 で資料コミットを確認。再撮影は VISUAL-REVIEW.md の手順。残課題は Android 実機計測、地区生成分割と交差点の近接回避。詳細は NEXT.md。
 - M10（前段 5dc378d） 6駅の動作比較と計測・試験記録を整理。レビュー待ち
+- PR #284 追加修正（基点338d95f）。東坂の消失を修正前に再現。life/departures.ts で移動開始の判断を分離し、traffic.ts と life/render.ts に適用。連続描画と横断調査は [CONTINUITY.md](CONTINUITY.md) を参照。経路端の再配置と一般車両の抽出は今後の検討事項。
